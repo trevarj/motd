@@ -30,10 +30,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imeAnimationSource
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -200,6 +203,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -450,6 +455,20 @@ internal fun timelineDisplaySender(
     return channelSenderPrefixes[identityRules.normalize(sender)]?.let { "$it$label" } ?: label
 }
 
+@Composable
+internal fun rememberTimelineImeAnimating(): State<Boolean> {
+    val source = WindowInsets.imeAnimationSource
+    val target = WindowInsets.imeAnimationTarget
+    val density = LocalDensity.current
+    return remember(source, target, density) {
+        derivedStateOf { source.getBottom(density) != target.getBottom(density) }
+    }
+}
+
+private suspend fun State<Boolean>.awaitImeSettled() {
+    if (value) snapshotFlow { value }.first { !it }
+}
+
 /**
  * Reverse-layout message list. Index 0 is the newest message (bottom). For each row we peek the
  * next (older) item to compute grouping, day separators, the read-marker divider, and the history
@@ -561,6 +580,7 @@ fun MessageList(
     val dickordEnabled = LocalDickordLabsEnabled.current
     val twoLine = LocalSpacing.current.twoLine
     val scrolling by remember(listState) { derivedStateOf { listState.isScrollInProgress } }
+    val imeAnimating = rememberTimelineImeAnimating()
     val failedDeleteTarget = remember(bufferId) { mutableStateOf<Long?>(null) }
     // Keep the user's expanded JOIN/PART runs above the volatile Paging rows. A history sync may
     // briefly replace or rechunk those rows, but overlapping event identities remain stable.
@@ -579,7 +599,11 @@ fun MessageList(
     val finish = seamRepair.finish(timelineSeams, snapshot, canRepair)
     // Scrolling postpones only cache misses. Parsed URLs and resolved previews remain renderable so
     // a recycled row does not lose rich content halfway through a fling.
-    val richContentGate = rememberUpdatedState(richContentReady && !scrolling)
+    val contentReady = rememberUpdatedState(richContentReady)
+    val richContentGate =
+        remember(contentReady, imeAnimating, listState) {
+            derivedStateOf { contentReady.value && !imeAnimating.value && !listState.isScrollInProgress }
+        }
     val formatMessageTime = rememberMessageTimeFormatter()
     // A skeleton the size of the rows this conversation actually renders, so a page landing (which
     // regenerates the PagingSource and turns loaded rows back into placeholders) does not reflow
@@ -590,9 +614,10 @@ fun MessageList(
     val placeholderKey = items.itemKey()
     // Hint only after layout: reading Paging in a lazy item subcomposition can replace the
     // presentation while Compose still measures its old keyed provider.
-    LaunchedEffect(items, listState, pagingHintsEnabled, pendingPrefixSize) {
+    LaunchedEffect(items, listState, pagingHintsEnabled, pendingPrefixSize, imeAnimating) {
         if (!pagingHintsEnabled || pendingPrefixSize != 0) return@LaunchedEffect
         snapshotFlow {
+            if (imeAnimating.value) return@snapshotFlow null
             val layout = listState.layoutInfo
             val window = items.itemSnapshotList
             var olderEdge: Int? = null
@@ -619,9 +644,11 @@ fun MessageList(
                     }
                 }
             window to hint
-        }.collect { (_, index) ->
-            if (index != null && index < items.itemCount) items[index]
-        }
+        }.filterNotNull()
+            .distinctUntilChanged()
+            .collect { (_, index) ->
+                if (index != null && index < items.itemCount) items[index]
+            }
     }
     val timelineContentPadding =
         remember(bottomContentPadding, topContentPadding) {
@@ -950,6 +977,7 @@ fun MessageList(
                         showImages = showImages,
                         showLinkPreviews = showLinkPreviews,
                         richContentGate = richContentGate,
+                        imeAnimating = imeAnimating,
                         cachedPreview = cachedPreview,
                         loadAudioMetadata = loadAudioMetadata,
                         cachedAudioMetadata = cachedAudioMetadata,
@@ -2088,6 +2116,7 @@ private fun MessageRow(
     showImages: Boolean,
     showLinkPreviews: Boolean,
     richContentGate: State<Boolean>?,
+    imeAnimating: State<Boolean>,
     cachedPreview: (String, Long?) -> CachedLinkPreview?,
     loadAudioMetadata: suspend (String, Long?) -> AudioMetadata?,
     cachedAudioMetadata: (String) -> CachedAudioMetadata?,
@@ -2214,6 +2243,7 @@ private fun MessageRow(
         snapshotFlow { latestRichContentGate?.value == true }.first { it }
         val parsed = withContext(Dispatchers.Default) { messageUrls(msg.text) }
         MessageUrlCache.put(msg.text, parsed)
+        imeAnimating.awaitImeSettled()
         richUrls = parsed
     }
     val visibleUrls = (localUrls ?: richUrls)?.gated(showImages, showLinkPreviews)
@@ -2266,6 +2296,7 @@ private fun MessageRow(
                         }
                     }
                 }.map { it.toAttachment() }
+        imeAnimating.awaitImeSettled()
         headAudio = resolved
     }
     val audioAttachments =
@@ -2307,9 +2338,9 @@ private fun MessageRow(
     // negative result, while transient failures render an explicit tap-to-retry state.
     // Keyed on networkId like the audio HEAD effect: the network identity selects the proxy route,
     // and a fetch made before it is known fails closed without poisoning a later retry.
-    val initialCachedPreview = linkUrl?.let { cachedPreview(it, networkId) }
     var previewState by remember(msg.id, linkUrl, networkId) {
-        mutableStateOf<PreviewState>(initialCachedPreview?.let { PreviewState.Done(it.preview) } ?: PreviewState.Awaiting)
+        val cached = linkUrl?.let { cachedPreview(it, networkId) }
+        mutableStateOf<PreviewState>(cached?.let { PreviewState.Done(it.preview) } ?: PreviewState.Awaiting)
     }
     var previewRetryToken by remember(msg.id, linkUrl, networkId) { mutableIntStateOf(0) }
     val latestCachedPreview by rememberUpdatedState(cachedPreview)
@@ -2327,17 +2358,20 @@ private fun MessageRow(
             return@LaunchedEffect
         }
         previewState = PreviewState.Loading
-        val preview =
-            try {
-                loadPreview(url, networkId)
-            } catch (cancelled: CancellationException) {
-                previewState = PreviewState.Awaiting
-                throw cancelled
-            } catch (_: Exception) {
-                previewState = PreviewState.Failed
-                return@LaunchedEffect
-            }
-        previewState = PreviewState.Done(preview)
+        try {
+            val result =
+                try {
+                    PreviewState.Done(loadPreview(url, networkId))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    PreviewState.Failed
+                }
+            imeAnimating.awaitImeSettled()
+            previewState = result
+        } finally {
+            if (previewState == PreviewState.Loading) previewState = PreviewState.Awaiting
+        }
     }
     val preview = (previewState as? PreviewState.Done)?.preview?.withImageGate(showImages)
     val previewLoading = linkUrl != null && previewState is PreviewState.Loading

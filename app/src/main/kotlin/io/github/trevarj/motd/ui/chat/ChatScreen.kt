@@ -3612,12 +3612,12 @@ internal fun ChatContent(
             onDispose { recordFurthestDisplayed() }
         }
 
-        LaunchedEffect(initialPositionSettled, listState, items, presentationLease, payloadAllowed) {
+        val imeAnimating = rememberTimelineImeAnimating()
+        LaunchedEffect(initialPositionSettled, listState, items, presentationLease, payloadAllowed, imeAnimating) {
             snapshotFlow {
-                // While scrolling, deliberately stop observing itemCount/index. snapshotFlow then
-                // unregisters those hot reads until the idle edge, preventing a DB query restart for
-                // every row crossed by a fling while keeping the last reaction map on screen.
-                if (!initialPositionSettled || listState.isScrollInProgress) {
+                // Stop observing itemCount/index through scrolling and keyboard motion so
+                // temporary viewport edges don't restart reaction queries.
+                if (!initialPositionSettled || imeAnimating.value || listState.isScrollInProgress) {
                     null
                 } else {
                     Triple(

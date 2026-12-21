@@ -2,11 +2,13 @@ package io.github.trevarj.motd
 
 import android.graphics.Bitmap
 import android.os.Build
+import android.view.WindowInsetsAnimation
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -153,6 +156,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
 import kotlin.math.abs
+import android.graphics.Insets as PlatformInsets
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -180,7 +184,7 @@ class MessageTimelineUiTest {
             fools = setOf(row.sender),
             richContentReady = true,
             showLinkPreviews = true,
-            automaticRemoteMedia = true,
+            automaticRemoteMedia = { true },
             loadPreview = { _, _ ->
                 previews++
                 null
@@ -217,7 +221,7 @@ class MessageTimelineUiTest {
             pages,
             richContentReady = true,
             showLinkPreviews = true,
-            automaticRemoteMedia = true,
+            automaticRemoteMedia = { true },
             listState = listState,
             loadPreview = { _, _ ->
                 previews++
@@ -254,6 +258,84 @@ class MessageTimelineUiTest {
         } finally {
             scroll.cancel()
         }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun keyboardDismissalKeepsTheReplyAnchoredUntilThePreviewCanExpand() = assertPreviewDuringKeyboardDismissal(toggleConsent = false)
+
+    @Test
+    @Config(sdk = [35])
+    fun previewRecoversWhenMediaConsentChangesDuringKeyboardDismissal() = assertPreviewDuringKeyboardDismissal(toggleConsent = true)
+
+    private fun assertPreviewDuringKeyboardDismissal(toggleConsent: Boolean) {
+        val url = "https://example.org/ime-transition"
+        val parent = message(1, 100, MessageKind.PRIVMSG, "Previous message")
+        val quotedLink = message(2, 200, MessageKind.PRIVMSG, url).copy(replyToMsgid = parent.msgid)
+        val requested = CompletableDeferred<Unit>()
+        val response = CompletableDeferred<LinkPreview>()
+        val title = "Preview that arrived during dismissal"
+        var automaticMedia by mutableStateOf(true)
+        var requests = 0
+        MessageUrlCache.put(url, messageUrls(url))
+        render(
+            flowOf(PagingData.from(listOf(quotedLink, parent))),
+            richContentReady = true,
+            showLinkPreviews = true,
+            automaticRemoteMedia = { automaticMedia },
+            useImePadding = true,
+            loadPreview = { _, _ ->
+                requests++
+                requested.complete(Unit)
+                response.await()
+            },
+        )
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val view = (timeline.fetchSemanticsNode().root as ViewRootForTest).view
+        val animation = WindowInsetsAnimation(WindowInsetsCompat.Type.ime(), null, 240)
+        val animationBounds = WindowInsetsAnimation.Bounds(PlatformInsets.NONE, PlatformInsets.of(0, 0, 0, 240))
+
+        fun ime(bottom: Int): WindowInsetsCompat =
+            WindowInsetsCompat
+                .Builder()
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, bottom))
+                .setVisible(WindowInsetsCompat.Type.ime(), bottom != 0)
+                .build()
+
+        compose.waitUntil { requested.isCompleted }
+        compose.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(view, ime(240))
+        }
+        val reply = compose.onNodeWithTag("chat_reply_preview", useUnmergedTree = true).assertIsDisplayed()
+        val replyNode = reply.fetchSemanticsNode().id
+        val start = bounds("chat_timeline").bottom
+        val gap = start - bounds("chat_reply_preview").top
+        compose.runOnIdle {
+            view.dispatchWindowInsetsAnimationPrepare(animation)
+            ViewCompat.dispatchApplyWindowInsets(view, ime(0))
+            view.dispatchWindowInsetsAnimationStart(animation, animationBounds)
+        }
+        for (bottom in listOf(180, 120, 60, 0)) {
+            compose.runOnIdle {
+                view.dispatchWindowInsetsAnimationProgress(checkNotNull(ime(bottom).toWindowInsets()), listOf(animation))
+                if (bottom == 180) response.complete(LinkPreview(url, title, "An article with more information\nand a second line", null, "example.org"))
+            }
+            if (toggleConsent && bottom == 180) {
+                compose.runOnIdle { automaticMedia = false }
+                compose.runOnIdle { automaticMedia = true }
+                compose.runOnIdle { assertEquals("Preview work must wait for keyboard dismissal", 1, requests) }
+            }
+            val edge = bounds("chat_timeline").bottom
+            assertEquals("The viewport moves with the keyboard", start + 240 - bottom, edge, 1f)
+            compose.onNodeWithText(title).assertDoesNotExist()
+            if (!toggleConsent) assertEquals("The quoted reply moves with the viewport", gap, edge - bounds("chat_reply_preview").top, 1f)
+            assertEquals(replyNode, reply.fetchSemanticsNode().id)
+        }
+        compose.runOnIdle { view.dispatchWindowInsetsAnimationEnd(animation) }
+        compose.onNodeWithText(title).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(if (toggleConsent) 2 else 1, requests) }
+        assertEquals(replyNode, reply.fetchSemanticsNode().id)
+        assertTrue(abs(bounds("chat_timeline").bottom - bounds("chat_reply_preview").top - gap) > 1f)
     }
 
     @Test fun disabledPalettePreviewsSuppressEvenCachedCards() {
@@ -1396,7 +1478,6 @@ class MessageTimelineUiTest {
             liveEntryIds = { setOf(image.id) },
             richContentReady = true,
             showImages = { showImages },
-            automaticRemoteMedia = false,
         )
 
         fun sample() =
@@ -2281,10 +2362,11 @@ class MessageTimelineUiTest {
         cachedPreview: (String, Long?) -> io.github.trevarj.motd.data.repo.CachedLinkPreview? = { _, _ -> null },
         selectionMessageId: Long? = null,
         onOpenPalette: (PaletteDocument, String) -> Unit = { _, _ -> },
-        automaticRemoteMedia: Boolean = false,
+        automaticRemoteMedia: () -> Boolean = { false },
         loadAudioMetadata: suspend (String, Long?) -> AudioMetadata? = { _, _ -> null },
         onRetry: (MessageEntity) -> Unit = {},
         onDelete: (MessageEntity) -> Unit = {},
+        useImePadding: Boolean = false,
     ) {
         if (Build.VERSION.SDK_INT < 33) {
             val application = RuntimeEnvironment.getApplication()
@@ -2293,7 +2375,7 @@ class MessageTimelineUiTest {
         compose.setContent {
             CompositionLocalProvider(
                 LocalDickordLabsEnabled provides dickordEnabled,
-                LocalAutomaticRemoteMedia provides automaticRemoteMedia,
+                LocalAutomaticRemoteMedia provides automaticRemoteMedia(),
                 LocalDensity provides (fontScale?.let { Density(LocalDensity.current.density, it) } ?: LocalDensity.current),
                 LocalLayoutDirection provides layoutDirection(),
             ) {
@@ -2323,7 +2405,7 @@ class MessageTimelineUiTest {
                     val collected = pages.collectAsLazyPagingItems(context = Dispatchers.Unconfined)
                     val timelineState = listState ?: rememberLazyListState()
                     MessageList(
-                        modifier = paneWidth?.let { Modifier.width(it) } ?: Modifier,
+                        modifier = (paneWidth?.let { Modifier.width(it) } ?: Modifier).then(if (useImePadding) Modifier.imePadding() else Modifier),
                         items = collected,
                         listState = timelineState,
                         selectionMessageId = selectionMessageId,
