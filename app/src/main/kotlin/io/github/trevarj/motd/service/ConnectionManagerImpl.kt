@@ -3482,6 +3482,7 @@ class ConnectionManagerImpl
                 val parent: MessageEntity? =
                     canonicalParent
                         ?.takeIf { candidate: MessageEntity -> candidate.bufferId == buffer.id }
+                if (parent != null) composer?.onReplyResolved?.invoke(parent)
                 val replyTagAllowed =
                     parent?.msgid != null && ready != null &&
                         canSendClientTag(ready.caps, ready.isupport, "+reply")

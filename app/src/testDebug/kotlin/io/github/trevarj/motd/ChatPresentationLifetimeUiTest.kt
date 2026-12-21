@@ -766,6 +766,8 @@ class ChatPresentationLifetimeUiTest {
             compose.waitForIdle()
             assertFalse("unread placement must wait for local seam geometry", pending.ready)
             compose.onNodeWithTag(CHAT_ENTRY_VEIL_TAG).assertIsDisplayed()
+            compose.onNodeWithTag("chat_entry_progress").assertIsDisplayed()
+            compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
             compose.runOnIdle {
                 val target = fixture.plans.getValue(room)
                 val position = TimelineAnchor(checkNotNull(target.serverTime), checkNotNull(target.expectedEventId))
@@ -790,6 +792,8 @@ class ChatPresentationLifetimeUiTest {
             assertEquals("the seam must top the unobscured viewport", header.bottom, seam.top, 1f)
             assertEquals(0, changed.reads)
             compose.onNodeWithTag(CHAT_ENTRY_VEIL_TAG).assertDoesNotExist()
+            compose.onNodeWithTag("chat_entry_progress").assertDoesNotExist()
+            compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed()
             compose.onNodeWithTag("chat_message_${fixture.expectedMsgid(room)}", useUnmergedTree = true).assertIsDisplayed()
         }
 

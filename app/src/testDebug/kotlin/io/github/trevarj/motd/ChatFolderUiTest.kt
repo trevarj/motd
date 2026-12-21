@@ -346,7 +346,7 @@ class ChatFolderUiTest {
         val initialTop = overlay.getUnclippedBoundsInRoot().top
         channel.assertDoesNotExist()
         other.assertDoesNotExist()
-        openViews()
+        openViews("Views")
         compose.onNodeWithTag("chatlist_view_work").assertIsSelected()
         compose.onNodeWithTag("chatlist_views_default_work", true).assertIsDisplayed()
         compose.onNodeWithTag("chatlist_views_network").performClick()
@@ -358,16 +358,16 @@ class ChatFolderUiTest {
         assertTrue(reset.getUnclippedBoundsInRoot().right <= search.getUnclippedBoundsInRoot().left)
         compose.onNodeWithTag("chatlist_view_chip").assertDoesNotExist()
         compose.onNode(hasContentDescription("Clear network filter")).assertDoesNotExist()
-        openViews()
+        openViews("Views · Work · Second")
         compose.onNodeWithTag("chatlist_view_work").assertIsSelected()
         compose.onNodeWithTag("chatlist_view_all").performClick()
         folder.assertIsSelected()
         channel.assertIsDisplayed()
         assertEquals(initialTop, overlay.getUnclippedBoundsInRoot().top)
-        openViews()
+        openViews("Views · All Chats")
         compose.onNodeWithTag("chatlist_views_network").performClick()
         compose.onNodeWithTag("chatlist_views_network_2").performClick()
-        openViews()
+        openViews("Views · All Chats · Second")
         compose.onNodeWithTag("chatlist_show_unread").performClick()
         compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
         reset.performClick()
@@ -514,6 +514,8 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_2").assertDoesNotExist()
         compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+        openViews("Views · Bots")
+        compose.onNodeWithTag("chatlist_view_bots").assertIsSelected().performClick()
 
         compose.onNodeWithTag("chatlist_views_reset_default").performClick()
         changeBotMembership(2)
@@ -1842,9 +1844,11 @@ class ChatFolderUiTest {
         }
     }
 
-    private fun openViews() {
+    private fun openViews(expectedLabel: String? = null) {
         compose.onNodeWithTag("chatlist_more").performClick()
-        compose.onNodeWithTag("chatlist_views_open").performClick()
+        val views = compose.onNodeWithTag("chatlist_views_open")
+        if (expectedLabel != null) views.assert(hasText(expectedLabel))
+        views.performClick()
     }
 
     private fun setContent(

@@ -753,6 +753,10 @@ class MessageTimelineUiTest {
             .assertHasClickAction()
             .performClick()
         compose.runOnIdle { assertEquals(ReplyTarget(eventId = 41), opened) }
+        compose.runOnIdle { parent.value = null }
+        compose.onNodeWithText("original parent body", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText(unavailable, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("chat_reply_preview", useUnmergedTree = true).assertHasNoClickAction()
 
         scrollTo(messageTag(3))
         compose.onNodeWithText("unrelated body", useUnmergedTree = true).assertIsDisplayed()

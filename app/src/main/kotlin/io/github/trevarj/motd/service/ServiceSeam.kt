@@ -32,6 +32,8 @@ data class SingleLineDestination(
 data class ComposerSubmission(
     val room: BufferEntity,
     val draft: ComposerDraftEntity,
+    /** Called with the same-room canonical parent before the outgoing row can reach Paging. */
+    val onReplyResolved: ((MessageEntity) -> Unit)? = null,
 )
 
 enum class SendRejectionReason {

@@ -1113,6 +1113,10 @@ class ChatViewModel
         fun acknowledgeUiEvent(id: Long) = uiEventQueue.acknowledge(id)
 
         private val replySenderNotInChannel = MutableStateFlow(false)
+        private val replyPreviewCache =
+            object : LinkedHashMap<ReplyTarget, StateFlow<ReplyPreviewData?>>() {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ReplyTarget, StateFlow<ReplyPreviewData?>>): Boolean = size > MAX_REPLY_PREVIEW_CACHE
+            }
         private val draftStateLock = Any()
         private val foregroundOwner = Any()
         private val undeliveredDraftCommands = ConcurrentLinkedQueue<DraftCommand>()
@@ -2409,12 +2413,6 @@ class ChatViewModel
                 aggregateReactions(visibleReactions, identity.nick, identity.account, rules)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-        // Reply previews are requested only by composed rows. The bounded cache shares an in-flight
-        // Room lookup across recompositions and its WhileSubscribed policy cancels unused collection.
-        private val replyPreviewCache =
-            object : LinkedHashMap<ReplyTarget, StateFlow<ReplyPreviewData?>>() {
-                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ReplyTarget, StateFlow<ReplyPreviewData?>>): Boolean = size > MAX_REPLY_PREVIEW_CACHE
-            }
         private val dccTransferCache =
             object : LinkedHashMap<Long, StateFlow<DccTransferEntity?>>() {
                 override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, StateFlow<DccTransferEntity?>>): Boolean = size > MAX_REPLY_PREVIEW_CACHE
@@ -2597,6 +2595,17 @@ class ChatViewModel
                 }
         }
 
+        private fun primeReplyPreview(parent: MessageEntity) {
+            if (parent.bufferId != operationalBufferId.value) return
+            val target = ReplyTarget(msgid = parent.msgid, eventId = parent.id)
+            val preview = parent.toReplyPreviewData()
+            synchronized(replyPreviewCache) {
+                if (replyPreviewCache[target]?.value != preview) {
+                    replyPreviewCache[target] = createReplyPreviewFlow(target, preview)
+                }
+            }
+        }
+
         private fun createReplyPreviewFlow(
             target: ReplyTarget,
             initialValue: ReplyPreviewData?,
@@ -2776,21 +2785,6 @@ class ChatViewModel
             message: MessageEntity?,
             checkRoster: Boolean = true,
         ) {
-            if (!synchronized(draftStateLock) { canEditDraftLocked() }) return
-            // The selected parent is already in memory. Seed its lookup so the optimistic outgoing row
-            // renders the real quote on its first frame instead of flashing the unresolved placeholder.
-            message?.let { parent ->
-                val target = ReplyTarget(msgid = parent.msgid, eventId = parent.id)
-                synchronized(replyPreviewCache) {
-                    if (replyPreviewCache[target]?.value == null) {
-                        replyPreviewCache[target] =
-                            createReplyPreviewFlow(
-                                target = target,
-                                initialValue = parent.toReplyPreviewData(),
-                            )
-                    }
-                }
-            }
             synchronized(draftStateLock) {
                 if (!canEditDraftLocked()) return
                 draftReplyEdited = true
@@ -3106,7 +3100,12 @@ class ChatViewModel
                                         submission.snapshot.replyToEventId,
                                         singleRowLabel = singleRowLabel,
                                         singleLineDestination = albumDestination,
-                                        composer = composerRoom?.let { ComposerSubmission(it, submission.persisted) },
+                                        // The parent may have acquired a msgid, merged or been redacted
+                                        // since selection. Use the exact snapshot the send will reference.
+                                        composer =
+                                            composerRoom?.let {
+                                                ComposerSubmission(it, submission.persisted, if (submission.snapshot.replyToEventId != null) ::primeReplyPreview else null)
+                                            },
                                     )
                                 if (acceptance is SendAcceptance.Accepted) {
                                     if (followNewest && roomId == operationalBufferId.value && acceptance.committedRows.isNotEmpty()) {
@@ -4071,6 +4070,8 @@ class ChatViewModel
                     _composerUpload.value = completion.copy(imageReceipt = null)
                 }
             }
+            val parent = currentReplyTo
+            if (parent != null && parent !== _composerDraft.value.replyTo) primeReplyPreview(parent)
             _composerDraft.value = ComposerDraftState(currentDraftText, hydrated, revision, currentReplyTo)
             return DraftSnapshot(
                 roomId = operationalBufferId.value,

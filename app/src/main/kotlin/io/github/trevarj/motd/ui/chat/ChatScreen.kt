@@ -840,8 +840,8 @@ internal fun ChatScreen(
     }
 
     if (items == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            ChatEntryProgress()
         }
         return
     }
@@ -2456,9 +2456,9 @@ internal fun ChatContent(
             items.loadState.refresh is LoadState.NotLoading &&
                 initialPagingPage(items.itemCount, olderHistoryLoad) == InitialPagingPage.TerminalEmpty
         val showEmptyTimeline = terminalEmptyTimeline && !historySyncStatus.isActive
-        val showWallpaper =
-            wallpaperRevealed.value || showEmptyTimeline || timelineHistoryStatus is HistorySyncStatus.Failed ||
-                (timelineVisible && items.itemSnapshotList.items.isNotEmpty())
+        val terminalPresentation = showEmptyTimeline || timelineHistoryStatus is HistorySyncStatus.Failed
+        val showWallpaper = wallpaperRevealed.value || terminalPresentation || (timelineVisible && items.itemSnapshotList.items.isNotEmpty())
+        val showEntryProgress = !terminalPresentation && (!timelineVisible || !showWallpaper)
         if (showWallpaper && !wallpaperRevealed.value) {
             SideEffect { wallpaperRevealed.value = true }
         }
@@ -2543,16 +2543,18 @@ internal fun ChatContent(
                     )
                 }
             }
-        val atBottom by remember(listState, items, visibilityPolicy) {
+        val viewportMeasured by remember(listState) {
             derivedStateOf {
                 val layout = listState.layoutInfo
                 val bottomHostHeightPx = readBottomHostHeightPx()
                 // A first/stale measure with no host clearance cannot prove that newest is readable.
                 bottomHostHeightPx > 0 &&
                     layout.beforeContentPadding >= bottomHostHeightPx &&
-                    layout.viewportEndOffset > layout.viewportStartOffset + bottomHostHeightPx &&
-                    atTimelineLiveEnd.value
+                    layout.viewportEndOffset > layout.viewportStartOffset + bottomHostHeightPx
             }
+        }
+        val atBottom by remember(listState, items, visibilityPolicy) {
+            derivedStateOf { viewportMeasured && atTimelineLiveEnd.value }
         }
 
         // ponytail: top-entry alignment needs the final viewport; settled reader transitions still animate.
@@ -5043,6 +5045,7 @@ internal fun ChatContent(
                 val photoVisible = photoLoaded.value
                 val wallpaperBacking = wallpaperNeedsReadableBacking(chatWallpaper, photoVisible)
                 val wallpaperCanvas = MaterialTheme.colorScheme.background
+                val entryCanvas = MaterialTheme.colorScheme.surfaceContainerLow
                 val wallpaperTag =
                     remember(chatWallpaper.selection, photoVisible) {
                         val selection = chatWallpaper.selection
@@ -5070,7 +5073,7 @@ internal fun ChatContent(
                             .captureSurfaceBackdrop(wallpaperSource)
                             .recordMessageWallpaper(wallpaperBackdrop, MaterialTheme.colorScheme.surface)
                             .then(
-                                if (showWallpaper) Modifier else Modifier.drawWithContent { drawRect(wallpaperCanvas) },
+                                if (showWallpaper) Modifier else Modifier.drawWithContent { drawRect(entryCanvas) },
                             ).then(
                                 if (chatWallpaper.selection.preset != ChatWallpaperPreset.NONE || chatWallpaper.selection.localImageName != null) {
                                     Modifier
@@ -5796,6 +5799,8 @@ internal fun ChatContent(
                                             StartupOutgoingMessages(
                                                 rows = startupSends,
                                                 networkId = buffer?.networkId,
+                                                replyPreview = replyPreview,
+                                                dickordEnabled = activeDickordChannel,
                                                 onLongPress = onTimelineLongPress,
                                                 onRetry = onRetry,
                                                 canRetry = canRetryMessage,
@@ -5806,6 +5811,8 @@ internal fun ChatContent(
                                                         .padding(innerPadding)
                                                         .padding(top = padding.calculateTopPadding()),
                                             )
+                                        } else if (showEntryProgress && snapshot === paged) {
+                                            ChatEntryProgress(Modifier.matchParentSize().padding(timelineOverlayPadding(padding, innerPadding)))
                                         }
                                     }
                                 }
@@ -5826,20 +5833,22 @@ internal fun ChatContent(
                                 val servicesExpanded = chatServices(state)?.tray?.expanded == true
                                 // Keep the hot firstVisibleItemIndex read inside the FAB subtree. Reading it in
                                 // ChatContent made every row boundary re-run the entire Scaffold/list/composer.
-                                ViewportScrollToBottomFab(
-                                    listState = listState,
-                                    readMarker = readMarkerLive,
-                                    visibilityPolicy = visibilityPolicy,
-                                    countUnreadBelowViewport = countUnreadBelowViewport,
-                                    nearestUnreadMentionBelow = nearestUnreadMentionBelow,
-                                    visible = !servicesExpanded && shouldShowNewestFab(atBottom, autoScrolling),
-                                    onJumpMention = onFocusRecentMention,
-                                    onJumpNewest = {
-                                        onJumpToNewest()
-                                        scope.launch { scrollToNewest(animate = true, reason = "jump_fab") }
-                                    },
-                                    modifier = Modifier.align(Alignment.BottomEnd).padding(innerPadding).padding(end = 16.dp, bottom = 16.dp),
-                                )
+                                if (timelineVisible && payloadAllowed && viewportMeasured && items.itemSnapshotList.items.isNotEmpty()) {
+                                    ViewportScrollToBottomFab(
+                                        listState = listState,
+                                        readMarker = readMarkerLive,
+                                        visibilityPolicy = visibilityPolicy,
+                                        countUnreadBelowViewport = countUnreadBelowViewport,
+                                        nearestUnreadMentionBelow = nearestUnreadMentionBelow,
+                                        visible = !servicesExpanded && shouldShowNewestFab(atBottom, autoScrolling),
+                                        onJumpMention = onFocusRecentMention,
+                                        onJumpNewest = {
+                                            onJumpToNewest()
+                                            scope.launch { scrollToNewest(animate = true, reason = "jump_fab") }
+                                        },
+                                        modifier = Modifier.align(Alignment.BottomEnd).padding(innerPadding).padding(end = 16.dp, bottom = 16.dp),
+                                    )
+                                }
 
                                 if (compactHeader && !servicesExpanded) {
                                     Column(
@@ -7046,6 +7055,19 @@ const val CHAT_HISTORY_SYNC_FAILURE_TAG = "chat_history_sync_indicator"
 const val CHAT_HISTORY_SYNC_RETRY_TAG = "chat_history_sync_retry"
 const val CHAT_TITLE_SYNC_SPINNER_TAG = "chat_title_sync_spinner"
 const val CHAT_HISTORY_PARTIAL_CHIP_TAG = "chat_history_partial_chip"
+
+@Composable
+private fun ChatEntryProgress(modifier: Modifier = Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+            CircularProgressIndicator(
+                modifier = Modifier.padding(12.dp).size(24.dp).testTag("chat_entry_progress"),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                strokeWidth = 2.dp,
+            )
+        }
+    }
+}
 
 /** Present exactly while the entry veil hides the timeline, so a test can wait the reveal out. */
 const val CHAT_ENTRY_VEIL_TAG = "chat_entry_veil"

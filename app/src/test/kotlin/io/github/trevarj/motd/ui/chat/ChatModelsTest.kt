@@ -1093,6 +1093,7 @@ class ChatModelsTest {
             HistorySyncStatus.Syncing,
             status(refresh = LoadState.Loading, itemCount = 0),
         )
+        assertEquals(HistorySyncStatus.Failed("boom"), status(refresh = failed, itemCount = 0))
         // Room invalidates on every inserted message and each invalidation re-runs REFRESH. With
         // rows already on screen that is not a load the reader is waiting on, so the title stays put.
         assertEquals(HistorySyncStatus.Idle, status(refresh = LoadState.Loading, itemCount = 12))

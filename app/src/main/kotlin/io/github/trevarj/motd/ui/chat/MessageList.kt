@@ -71,6 +71,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1164,6 +1165,8 @@ fun MessageList(
 internal fun StartupOutgoingMessages(
     rows: List<MessageEntity>,
     networkId: Long?,
+    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?>,
+    dickordEnabled: Boolean,
     onLongPress: (MessageEntity) -> Unit,
     onRetry: (MessageEntity) -> Unit,
     canRetry: (MessageEntity) -> Boolean,
@@ -1179,6 +1182,8 @@ internal fun StartupOutgoingMessages(
     ) {
         items(rows, key = { it.id }) { row ->
             CompositionLocalProvider(LocalComposerDelivery provides row.composerDelivery) {
+                val target = row.replyTarget()
+                val preview = resolvedReplyPreview(target, replyPreview)
                 MessageBubble(
                     sender = row.sender,
                     text = row.ircFormattedText ?: row.text,
@@ -1190,6 +1195,7 @@ internal fun StartupOutgoingMessages(
                     networkId = networkId,
                     failed = row.failed,
                     pending = row.pendingLabel != null,
+                    reply = displayedReplyPreview(target, preview, dickordEnabled),
                     onLongPress = { onLongPress(row) },
                     modifier = Modifier.testTag(timelineMessageTag(row.msgid, row.id)),
                 )
@@ -2070,6 +2076,41 @@ private sealed interface PreviewState {
 }
 
 @Composable
+private fun MessageEntity.replyTarget(): ReplyTarget? =
+    remember(replyToEventId, replyToMsgid) {
+        if (replyToEventId == null && replyToMsgid == null) null else ReplyTarget(msgid = replyToMsgid, eventId = replyToEventId)
+    }
+
+// Observe only composed rows, never scan the loaded Paging window. A replacement target or
+// owner must start from its own current value, not the last value held by a reused row.
+@Composable
+private fun resolvedReplyPreview(
+    target: ReplyTarget?,
+    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?>,
+): ReplyPreviewData? {
+    if (target == null) return null
+    val flow = remember(target, replyPreview) { replyPreview(target) }
+    return key(flow) { flow.collectAsStateWithLifecycle().value }
+}
+
+@Composable
+private fun displayedReplyPreview(
+    target: ReplyTarget?,
+    resolved: ReplyPreviewData?,
+    dickordEnabled: Boolean,
+): ReplyPreviewData? {
+    if (target == null) return null
+    if (resolved == null) {
+        return ReplyPreviewData(
+            sender = stringResource(R.string.chat_action_reply),
+            text = stringResource(R.string.chat_reply_target_unavailable),
+        )
+    }
+    val sender = dickordNickLabel(resolved.sender, dickordEnabled)
+    return if (sender == resolved.sender) resolved else resolved.copy(sender = sender)
+}
+
+@Composable
 private fun MessageRow(
     msg: MessageEntity,
     selecting: Boolean,
@@ -2187,38 +2228,9 @@ private fun MessageRow(
         }
     }
 
-    val replyTarget =
-        remember(msg.replyToEventId, msg.replyToMsgid) {
-            if (msg.replyToEventId != null || msg.replyToMsgid != null) {
-                ReplyTarget(msgid = msg.replyToMsgid, eventId = msg.replyToEventId)
-            } else {
-                null
-            }
-        }
-    // A row asks Room for its reply target only while it is composed. This avoids timeline-wide
-    // loaded-window scans during fast traversal; collection is lifecycle-cancelled off-screen.
-    val resolvedReply: ReplyPreviewData? =
-        if (replyTarget != null) {
-            val replyFlow = remember(replyTarget, replyPreview) { replyPreview(replyTarget) }
-            val resolved by replyFlow.collectAsStateWithLifecycle()
-            resolved
-        } else {
-            null
-        }
-    // A reply relationship remains visible even if its parent is not in local history yet. The
-    // reactive lookup replaces this marker when the referenced local or server identity resolves.
-    val reply =
-        (
-            resolvedReply ?: replyTarget?.let {
-                ReplyPreviewData(
-                    sender = stringResource(R.string.chat_action_reply),
-                    text = stringResource(R.string.chat_reply_target_unavailable),
-                )
-            }
-        )?.let { preview ->
-            val displayReplySender = dickordNickLabel(preview.sender, dickordEnabled)
-            if (displayReplySender == preview.sender) preview else preview.copy(sender = displayReplySender)
-        }
+    val replyTarget = msg.replyTarget()
+    val resolvedReply = resolvedReplyPreview(replyTarget, replyPreview)
+    val reply = displayedReplyPreview(replyTarget, resolvedReply, dickordEnabled)
 
     // URL discovery is unnecessary for the overwhelming majority of IRC lines. Completed parses
     // come from a bounded process cache first; only a genuine miss waits for the fling to settle.

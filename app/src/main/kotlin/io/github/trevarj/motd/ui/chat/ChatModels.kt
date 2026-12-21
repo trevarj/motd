@@ -1757,6 +1757,10 @@ internal fun timelineHistoryStatus(
     syncStatus: HistorySyncStatus,
 ): HistorySyncStatus =
     when {
+        refresh is LoadState.Error -> {
+            HistorySyncStatus.Failed(refresh.error.message ?: "Unable to load history")
+        }
+
         itemCount == 0 && refresh is LoadState.Loading -> {
             HistorySyncStatus.Syncing
         }

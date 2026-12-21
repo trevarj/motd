@@ -1227,7 +1227,7 @@ internal fun ChatListContent(
                                                 }
                                                 DropdownMenu(moreOpen, { moreOpen = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("chatlist_more_menu")) {
                                                     DropdownMenuItem(
-                                                        text = { Text(stringResource(R.string.chatlist_views_title)) },
+                                                        text = { Text(chatViewsMenuLabel(state), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                                         leadingIcon = { Icon(ViewsWindow, contentDescription = null) },
                                                         modifier = Modifier.testTag("chatlist_views_open"),
                                                         onClick = {

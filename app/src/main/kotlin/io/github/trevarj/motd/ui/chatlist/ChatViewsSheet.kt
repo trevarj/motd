@@ -250,6 +250,21 @@ private fun networkName(
         networks.firstOrNull { it.id == id }?.name ?: stringResource(R.string.chatlist_views_network_unavailable)
     }
 
+@Composable
+internal fun chatViewsMenuLabel(list: ChatListState): String {
+    val session = list.views
+    val title = stringResource(R.string.chatlist_views_title)
+    if (session.atDefault) return title
+    val name = chatViewDisplayName(session.saved, session.activeId)
+    val context =
+        if (session.networkId == session.saved.networkFor(session.activeId)) {
+            name
+        } else {
+            stringResource(R.string.chatlist_views_scope_pair, name, networkName(list.networks, session.networkId))
+        }
+    return stringResource(R.string.chatlist_views_scope_pair, title, context)
+}
+
 private typealias PreviewRows = (List<ChatListRow>, ChatViewRules, Locale) -> List<ChatListRow>
 
 @OptIn(ExperimentalMaterial3Api::class)

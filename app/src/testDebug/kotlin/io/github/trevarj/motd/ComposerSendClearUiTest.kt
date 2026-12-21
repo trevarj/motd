@@ -173,6 +173,7 @@ import io.github.trevarj.motd.ui.ai.AiTextSource
 import io.github.trevarj.motd.ui.ai.AiTextUiState
 import io.github.trevarj.motd.ui.ai.source
 import io.github.trevarj.motd.ui.chat.CHAT_ENTRY_VEIL_TAG
+import io.github.trevarj.motd.ui.chat.CHAT_HISTORY_SYNC_RETRY_TAG
 import io.github.trevarj.motd.ui.chat.CHAT_TITLE_SYNC_SPINNER_TAG
 import io.github.trevarj.motd.ui.chat.ChatContent
 import io.github.trevarj.motd.ui.chat.ChatPositionTarget
@@ -3500,6 +3501,34 @@ class ComposerSendClearUiTest {
     }
 
     @Test
+    fun entryProgressYieldsToFailureAndTerminalEmpty() {
+        val terminal = LoadState.NotLoading(endOfPaginationReached = true)
+
+        fun page(refresh: LoadState) = PagingData.from(emptyList<MessageEntity>(), sourceLoadStates = LoadStates(refresh, terminal, terminal))
+
+        val pages = MutableStateFlow(page(LoadState.Loading))
+        setContent(
+            draft = { ComposerDraftState(hydrated = true) },
+            pages = pages,
+            entryState = { EntryPositionState.Pending },
+            onSubmit = { _, _ -> },
+        )
+        val progress = compose.onNodeWithTag("chat_entry_progress")
+        val retry = compose.onNodeWithTag(CHAT_HISTORY_SYNC_RETRY_TAG)
+        val empty = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.chat_empty_title))
+        progress.assertIsDisplayed()
+        empty.assertDoesNotExist()
+        compose.runOnIdle { pages.value = page(LoadState.Error(IllegalStateException("fixture"))) }
+        retry.assertIsDisplayed()
+        progress.assertDoesNotExist()
+        compose.runOnIdle { pages.value = page(terminal) }
+        empty.assertIsDisplayed()
+        progress.assertDoesNotExist()
+        retry.assertDoesNotExist()
+        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
+    }
+
+    @Test
     @Config(sdk = [35])
     fun entryReadinessPaintsFullyAndRoutesBodyMentionTouchOnTheNextFrame() {
         val row =
@@ -3588,6 +3617,8 @@ class ComposerSendClearUiTest {
         }
 
         compose.onNodeWithTag(CHAT_ENTRY_VEIL_TAG).assertExists()
+        val progress = compose.onNodeWithTag("chat_entry_progress")
+        progress.assertIsDisplayed().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
         // Capture the root, not the row's layer: parent alpha must affect these real pixels.
         val pending = root.captureToImage().asAndroidBitmap()
         val neutral = timelinePixel(pending)
@@ -3619,6 +3650,7 @@ class ComposerSendClearUiTest {
         val ready = paintedRow(firstReady)
         assertEquals("Wallpaper must paint on the first ready frame", wallpaperColor, timelinePixel(firstReady))
         assertFalse("Readiness must paint messages, not just expose semantics", ready.onlyContains(wallpaperColor))
+        progress.assertDoesNotExist()
         compose.onNodeWithTag(CHAT_ENTRY_VEIL_TAG).assertDoesNotExist()
         val readyFrame = compose.mainClock.currentTime
         // The click helper advances gesture time by one frame; inject the ready-frame touch directly.
@@ -3639,6 +3671,7 @@ class ComposerSendClearUiTest {
         compose.runOnIdle { pages.value = page(emptyList(), LoadState.Loading) }
         message.assertDoesNotExist()
         assertEquals("A later refresh must not hide the already-revealed wallpaper", wallpaperColor, timelinePixel(root.captureToImage().asAndroidBitmap()))
+        progress.assertDoesNotExist()
     }
 
     @Test
@@ -5588,6 +5621,7 @@ class ComposerSendClearUiTest {
         initialEntry: EntryPositionState,
         historySyncStatus: HistorySyncStatus,
     ) {
+        val parent = translationMessage().copy(text = "Quoted during startup", ircFormattedText = null).takeIf { initialEntry is EntryPositionState.Pending }
         val pending =
             MessageEntity(
                 id = 42,
@@ -5597,6 +5631,7 @@ class ComposerSendClearUiTest {
                 kind = MessageKind.PRIVMSG,
                 text = "Outgoing during startup",
                 isSelf = true,
+                replyToEventId = parent?.id,
                 pendingLabel = "startup-send",
                 composerDelivery = ComposerDelivery.QUEUED,
                 dedupKey = "pending:startup-send",
@@ -5616,6 +5651,8 @@ class ComposerSendClearUiTest {
         setContent(
             liveConnection = { connection },
             draft = { draft },
+            replyTo = { parent.takeIf { draft.text.isNotEmpty() } },
+            replyPreview = { target -> MutableStateFlow(parent?.takeIf { it.id == target.eventId }?.let { ReplyPreviewData(it.sender, it.text) }) },
             pages = pages,
             historySyncStatus = historySyncStatus,
             entryState = { entry },
@@ -5643,6 +5680,10 @@ class ComposerSendClearUiTest {
         val body = compose.onNodeWithText(pending.text, useUnmergedTree = true)
         val bodies = compose.onAllNodesWithText(pending.text, useUnmergedTree = true)
         bodies.assertCountEquals(1)
+        if (parent != null) {
+            compose.onNode(hasText(parent.text) and hasAnyAncestor(hasTestTag("chat_reply_preview")), useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("chat_entry_progress").assertDoesNotExist()
+        }
         val bodyBounds = body.assertIsDisplayed().getUnclippedBoundsInRoot()
         val composerTop = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot().top
         assertTrue("The outgoing body must be above the composer", bodyBounds.bottom <= composerTop)
@@ -5745,12 +5786,24 @@ class ComposerSendClearUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun tallReplyTravelsAndStaysAtNewestWhenConfirmationBeatsPaging() {
-        val history = headerHistory()
+    fun tallReplyTravelsAndStaysAtNewestWhenConfirmationBeatsPaging() =
+        withTranslationOwner(sourceText = "The first quoted line\nThe second quoted line") { _, owner, parent ->
+            compose.waitUntil(5_000) {
+                compose.waitForIdle()
+                owner.composerDraft.value.hydrated
+            }
+            val restored = checkNotNull(owner.composerDraft.value.replyTo)
+            assertEquals(parent.id, restored.id)
+            assertRestoredReplyTravel(owner, restored)
+        }
+
+    private fun assertRestoredReplyTravel(
+        owner: ChatViewModel,
+        parent: MessageEntity,
+    ) {
+        val history = headerHistory().filterNot { it.id == parent.id }
         val pages = MutableStateFlow(PagingData.from(history))
         val committed = MutableStateFlow<List<MessageEntity>>(emptyList())
-        val parent = history.last().copy(text = "The first quoted line\nThe second quoted line")
-        val preview = MutableStateFlow(ReplyPreviewData(parent.sender, parent.text))
         val text = "Reply motion test"
         var draft by mutableStateOf(ComposerDraftState(text, hydrated = true, revision = 1, replyTo = parent))
         var label = ""
@@ -5759,7 +5812,7 @@ class ComposerSendClearUiTest {
             replyTo = { draft.replyTo },
             replyPreview = { target ->
                 assertEquals(ReplyTarget(parent.msgid, parent.id), target)
-                preview
+                owner.replyPreview(target).also { assertEquals(ReplyPreviewData(parent.sender, parent.text), it.value) }
             },
             pages = pages,
             collapseTitleBar = { false },
@@ -5808,6 +5861,7 @@ class ComposerSendClearUiTest {
         val quotes = compose.onAllNodesWithTag("chat_reply_preview", useUnmergedTree = true)
         compose.mainClock.advanceTimeUntil(1_000) { quotes.fetchSemanticsNodes().isNotEmpty() }
         val quoteId = quote.fetchSemanticsNode().id
+        compose.onNode(hasText(parent.text) and hasAnyAncestor(hasTestTag("chat_reply_preview")), useUnmergedTree = true).assertIsDisplayed()
         val body = compose.onNodeWithText(text, useUnmergedTree = true)
         val bodyId = body.fetchSemanticsNode().id
         val start = body.getUnclippedBoundsInRoot()

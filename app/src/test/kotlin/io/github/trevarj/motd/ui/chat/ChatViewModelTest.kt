@@ -2759,6 +2759,7 @@ class ChatViewModelTest {
             val bubbleDraft = bubble.composerDraft.first { it.hydrated }
             assertEquals("from main", bubbleDraft.text)
             assertEquals(firstParent, bubbleDraft.replyTo)
+            assertEquals(ReplyPreviewData("alice", "first"), bubble.replyPreview(ReplyTarget(firstParent.msgid, firstParent.id)).value)
             assertEquals(channel.id, foreground.foregroundBufferId.value)
             assertTrue(manager.readMarkers.isEmpty())
 
@@ -2772,6 +2773,9 @@ class ChatViewModelTest {
 
             main.saveDraft("sent")
             main.submit("sent", {}, {}).join()
+            // The receiving surface never called setReply. Its first row needs the quote before
+            // a Room collector starts, including after the accepted draft has been consumed.
+            assertEquals(ReplyPreviewData("bob", "second"), main.replyPreview(ReplyTarget(secondParent.msgid, secondParent.id)).value)
             main.onPause()
             bubble.onResume()
             val restored = bubble.composerDraft.first { it.hydrated }
@@ -3750,6 +3754,30 @@ class ChatViewModelTest {
             vm.setReply(parent)
 
             assertEquals(ReplyPreviewData("alice", "original text"), vm.replyPreview(target).value)
+        }
+
+    @Test
+    fun `first outgoing quote uses the promoted or redacted parent rather than the selected snapshot`() =
+        runTest {
+            val parent = message(channel.id, "before edit", msgid = null, sender = "alice", id = 41)
+            val manager = FakeConnectionManager(network.id)
+            val vm = viewModel(channel, manager)
+            vm.state.first { it.buffer != null }
+            vm.composerDraft.first { it.hydrated }
+            val promoted = parent.copy(msgid = "confirmed", text = "after edit")
+            val target = ReplyTarget(promoted.msgid, promoted.id)
+
+            vm.setReply(parent)
+            vm.saveDraft("first")
+            manager.resolvedReply = promoted
+            vm.submit("first", {}, {}).join()
+            assertEquals(ReplyPreviewData("alice", "after edit"), vm.replyPreview(target).value)
+
+            vm.setReply(promoted)
+            vm.saveDraft("second")
+            manager.resolvedReply = promoted.copy(kind = MessageKind.REDACTED, text = "Message deleted")
+            vm.submit("second", {}, {}).join()
+            assertEquals(ReplyPreviewData("alice", "Message deleted"), vm.replyPreview(target).value)
         }
 
     @Test
@@ -8626,6 +8654,7 @@ class ChatViewModelTest {
         private val historyAvailability: HistoryAvailability = HistoryAvailability.NegotiatingOrOffline,
     ) : NoopConnectionManager() {
         private var currentClient: IrcClient? = client
+        var resolvedReply: MessageEntity? = null
         var lastSingleRowLabel: String? = null
             private set
         var lastSingleLineDestination: SingleLineDestination? = null
@@ -8727,6 +8756,7 @@ class ChatViewModelTest {
                     io.github.trevarj.motd.service.SendRejectionReason.PERSISTENCE_FAILED,
                 )
             }
+            if (replyToEventId != null) resolvedReply?.let { composer?.onReplyResolved?.invoke(it) }
             messages += SentMessage(bufferId, text, replyToEventId, channelContext)
             onAccepted?.invoke()
             return io.github.trevarj.motd.service.SendAcceptance.Accepted(
