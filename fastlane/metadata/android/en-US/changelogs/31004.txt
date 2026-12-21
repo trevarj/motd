@@ -1,0 +1,5 @@
+Failed media downloads show a compact retry card with the source hostname. Hold the card to see why it failed. Videos can still play when only their preview fails.
+
+Set a default chat view, organize service bots, and use Saved Messages as a notebook for text, voice notes, and scheduled items.
+
+The jump-to-newest button has a dedicated spot, replies distinguish loading from unavailable messages, and the timeline stays steadier when the keyboard closes.
