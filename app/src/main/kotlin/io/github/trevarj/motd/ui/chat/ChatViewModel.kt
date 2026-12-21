@@ -118,6 +118,7 @@ import io.github.trevarj.motd.ui.ai.AiComposerDraftSnapshot
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ReactionChip
 import io.github.trevarj.motd.ui.components.ReplyPreviewData
+import io.github.trevarj.motd.ui.components.ReplyPreviewState
 import io.github.trevarj.motd.ui.components.deriveChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.insertAtCursor
 import io.github.trevarj.motd.ui.nav.ChatRoute
@@ -1114,8 +1115,8 @@ class ChatViewModel
 
         private val replySenderNotInChannel = MutableStateFlow(false)
         private val replyPreviewCache =
-            object : LinkedHashMap<ReplyTarget, StateFlow<ReplyPreviewData?>>() {
-                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ReplyTarget, StateFlow<ReplyPreviewData?>>): Boolean = size > MAX_REPLY_PREVIEW_CACHE
+            object : LinkedHashMap<ReplyTarget, StateFlow<ReplyPreviewState>>() {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ReplyTarget, StateFlow<ReplyPreviewState>>): Boolean = size > MAX_REPLY_PREVIEW_CACHE
             }
         private val draftStateLock = Any()
         private val foregroundOwner = Any()
@@ -2418,10 +2419,10 @@ class ChatViewModel
                 override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, StateFlow<DccTransferEntity?>>): Boolean = size > MAX_REPLY_PREVIEW_CACHE
             }
 
-        fun replyPreview(target: ReplyTarget): StateFlow<ReplyPreviewData?> =
+        fun replyPreview(target: ReplyTarget): StateFlow<ReplyPreviewState> =
             synchronized(replyPreviewCache) {
                 replyPreviewCache.getOrPut(target) {
-                    createReplyPreviewFlow(target, initialValue = null)
+                    createReplyPreviewFlow(target, ReplyPreviewState.Loading)
                 }
             }
 
@@ -2608,11 +2609,11 @@ class ChatViewModel
 
         private fun createReplyPreviewFlow(
             target: ReplyTarget,
-            initialValue: ReplyPreviewData?,
-        ): StateFlow<ReplyPreviewData?> =
+            initialValue: ReplyPreviewState,
+        ): StateFlow<ReplyPreviewState> =
             messageRepository
                 .observeReplyTarget(bufferId, target.eventId, target.msgid)
-                .map { it?.toReplyPreviewData() }
+                .map { it?.toReplyPreviewData() ?: ReplyPreviewState.Unavailable }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)
 
         // --- read marker snapshot ---

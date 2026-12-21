@@ -93,7 +93,7 @@ internal fun CompactMessageRow(
     showSender: Boolean = true,
     failed: Boolean = false,
     pending: Boolean = false,
-    reply: ReplyPreviewData? = null,
+    reply: ReplyPreviewState? = null,
     onReplyClick: (() -> Unit)? = null,
     mediaUrls: List<String> = emptyList(),
     albumUrls: List<String> = emptyList(),

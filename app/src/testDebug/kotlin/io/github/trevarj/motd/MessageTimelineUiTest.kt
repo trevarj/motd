@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -41,6 +42,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -122,6 +124,7 @@ import io.github.trevarj.motd.ui.chat.viewportDateTime
 import io.github.trevarj.motd.ui.components.DayLabelFormatter
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.ReplyPreviewData
+import io.github.trevarj.motd.ui.components.ReplyPreviewState
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.PalettePreviewRoute
 import io.github.trevarj.motd.ui.settings.PalettePreviewScreen
@@ -710,7 +713,7 @@ class MessageTimelineUiTest {
     @Test
     fun eventOnlyReplyKeepsItsQuoteAndResolvesALateParent() {
         val target = ReplyTarget(eventId = 41)
-        val parent = MutableStateFlow<ReplyPreviewData?>(null)
+        val parent = MutableStateFlow<ReplyPreviewState>(ReplyPreviewState.Loading)
         val previews = mapOf(target to parent)
         var opened: ReplyTarget? = null
         val reply =
@@ -726,11 +729,14 @@ class MessageTimelineUiTest {
         )
 
         scrollTo(messageTag(2))
-        compose
-            .onNodeWithTag("chat_reply_preview", useUnmergedTree = true)
-            .assertIsDisplayed()
-            .assertHasNoClickAction()
         val unavailable = RuntimeEnvironment.getApplication().getString(R.string.chat_reply_target_unavailable)
+        val quote = compose.onNodeWithTag("chat_reply_preview", useUnmergedTree = true)
+        quote.assertIsDisplayed().assertHasNoClickAction().assertRangeInfoEquals(ProgressBarRangeInfo.Indeterminate)
+        compose.onNodeWithText(unavailable, useUnmergedTree = true).assertDoesNotExist()
+        val loadingHeight = bounds("chat_reply_preview").height
+
+        compose.runOnIdle { parent.value = ReplyPreviewState.Unavailable }
+        quote.assertHasNoClickAction()
         compose
             .onNode(hasText(unavailable) and hasAnyAncestor(hasTestTag("chat_reply_preview")), useUnmergedTree = true)
             .assertIsDisplayed()
@@ -753,7 +759,8 @@ class MessageTimelineUiTest {
             .assertHasClickAction()
             .performClick()
         compose.runOnIdle { assertEquals(ReplyTarget(eventId = 41), opened) }
-        compose.runOnIdle { parent.value = null }
+        assertEquals(loadingHeight, bounds("chat_reply_preview").height, 1f)
+        compose.runOnIdle { parent.value = ReplyPreviewState.Unavailable }
         compose.onNodeWithText("original parent body", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText(unavailable, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("chat_reply_preview", useUnmergedTree = true).assertHasNoClickAction()
@@ -2325,7 +2332,7 @@ class MessageTimelineUiTest {
         marker: TimelineAnchor? = null,
         onAcceptInvite: (Long) -> Unit = {},
         onDismissInvite: (Long) -> Unit = {},
-        replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?> = { MutableStateFlow(ReplyPreviewData("parent nick", "parent text")) },
+        replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewState> = { MutableStateFlow(ReplyPreviewData("parent nick", "parent text")) },
         onReplyPreviewClick: (ReplyTarget) -> Unit = {},
         dickordEnabled: Boolean = false,
         conversationName: String? = null,

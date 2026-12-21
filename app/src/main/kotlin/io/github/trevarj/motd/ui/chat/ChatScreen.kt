@@ -329,6 +329,7 @@ import io.github.trevarj.motd.ui.components.LocalWindowFeedback
 import io.github.trevarj.motd.ui.components.ReadAloudPlayer
 import io.github.trevarj.motd.ui.components.ReadAloudVoiceOptions
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
+import io.github.trevarj.motd.ui.components.ReplyPreviewState
 import io.github.trevarj.motd.ui.components.SurfaceBackdropPage
 import io.github.trevarj.motd.ui.components.TypingIndicatorRow
 import io.github.trevarj.motd.ui.components.VoiceUploadCue
@@ -1675,8 +1676,8 @@ internal fun ChatContent(
     onVoiceNoticeDismissed: () -> Unit = {},
     dictation: ChatDictationUi? = null,
     reactionChips: (String) -> List<io.github.trevarj.motd.ui.components.ReactionChip> = { emptyList() },
-    replyPreview: (ReplyTarget) -> StateFlow<io.github.trevarj.motd.ui.components.ReplyPreviewData?> = {
-        kotlinx.coroutines.flow.MutableStateFlow(null)
+    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewState> = {
+        kotlinx.coroutines.flow.MutableStateFlow(ReplyPreviewState.Unavailable)
     },
     onReplyPreviewClick: (ReplyTarget) -> Unit = {},
     dccTransfer: (MessageEntity) -> StateFlow<DccTransferEntity?> = {

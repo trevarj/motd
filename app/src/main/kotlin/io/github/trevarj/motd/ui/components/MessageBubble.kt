@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,6 +46,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -461,7 +463,7 @@ fun MessageBubble(
     senderIsFriend: Boolean = false,
     failed: Boolean = false,
     pending: Boolean = false,
-    reply: ReplyPreviewData? = null,
+    reply: ReplyPreviewState? = null,
     onReplyClick: (() -> Unit)? = null,
     mediaUrls: List<String> = emptyList(),
     audioPreviewUrls: List<String> = emptyList(),
@@ -1109,7 +1111,7 @@ private fun ComfortableActionBubble(
     senderIsFriend: Boolean = false,
     failed: Boolean = false,
     pending: Boolean = false,
-    reply: ReplyPreviewData? = null,
+    reply: ReplyPreviewState? = null,
     onReplyClick: (() -> Unit)? = null,
     mediaUrls: List<String> = emptyList(),
     audioPreviewUrls: List<String> = emptyList(),
@@ -1394,7 +1396,7 @@ private fun ActionMessageRow(
     dimmed: Boolean = false,
     failed: Boolean = false,
     pending: Boolean = false,
-    reply: ReplyPreviewData? = null,
+    reply: ReplyPreviewState? = null,
     onReplyClick: (() -> Unit)? = null,
     mediaUrls: List<String> = emptyList(),
     audioPreviewUrls: List<String> = emptyList(),
@@ -2036,7 +2038,7 @@ private fun TwoLineMessageRow(
     senderIsFriend: Boolean = false,
     failed: Boolean = false,
     pending: Boolean = false,
-    reply: ReplyPreviewData? = null,
+    reply: ReplyPreviewState? = null,
     onReplyClick: (() -> Unit)? = null,
     mediaUrls: List<String> = emptyList(),
     albumUrls: List<String> = emptyList(),
@@ -3059,16 +3061,22 @@ internal fun Modifier.senderNickTint(): Modifier =
         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
         .padding(horizontal = 4.dp, vertical = 1.dp)
 
+sealed interface ReplyPreviewState {
+    data object Loading : ReplyPreviewState
+
+    data object Unavailable : ReplyPreviewState
+}
+
 /** Resolved reply target for the quoted mini-bubble. */
 data class ReplyPreviewData(
     val sender: String,
     val text: String,
     val ircFormattedText: String? = null,
-)
+) : ReplyPreviewState
 
 @Composable
 internal fun ReplyMiniBubble(
-    reply: ReplyPreviewData,
+    reply: ReplyPreviewState,
     nickColors: NickColorScheme,
     onClick: (() -> Unit)? = null,
     parentColor: Color = MaterialTheme.colorScheme.background,
@@ -3084,12 +3092,25 @@ internal fun ReplyMiniBubble(
     val bodyInk = readingInk(MaterialTheme.colorScheme)
     val adjustPaletteReadability = LocalAdjustPaletteReadability.current
     val bodyColor = remember(bodyInk, previewColor, dimmed, adjustPaletteReadability) { messageContentColor(bodyInk, previewColor, dimmed, adjustPaletteReadability = adjustPaletteReadability) }
-    val nameInk = nickColors.nick(reply.sender, MaterialTheme.colorScheme.onPrimaryContainer)
-    val accent = remember(nameInk, previewColor, dimmed, nickColors, reply.sender) { messageContentColor(nameInk, previewColor, dimmed, adjustPaletteReadability = !nickColors.preservesAuthoredIdentity(reply.sender)) }
-    val formattedText = reply.ircFormattedText ?: reply.text
+    val sender = if (reply is ReplyPreviewData) reply.sender else stringResource(R.string.chat_action_reply)
+    val nameInk = nickColors.nick(sender, MaterialTheme.colorScheme.onPrimaryContainer)
+    val accent = remember(nameInk, previewColor, dimmed, nickColors, sender) { messageContentColor(nameInk, previewColor, dimmed, adjustPaletteReadability = !nickColors.preservesAuthoredIdentity(sender)) }
     val previewText =
-        remember(formattedText, previewColor, bodyColor, dimmed) {
-            mircFormattedText(formattedText, previewColor, bodyColor, if (dimmed) DIMMED_MESSAGE_TEXT_CONTRAST else MESSAGE_TEXT_CONTRAST)
+        when (reply) {
+            ReplyPreviewState.Loading -> {
+                null
+            }
+
+            ReplyPreviewState.Unavailable -> {
+                AnnotatedString(stringResource(R.string.chat_reply_target_unavailable))
+            }
+
+            is ReplyPreviewData -> {
+                val formattedText = reply.ircFormattedText ?: reply.text
+                remember(formattedText, previewColor, bodyColor, dimmed) {
+                    mircFormattedText(formattedText, previewColor, bodyColor, if (dimmed) DIMMED_MESSAGE_TEXT_CONTRAST else MESSAGE_TEXT_CONTRAST)
+                }
+            }
         }
     Row(
         modifier =
@@ -3107,26 +3128,43 @@ internal fun ReplyMiniBubble(
                     drawRect(accent, topLeft = Offset(railX, 0f), size = Size(railWidth, size.height))
                     drawContent()
                 }.let { modifier ->
-                    if (onClick != null) {
-                        modifier.clickable(onClickLabel = openLabel, onClick = onClick)
-                    } else {
-                        modifier
+                    when {
+                        reply == ReplyPreviewState.Loading -> modifier.progressSemantics()
+                        reply is ReplyPreviewData && onClick != null -> modifier.clickable(onClickLabel = openLabel, onClick = onClick)
+                        else -> modifier
                     }
                 }.padding(start = 3.dp),
     ) {
         Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
             Text(
-                text = reply.sender,
+                text = sender,
                 color = accent,
                 style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
-                text = previewText,
-                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
-                color = bodyColor,
-                maxLines = 2,
-            )
+            if (previewText == null) {
+                Text(
+                    text = "",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier =
+                        Modifier.width(144.dp).drawBehind {
+                            val radius = size.height / 4
+                            drawRoundRect(
+                                color = bodyColor.copy(alpha = 0.18f),
+                                topLeft = Offset(0f, radius),
+                                size = Size(size.width, 2 * radius),
+                                cornerRadius = CornerRadius(radius),
+                            )
+                        },
+                )
+            } else {
+                Text(
+                    text = previewText,
+                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
+                    color = bodyColor,
+                    maxLines = 2,
+                )
+            }
         }
     }
 }

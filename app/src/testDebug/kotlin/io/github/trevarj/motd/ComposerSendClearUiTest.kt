@@ -207,6 +207,7 @@ import io.github.trevarj.motd.ui.chat.timelineMessageTag
 import io.github.trevarj.motd.ui.components.ComposerAiTools
 import io.github.trevarj.motd.ui.components.ReactionChip
 import io.github.trevarj.motd.ui.components.ReplyPreviewData
+import io.github.trevarj.motd.ui.components.ReplyPreviewState
 import io.github.trevarj.motd.ui.nav.ChatKeyboardAction
 import io.github.trevarj.motd.ui.nav.ChatKeyboardNavigate
 import io.github.trevarj.motd.ui.share.PendingShare
@@ -516,7 +517,7 @@ class ComposerSendClearUiTest {
         parted: Boolean = false,
         onInviteUser: () -> Unit = {},
         replyTo: () -> MessageEntity? = { null },
-        replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?> = { MutableStateFlow(null) },
+        replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewState> = { MutableStateFlow(ReplyPreviewState.Unavailable) },
         onSetReply: (MessageEntity?) -> Unit = {},
         onReact: (MessageEntity, String) -> Unit = { _, _ -> },
         reactionChips: (String) -> List<ReactionChip> = { emptyList() },
@@ -5832,7 +5833,9 @@ class ComposerSendClearUiTest {
             liveConnection = { connection },
             draft = { draft },
             replyTo = { parent.takeIf { draft.text.isNotEmpty() } },
-            replyPreview = { target -> MutableStateFlow(parent?.takeIf { it.id == target.eventId }?.let { ReplyPreviewData(it.sender, it.text) }) },
+            replyPreview = { target ->
+                MutableStateFlow(parent?.takeIf { it.id == target.eventId }?.let { ReplyPreviewData(it.sender, it.text) } ?: ReplyPreviewState.Unavailable)
+            },
             pages = pages,
             historySyncStatus = historySyncStatus,
             entryState = { entry },

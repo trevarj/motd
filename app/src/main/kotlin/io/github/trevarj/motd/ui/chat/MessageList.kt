@@ -185,6 +185,7 @@ import io.github.trevarj.motd.ui.components.NewMessagesDivider
 import io.github.trevarj.motd.ui.components.ReactionChip
 import io.github.trevarj.motd.ui.components.RemoteMediaConsent
 import io.github.trevarj.motd.ui.components.ReplyPreviewData
+import io.github.trevarj.motd.ui.components.ReplyPreviewState
 import io.github.trevarj.motd.ui.components.SwipeToReplyContainer
 import io.github.trevarj.motd.ui.components.SystemEventPill
 import io.github.trevarj.motd.ui.components.botDisplayName
@@ -529,7 +530,7 @@ fun MessageList(
     suppressOutgoingPlacement: Boolean = false,
     onLiveEntryConsumed: (Long) -> Unit = {},
     reactionChips: (String) -> List<ReactionChip> = { emptyList() },
-    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?> = { MutableStateFlow(null) },
+    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewState> = { MutableStateFlow(ReplyPreviewState.Unavailable) },
     onReplyPreviewClick: (ReplyTarget) -> Unit = {},
     onDelete: (MessageEntity) -> Unit = {},
     highlightMsgid: String? = null,
@@ -1165,7 +1166,7 @@ fun MessageList(
 internal fun StartupOutgoingMessages(
     rows: List<MessageEntity>,
     networkId: Long?,
-    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?>,
+    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewState>,
     dickordEnabled: Boolean,
     onLongPress: (MessageEntity) -> Unit,
     onRetry: (MessageEntity) -> Unit,
@@ -1182,8 +1183,6 @@ internal fun StartupOutgoingMessages(
     ) {
         items(rows, key = { it.id }) { row ->
             CompositionLocalProvider(LocalComposerDelivery provides row.composerDelivery) {
-                val target = row.replyTarget()
-                val preview = resolvedReplyPreview(target, replyPreview)
                 MessageBubble(
                     sender = row.sender,
                     text = row.ircFormattedText ?: row.text,
@@ -1195,7 +1194,7 @@ internal fun StartupOutgoingMessages(
                     networkId = networkId,
                     failed = row.failed,
                     pending = row.pendingLabel != null,
-                    reply = displayedReplyPreview(target, preview, dickordEnabled),
+                    reply = displayedReplyPreview(row.replyTarget(), replyPreview, dickordEnabled),
                     onLongPress = { onLongPress(row) },
                     modifier = Modifier.testTag(timelineMessageTag(row.msgid, row.id)),
                 )
@@ -2084,28 +2083,15 @@ private fun MessageEntity.replyTarget(): ReplyTarget? =
 // Observe only composed rows, never scan the loaded Paging window. A replacement target or
 // owner must start from its own current value, not the last value held by a reused row.
 @Composable
-private fun resolvedReplyPreview(
-    target: ReplyTarget?,
-    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?>,
-): ReplyPreviewData? {
-    if (target == null) return null
-    val flow = remember(target, replyPreview) { replyPreview(target) }
-    return key(flow) { flow.collectAsStateWithLifecycle().value }
-}
-
-@Composable
 private fun displayedReplyPreview(
     target: ReplyTarget?,
-    resolved: ReplyPreviewData?,
+    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewState>,
     dickordEnabled: Boolean,
-): ReplyPreviewData? {
+): ReplyPreviewState? {
     if (target == null) return null
-    if (resolved == null) {
-        return ReplyPreviewData(
-            sender = stringResource(R.string.chat_action_reply),
-            text = stringResource(R.string.chat_reply_target_unavailable),
-        )
-    }
+    val flow = remember(target, replyPreview) { replyPreview(target) }
+    val resolved = key(flow) { flow.collectAsStateWithLifecycle().value }
+    if (resolved !is ReplyPreviewData) return resolved
     val sender = dickordNickLabel(resolved.sender, dickordEnabled)
     return if (sender == resolved.sender) resolved else resolved.copy(sender = sender)
 }
@@ -2178,7 +2164,7 @@ private fun MessageRow(
     onSenderLongClick: (String) -> Unit,
     onMentionClick: ((String) -> Unit)?,
     onMentionLongClick: ((String) -> Unit)?,
-    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?>,
+    replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewState>,
     onReplyPreviewClick: (ReplyTarget) -> Unit,
     onCollapseFool: (() -> Unit)? = null,
     attachedFoolCard: Boolean = false,
@@ -2229,8 +2215,7 @@ private fun MessageRow(
     }
 
     val replyTarget = msg.replyTarget()
-    val resolvedReply = resolvedReplyPreview(replyTarget, replyPreview)
-    val reply = displayedReplyPreview(replyTarget, resolvedReply, dickordEnabled)
+    val reply = displayedReplyPreview(replyTarget, replyPreview, dickordEnabled)
 
     // URL discovery is unnecessary for the overwhelming majority of IRC lines. Completed parses
     // come from a bounded process cache first; only a genuine miss waits for the fling to settle.
@@ -2569,7 +2554,7 @@ private fun MessageRow(
                         pending = msg.pendingLabel != null,
                         reply = reply,
                         onReplyClick =
-                            if (resolvedReply != null && replyTarget != null) {
+                            if (reply is ReplyPreviewData && replyTarget != null) {
                                 { onReplyPreviewClick(replyTarget) }
                             } else {
                                 null

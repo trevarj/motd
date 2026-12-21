@@ -133,6 +133,7 @@ import io.github.trevarj.motd.service.TypingTracker
 import io.github.trevarj.motd.testing.NoopConnectionManager
 import io.github.trevarj.motd.testing.ReadAloudHarness
 import io.github.trevarj.motd.ui.components.ReplyPreviewData
+import io.github.trevarj.motd.ui.components.ReplyPreviewState
 import io.github.trevarj.motd.ui.nav.ChatListRoute
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.observeDccSendVisit
@@ -3742,6 +3743,58 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun historicalQuoteWaitsForRoomThenTracksLateArrivalAndRedaction() =
+        runTest(dispatcher) {
+            val retained = message(channel.id, "retained", "first", "alice", 41)
+            val late = message(channel.id, "late", "second", "bob", 42)
+            val otherRoom = message(query.id, "not this room", late.msgid, "bob", 43).copy(dedupKey = "other-room")
+            val dao = db.messageDao()
+            dao.insertAll(listOf(retained, otherRoom))
+            val release = CompletableDeferred<Unit>()
+            val messages =
+                object : MessageRepository by FakeMessageRepository() {
+                    override fun observeReplyTarget(
+                        bufferId: Long,
+                        eventId: Long?,
+                        msgid: String?,
+                    ): Flow<MessageEntity?> =
+                        flow {
+                            release.await()
+                            emitAll(dao.observeReplyTarget(bufferId, eventId, msgid))
+                        }
+                }
+            val vm = viewModel(channel, FakeConnectionManager(network.id), messages = messages)
+            try {
+                vm.entryPreparationReady.first { it }
+                val existing = vm.replyPreview(ReplyTarget(retained.msgid, retained.id))
+                val missing = vm.replyPreview(ReplyTarget(msgid = late.msgid))
+                val seen = mutableListOf<ReplyPreviewState>()
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { existing.collect { seen += it } }
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { missing.collect() }
+                runCurrent()
+                assertEquals(listOf(ReplyPreviewState.Loading), seen)
+                assertEquals(ReplyPreviewState.Loading, missing.value)
+
+                release.complete(Unit)
+                runCurrent()
+                assertEquals(listOf(ReplyPreviewState.Loading, ReplyPreviewData("alice", "retained")), seen)
+                assertEquals(ReplyPreviewState.Unavailable, missing.value)
+
+                dao.insertAll(listOf(late))
+                runCurrent()
+                assertEquals(ReplyPreviewData("bob", "late"), missing.value)
+                dao.update(late.copy(kind = MessageKind.REDACTED, text = "Message deleted"))
+                runCurrent()
+                assertEquals(ReplyPreviewData("bob", "Message deleted"), missing.value)
+                dao.deleteById(late.id)
+                runCurrent()
+                assertEquals(ReplyPreviewState.Unavailable, missing.value)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
     fun `selecting reply primes its preview before the parent has a server msgid`() =
         runTest {
             val manager = FakeConnectionManager(network.id)
@@ -3749,7 +3802,7 @@ class ChatViewModelTest {
             vm.state.first { it.buffer != null }
             val parent = message(channel.id, "original text", msgid = null, sender = "alice", id = 41)
             val target = ReplyTarget(eventId = parent.id)
-            assertTrue(vm.replyPreview(target).value == null)
+            assertEquals(ReplyPreviewState.Loading, vm.replyPreview(target).value)
 
             vm.setReply(parent)
 
