@@ -2285,7 +2285,15 @@
     <string name="chat_remote_media_download">Загрузить медиа из интернета</string>
     <string name="chat_remote_media_retry">Повторить загрузку медиа из интернета</string>
     <string name="chat_remote_media_loading">Загрузка медиа из интернета</string>
-    <string name="chat_remote_media_failed">Не удалось загрузить медиа из интернета. Нажмите, чтобы повторить попытку.</string>
+    <string name="chat_remote_media_failed">Не удалось загрузить</string>
+    <string name="chat_media_failure_http">Медиасервер вернул код HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Не удалось связаться с медиасервером.</string>
+    <string name="chat_media_failure_timeout">Медиасервер не ответил вовремя.</string>
+    <string name="chat_media_failure_tls">Не удалось установить защищённое соединение с медиасервером.</string>
+    <string name="chat_media_failure_unreadable">Не удалось прочитать медиафайл.</string>
+    <string name="chat_remote_media_show_reason">Показать причину ошибки загрузки</string>
+    <string name="chat_remote_media_retrying">Загрузка…</string>
+    <string name="chat_video_thumbnail_unavailable">Предпросмотр недоступен</string>
     <string name="chat_link_preview_download">Загрузить предпросмотр ссылки</string>
     <string name="chat_link_preview_loading">Загрузка предпросмотра ссылки</string>
     <string name="chat_link_preview_failed">Не удалось загрузить предпросмотр. Нажмите, чтобы повторить попытку.</string>

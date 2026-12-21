@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">Externe Medien herunterladen</string>
     <string name="chat_remote_media_retry">Download externer Medien wiederholen</string>
     <string name="chat_remote_media_loading">Externe Medien werden heruntergeladen</string>
-    <string name="chat_remote_media_failed">Externe Medien konnten nicht heruntergeladen werden. Tippe, um es erneut zu versuchen.</string>
+    <string name="chat_remote_media_failed">Download fehlgeschlagen</string>
+    <string name="chat_media_failure_http">Der Medienserver hat HTTP %1$d zurückgegeben.</string>
+    <string name="chat_media_failure_unreachable">Der Medienserver war nicht erreichbar.</string>
+    <string name="chat_media_failure_timeout">Der Medienserver hat nicht rechtzeitig geantwortet.</string>
+    <string name="chat_media_failure_tls">Die sichere Verbindung zum Medienserver ist fehlgeschlagen.</string>
+    <string name="chat_media_failure_unreadable">Die Mediendatei konnte nicht gelesen werden.</string>
+    <string name="chat_remote_media_show_reason">Grund für den fehlgeschlagenen Download anzeigen</string>
+    <string name="chat_remote_media_retrying">Wird heruntergeladen…</string>
+    <string name="chat_video_thumbnail_unavailable">Vorschau nicht verfügbar</string>
     <string name="chat_link_preview_download">Linkvorschau herunterladen</string>
     <string name="chat_link_preview_loading">Linkvorschau wird heruntergeladen</string>
     <string name="chat_link_preview_failed">Vorschau konnte nicht geladen werden. Tippe, um es erneut zu versuchen.</string>

@@ -2164,7 +2164,15 @@
     <string name="chat_remote_media_download">ดาวน์โหลดสื่อจากภายนอก</string>
     <string name="chat_remote_media_retry">ลองดาวน์โหลดสื่อจากภายนอกอีกครั้ง</string>
     <string name="chat_remote_media_loading">กำลังดาวน์โหลดสื่อจากภายนอก</string>
-    <string name="chat_remote_media_failed">ดาวน์โหลดสื่อจากภายนอกไม่สำเร็จ แตะเพื่อลองอีกครั้ง</string>
+    <string name="chat_remote_media_failed">ดาวน์โหลดไม่สำเร็จ</string>
+    <string name="chat_media_failure_http">เซิร์ฟเวอร์สื่อส่งรหัส HTTP %1$d กลับมา</string>
+    <string name="chat_media_failure_unreachable">ไม่สามารถติดต่อเซิร์ฟเวอร์สื่อได้</string>
+    <string name="chat_media_failure_timeout">เซิร์ฟเวอร์สื่อใช้เวลาตอบกลับนานเกินไป</string>
+    <string name="chat_media_failure_tls">ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์สื่ออย่างปลอดภัยได้</string>
+    <string name="chat_media_failure_unreadable">ไม่สามารถอ่านไฟล์สื่อได้</string>
+    <string name="chat_remote_media_show_reason">แสดงสาเหตุที่ดาวน์โหลดไม่สำเร็จ</string>
+    <string name="chat_remote_media_retrying">กำลังดาวน์โหลด…</string>
+    <string name="chat_video_thumbnail_unavailable">ไม่สามารถแสดงตัวอย่างได้</string>
     <string name="chat_link_preview_download">ดาวน์โหลดตัวอย่างลิงก์</string>
     <string name="chat_link_preview_loading">กำลังดาวน์โหลดตัวอย่างลิงก์</string>
     <string name="chat_link_preview_failed">โหลดตัวอย่างไม่สำเร็จ แตะเพื่อลองอีกครั้ง</string>

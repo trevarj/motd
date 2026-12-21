@@ -2164,7 +2164,15 @@
     <string name="chat_remote_media_download">원격 미디어 다운로드</string>
     <string name="chat_remote_media_retry">원격 미디어 다운로드 다시 시도</string>
     <string name="chat_remote_media_loading">원격 미디어 다운로드 중</string>
-    <string name="chat_remote_media_failed">원격 미디어를 다운로드하지 못했습니다. 탭하여 다시 시도하세요.</string>
+    <string name="chat_remote_media_failed">다운로드 실패</string>
+    <string name="chat_media_failure_http">미디어 서버가 반환한 HTTP 상태 코드: %1$d.</string>
+    <string name="chat_media_failure_unreachable">미디어 서버에 연결할 수 없습니다.</string>
+    <string name="chat_media_failure_timeout">미디어 서버의 응답 시간이 초과되었습니다.</string>
+    <string name="chat_media_failure_tls">미디어 서버에 보안 연결을 설정하지 못했습니다.</string>
+    <string name="chat_media_failure_unreadable">미디어 파일을 읽을 수 없습니다.</string>
+    <string name="chat_remote_media_show_reason">다운로드 실패 이유 표시</string>
+    <string name="chat_remote_media_retrying">다운로드 중…</string>
+    <string name="chat_video_thumbnail_unavailable">미리보기 사용 불가</string>
     <string name="chat_link_preview_download">링크 미리보기 다운로드</string>
     <string name="chat_link_preview_loading">링크 미리보기 다운로드 중</string>
     <string name="chat_link_preview_failed">미리보기를 불러오지 못했습니다. 탭하여 다시 시도하세요.</string>

@@ -2164,7 +2164,15 @@
     <string name="chat_remote_media_download">Tải nội dung đa phương tiện từ xa</string>
     <string name="chat_remote_media_retry">Thử tải lại nội dung đa phương tiện từ xa</string>
     <string name="chat_remote_media_loading">Đang tải nội dung đa phương tiện từ xa</string>
-    <string name="chat_remote_media_failed">Không tải được nội dung đa phương tiện từ xa. Nhấn để thử lại.</string>
+    <string name="chat_remote_media_failed">Tải xuống thất bại</string>
+    <string name="chat_media_failure_http">Máy chủ phương tiện trả về mã HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Không thể kết nối với máy chủ phương tiện.</string>
+    <string name="chat_media_failure_timeout">Máy chủ phương tiện mất quá nhiều thời gian để phản hồi.</string>
+    <string name="chat_media_failure_tls">Không thể thiết lập kết nối bảo mật với máy chủ phương tiện.</string>
+    <string name="chat_media_failure_unreadable">Không thể đọc tệp phương tiện.</string>
+    <string name="chat_remote_media_show_reason">Hiện lý do tải xuống thất bại</string>
+    <string name="chat_remote_media_retrying">Đang tải xuống…</string>
+    <string name="chat_video_thumbnail_unavailable">Không có bản xem trước</string>
     <string name="chat_link_preview_download">Tải bản xem trước liên kết</string>
     <string name="chat_link_preview_loading">Đang tải bản xem trước liên kết</string>
     <string name="chat_link_preview_failed">Không tải được bản xem trước. Nhấn để thử lại.</string>

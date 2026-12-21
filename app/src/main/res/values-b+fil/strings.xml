@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">I-download ang online na media</string>
     <string name="chat_remote_media_retry">Subukang i-download muli ang online na media</string>
     <string name="chat_remote_media_loading">Dina-download ang online na media</string>
-    <string name="chat_remote_media_failed">Hindi na-download ang online na media. I-tap para subukan muli.</string>
+    <string name="chat_remote_media_failed">Hindi na-download</string>
+    <string name="chat_media_failure_http">Nagbalik ang server ng media ng HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Hindi makontak ang server ng media.</string>
+    <string name="chat_media_failure_timeout">Masyadong matagal bago tumugon ang server ng media.</string>
+    <string name="chat_media_failure_tls">Nabigo ang secure na koneksyon sa server ng media.</string>
+    <string name="chat_media_failure_unreadable">Hindi mabasa ang media file.</string>
+    <string name="chat_remote_media_show_reason">Ipakita kung bakit hindi na-download</string>
+    <string name="chat_remote_media_retrying">Dina-download…</string>
+    <string name="chat_video_thumbnail_unavailable">Walang preview</string>
     <string name="chat_link_preview_download">I-download ang preview ng link</string>
     <string name="chat_link_preview_loading">Dina-download ang preview ng link</string>
     <string name="chat_link_preview_failed">Hindi na-load ang preview. I-tap para subukan muli.</string>

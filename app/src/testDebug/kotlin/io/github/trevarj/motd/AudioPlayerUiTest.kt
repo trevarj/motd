@@ -79,6 +79,7 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import io.github.trevarj.motd.audio.AudioAttachment
 import io.github.trevarj.motd.audio.AudioCacheStatus
+import io.github.trevarj.motd.audio.AudioInputFailureKind
 import io.github.trevarj.motd.audio.AudioPlaybackOrigin
 import io.github.trevarj.motd.audio.AudioPlaybackRequest
 import io.github.trevarj.motd.audio.AudioPlaybackState
@@ -324,6 +325,159 @@ class AudioPlayerUiTest {
         compose.onNodeWithText("Couldn’t play · Unsupported codec").assertIsDisplayed()
         compose.onNodeWithContentDescription("Retry audio").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(List(3) { attachment to 7L }, toggles) }
+    }
+
+    @Test
+    fun remote_download_retry_keeps_its_card_metadata_and_message_actions_until_playback() {
+        val attachment = voiceAudio("https://files.example/private/voice.opus?token=hidden#motd-key=private").copy(encrypted = true)
+        val origin = audioOrigin(isSelf = false)
+        val player = ProjectionPlayer()
+        val item =
+            SimpleBasePlayer.MediaItemData
+                .Builder(attachment.playbackId)
+                .setMediaItem(MediaItem.Builder().setMediaId(attachment.playbackId).build())
+                .setDurationUs(60_000_000)
+                .build()
+        val ready =
+            SimpleBasePlayer.State
+                .Builder()
+                .setPlaylist(listOf(item))
+                .setPlaybackState(Player.STATE_READY)
+                .build()
+        var state by mutableStateOf(
+            AudioPlaybackState(
+                activeId = attachment.playbackId,
+                error = "The audio host could not provide the file",
+                attachment = attachment,
+                origin = origin,
+                downloadFailure = AudioInputFailureKind.HTTP_FAILED,
+            ),
+        )
+        val retries = mutableListOf<AudioPlaybackRequest>()
+        var actions = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AudioAttachmentPlayers(
+                    attachments = listOf(attachment),
+                    playbackState = state,
+                    networkId = origin.networkId,
+                    origin = origin,
+                    isSelf = false,
+                    formattedTime = "12:34 PM",
+                    onToggle = { item, network ->
+                        retries += AudioPlaybackRequest(item, network, origin)
+                        state = state.copy(error = null, loading = true)
+                    },
+                    onSeek = { _, _ -> },
+                    onMessageActions = { actions++ },
+                )
+            }
+        }
+
+        val card = compose.onNodeWithTag("audio_player", useUnmergedTree = true)
+        val timestamp = compose.onNodeWithTag("audio_message_send_time", useUnmergedTree = true)
+        val bounds = card.getUnclippedBoundsInRoot()
+        val timestampBounds = timestamp.getUnclippedBoundsInRoot()
+        assertTrue(timestampBounds.top >= bounds.bottom)
+        compose.onNodeWithText("Download failed").assertIsDisplayed()
+        compose.onNodeWithText("files.example").assertIsDisplayed()
+        compose.onNodeWithText("hidden", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("private", substring = true).assertDoesNotExist()
+
+        card.performTouchInput { longClick() }
+        compose.onNodeWithText("The audio host could not provide the file").assertIsDisplayed()
+        compose.onNodeWithTag("remote_media_context_action").performClick()
+        compose.onNodeWithTag("audio_details_message_actions").performClick()
+        compose.runOnIdle {
+            assertEquals(1, actions)
+            assertTrue(retries.isEmpty())
+        }
+        card.performTouchInput { click(Offset(12f, center.y)) }
+        compose.onNodeWithText("Downloading…").assertIsDisplayed()
+        assertEquals(bounds, card.getUnclippedBoundsInRoot())
+        assertEquals(timestampBounds, timestamp.getUnclippedBoundsInRoot())
+        card.performTouchInput { click(center) }
+        card.performTouchInput { longClick() }
+        compose.onNodeWithTag("audio_details_message_actions").performClick()
+        compose.runOnIdle {
+            assertEquals(2, actions)
+            assertEquals(listOf(AudioPlaybackRequest(attachment, origin.networkId, origin)), retries)
+            player.publish(ready.buildUpon().setPlaybackState(Player.STATE_BUFFERING).build())
+            state = projectAudioPlaybackState(state, player)
+        }
+        compose.onNodeWithText("Downloading…").assertIsDisplayed()
+        compose.runOnIdle {
+            player.publish(ready)
+            state = projectAudioPlaybackState(state, player)
+        }
+        compose.onNodeWithText("Downloading…").assertDoesNotExist()
+        compose.onNodeWithTag("audio_player_scrubber", useUnmergedTree = true).assertIsEnabled()
+        timestamp.assertIsDisplayed()
+    }
+
+    @Test
+    fun the_same_audio_url_in_another_message_does_not_inherit_the_failed_download() {
+        val attachment = audio()
+        val failedOrigin = audioOrigin(isSelf = false)
+        val otherOrigin = failedOrigin.copy(eventId = 8, msgid = "other")
+        val state =
+            AudioPlaybackState(
+                activeId = attachment.playbackId,
+                origin = failedOrigin,
+                error = "The audio host could not provide the file",
+                downloadFailure = AudioInputFailureKind.HTTP_FAILED,
+            )
+        var requestedOrigin: AudioPlaybackOrigin? = null
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Column {
+                    for (origin in listOf(failedOrigin, otherOrigin)) {
+                        AudioAttachmentPlayers(
+                            attachments = listOf(attachment),
+                            playbackState = state,
+                            networkId = origin.networkId,
+                            origin = origin,
+                            isSelf = false,
+                            onToggle = { _, _ -> requestedOrigin = origin },
+                            onSeek = { _, _ -> },
+                        )
+                    }
+                }
+            }
+        }
+
+        compose.onNodeWithText("Download failed").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Download and play audio").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(otherOrigin, requestedOrigin) }
+    }
+
+    @Test
+    fun expired_links_and_local_file_errors_keep_their_playback_explanation() {
+        val remote = audio()
+        val local = AudioAttachment(url = "file:///missing.ogg")
+        var attachment by mutableStateOf(remote)
+        var error by mutableStateOf("This audio link has expired")
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AudioAttachmentPlayers(
+                    attachments = listOf(attachment),
+                    playbackState = AudioPlaybackState(activeId = attachment.playbackId, error = error),
+                    networkId = null,
+                    isSelf = false,
+                    onToggle = { _, _ -> },
+                    onSeek = { _, _ -> },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Couldn’t play · This audio link has expired").assertIsDisplayed()
+        compose.onNodeWithText("Download failed").assertDoesNotExist()
+        compose.runOnIdle {
+            attachment = local
+            error = "The local audio file is unavailable"
+        }
+        compose.onNodeWithText("Couldn’t play · The local audio file is unavailable").assertIsDisplayed()
+        compose.onNodeWithText("Download failed").assertDoesNotExist()
     }
 
     @Test fun playback_http_consent_precedes_download_and_play_and_can_be_cancelled() {

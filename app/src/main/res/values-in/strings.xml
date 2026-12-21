@@ -2164,7 +2164,15 @@
     <string name="chat_remote_media_download">Unduh media dari internet</string>
     <string name="chat_remote_media_retry">Coba unduh media dari internet lagi</string>
     <string name="chat_remote_media_loading">Mengunduh media dari internet</string>
-    <string name="chat_remote_media_failed">Gagal mengunduh media dari internet. Ketuk untuk mencoba lagi.</string>
+    <string name="chat_remote_media_failed">Gagal mengunduh</string>
+    <string name="chat_media_failure_http">Server media mengembalikan HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Server media tidak dapat dijangkau.</string>
+    <string name="chat_media_failure_timeout">Server media terlalu lama merespons.</string>
+    <string name="chat_media_failure_tls">Koneksi aman ke server media gagal.</string>
+    <string name="chat_media_failure_unreadable">File media tidak dapat dibaca.</string>
+    <string name="chat_remote_media_show_reason">Tampilkan alasan unduhan gagal</string>
+    <string name="chat_remote_media_retrying">Mengunduh…</string>
+    <string name="chat_video_thumbnail_unavailable">Pratinjau tidak tersedia</string>
     <string name="chat_link_preview_download">Unduh pratinjau tautan</string>
     <string name="chat_link_preview_loading">Mengunduh pratinjau tautan</string>
     <string name="chat_link_preview_failed">Pratinjau gagal dimuat. Ketuk untuk mencoba lagi.</string>

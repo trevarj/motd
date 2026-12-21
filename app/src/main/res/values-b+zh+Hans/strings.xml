@@ -2164,7 +2164,15 @@
     <string name="chat_remote_media_download">下载远程媒体</string>
     <string name="chat_remote_media_retry">重试下载远程媒体</string>
     <string name="chat_remote_media_loading">正在下载远程媒体</string>
-    <string name="chat_remote_media_failed">远程媒体下载失败。点按重试。</string>
+    <string name="chat_remote_media_failed">下载失败</string>
+    <string name="chat_media_failure_http">媒体服务器返回了 HTTP %1$d。</string>
+    <string name="chat_media_failure_unreachable">无法连接到媒体服务器。</string>
+    <string name="chat_media_failure_timeout">媒体服务器响应超时。</string>
+    <string name="chat_media_failure_tls">无法与媒体服务器建立安全连接。</string>
+    <string name="chat_media_failure_unreadable">无法读取媒体文件。</string>
+    <string name="chat_remote_media_show_reason">显示下载失败的原因</string>
+    <string name="chat_remote_media_retrying">正在下载…</string>
+    <string name="chat_video_thumbnail_unavailable">无法预览</string>
     <string name="chat_link_preview_download">下载链接预览</string>
     <string name="chat_link_preview_loading">正在下载链接预览</string>
     <string name="chat_link_preview_failed">预览失败。点按重试。</string>

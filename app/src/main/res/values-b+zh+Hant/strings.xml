@@ -2164,7 +2164,15 @@
     <string name="chat_remote_media_download">下載遠端媒體</string>
     <string name="chat_remote_media_retry">重試下載遠端媒體</string>
     <string name="chat_remote_media_loading">正在下載遠端媒體</string>
-    <string name="chat_remote_media_failed">無法下載遠端媒體。輕觸即可重試。</string>
+    <string name="chat_remote_media_failed">下載失敗</string>
+    <string name="chat_media_failure_http">媒體伺服器傳回 HTTP %1$d。</string>
+    <string name="chat_media_failure_unreachable">無法連線到媒體伺服器。</string>
+    <string name="chat_media_failure_timeout">媒體伺服器回應逾時。</string>
+    <string name="chat_media_failure_tls">無法與媒體伺服器建立安全連線。</string>
+    <string name="chat_media_failure_unreadable">無法讀取媒體檔案。</string>
+    <string name="chat_remote_media_show_reason">顯示下載失敗的原因</string>
+    <string name="chat_remote_media_retrying">正在下載…</string>
+    <string name="chat_video_thumbnail_unavailable">無法預覽</string>
     <string name="chat_link_preview_download">下載連結預覽</string>
     <string name="chat_link_preview_loading">正在下載連結預覽</string>
     <string name="chat_link_preview_failed">無法載入預覽。輕觸即可重試。</string>

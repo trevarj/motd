@@ -2205,7 +2205,15 @@
     <string name="chat_remote_media_download">Изтегляне на медийно съдържание от интернет</string>
     <string name="chat_remote_media_retry">Повторен опит за изтегляне на медийно съдържание</string>
     <string name="chat_remote_media_loading">Изтегля се медийно съдържание</string>
-    <string name="chat_remote_media_failed">Медийното съдържание не можа да се изтегли. Докоснете за нов опит.</string>
+    <string name="chat_remote_media_failed">Неуспешно изтегляне</string>
+    <string name="chat_media_failure_http">Медийният сървър върна HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Медийният сървър е недостъпен.</string>
+    <string name="chat_media_failure_timeout">Медийният сървър не отговори навреме.</string>
+    <string name="chat_media_failure_tls">Неуспешна защитена връзка с медийния сървър.</string>
+    <string name="chat_media_failure_unreadable">Медийният файл не можа да бъде прочетен.</string>
+    <string name="chat_remote_media_show_reason">Показване на причината за неуспешното изтегляне</string>
+    <string name="chat_remote_media_retrying">Изтегляне…</string>
+    <string name="chat_video_thumbnail_unavailable">Няма предварителен преглед</string>
     <string name="chat_link_preview_download">Изтегляне на визуализацията на връзката</string>
     <string name="chat_link_preview_loading">Изтегля се визуализацията на връзката</string>
     <string name="chat_link_preview_failed">Визуализацията не можа да се зареди. Докоснете за нов опит.</string>

@@ -2284,7 +2284,15 @@
     <string name="chat_remote_media_download">Prenesi oddaljeno predstavnost</string>
     <string name="chat_remote_media_retry">Znova poskusi prenesti oddaljeno predstavnost</string>
     <string name="chat_remote_media_loading">Prenašanje oddaljene predstavnosti</string>
-    <string name="chat_remote_media_failed">Prenos oddaljene predstavnosti ni uspel. Tapnite za ponovni poskus.</string>
+    <string name="chat_remote_media_failed">Prenos ni uspel</string>
+    <string name="chat_media_failure_http">Predstavnostni strežnik je vrnil kodo HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Povezave s predstavnostnim strežnikom ni bilo mogoče vzpostaviti.</string>
+    <string name="chat_media_failure_timeout">Predstavnostni strežnik se ni odzval pravočasno.</string>
+    <string name="chat_media_failure_tls">Varne povezave s predstavnostnim strežnikom ni bilo mogoče vzpostaviti.</string>
+    <string name="chat_media_failure_unreadable">Predstavnostne datoteke ni bilo mogoče prebrati.</string>
+    <string name="chat_remote_media_show_reason">Prikaži, zakaj prenos ni uspel</string>
+    <string name="chat_remote_media_retrying">Prenašanje…</string>
+    <string name="chat_video_thumbnail_unavailable">Predogled ni na voljo</string>
     <string name="chat_link_preview_download">Prenesi predogled povezave</string>
     <string name="chat_link_preview_loading">Prenašanje predogleda povezave</string>
     <string name="chat_link_preview_failed">Predogleda ni bilo mogoče naložiti. Tapnite za ponovni poskus.</string>

@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">रिमोट मीडिया डाउनलोड करें</string>
     <string name="chat_remote_media_retry">रिमोट मीडिया फिर से डाउनलोड करें</string>
     <string name="chat_remote_media_loading">रिमोट मीडिया डाउनलोड हो रहा है</string>
-    <string name="chat_remote_media_failed">रिमोट मीडिया डाउनलोड नहीं हो सका। फिर से कोशिश करने के लिए टैप करें।</string>
+    <string name="chat_remote_media_failed">डाउनलोड विफल रहा</string>
+    <string name="chat_media_failure_http">मीडिया सर्वर ने HTTP %1$d लौटाया।</string>
+    <string name="chat_media_failure_unreachable">मीडिया सर्वर से संपर्क नहीं हो सका।</string>
+    <string name="chat_media_failure_timeout">मीडिया सर्वर ने जवाब देने में बहुत ज़्यादा समय लिया।</string>
+    <string name="chat_media_failure_tls">मीडिया सर्वर से सुरक्षित कनेक्शन स्थापित नहीं हो सका।</string>
+    <string name="chat_media_failure_unreadable">मीडिया फ़ाइल पढ़ी नहीं जा सकी।</string>
+    <string name="chat_remote_media_show_reason">डाउनलोड विफल होने का कारण दिखाएँ</string>
+    <string name="chat_remote_media_retrying">डाउनलोड हो रहा है…</string>
+    <string name="chat_video_thumbnail_unavailable">पूर्वावलोकन उपलब्ध नहीं है</string>
     <string name="chat_link_preview_download">लिंक का प्रीव्यू डाउनलोड करें</string>
     <string name="chat_link_preview_loading">लिंक का प्रीव्यू डाउनलोड हो रहा है</string>
     <string name="chat_link_preview_failed">प्रीव्यू लोड नहीं हो सका। फिर से कोशिश करने के लिए टैप करें।</string>

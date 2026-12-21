@@ -2205,7 +2205,15 @@
     <string name="chat_remote_media_download">Преземи онлајн медиум</string>
     <string name="chat_remote_media_retry">Обиди се повторно да го преземеш онлајн медиумот</string>
     <string name="chat_remote_media_loading">Се презема онлајн медиумот</string>
-    <string name="chat_remote_media_failed">Медиумот не се презема. Допри за повторен обид.</string>
+    <string name="chat_remote_media_failed">Преземањето не успеа</string>
+    <string name="chat_media_failure_http">Серверот за медиуми врати HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Не може да се пристапи до серверот за медиуми.</string>
+    <string name="chat_media_failure_timeout">На серверот за медиуми му требаше предолго да одговори.</string>
+    <string name="chat_media_failure_tls">Безбедната врска со серверот за медиуми не успеа.</string>
+    <string name="chat_media_failure_unreadable">Медиумската датотека не можеше да се прочита.</string>
+    <string name="chat_remote_media_show_reason">Прикажи зошто преземањето не успеа</string>
+    <string name="chat_remote_media_retrying">Се презема…</string>
+    <string name="chat_video_thumbnail_unavailable">Нема преглед</string>
     <string name="chat_link_preview_download">Преземи преглед на врската</string>
     <string name="chat_link_preview_loading">Се презема прегледот на врската</string>
     <string name="chat_link_preview_failed">Прегледот не се вчита. Допри за повторен обид.</string>

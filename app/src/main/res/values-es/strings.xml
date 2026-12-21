@@ -2244,7 +2244,15 @@
     <string name="chat_remote_media_download">Descargar contenido multimedia remoto</string>
     <string name="chat_remote_media_retry">Reintentar la descarga de contenido multimedia remoto</string>
     <string name="chat_remote_media_loading">Descargando contenido multimedia remoto</string>
-    <string name="chat_remote_media_failed">No se pudo descargar el contenido multimedia remoto. Toca para reintentar.</string>
+    <string name="chat_remote_media_failed">Error de descarga</string>
+    <string name="chat_media_failure_http">El servidor multimedia devolvió el código HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">No se pudo contactar con el servidor multimedia.</string>
+    <string name="chat_media_failure_timeout">El servidor multimedia tardó demasiado en responder.</string>
+    <string name="chat_media_failure_tls">Falló la conexión segura con el servidor multimedia.</string>
+    <string name="chat_media_failure_unreadable">No se pudo leer el archivo multimedia.</string>
+    <string name="chat_remote_media_show_reason">Mostrar por qué falló la descarga</string>
+    <string name="chat_remote_media_retrying">Descargando…</string>
+    <string name="chat_video_thumbnail_unavailable">Vista previa no disponible</string>
     <string name="chat_link_preview_download">Descargar vista previa del enlace</string>
     <string name="chat_link_preview_loading">Descargando vista previa del enlace</string>
     <string name="chat_link_preview_failed">No se pudo cargar la vista previa. Toca para reintentar.</string>

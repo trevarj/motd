@@ -2244,7 +2244,15 @@
     <string name="chat_remote_media_download">Télécharger le média distant</string>
     <string name="chat_remote_media_retry">Réessayer de télécharger le média distant</string>
     <string name="chat_remote_media_loading">Téléchargement du média distant…</string>
-    <string name="chat_remote_media_failed">Échec du téléchargement du média distant. Appuyez pour réessayer.</string>
+    <string name="chat_remote_media_failed">Échec du téléchargement</string>
+    <string name="chat_media_failure_http">Le serveur multimédia a renvoyé le code HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Impossible de joindre le serveur multimédia.</string>
+    <string name="chat_media_failure_timeout">Le serveur multimédia a mis trop de temps à répondre.</string>
+    <string name="chat_media_failure_tls">La connexion sécurisée au serveur multimédia a échoué.</string>
+    <string name="chat_media_failure_unreadable">Impossible de lire le fichier multimédia.</string>
+    <string name="chat_remote_media_show_reason">Afficher la raison de l’échec du téléchargement</string>
+    <string name="chat_remote_media_retrying">Téléchargement…</string>
+    <string name="chat_video_thumbnail_unavailable">Aperçu indisponible</string>
     <string name="chat_link_preview_download">Télécharger l’aperçu du lien</string>
     <string name="chat_link_preview_loading">Téléchargement de l’aperçu du lien…</string>
     <string name="chat_link_preview_failed">Échec du chargement de l’aperçu. Appuyez pour réessayer.</string>

@@ -37,7 +37,16 @@ data class AudioPlaybackState(
     val networkName: String? = null,
     val loadingFraction: Float? = null,
     val waveform: AudioWaveform? = attachment?.waveform,
-)
+    val networkId: Long? = origin?.networkId,
+    val downloadFailure: AudioInputFailureKind? = null,
+) {
+    internal fun isFrom(
+        networkId: Long?,
+        origin: AudioPlaybackOrigin?,
+    ): Boolean =
+        this.networkId == networkId && this.origin?.networkId == origin?.networkId &&
+            this.origin?.bufferId == origin?.bufferId && this.origin?.eventId == origin?.eventId
+}
 
 enum class AudioCacheStatus {
     UNKNOWN,

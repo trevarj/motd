@@ -2365,7 +2365,15 @@
     <string name="chat_remote_media_download">تنزيل الوسائط البعيدة</string>
     <string name="chat_remote_media_retry">إعادة محاولة تنزيل الوسائط البعيدة</string>
     <string name="chat_remote_media_loading">جارٍ تنزيل الوسائط البعيدة</string>
-    <string name="chat_remote_media_failed">تعذّر تنزيل الوسائط البعيدة. انقر لإعادة المحاولة.</string>
+    <string name="chat_remote_media_failed">تعذّر التنزيل</string>
+    <string name="chat_media_failure_http">أعاد خادم الوسائط رمز HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">تعذّر الوصول إلى خادم الوسائط.</string>
+    <string name="chat_media_failure_timeout">استغرق خادم الوسائط وقتًا طويلاً للرد.</string>
+    <string name="chat_media_failure_tls">فشل الاتصال الآمن بخادم الوسائط.</string>
+    <string name="chat_media_failure_unreadable">تعذّرت قراءة ملف الوسائط.</string>
+    <string name="chat_remote_media_show_reason">عرض سبب تعذّر التنزيل</string>
+    <string name="chat_remote_media_retrying">جارٍ التنزيل…</string>
+    <string name="chat_video_thumbnail_unavailable">المعاينة غير متاحة</string>
     <string name="chat_link_preview_download">تنزيل معاينة الرابط</string>
     <string name="chat_link_preview_loading">جارٍ تنزيل معاينة الرابط</string>
     <string name="chat_link_preview_failed">تعذّر تحميل المعاينة. انقر لإعادة المحاولة.</string>

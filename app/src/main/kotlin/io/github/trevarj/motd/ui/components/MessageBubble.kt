@@ -1004,18 +1004,13 @@ fun MessageBubble(
                         networkId = networkId,
                         onOpenMedia = onOpenMedia,
                         onLongPress = onLongPress,
-                        // Reserve a 4:3 box until the bitmap lands so rows don't jump the reversed-list
-                        // anchor.
+                        originColor = textColor,
+                        sourceModifier = Modifier.padding(vertical = 2.dp),
                         modifier =
                             Modifier
-                                .padding(vertical = 2.dp)
                                 .heightIn(max = 280.dp)
                                 .aspectRatio(4f / 3f)
                                 .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp))),
-                    )
-                    MediaOriginCaption(
-                        url,
-                        color = textColor,
                     )
                 }
             }
@@ -1353,15 +1348,14 @@ private fun ComfortableActionBubble(
                         networkId = networkId,
                         onOpenMedia = onOpenMedia,
                         onLongPress = onLongPress,
+                        originColor = roles.content,
+                        sourceModifier = Modifier.padding(top = 2.dp).widthIn(max = 280.dp),
                         modifier =
                             Modifier
-                                .padding(top = 2.dp)
-                                .widthIn(max = 280.dp)
                                 .heightIn(max = 240.dp)
                                 .aspectRatio(4f / 3f)
                                 .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(10.dp))),
                     )
-                    MediaOriginCaption(url, color = roles.content, modifier = Modifier.widthIn(max = 280.dp))
                 }
             }
 
@@ -1603,15 +1597,14 @@ private fun ActionMessageRow(
                         networkId = networkId,
                         onOpenMedia = onOpenMedia,
                         onLongPress = onLongPress,
+                        originColor = bodyColor,
+                        sourceModifier = Modifier.padding(top = 2.dp).widthIn(max = 280.dp),
                         modifier =
                             Modifier
-                                .padding(top = 2.dp)
-                                .widthIn(max = 280.dp)
                                 .heightIn(max = 240.dp)
                                 .aspectRatio(4f / 3f)
                                 .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(10.dp))),
                     )
-                    MediaOriginCaption(url, color = bodyColor, modifier = Modifier.widthIn(max = 280.dp))
                 }
             }
 
@@ -2303,15 +2296,14 @@ private fun TwoLineMessageRow(
                         networkId = networkId,
                         onOpenMedia = onOpenMedia,
                         onLongPress = onLongPress,
+                        originColor = bodyColor,
+                        sourceModifier = Modifier.padding(vertical = 2.dp).widthIn(max = 280.dp),
                         modifier =
                             Modifier
-                                .padding(vertical = 2.dp)
-                                .widthIn(max = 280.dp)
                                 .heightIn(max = 240.dp)
                                 .aspectRatio(4f / 3f)
                                 .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(10.dp))),
                     )
-                    MediaOriginCaption(url, color = bodyColor, modifier = Modifier.widthIn(max = 280.dp))
                 }
             }
 

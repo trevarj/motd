@@ -14,6 +14,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -51,6 +52,7 @@ enum class AudioInputFailureKind {
 
 class AudioInputException(
     val kind: AudioInputFailureKind,
+    internal val retryableDownload: Boolean = kind == AudioInputFailureKind.ROUTE_UNAVAILABLE || kind == AudioInputFailureKind.TLS_FAILED,
 ) : Exception(kind.safeMessage)
 
 private val AudioInputFailureKind.safeMessage: String
@@ -360,8 +362,8 @@ class AudioInputMaterializer
                 throw error
             } catch (_: SSLException) {
                 throw AudioInputException(AudioInputFailureKind.TLS_FAILED)
-            } catch (_: Exception) {
-                throw AudioInputException(AudioInputFailureKind.READ_FAILED)
+            } catch (_: IOException) {
+                throw AudioInputException(AudioInputFailureKind.READ_FAILED, retryableDownload = true)
             } finally {
                 try {
                     route?.close()
@@ -393,7 +395,7 @@ class AudioInputMaterializer
                 onProgress(0L, total)
                 val source = connection.inputStream
                 input.set(source)
-                output.outputStream().use { sink ->
+                withDownloadSink(output) { sink ->
                     copyStream(source, sink, total, checkCancellation, onProgress)
                 }
             }
@@ -476,7 +478,7 @@ class AudioInputMaterializer
                         throw AudioInputException(AudioInputFailureKind.TOO_LARGE)
                     }
                     onProgress(0L, total)
-                    output.outputStream().use { sink ->
+                    withDownloadSink(output) { sink ->
                         if (chunked) {
                             copyChunked(response, sink, checkCancellation, onProgress)
                         } else {
@@ -487,9 +489,33 @@ class AudioInputMaterializer
             }
         }
 
+        private inline fun withDownloadSink(
+            output: File,
+            write: (OutputStream) -> Unit,
+        ) {
+            localDownloadWrite {
+                output.outputStream().use { sink ->
+                    try {
+                        write(sink)
+                    } catch (error: SSLException) {
+                        throw error
+                    } catch (_: IOException) {
+                        throw AudioInputException(AudioInputFailureKind.READ_FAILED, retryableDownload = true)
+                    }
+                }
+            }
+        }
+
+        private inline fun <T> localDownloadWrite(write: () -> T): T =
+            try {
+                write()
+            } catch (_: IOException) {
+                throw AudioInputException(AudioInputFailureKind.READ_FAILED)
+            }
+
         private fun copyStream(
             input: InputStream,
-            output: java.io.OutputStream,
+            output: OutputStream,
             total: Long?,
             checkCancellation: () -> Unit,
             onProgress: (Long, Long?) -> Unit,
@@ -508,16 +534,16 @@ class AudioInputMaterializer
                 if (count.toLong() > MAX_AUDIO_INPUT_BYTES - received) {
                     throw AudioInputException(AudioInputFailureKind.TOO_LARGE)
                 }
-                output.write(buffer, 0, count)
+                localDownloadWrite { output.write(buffer, 0, count) }
                 received += count
                 onProgress(received, total)
             }
-            if (total != null && received != total) throw AudioInputException(AudioInputFailureKind.READ_FAILED)
+            if (total != null && received != total) throw AudioInputException(AudioInputFailureKind.READ_FAILED, retryableDownload = true)
         }
 
         private fun copyChunked(
             input: BufferedInputStream,
-            output: java.io.OutputStream,
+            output: OutputStream,
             checkCancellation: () -> Unit,
             onProgress: (Long, Long?) -> Unit,
         ) {
@@ -551,7 +577,7 @@ class AudioInputMaterializer
                     val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
                     if (count < 0) throw IOException("Truncated HTTP chunk")
                     if (count == 0) continue
-                    output.write(buffer, 0, count)
+                    localDownloadWrite { output.write(buffer, 0, count) }
                     remaining -= count
                     received += count
                     onProgress(received, null)
@@ -583,7 +609,12 @@ class AudioInputMaterializer
 
                 HttpURLConnection.HTTP_GONE -> throw AudioInputException(AudioInputFailureKind.EXPIRED)
             }
-            if (code !in 200..299) throw AudioInputException(AudioInputFailureKind.HTTP_FAILED)
+            if (code !in 200..299) {
+                throw AudioInputException(
+                    AudioInputFailureKind.HTTP_FAILED,
+                    retryableDownload = code in 500..599 || code == 408 || code == 425 || code == 429,
+                )
+            }
         }
 
         private suspend fun cancellableBlocking(

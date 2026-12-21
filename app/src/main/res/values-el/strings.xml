@@ -2205,7 +2205,15 @@
     <string name="chat_remote_media_download">Λήψη απομακρυσμένων πολυμέσων</string>
     <string name="chat_remote_media_retry">Επανάληψη λήψης απομακρυσμένων πολυμέσων</string>
     <string name="chat_remote_media_loading">Λήψη απομακρυσμένων πολυμέσων…</string>
-    <string name="chat_remote_media_failed">Η λήψη των απομακρυσμένων πολυμέσων απέτυχε. Πατήστε για νέα προσπάθεια.</string>
+    <string name="chat_remote_media_failed">Η λήψη απέτυχε</string>
+    <string name="chat_media_failure_http">Ο διακομιστής πολυμέσων επέστρεψε τον κωδικό HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή πολυμέσων.</string>
+    <string name="chat_media_failure_timeout">Ο διακομιστής πολυμέσων άργησε υπερβολικά να απαντήσει.</string>
+    <string name="chat_media_failure_tls">Η ασφαλής σύνδεση με τον διακομιστή πολυμέσων απέτυχε.</string>
+    <string name="chat_media_failure_unreadable">Δεν ήταν δυνατή η ανάγνωση του αρχείου πολυμέσων.</string>
+    <string name="chat_remote_media_show_reason">Εμφάνιση του λόγου αποτυχίας της λήψης</string>
+    <string name="chat_remote_media_retrying">Λήψη…</string>
+    <string name="chat_video_thumbnail_unavailable">Μη διαθέσιμη προεπισκόπηση</string>
     <string name="chat_link_preview_download">Λήψη προεπισκόπησης συνδέσμου</string>
     <string name="chat_link_preview_loading">Λήψη προεπισκόπησης συνδέσμου…</string>
     <string name="chat_link_preview_failed">Η φόρτωση της προεπισκόπησης απέτυχε. Πατήστε για νέα προσπάθεια.</string>

@@ -2244,7 +2244,15 @@
     <string name="chat_remote_media_download">Transferir multimédia remota</string>
     <string name="chat_remote_media_retry">Tentar transferir a multimédia remota novamente</string>
     <string name="chat_remote_media_loading">A transferir multimédia remota</string>
-    <string name="chat_remote_media_failed">Falha ao transferir multimédia remota. Toque para tentar novamente.</string>
+    <string name="chat_remote_media_failed">Falha na transferência</string>
+    <string name="chat_media_failure_http">O servidor de multimédia devolveu o código HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Não foi possível contactar o servidor de multimédia.</string>
+    <string name="chat_media_failure_timeout">O servidor de multimédia demorou demasiado tempo a responder.</string>
+    <string name="chat_media_failure_tls">A ligação segura ao servidor de multimédia falhou.</string>
+    <string name="chat_media_failure_unreadable">Não foi possível ler o ficheiro multimédia.</string>
+    <string name="chat_remote_media_show_reason">Mostrar por que motivo a transferência falhou</string>
+    <string name="chat_remote_media_retrying">A transferir…</string>
+    <string name="chat_video_thumbnail_unavailable">Pré-visualização indisponível</string>
     <string name="chat_link_preview_download">Transferir prévia do link</string>
     <string name="chat_link_preview_loading">A transferir a prévia do link</string>
     <string name="chat_link_preview_failed">Falha ao carregar a prévia. Toque para tentar novamente.</string>

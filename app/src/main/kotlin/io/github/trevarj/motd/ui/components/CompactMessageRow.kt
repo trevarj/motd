@@ -291,15 +291,14 @@ internal fun CompactMessageRow(
                     networkId = networkId,
                     onOpenMedia = onOpenMedia,
                     onLongPress = onLongPress,
+                    originColor = bodyColor,
+                    sourceModifier = Modifier.padding(top = 2.dp).widthIn(max = 280.dp),
                     modifier =
                         Modifier
-                            .padding(top = 2.dp)
-                            .widthIn(max = 280.dp)
                             .heightIn(max = 200.dp)
                             .aspectRatio(4f / 3f)
                             .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(8.dp))),
                 )
-                MediaOriginCaption(url, color = bodyColor, modifier = Modifier.widthIn(max = 280.dp))
             }
         }
         if (albumUrls.isNotEmpty()) {

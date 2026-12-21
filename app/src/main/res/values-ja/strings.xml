@@ -2164,7 +2164,15 @@
     <string name="chat_remote_media_download">外部メディアをダウンロード</string>
     <string name="chat_remote_media_retry">外部メディアのダウンロードを再試行</string>
     <string name="chat_remote_media_loading">外部メディアをダウンロード中</string>
-    <string name="chat_remote_media_failed">外部メディアをダウンロードできませんでした。タップして再試行してください。</string>
+    <string name="chat_remote_media_failed">ダウンロードに失敗しました</string>
+    <string name="chat_media_failure_http">メディアサーバーから HTTP %1$d が返されました。</string>
+    <string name="chat_media_failure_unreachable">メディアサーバーに接続できませんでした。</string>
+    <string name="chat_media_failure_timeout">メディアサーバーの応答がタイムアウトしました。</string>
+    <string name="chat_media_failure_tls">メディアサーバーへの安全な接続に失敗しました。</string>
+    <string name="chat_media_failure_unreadable">メディアファイルを読み込めませんでした。</string>
+    <string name="chat_remote_media_show_reason">ダウンロードに失敗した理由を表示</string>
+    <string name="chat_remote_media_retrying">ダウンロード中…</string>
+    <string name="chat_video_thumbnail_unavailable">プレビューを表示できません</string>
     <string name="chat_link_preview_download">リンクのプレビューをダウンロード</string>
     <string name="chat_link_preview_loading">リンクのプレビューをダウンロード中</string>
     <string name="chat_link_preview_failed">プレビューを表示できませんでした。タップして再試行してください。</string>

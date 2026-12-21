@@ -307,6 +307,7 @@ class AudioInputMaterializerTest {
                         materializer.materialize(request("https://private.example/audio#secret", networkId = 9L))
                     }
                 assertEquals(AudioInputFailureKind.ROUTE_UNAVAILABLE, routeFailure.kind)
+                assertTrue(routeFailure.retryableDownload)
                 assertEquals(1, releases)
                 assertSafe(routeFailure, "private.example", "secret")
             }
@@ -314,6 +315,8 @@ class AudioInputMaterializerTest {
             val server =
                 MockWebServer().apply {
                     enqueue(MockResponse().setResponseCode(401))
+                    enqueue(MockResponse().setResponseCode(404))
+                    enqueue(MockResponse().setResponseCode(410))
                     enqueue(MockResponse().setResponseCode(503))
                     enqueue(
                         MockResponse()
@@ -328,6 +331,14 @@ class AudioInputMaterializerTest {
                         expectFailure {
                             materializer.materialize(request(server.url("/audio?token=secret#fragment").toString()))
                         }
+                    val missingError =
+                        expectFailure {
+                            materializer.materialize(request(server.url("/audio?token=secret#fragment").toString()))
+                        }
+                    val expiredError =
+                        expectFailure {
+                            materializer.materialize(request(server.url("/audio?token=secret#fragment").toString()))
+                        }
                     val httpError =
                         expectFailure {
                             materializer.materialize(request(server.url("/audio?token=secret#fragment").toString()))
@@ -338,9 +349,16 @@ class AudioInputMaterializerTest {
                         }
 
                     assertEquals(AudioInputFailureKind.HTTP_AUTHENTICATION_FAILED, authError.kind)
+                    assertEquals(AudioInputFailureKind.HTTP_FAILED, missingError.kind)
+                    assertEquals(AudioInputFailureKind.EXPIRED, expiredError.kind)
                     assertEquals(AudioInputFailureKind.HTTP_FAILED, httpError.kind)
                     assertEquals(AudioInputFailureKind.READ_FAILED, readError.kind)
-                    listOf(authError, httpError, readError).forEach { assertSafe(it, "token=secret", "fragment") }
+                    assertFalse(authError.retryableDownload)
+                    assertFalse(missingError.retryableDownload)
+                    assertFalse(expiredError.retryableDownload)
+                    assertTrue(httpError.retryableDownload)
+                    assertTrue(readError.retryableDownload)
+                    listOf(authError, missingError, expiredError, httpError, readError).forEach { assertSafe(it, "token=secret", "fragment") }
                     assertTrue(leaseFiles().isEmpty())
                 }
             } finally {

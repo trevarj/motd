@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +69,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -74,6 +77,9 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
+import io.github.trevarj.motd.ui.components.RemoteMediaFailureReason
+import io.github.trevarj.motd.ui.components.RemoteMediaSourceCard
+import io.github.trevarj.motd.ui.components.remoteMediaFailureReason
 import io.github.trevarj.motd.ui.components.tryOpenChatLinkInBrowser
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -91,26 +97,43 @@ internal fun VideoViewerScreen(
     val canPlay = http != null && networkId != null && mediaUrl != null
     var position by rememberSaveable(url, networkId) { mutableLongStateOf(0L) }
     var resumePlayback by rememberSaveable(url, networkId) { mutableStateOf(true) }
-    var failed by rememberSaveable(url, networkId) { mutableStateOf(false) }
+    var viewerState by rememberSaveable(url, networkId) { mutableStateOf(VideoViewerState.ACTIVE) }
+    var failureMessage by rememberSaveable(url, networkId) { mutableIntStateOf(R.string.chat_media_failure_unreadable) }
+    var failureHttpStatus by rememberSaveable(url, networkId) { mutableStateOf<Int?>(null) }
     var browserUnavailable by remember(url) { mutableStateOf(false) }
     var fullscreen by rememberSaveable(url, networkId) { mutableStateOf(false) }
-    val immersive = fullscreen && canPlay && !failed
+    val showPlayer = canPlay && viewerState == VideoViewerState.ACTIVE
+    val retryingDownload = canPlay && viewerState == VideoViewerState.RETRYING_DOWNLOAD
+    val immersive = fullscreen && showPlayer
     var buffering by remember(url, networkId, http) { mutableStateOf(true) }
     var controlsVisible by remember(url, networkId) { mutableStateOf(true) }
     var player by remember(context, url, networkId, http) { mutableStateOf<ExoPlayer?>(null) }
     var playerView by remember { mutableStateOf<PlayerView?>(null) }
 
-    if (http != null && networkId != null && mediaUrl != null && !failed) {
+    if (http != null && networkId != null && mediaUrl != null && (showPlayer || retryingDownload)) {
         DisposableEffect(lifecycle, context, mediaUrl, networkId, http) {
             val listener =
                 object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         buffering = playbackState == Player.STATE_BUFFERING
+                        if (viewerState == VideoViewerState.RETRYING_DOWNLOAD &&
+                            (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED)
+                        ) {
+                            viewerState = VideoViewerState.ACTIVE
+                        }
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
                         fullscreen = false
-                        failed = true
+                        viewerState =
+                            if (error.isRemoteAcquisitionFailure()) {
+                                val reason = error.downloadFailureReason()
+                                failureMessage = reason.message
+                                failureHttpStatus = reason.httpStatus
+                                VideoViewerState.DOWNLOAD_FAILED
+                            } else {
+                                VideoViewerState.PLAYBACK_FAILED
+                            }
                     }
                 }
             var resumed = false
@@ -157,8 +180,8 @@ internal fun VideoViewerScreen(
                             activePlayer.setAudioAttributes(AudioAttributes.DEFAULT, true)
                             activePlayer.playWhenReady = resumePlayback
                             playerView?.apply {
-                                useController = true
-                                showController()
+                                useController = viewerState == VideoViewerState.ACTIVE
+                                if (useController) showController()
                             }
                         }
 
@@ -222,7 +245,36 @@ internal fun VideoViewerScreen(
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) {
-        if (!canPlay || failed) {
+        val activePlayer = player
+        if (activePlayer != null && (showPlayer || retryingDownload)) {
+            AndroidView(
+                factory = {
+                    PlayerView(it).apply {
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        setControllerAnimationEnabled(false)
+                        setEnableComposeSurfaceSyncWorkaround(true)
+                        setShowPreviousButton(false)
+                        setShowNextButton(false)
+                        setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { controlsVisible = it == View.VISIBLE })
+                        playerView = this
+                    }
+                },
+                update = {
+                    it.player = activePlayer
+                    it.controllerHideOnTouch = immersive
+                    it.controllerShowTimeoutMs = if (immersive) context.immersiveControlsTimeoutMillis() else 0
+                    it.useController = showPlayer && lifecycle.currentState == Lifecycle.State.RESUMED
+                    if (it.useController) it.showController()
+                },
+                onReset = null,
+                onRelease = {
+                    it.player = null
+                    if (playerView === it) playerView = null
+                },
+                modifier = Modifier.fillMaxSize().testTag("video_viewer_player"),
+            )
+        }
+        if (!showPlayer) {
             Column(
                 modifier =
                     Modifier
@@ -233,15 +285,26 @@ internal fun VideoViewerScreen(
                         .testTag("video_viewer_failed"),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    stringResource(R.string.video_viewer_failed),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                )
-                if (canPlay) {
-                    Button(onClick = { failed = false }, modifier = Modifier.padding(top = 12.dp)) {
-                        Text(stringResource(R.string.chat_retry))
+                if (canPlay && (viewerState == VideoViewerState.DOWNLOAD_FAILED || retryingDownload)) {
+                    RemoteMediaSourceCard(
+                        url = url,
+                        icon = Icons.Filled.PlayCircle,
+                        modifier = Modifier.fillMaxWidth().testTag("video_viewer_source"),
+                        loading = retryingDownload,
+                        reason = if (retryingDownload) null else RemoteMediaFailureReason(failureMessage, failureHttpStatus).label(),
+                        onRetry = { viewerState = VideoViewerState.RETRYING_DOWNLOAD },
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.video_viewer_failed),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (canPlay) {
+                        Button(onClick = { viewerState = VideoViewerState.ACTIVE }, modifier = Modifier.padding(top = 12.dp)) {
+                            Text(stringResource(R.string.chat_retry))
+                        }
                     }
                 }
                 if (mediaUrl != null) {
@@ -264,40 +327,9 @@ internal fun VideoViewerScreen(
                     }
                 }
             }
-        } else {
-            val activePlayer = player
-            if (activePlayer != null) {
-                AndroidView(
-                    factory = {
-                        PlayerView(it).apply {
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            setControllerAnimationEnabled(false)
-                            setEnableComposeSurfaceSyncWorkaround(true)
-                            setShowPreviousButton(false)
-                            setShowNextButton(false)
-                            setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { controlsVisible = it == View.VISIBLE })
-                            playerView = this
-                        }
-                    },
-                    update = {
-                        it.player = activePlayer
-                        it.controllerHideOnTouch = immersive
-                        it.controllerShowTimeoutMs = if (immersive) context.immersiveControlsTimeoutMillis() else 0
-                        it.useController = lifecycle.currentState == Lifecycle.State.RESUMED
-                        if (it.useController) it.showController()
-                    },
-                    onReset = null,
-                    onRelease = {
-                        it.player = null
-                        if (playerView === it) playerView = null
-                    },
-                    modifier = Modifier.fillMaxSize().testTag("video_viewer_player"),
-                )
-            }
-            if (activePlayer == null || buffering) {
-                val loading = stringResource(R.string.video_viewer_loading)
-                CircularProgressIndicator(color = Color.White, modifier = Modifier.semantics { contentDescription = loading })
-            }
+        } else if (activePlayer == null || buffering) {
+            val loading = stringResource(R.string.video_viewer_loading)
+            CircularProgressIndicator(color = Color.White, modifier = Modifier.semantics { contentDescription = loading })
         }
         if (!immersive) {
             IconButton(
@@ -320,7 +352,7 @@ internal fun VideoViewerScreen(
                 )
             }
         }
-        if (canPlay && !failed && (!immersive || controlsVisible)) {
+        if (showPlayer && (!immersive || controlsVisible)) {
             Row(Modifier.align(Alignment.TopEnd).padding(backPadding)) {
                 val buttonModifier = Modifier.size(backSize).background(Color.Black.copy(alpha = 0.72f), CircleShape)
                 IconButton(onClick = { fullscreen = !immersive }, modifier = buttonModifier) {
@@ -367,6 +399,43 @@ internal fun VideoViewerScreen(
             }
         }
     }
+}
+
+private enum class VideoViewerState {
+    ACTIVE,
+    DOWNLOAD_FAILED,
+    RETRYING_DOWNLOAD,
+    PLAYBACK_FAILED,
+}
+
+private fun PlaybackException.isRemoteAcquisitionFailure(): Boolean =
+    when (errorCode) {
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+        PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+        PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED,
+        PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
+        -> {
+            true
+        }
+
+        else -> {
+            false
+        }
+    }
+
+@OptIn(UnstableApi::class)
+private fun PlaybackException.downloadFailureReason(): RemoteMediaFailureReason {
+    val response = cause as? HttpDataSource.InvalidResponseCodeException
+    if (response != null) return RemoteMediaFailureReason(R.string.chat_media_failure_http, response.responseCode)
+    val fallback =
+        when (errorCode) {
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> R.string.chat_media_failure_unreachable
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> R.string.chat_media_failure_timeout
+            else -> R.string.chat_media_failure_unreadable
+        }
+    return remoteMediaFailureReason(this, fallback)
 }
 
 private fun Context.immersiveControlsTimeoutMillis(): Int {

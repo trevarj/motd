@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">Externe media downloaden</string>
     <string name="chat_remote_media_retry">Download van externe media opnieuw proberen</string>
     <string name="chat_remote_media_loading">Externe media downloaden…</string>
-    <string name="chat_remote_media_failed">Downloaden van externe media is mislukt. Tik om het opnieuw te proberen.</string>
+    <string name="chat_remote_media_failed">Download mislukt</string>
+    <string name="chat_media_failure_http">De mediaserver gaf HTTP %1$d terug.</string>
+    <string name="chat_media_failure_unreachable">De mediaserver was niet bereikbaar.</string>
+    <string name="chat_media_failure_timeout">De mediaserver deed er te lang over om te reageren.</string>
+    <string name="chat_media_failure_tls">De beveiligde verbinding met de mediaserver is mislukt.</string>
+    <string name="chat_media_failure_unreadable">Het mediabestand kon niet worden gelezen.</string>
+    <string name="chat_remote_media_show_reason">Tonen waarom de download is mislukt</string>
+    <string name="chat_remote_media_retrying">Downloaden…</string>
+    <string name="chat_video_thumbnail_unavailable">Voorbeeld niet beschikbaar</string>
     <string name="chat_link_preview_download">Linkvoorbeeld downloaden</string>
     <string name="chat_link_preview_loading">Linkvoorbeeld downloaden…</string>
     <string name="chat_link_preview_failed">Laden van het voorbeeld is mislukt. Tik om het opnieuw te proberen.</string>

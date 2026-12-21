@@ -2205,7 +2205,15 @@
     <string name="chat_remote_media_download">دریافت رسانهٔ آنلاین</string>
     <string name="chat_remote_media_retry">تلاش دوباره برای دریافت رسانهٔ آنلاین</string>
     <string name="chat_remote_media_loading">در حال دریافت رسانهٔ آنلاین</string>
-    <string name="chat_remote_media_failed">رسانهٔ آنلاین دریافت نشد. برای تلاش دوباره ضربه بزنید.</string>
+    <string name="chat_remote_media_failed">دریافت ناموفق بود</string>
+    <string name="chat_media_failure_http">سرور رسانه کد HTTP %1$d را برگرداند.</string>
+    <string name="chat_media_failure_unreachable">دسترسی به سرور رسانه ممکن نبود.</string>
+    <string name="chat_media_failure_timeout">پاسخ سرور رسانه بیش از حد طول کشید.</string>
+    <string name="chat_media_failure_tls">اتصال امن به سرور رسانه برقرار نشد.</string>
+    <string name="chat_media_failure_unreadable">امکان خواندن فایل رسانه وجود نداشت.</string>
+    <string name="chat_remote_media_show_reason">نمایش دلیل ناموفق بودن دریافت</string>
+    <string name="chat_remote_media_retrying">در حال دریافت…</string>
+    <string name="chat_video_thumbnail_unavailable">پیش‌نمایش در دسترس نیست</string>
     <string name="chat_link_preview_download">دریافت پیش‌نمایش پیوند</string>
     <string name="chat_link_preview_loading">در حال دریافت پیش‌نمایش پیوند</string>
     <string name="chat_link_preview_failed">پیش‌نمایش بارگیری نشد. برای تلاش دوباره ضربه بزنید.</string>

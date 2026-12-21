@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">Hent eksterne medier</string>
     <string name="chat_remote_media_retry">Prøv at hente eksterne medier igen</string>
     <string name="chat_remote_media_loading">Henter eksterne medier</string>
-    <string name="chat_remote_media_failed">Kunne ikke hente eksterne medier. Tryk for at prøve igen.</string>
+    <string name="chat_remote_media_failed">Kunne ikke hente</string>
+    <string name="chat_media_failure_http">Medieserveren returnerede HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Kunne ikke få forbindelse til medieserveren.</string>
+    <string name="chat_media_failure_timeout">Medieserveren var for længe om at svare.</string>
+    <string name="chat_media_failure_tls">Den sikre forbindelse til medieserveren mislykkedes.</string>
+    <string name="chat_media_failure_unreadable">Mediefilen kunne ikke læses.</string>
+    <string name="chat_remote_media_show_reason">Vis, hvorfor hentningen mislykkedes</string>
+    <string name="chat_remote_media_retrying">Henter…</string>
+    <string name="chat_video_thumbnail_unavailable">Ingen forhåndsvisning</string>
     <string name="chat_link_preview_download">Hent forhåndsvisning af link</string>
     <string name="chat_link_preview_loading">Henter forhåndsvisning af link</string>
     <string name="chat_link_preview_failed">Forhåndsvisningen mislykkedes. Tryk for at prøve igen.</string>

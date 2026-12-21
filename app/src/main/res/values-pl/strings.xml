@@ -2284,7 +2284,15 @@
     <string name="chat_remote_media_download">Pobierz multimedia z internetu</string>
     <string name="chat_remote_media_retry">Ponów pobieranie multimediów z internetu</string>
     <string name="chat_remote_media_loading">Pobieranie multimediów z internetu</string>
-    <string name="chat_remote_media_failed">Nie udało się pobrać multimediów z internetu. Dotknij, aby ponowić próbę.</string>
+    <string name="chat_remote_media_failed">Pobieranie nie powiodło się</string>
+    <string name="chat_media_failure_http">Serwer multimediów zwrócił kod HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Nie udało się połączyć z serwerem multimediów.</string>
+    <string name="chat_media_failure_timeout">Serwer multimediów nie odpowiedział na czas.</string>
+    <string name="chat_media_failure_tls">Nie udało się nawiązać bezpiecznego połączenia z serwerem multimediów.</string>
+    <string name="chat_media_failure_unreadable">Nie udało się odczytać pliku multimedialnego.</string>
+    <string name="chat_remote_media_show_reason">Pokaż, dlaczego pobieranie się nie powiodło</string>
+    <string name="chat_remote_media_retrying">Pobieranie…</string>
+    <string name="chat_video_thumbnail_unavailable">Podgląd niedostępny</string>
     <string name="chat_link_preview_download">Pobierz podgląd linku</string>
     <string name="chat_link_preview_loading">Pobieranie podglądu linku</string>
     <string name="chat_link_preview_failed">Nie udało się pobrać podglądu. Dotknij, aby ponowić próbę.</string>

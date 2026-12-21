@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">Hämta externt medieinnehåll</string>
     <string name="chat_remote_media_retry">Försök hämta externt medieinnehåll igen</string>
     <string name="chat_remote_media_loading">Hämtar externt medieinnehåll</string>
-    <string name="chat_remote_media_failed">Det gick inte att hämta externt medieinnehåll. Tryck för att försöka igen.</string>
+    <string name="chat_remote_media_failed">Hämtningen misslyckades</string>
+    <string name="chat_media_failure_http">Medieservern returnerade HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Det gick inte att nå medieservern.</string>
+    <string name="chat_media_failure_timeout">Medieservern tog för lång tid på sig att svara.</string>
+    <string name="chat_media_failure_tls">Den säkra anslutningen till medieservern misslyckades.</string>
+    <string name="chat_media_failure_unreadable">Mediefilen kunde inte läsas.</string>
+    <string name="chat_remote_media_show_reason">Visa varför hämtningen misslyckades</string>
+    <string name="chat_remote_media_retrying">Hämtar…</string>
+    <string name="chat_video_thumbnail_unavailable">Förhandsvisning saknas</string>
     <string name="chat_link_preview_download">Hämta länkförhandsvisning</string>
     <string name="chat_link_preview_loading">Hämtar länkförhandsvisning</string>
     <string name="chat_link_preview_failed">Det gick inte att hämta förhandsvisningen. Tryck för att försöka igen.</string>

@@ -3,17 +3,19 @@ package io.github.trevarj.motd.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -106,12 +109,63 @@ internal fun InlineMediaPreview(
     modifier: Modifier,
     onOpenMedia: (url: String, isVideo: Boolean) -> Unit,
     onLongPress: () -> Unit,
+    sourceModifier: Modifier = Modifier,
+    originColor: Color? = null,
 ) {
-    if (isVideoUrl(url)) {
-        InlineVideoPreview(url, networkId, LocalAutomaticRemoteMedia.current, modifier, { onOpenMedia(url, true) }, onLongPress)
-    } else {
-        InlineImagePreview(url, networkId, modifier, { onOpenMedia(url, false) }, onLongPress)
+    Column(sourceModifier) {
+        if (isVideoUrl(url)) {
+            InlineVideoPreview(url, networkId, LocalAutomaticRemoteMedia.current, modifier, { onOpenMedia(url, true) }, onLongPress, originColor)
+        } else {
+            val load = rememberInlineImageLoad(url, networkId)
+            InlineImagePreview(url, networkId, modifier, { onOpenMedia(url, false) }, onLongPress, load)
+            if (!load.compact && originColor != null) MediaOriginCaption(url, color = originColor)
+        }
     }
+}
+
+internal class InlineImageLoad(
+    private val consent: MutableState<Boolean>,
+) {
+    var state by mutableStateOf(RemoteMediaLoadState.AWAITING)
+        private set
+    var attempt by mutableIntStateOf(0)
+        private set
+    var retrying by mutableStateOf(false)
+        private set
+    var failure by mutableStateOf<RemoteMediaFailureReason?>(null)
+        private set
+
+    val networkConsent: Boolean get() = consent.value
+    val compact: Boolean get() = retrying || state == RemoteMediaLoadState.FAILED
+
+    fun allowNetwork() {
+        consent.value = true
+    }
+
+    fun retry() {
+        allowNetwork()
+        retrying = true
+        state = RemoteMediaLoadState.LOADING
+        attempt++
+    }
+
+    fun update(
+        next: RemoteMediaLoadState,
+        reason: RemoteMediaFailureReason?,
+    ) {
+        state = next
+        failure = reason
+        if (next != RemoteMediaLoadState.LOADING) retrying = false
+    }
+}
+
+@Composable
+internal fun rememberInlineImageLoad(
+    url: String,
+    networkId: Long?,
+): InlineImageLoad {
+    val consent = rememberSaveable(url, networkId) { mutableStateOf(false) }
+    return remember(consent) { InlineImageLoad(consent) }
 }
 
 @Composable
@@ -121,28 +175,54 @@ internal fun InlineImagePreview(
     modifier: Modifier,
     onImageClick: () -> Unit,
     onLongPress: () -> Unit,
+    load: InlineImageLoad,
     photoDescription: String? = null,
 ) {
-    var consent by rememberSaveable(url, networkId) { mutableStateOf(false) }
-    val networkAllowed = LocalAutomaticRemoteMedia.current || consent
-    var state by remember(url, networkId) { mutableStateOf(RemoteMediaLoadState.AWAITING) }
-    var retry by rememberSaveable(url, networkId) { mutableIntStateOf(0) }
+    val networkAllowed = LocalAutomaticRemoteMedia.current || load.networkConsent
+    if (load.compact) {
+        Box(modifier = if (photoDescription != null) modifier else Modifier) {
+            RemoteMediaSourceCard(
+                url = url,
+                icon = Icons.Outlined.Image,
+                modifier = Modifier.testTag(if (load.retrying) "inline_media_retrying" else "inline_media_failed"),
+                loading = load.retrying,
+                reason = load.failure?.label(),
+                onLongPress = onLongPress,
+                onRetry = load::retry,
+            )
+            if (load.retrying) {
+                RemoteMediaImage(
+                    url = url,
+                    networkId = networkId,
+                    videoFrame = false,
+                    networkAllowed = networkAllowed,
+                    retry = load.attempt,
+                    state = load.state,
+                    onState = load::update,
+                    modifier = Modifier.matchParentSize().alpha(0f),
+                    thumbnail = true,
+                    showStatus = false,
+                )
+            }
+        }
+        return
+    }
+
     RemoteMediaImage(
         url = url,
         networkId = networkId,
         videoFrame = false,
         networkAllowed = networkAllowed,
-        retry = retry,
-        state = state,
-        onState = { state = it },
+        retry = load.attempt,
+        state = load.state,
+        onState = load::update,
         thumbnail = photoDescription != null,
         modifier =
             modifier.remoteMediaClicks(
-                state = state,
+                state = load.state,
                 loadedLabel = stringResource(R.string.chat_image_open),
                 onLoaded = onImageClick,
-                requestNetwork = { consent = true },
-                retry = { retry++ },
+                requestNetwork = load::allowNetwork,
                 onLongPress = onLongPress,
                 description = photoDescription,
             ),
@@ -157,8 +237,19 @@ private fun InlineVideoPreview(
     modifier: Modifier,
     onVideoClick: () -> Unit,
     onLongPress: () -> Unit,
+    originColor: Color?,
 ) {
     var state by remember(url, networkId) { mutableStateOf(RemoteMediaLoadState.AWAITING) }
+    if (state == RemoteMediaLoadState.FAILED) {
+        RemoteVideoSourceCard(
+            url = url,
+            modifier = Modifier.testTag("inline_video_preview"),
+            onLongPress = onLongPress,
+            onPlay = onVideoClick,
+        )
+        return
+    }
+
     val playLabel = stringResource(R.string.chat_video_play)
     Box(
         contentAlignment = Alignment.Center,
@@ -178,7 +269,7 @@ private fun InlineVideoPreview(
             networkAllowed = networkAllowed,
             retry = 0,
             state = state,
-            onState = { state = it },
+            onState = { next, _ -> state = next },
             modifier = Modifier.fillMaxSize(),
         )
         Icon(
@@ -188,6 +279,7 @@ private fun InlineVideoPreview(
             modifier = Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.56f)),
         )
     }
+    if (originColor != null) MediaOriginCaption(url, color = originColor)
 }
 
 @Composable
@@ -198,9 +290,10 @@ private fun RemoteMediaImage(
     networkAllowed: Boolean,
     retry: Int,
     state: RemoteMediaLoadState,
-    onState: (RemoteMediaLoadState) -> Unit,
+    onState: (RemoteMediaLoadState, RemoteMediaFailureReason?) -> Unit,
     modifier: Modifier,
     thumbnail: Boolean = false,
+    showStatus: Boolean = true,
 ) {
     val context = LocalContext.current
     val request =
@@ -212,7 +305,7 @@ private fun RemoteMediaImage(
                     if (videoFrame) videoFrameMillis(0)
                 }.build()
         }
-    val stateTag = Modifier.testTag("inline_media_${state.name.lowercase()}")
+    val stateTag = if (showStatus) Modifier.testTag("inline_media_${state.name.lowercase()}") else Modifier
     Box(modifier = if (thumbnail) modifier else modifier.then(stateTag), contentAlignment = Alignment.Center) {
         AsyncImage(
             model = request,
@@ -225,21 +318,20 @@ private fun RemoteMediaImage(
                     } else {
                         RemoteMediaLoadState.AWAITING
                     },
+                    null,
                 )
             },
-            onSuccess = { onState(RemoteMediaLoadState.LOADED) },
+            onSuccess = { onState(RemoteMediaLoadState.LOADED, null) },
             onError = {
-                onState(
-                    if (networkAllowed) {
-                        RemoteMediaLoadState.FAILED
-                    } else {
-                        RemoteMediaLoadState.AWAITING
-                    },
-                )
+                if (networkAllowed) {
+                    onState(RemoteMediaLoadState.FAILED, if (videoFrame) null else remoteMediaFailureReason(it.result.throwable))
+                } else {
+                    onState(RemoteMediaLoadState.AWAITING, null)
+                }
             },
             modifier = Modifier.fillMaxSize().then(if (thumbnail) stateTag else Modifier),
         )
-        if (videoFrame) return@Box
+        if (videoFrame || !showStatus) return@Box
         when (state) {
             RemoteMediaLoadState.AWAITING -> {
                 Icon(
@@ -259,30 +351,9 @@ private fun RemoteMediaImage(
                 CircularProgressIndicator(if (thumbnail) progress.size(24.dp) else progress)
             }
 
-            RemoteMediaLoadState.FAILED -> {
-                if (thumbnail) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                } else {
-                    MediaStatus(stringResource(R.string.chat_remote_media_failed))
-                }
-            }
-
-            RemoteMediaLoadState.LOADED -> {}
+            RemoteMediaLoadState.FAILED, RemoteMediaLoadState.LOADED -> {}
         }
     }
-}
-
-@Composable
-private fun MediaStatus(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier =
-            Modifier
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f))
-                .padding(8.dp),
-    )
 }
 
 @Composable
@@ -291,7 +362,6 @@ private fun Modifier.remoteMediaClicks(
     loadedLabel: String,
     onLoaded: () -> Unit,
     requestNetwork: () -> Unit,
-    retry: () -> Unit,
     onLongPress: () -> Unit,
     description: String? = null,
 ): Modifier {
@@ -305,9 +375,8 @@ private fun Modifier.remoteMediaClicks(
     val click =
         when (state) {
             RemoteMediaLoadState.AWAITING -> requestNetwork
-            RemoteMediaLoadState.LOADING -> ({})
+            RemoteMediaLoadState.LOADING, RemoteMediaLoadState.FAILED -> ({})
             RemoteMediaLoadState.LOADED -> onLoaded
-            RemoteMediaLoadState.FAILED -> retry
         }
     return combinedClickable(
         enabled = state != RemoteMediaLoadState.LOADING,

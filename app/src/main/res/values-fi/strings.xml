@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">Lataa verkkomedia</string>
     <string name="chat_remote_media_retry">Yritä ladata verkkomedia uudelleen</string>
     <string name="chat_remote_media_loading">Ladataan verkkomediaa</string>
-    <string name="chat_remote_media_failed">Verkkomedian lataaminen epäonnistui. Yritä uudelleen napauttamalla.</string>
+    <string name="chat_remote_media_failed">Lataus epäonnistui</string>
+    <string name="chat_media_failure_http">Mediapalvelin palautti HTTP-koodin %1$d.</string>
+    <string name="chat_media_failure_unreachable">Mediapalvelimeen ei saatu yhteyttä.</string>
+    <string name="chat_media_failure_timeout">Mediapalvelimen vastaus kesti liian kauan.</string>
+    <string name="chat_media_failure_tls">Suojattu yhteys mediapalvelimeen epäonnistui.</string>
+    <string name="chat_media_failure_unreadable">Mediatiedostoa ei voitu lukea.</string>
+    <string name="chat_remote_media_show_reason">Näytä, miksi lataus epäonnistui</string>
+    <string name="chat_remote_media_retrying">Ladataan…</string>
+    <string name="chat_video_thumbnail_unavailable">Esikatselu ei ole saatavilla</string>
     <string name="chat_link_preview_download">Lataa linkin esikatselu</string>
     <string name="chat_link_preview_loading">Ladataan linkin esikatselua</string>
     <string name="chat_link_preview_failed">Esikatselu epäonnistui. Yritä uudelleen napauttamalla.</string>

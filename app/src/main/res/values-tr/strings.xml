@@ -2205,7 +2205,15 @@
     <string name="chat_remote_media_download">Uzak medyayı indir</string>
     <string name="chat_remote_media_retry">Uzak medyayı indirmeyi yeniden dene</string>
     <string name="chat_remote_media_loading">Uzak medya indiriliyor</string>
-    <string name="chat_remote_media_failed">Uzak medya indirilemedi. Yeniden denemek için dokunun.</string>
+    <string name="chat_remote_media_failed">İndirme başarısız</string>
+    <string name="chat_media_failure_http">Medya sunucusu HTTP %1$d kodunu döndürdü.</string>
+    <string name="chat_media_failure_unreachable">Medya sunucusuna ulaşılamadı.</string>
+    <string name="chat_media_failure_timeout">Medya sunucusunun yanıt vermesi çok uzun sürdü.</string>
+    <string name="chat_media_failure_tls">Medya sunucusuyla güvenli bağlantı kurulamadı.</string>
+    <string name="chat_media_failure_unreadable">Medya dosyası okunamadı.</string>
+    <string name="chat_remote_media_show_reason">İndirmenin neden başarısız olduğunu göster</string>
+    <string name="chat_remote_media_retrying">İndiriliyor…</string>
+    <string name="chat_video_thumbnail_unavailable">Önizleme kullanılamıyor</string>
     <string name="chat_link_preview_download">Bağlantı önizlemesini indir</string>
     <string name="chat_link_preview_loading">Bağlantı önizlemesi indiriliyor</string>
     <string name="chat_link_preview_failed">Önizleme yüklenemedi. Yeniden denemek için dokunun.</string>

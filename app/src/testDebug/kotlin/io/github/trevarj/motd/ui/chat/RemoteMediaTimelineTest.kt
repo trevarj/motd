@@ -675,7 +675,9 @@ class RemoteMediaTimelineTest {
             }
             second.performClick()
             awaitTag("inline_media_failed")
-            second.performClick()
+            val failedCard = compose.onNodeWithTag("inline_media_failed", useUnmergedTree = true)
+            assertTrue(second.fetchSemanticsNode().boundsInRoot.top >= first.fetchSemanticsNode().boundsInRoot.bottom)
+            failedCard.performClick()
             awaitTag("inline_media_loaded")
             second.performClick()
             compose.runOnIdle {

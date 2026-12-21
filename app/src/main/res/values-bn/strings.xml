@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">দূরবর্তী মিডিয়া ডাউনলোড করুন</string>
     <string name="chat_remote_media_retry">দূরবর্তী মিডিয়া আবার ডাউনলোড করার চেষ্টা করুন</string>
     <string name="chat_remote_media_loading">দূরবর্তী মিডিয়া ডাউনলোড হচ্ছে</string>
-    <string name="chat_remote_media_failed">দূরবর্তী মিডিয়া ডাউনলোড করা যায়নি। আবার চেষ্টা করতে ট্যাপ করুন।</string>
+    <string name="chat_remote_media_failed">ডাউনলোড ব্যর্থ হয়েছে</string>
+    <string name="chat_media_failure_http">মিডিয়া সার্ভার HTTP %1$d ফেরত দিয়েছে।</string>
+    <string name="chat_media_failure_unreachable">মিডিয়া সার্ভারের সঙ্গে যোগাযোগ করা যায়নি।</string>
+    <string name="chat_media_failure_timeout">মিডিয়া সার্ভার সাড়া দিতে খুব বেশি সময় নিয়েছে।</string>
+    <string name="chat_media_failure_tls">মিডিয়া সার্ভারের সঙ্গে সুরক্ষিত সংযোগ স্থাপন করা যায়নি।</string>
+    <string name="chat_media_failure_unreadable">মিডিয়া ফাইলটি পড়া যায়নি।</string>
+    <string name="chat_remote_media_show_reason">ডাউনলোড ব্যর্থ হওয়ার কারণ দেখান</string>
+    <string name="chat_remote_media_retrying">ডাউনলোড হচ্ছে…</string>
+    <string name="chat_video_thumbnail_unavailable">প্রিভিউ উপলব্ধ নেই</string>
     <string name="chat_link_preview_download">লিংকের প্রিভিউ ডাউনলোড করুন</string>
     <string name="chat_link_preview_loading">লিংকের প্রিভিউ ডাউনলোড হচ্ছে</string>
     <string name="chat_link_preview_failed">প্রিভিউ লোড করা যায়নি। আবার চেষ্টা করতে ট্যাপ করুন।</string>

@@ -2245,7 +2245,15 @@
     <string name="chat_remote_media_download">הורדת מדיה מרחוק</string>
     <string name="chat_remote_media_retry">ניסיון חוזר להורדת מדיה מרחוק</string>
     <string name="chat_remote_media_loading">המדיה יורדת</string>
-    <string name="chat_remote_media_failed">הורדת המדיה נכשלה. יש להקיש לניסיון חוזר.</string>
+    <string name="chat_remote_media_failed">ההורדה נכשלה</string>
+    <string name="chat_media_failure_http">שרת המדיה החזיר את קוד HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">לא ניתן היה להגיע לשרת המדיה.</string>
+    <string name="chat_media_failure_timeout">לשרת המדיה לקח יותר מדי זמן להשיב.</string>
+    <string name="chat_media_failure_tls">החיבור המאובטח לשרת המדיה נכשל.</string>
+    <string name="chat_media_failure_unreadable">לא ניתן היה לקרוא את קובץ המדיה.</string>
+    <string name="chat_remote_media_show_reason">הצגת הסיבה לכישלון ההורדה</string>
+    <string name="chat_remote_media_retrying">הורדה מתבצעת…</string>
+    <string name="chat_video_thumbnail_unavailable">תצוגה מקדימה לא זמינה</string>
     <string name="chat_link_preview_download">הורדת תצוגה מקדימה של קישור</string>
     <string name="chat_link_preview_loading">התצוגה המקדימה יורדת</string>
     <string name="chat_link_preview_failed">טעינת התצוגה המקדימה נכשלה. יש להקיש לניסיון חוזר.</string>

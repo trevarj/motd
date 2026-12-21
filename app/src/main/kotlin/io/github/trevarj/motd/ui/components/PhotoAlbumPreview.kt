@@ -63,7 +63,14 @@ internal fun PhotoAlbumPreview(
         }
     val corner = RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(8.dp))
 
-    Column(Modifier.widthIn(max = 280.dp).padding(top = 2.dp).testTag("photo-album")) {
+    val loads =
+        List(minOf(urls.size, 4)) { index ->
+            key(index, urls[index]) { rememberInlineImageLoad(urls[index], networkId) }
+        }
+    Column(
+        Modifier.widthIn(max = 280.dp).padding(top = 2.dp).testTag("photo-album"),
+        verticalArrangement = Arrangement.spacedBy(gap),
+    ) {
         val tile: @Composable (Int, Modifier, Int) -> Unit = { index, modifier, more ->
             key(index, urls[index]) {
                 val url = urls[index]
@@ -75,6 +82,7 @@ internal fun PhotoAlbumPreview(
                         modifier = Modifier.matchParentSize().testTag("photo-album-tile-$index"),
                         onImageClick = { openAlbum(urls, networkId, index, automatic) },
                         onLongPress = onLongPress,
+                        load = loads[index],
                         photoDescription = stringResource(R.string.chat_photo_album_photo, index + 1, urls.size, host),
                     )
                     if (origin == null) {
@@ -100,14 +108,34 @@ internal fun PhotoAlbumPreview(
             }
         }
         BoxWithConstraints {
-            if (compact) {
-                val slots = minOf(urls.size, 4, ((maxWidth + gap) / (48.dp + gap)).toInt().coerceAtLeast(1))
+            val slots = if (compact) minOf(loads.size, ((maxWidth + gap) / (48.dp + gap)).toInt().coerceAtLeast(1)) else loads.size
+            val shown = if (compact && urls.size > slots && slots > 1) slots - 1 else slots
+            val failed = (0 until shown).filter { loads[it].compact }
+            if (compact || failed.isNotEmpty()) {
                 val size = minOf(56.dp, (maxWidth - gap * (slots - 1)) / slots)
-                val shown = if (urls.size > slots && slots > 1) slots - 1 else slots
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    repeat(shown) { tile(it, Modifier.size(size), 0) }
-                    if (shown < slots) {
-                        PhotoAlbumOverflow(urls.size - shown, viewAll, actions, openOverview, onLongPress, Modifier.size(size).clip(corner))
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        repeat(shown) { index ->
+                            if (!loads[index].compact) tile(index, Modifier.size(size), 0)
+                        }
+                        if (shown < slots || (failed.isNotEmpty() && urls.size > shown)) {
+                            PhotoAlbumOverflow(urls.size - shown, viewAll, actions, openOverview, onLongPress, Modifier.size(size).clip(corner))
+                        }
+                    }
+                    failed.forEach { index ->
+                        key(index, urls[index]) {
+                            val url = urls[index]
+                            InlineImagePreview(
+                                url = url,
+                                networkId = networkId,
+                                modifier = Modifier.testTag("photo-album-tile-$index"),
+                                onImageClick = { openAlbum(urls, networkId, index, automatic) },
+                                onLongPress = onLongPress,
+                                load = loads[index],
+                                photoDescription =
+                                    stringResource(R.string.chat_photo_album_photo, index + 1, urls.size, origin ?: mediaOriginLabel(url).orEmpty()),
+                            )
+                        }
                     }
                 }
             } else {

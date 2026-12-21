@@ -2284,7 +2284,15 @@
     <string name="chat_remote_media_download">Stiahnuť vzdialené médiá</string>
     <string name="chat_remote_media_retry">Znova skúsiť stiahnuť vzdialené médiá</string>
     <string name="chat_remote_media_loading">Sťahujú sa vzdialené médiá</string>
-    <string name="chat_remote_media_failed">Vzdialené médiá sa nepodarilo stiahnuť. Klepnutím to skúste znova.</string>
+    <string name="chat_remote_media_failed">Sťahovanie zlyhalo</string>
+    <string name="chat_media_failure_http">Server médií vrátil kód HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">So serverom médií sa nepodarilo spojiť.</string>
+    <string name="chat_media_failure_timeout">Server médií neodpovedal včas.</string>
+    <string name="chat_media_failure_tls">Nepodarilo sa nadviazať zabezpečené pripojenie k serveru médií.</string>
+    <string name="chat_media_failure_unreadable">Mediálny súbor sa nepodarilo prečítať.</string>
+    <string name="chat_remote_media_show_reason">Zobraziť, prečo sťahovanie zlyhalo</string>
+    <string name="chat_remote_media_retrying">Sťahovanie…</string>
+    <string name="chat_video_thumbnail_unavailable">Ukážka nie je dostupná</string>
     <string name="chat_link_preview_download">Stiahnuť ukážku odkazu</string>
     <string name="chat_link_preview_loading">Sťahuje sa ukážka odkazu</string>
     <string name="chat_link_preview_failed">Ukážku sa nepodarilo načítať. Klepnutím to skúste znova.</string>

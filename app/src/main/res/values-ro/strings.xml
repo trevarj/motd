@@ -2244,7 +2244,15 @@
     <string name="chat_remote_media_download">Descarcă conținutul media online</string>
     <string name="chat_remote_media_retry">Reîncearcă descărcarea conținutului media online</string>
     <string name="chat_remote_media_loading">Se descarcă conținutul media online</string>
-    <string name="chat_remote_media_failed">Nu s-a putut descărca conținutul media online. Atinge pentru a reîncerca.</string>
+    <string name="chat_remote_media_failed">Descărcarea a eșuat</string>
+    <string name="chat_media_failure_http">Serverul media a returnat codul HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Serverul media nu a putut fi contactat.</string>
+    <string name="chat_media_failure_timeout">Serverul media nu a răspuns în timp util.</string>
+    <string name="chat_media_failure_tls">Conexiunea securizată cu serverul media a eșuat.</string>
+    <string name="chat_media_failure_unreadable">Fișierul media nu a putut fi citit.</string>
+    <string name="chat_remote_media_show_reason">Afișează motivul pentru care a eșuat descărcarea</string>
+    <string name="chat_remote_media_retrying">Se descarcă…</string>
+    <string name="chat_video_thumbnail_unavailable">Previzualizare indisponibilă</string>
     <string name="chat_link_preview_download">Descarcă previzualizarea linkului</string>
     <string name="chat_link_preview_loading">Se descarcă previzualizarea linkului</string>
     <string name="chat_link_preview_failed">Nu s-a putut încărca previzualizarea. Atinge pentru a reîncerca.</string>

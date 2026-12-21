@@ -2245,7 +2245,15 @@
     <string name="chat_remote_media_download">Preuzmi medije sa interneta</string>
     <string name="chat_remote_media_retry">Pokušaj ponovo da preuzmeš medije sa interneta</string>
     <string name="chat_remote_media_loading">Preuzimanje medija sa interneta</string>
-    <string name="chat_remote_media_failed">Preuzimanje medija sa interneta nije uspelo. Dodirnite za ponovni pokušaj.</string>
+    <string name="chat_remote_media_failed">Preuzimanje nije uspelo</string>
+    <string name="chat_media_failure_http">Server za medije je vratio HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Nije moguće pristupiti serveru za medije.</string>
+    <string name="chat_media_failure_timeout">Serveru za medije je trebalo previše vremena da odgovori.</string>
+    <string name="chat_media_failure_tls">Bezbedna veza sa serverom za medije nije uspostavljena.</string>
+    <string name="chat_media_failure_unreadable">Nije moguće pročitati medijsku datoteku.</string>
+    <string name="chat_remote_media_show_reason">Prikaži zašto preuzimanje nije uspelo</string>
+    <string name="chat_remote_media_retrying">Preuzimanje…</string>
+    <string name="chat_video_thumbnail_unavailable">Pregled nije dostupan</string>
     <string name="chat_link_preview_download">Preuzmi pregled linka</string>
     <string name="chat_link_preview_loading">Preuzimanje pregleda linka</string>
     <string name="chat_link_preview_failed">Učitavanje pregleda nije uspelo. Dodirnite za ponovni pokušaj.</string>

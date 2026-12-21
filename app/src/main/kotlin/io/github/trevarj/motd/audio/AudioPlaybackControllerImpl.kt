@@ -59,6 +59,7 @@ class AudioPlaybackControllerImpl
         private var playJob: Job? = null
         private var activeRequest: AudioPlaybackRequest? = null
         private var generation = 0L
+        private var playerGeneration = 0L
         private val positionPoller =
             AudioPositionPoller(applicationScope, POSITION_POLL_MS) {
                 withContext(Dispatchers.Main.immediate) {
@@ -83,7 +84,7 @@ class AudioPlaybackControllerImpl
                                             override fun onIsPlayingChanged(isPlaying: Boolean) = updateState(connected)
 
                                             override fun onPlayerError(error: PlaybackException) {
-                                                if (connected.currentMediaItem?.mediaId != _state.value.activeId) return
+                                                if (playerGeneration != generation || connected.currentMediaItem?.mediaId != _state.value.activeId) return
                                                 connected.stop()
                                                 connected.clearMediaItems()
                                                 cleanupInput()
@@ -94,6 +95,7 @@ class AudioPlaybackControllerImpl
                                                         playing = false,
                                                         canSeek = false,
                                                         error = context.getString(R.string.audio_player_failed),
+                                                        downloadFailure = null,
                                                     )
                                                 syncPositionPolling()
                                             }
@@ -109,6 +111,7 @@ class AudioPlaybackControllerImpl
                                     loading = false,
                                     canSeek = false,
                                     error = context.getString(R.string.audio_player_service_unavailable),
+                                    downloadFailure = null,
                                 )
                             syncPositionPolling()
                         }
@@ -120,6 +123,12 @@ class AudioPlaybackControllerImpl
         override fun play(
             request: AudioPlaybackRequest,
             speed: Float,
+        ) = startPlayback(request, speed, downloadFailure = null)
+
+        private fun startPlayback(
+            request: AudioPlaybackRequest,
+            speed: Float,
+            downloadFailure: AudioInputFailureKind?,
         ) {
             val session = ++generation
             playJob?.cancel()
@@ -136,6 +145,8 @@ class AudioPlaybackControllerImpl
                     attachment = attachment,
                     origin = request.origin,
                     waveform = attachment.waveform ?: waveformRepository.waveforms.value[attachment.playbackId],
+                    networkId = request.networkId,
+                    downloadFailure = downloadFailure,
                 )
             syncPositionPolling()
             playJob =
@@ -185,6 +196,7 @@ class AudioPlaybackControllerImpl
                             pendingLease = null
                             handedOff = true
                             mediaController.setMediaItem(item)
+                            playerGeneration = session
                             mediaController.prepare()
                             mediaController.playbackParameters = PlaybackParameters(speed)
                             mediaController.play()
@@ -208,13 +220,15 @@ class AudioPlaybackControllerImpl
                                 }
                             }
                             if (session != generation) return@launch
+                            val inputError = error as? AudioInputException
                             _state.value =
                                 _state.value.copy(
                                     loading = false,
                                     loadingFraction = null,
                                     playing = false,
                                     canSeek = false,
-                                    error = context.getString((error as? AudioInputException)?.kind?.playbackErrorRes ?: R.string.audio_player_failed),
+                                    error = context.getString(inputError?.kind?.playbackErrorRes ?: R.string.audio_player_failed),
+                                    downloadFailure = inputError?.takeIf { it.retryableDownload }?.kind,
                                 )
                             syncPositionPolling()
                         }
@@ -226,7 +240,10 @@ class AudioPlaybackControllerImpl
 
         override fun toggle(request: AudioPlaybackRequest) {
             val current = state.value
-            if (current.activeId != request.attachment.playbackId) {
+            if (
+                current.activeId != request.attachment.playbackId ||
+                (current.downloadFailure != null && !current.isFrom(request.networkId, request.origin))
+            ) {
                 play(request)
                 return
             }
@@ -314,13 +331,15 @@ class AudioPlaybackControllerImpl
                         positionMs = 0,
                         bufferedMs = 0,
                         error = null,
+                        downloadFailure = null,
                     )
             }
         }
 
         override fun retryActive() {
             val request = activeRequest ?: return
-            play(request, state.value.speed)
+            val current = state.value
+            startPlayback(request, current.speed, current.downloadFailure)
         }
 
         override fun toggleActive() {
@@ -401,7 +420,7 @@ class AudioPlaybackControllerImpl
 
         private fun updateState(mediaController: MediaController) {
             val current = _state.value
-            if (current.activeId == null) return
+            if (current.activeId == null || playerGeneration != generation) return
             val mediaId = mediaController.currentMediaItem?.mediaId
             if (mediaId == null) {
                 _state.value = projectAudioPlaybackState(current, mediaController)
@@ -502,7 +521,9 @@ internal fun projectAudioPlaybackState(
     if (player.mediaItemCount == 0) return if (current.canSeek) current.copy(canSeek = false) else current
     val duration = player.duration.takeIf { it >= 0 }
     val playbackState = player.playbackState
-    val loading = playbackState == Player.STATE_BUFFERING
+    val loading =
+        playbackState == Player.STATE_BUFFERING ||
+            (playbackState == Player.STATE_IDLE && player.playerError == null && current.loading && current.downloadFailure != null)
     return current.copy(
         loading = loading,
         canSeek = playbackState == Player.STATE_READY && duration != null && duration > 0 && player.playerError == null,
@@ -515,6 +536,7 @@ internal fun projectAudioPlaybackState(
         bufferedMs = player.bufferedPosition.coerceAtLeast(0L),
         speed = player.playbackParameters.speed,
         error = null,
+        downloadFailure = current.downloadFailure.takeIf { loading },
     )
 }
 

@@ -2205,7 +2205,15 @@
     <string name="chat_remote_media_download">Távoli média letöltése</string>
     <string name="chat_remote_media_retry">Távoli média letöltésének újrapróbálása</string>
     <string name="chat_remote_media_loading">Távoli média letöltése folyamatban</string>
-    <string name="chat_remote_media_failed">Nem sikerült letölteni a távoli médiát. Koppints az újrapróbálkozáshoz.</string>
+    <string name="chat_remote_media_failed">Sikertelen letöltés</string>
+    <string name="chat_media_failure_http">A médiaszerver a következő HTTP-kódot adta vissza: %1$d.</string>
+    <string name="chat_media_failure_unreachable">A médiaszerver nem volt elérhető.</string>
+    <string name="chat_media_failure_timeout">A médiaszerver nem válaszolt időben.</string>
+    <string name="chat_media_failure_tls">Nem sikerült biztonságos kapcsolatot létesíteni a médiaszerverrel.</string>
+    <string name="chat_media_failure_unreadable">A médiafájlt nem sikerült beolvasni.</string>
+    <string name="chat_remote_media_show_reason">A sikertelen letöltés okának megjelenítése</string>
+    <string name="chat_remote_media_retrying">Letöltés…</string>
+    <string name="chat_video_thumbnail_unavailable">Nincs előnézet</string>
     <string name="chat_link_preview_download">Linkelőnézet letöltése</string>
     <string name="chat_link_preview_loading">Linkelőnézet letöltése folyamatban</string>
     <string name="chat_link_preview_failed">Nem sikerült betölteni az előnézetet. Koppints az újrapróbálkozáshoz.</string>

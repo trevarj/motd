@@ -2204,7 +2204,15 @@
     <string name="chat_remote_media_download">Last ned eksterne medier</string>
     <string name="chat_remote_media_retry">Prøv å laste ned eksterne medier på nytt</string>
     <string name="chat_remote_media_loading">Laster ned eksterne medier</string>
-    <string name="chat_remote_media_failed">Nedlastingen av eksterne medier mislyktes. Trykk for å prøve igjen.</string>
+    <string name="chat_remote_media_failed">Nedlastingen mislyktes</string>
+    <string name="chat_media_failure_http">Medieserveren returnerte HTTP %1$d.</string>
+    <string name="chat_media_failure_unreachable">Kunne ikke nå medieserveren.</string>
+    <string name="chat_media_failure_timeout">Medieserveren brukte for lang tid på å svare.</string>
+    <string name="chat_media_failure_tls">Den sikre tilkoblingen til medieserveren mislyktes.</string>
+    <string name="chat_media_failure_unreadable">Mediefilen kunne ikke leses.</string>
+    <string name="chat_remote_media_show_reason">Vis hvorfor nedlastingen mislyktes</string>
+    <string name="chat_remote_media_retrying">Laster ned…</string>
+    <string name="chat_video_thumbnail_unavailable">Forhåndsvisning utilgjengelig</string>
     <string name="chat_link_preview_download">Last ned forhåndsvisning av lenke</string>
     <string name="chat_link_preview_loading">Laster ned forhåndsvisning av lenke</string>
     <string name="chat_link_preview_failed">Kunne ikke forhåndsvise lenken. Trykk for å prøve igjen.</string>

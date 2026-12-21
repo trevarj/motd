@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -268,23 +269,17 @@ private fun AudioAttachmentPlayer(
             messageContentColor(scheme.error, playerColor, dimmed, scheme.surfaceContainer, adjustPaletteReadability = translucent)
         }
     val accent = if (dimmed) messageContentColor(scheme.primary, playerColor, true, scheme.surfaceContainer) else audioDockTint(scheme.primary, playerColor)
-    val active = playbackState.activeId == attachment.playbackId
+    val active =
+        playbackState.activeId == attachment.playbackId &&
+            (playbackState.downloadFailure == null || playbackState.isFrom(networkId, origin))
     val playing = active && playbackState.playing
     val loading = active && playbackState.loading
     val error = playbackState.error.takeIf { active }
-    val localFile = attachment.url.startsWith("file:")
-    val needsDownload = !active && !localFile && cacheStatus != AudioCacheStatus.CACHED
+    val localFile = attachment.url.startsWith("file:", ignoreCase = true)
+    val showSourceCard = active && !localFile && playbackState.downloadFailure != null
     val duration = (if (active) playbackState.durationMs else attachment.durationMs) ?: attachment.durationMs
     val position = if (active) playbackState.positionMs else 0L
     val waveform = attachment.waveform?.takeIf { it.peaks.isNotEmpty() } ?: derivedWaveform ?: playbackState.waveform.takeIf { active }
-    val toggleLabel =
-        when {
-            loading -> stringResource(R.string.audio_cancel_loading)
-            error != null -> stringResource(R.string.audio_player_retry)
-            playing -> stringResource(R.string.audio_player_pause)
-            needsDownload -> stringResource(R.string.audio_download_and_play)
-            else -> stringResource(R.string.audio_player_play)
-        }
     var showDetails by remember(attachment.playbackId) { mutableStateOf(false) }
     var confirmHttp by remember(attachment.playbackId) { mutableStateOf(false) }
     val transcriptionAvailable = transcriptionEnabled && detailsEnabled && attachment.supportsTranscription
@@ -298,6 +293,19 @@ private fun AudioAttachmentPlayer(
             null
         }
 
+    val longPress = onLongClick ?: if (detailsEnabled) ({ showDetails = true }) else null
+    val sourceGestures =
+        if (onClick != null || longPress != null) {
+            Modifier.combinedClickable(
+                onClick = onClick ?: {},
+                onClickLabel = onClickLabel,
+                onLongClickLabel = onLongClickLabel ?: detailsLabel,
+                onLongClick = longPress,
+            )
+        } else {
+            Modifier
+        }
+
     LaunchedEffect(attachment.playbackId) {
         onInspectCache(attachment)
     }
@@ -307,20 +315,9 @@ private fun AudioAttachmentPlayer(
         fill = playerFill,
         parentColor = playerColor,
         contentColor = if (translucent) scheme.readableForeground(scheme.onSurface, playerColor) else contentColorFor(playerBase),
-        sourceModifier =
-            Modifier.testTag("audio_player").then(
-                if (detailsEnabled || onClick != null || onLongClick != null) {
-                    Modifier.combinedClickable(
-                        onClick = onClick ?: {},
-                        onClickLabel = onClickLabel,
-                        onLongClickLabel = onLongClickLabel ?: detailsLabel,
-                        onLongClick = onLongClick ?: if (detailsEnabled) ({ showDetails = true }) else null,
-                    )
-                } else {
-                    Modifier
-                },
-            ),
+        sourceModifier = if (showSourceCard) Modifier else Modifier.testTag("audio_player").then(sourceGestures),
         sourceWrapper = sourceWrapper,
+        plainSource = showSourceCard,
         transcription =
             if (transcriptionAvailable && transcript != null) {
                 {
@@ -340,6 +337,48 @@ private fun AudioAttachmentPlayer(
             },
         trailingContent = trailingContent,
     ) { railModifier ->
+        val metadataColor = if (failed) errorInk else playerInk
+        val metadata: @Composable () -> Unit = {
+            AudioMessageMetadata(
+                attachment = attachment,
+                localFile = localFile,
+                formattedTime = formattedTime,
+                isSelf = isSelf,
+                pending = pending,
+                failed = failed,
+                metadataColor = metadataColor,
+                playerColor = playerColor,
+                accent = accent,
+                errorInk = errorInk,
+            )
+        }
+        if (showSourceCard) {
+            Column {
+                RemoteMediaSourceCard(
+                    url = attachment.url,
+                    icon = Icons.Outlined.MusicNote,
+                    modifier = Modifier.fillMaxWidth().testTag("audio_player"),
+                    loading = loading,
+                    reason = error,
+                    onLongPress = longPress,
+                    onLongPressLabel = onLongClickLabel ?: detailsLabel,
+                    onRetry = { onToggle(attachment, networkId) },
+                )
+                if (attachment.encrypted || attachment.cleartextHttp || formattedTime != null) {
+                    Box(
+                        Modifier
+                            .align(Alignment.End)
+                            .then(sourceGestures)
+                            .padding(end = 12.dp)
+                            .then(AudioFooterPadding),
+                    ) {
+                        metadata()
+                    }
+                }
+            }
+            return@AudioPlayerSurface
+        }
+
         AudioMessageRail(
             modifier = railModifier,
             toggle = {
@@ -351,7 +390,14 @@ private fun AudioAttachmentPlayer(
                             playing -> Icons.Filled.Pause
                             else -> Icons.Filled.PlayArrow
                         },
-                    description = toggleLabel,
+                    description =
+                        when {
+                            loading -> stringResource(R.string.audio_cancel_loading)
+                            error != null -> stringResource(R.string.audio_player_retry)
+                            playing -> stringResource(R.string.audio_player_pause)
+                            !active && !localFile && cacheStatus != AudioCacheStatus.CACHED -> stringResource(R.string.audio_download_and_play)
+                            else -> stringResource(R.string.audio_player_play)
+                        },
                     tint = if (error == null) accent else errorInk,
                     enabled = true,
                     onClick = {
@@ -431,33 +477,7 @@ private fun AudioAttachmentPlayer(
                 } else {
                     null
                 },
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (attachment.encrypted) {
-                        Icon(
-                            Icons.Outlined.Lock,
-                            contentDescription = stringResource(R.string.audio_player_encrypted),
-                            modifier = Modifier.padding(end = 4.dp).size(13.dp),
-                            tint = accent,
-                        )
-                    }
-                    if (attachment.cleartextHttp) {
-                        Icon(Icons.Outlined.Warning, null, modifier = Modifier.padding(end = 4.dp).size(14.dp), tint = errorInk)
-                    }
-                    val metadataColor = if (failed) errorInk else playerInk
-                    if (formattedTime != null) {
-                        if (!localFile) MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
-                        if (LocalTimestampConfig.current.show) {
-                            Text(
-                                formattedTime,
-                                modifier = Modifier.weight(1f, fill = false).testTag("audio_message_send_time"),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = messageTimestampColor(metadataColor, playerColor),
-                            )
-                        }
-                    }
-                }
-            },
+            trailing = metadata,
         )
     }
 
@@ -552,6 +572,45 @@ private fun AudioAttachmentPlayer(
 }
 
 @Composable
+private fun AudioMessageMetadata(
+    attachment: AudioAttachment,
+    localFile: Boolean,
+    formattedTime: String?,
+    isSelf: Boolean,
+    pending: Boolean,
+    failed: Boolean,
+    metadataColor: Color,
+    playerColor: Color,
+    accent: Color,
+    errorInk: Color,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (attachment.encrypted) {
+            Icon(
+                Icons.Outlined.Lock,
+                contentDescription = stringResource(R.string.audio_player_encrypted),
+                modifier = Modifier.padding(end = 4.dp).size(13.dp),
+                tint = accent,
+            )
+        }
+        if (attachment.cleartextHttp) {
+            Icon(Icons.Outlined.Warning, null, modifier = Modifier.padding(end = 4.dp).size(14.dp), tint = errorInk)
+        }
+        if (formattedTime != null) {
+            if (!localFile) MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
+            if (LocalTimestampConfig.current.show) {
+                Text(
+                    formattedTime,
+                    modifier = Modifier.weight(1f, fill = false).testTag("audio_message_send_time"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = messageTimestampColor(metadataColor, playerColor),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun AudioMessageRail(
     modifier: Modifier,
     toggle: @Composable () -> Unit,
@@ -612,17 +671,25 @@ private fun AudioPlayerSurface(
     contentColor: Color,
     sourceModifier: Modifier,
     sourceWrapper: (@Composable (content: @Composable () -> Unit) -> Unit)?,
+    plainSource: Boolean,
     transcription: (@Composable () -> Unit)?,
     trailingContent: (@Composable (Color) -> Unit)?,
     content: @Composable (Modifier) -> Unit,
 ) {
+    val source: @Composable () -> Unit = { content(sourceModifier) }
+    if (plainSource && transcription == null && trailingContent == null) {
+        Box(modifier = modifier, propagateMinConstraints = true) {
+            if (sourceWrapper != null) sourceWrapper(source) else source()
+        }
+        return
+    }
+
     val shape = RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(26.dp, roundedRadius = 32.dp))
     val outline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
     // Keep one backing for the rail and any transcript or translation, not one per inset.
     val opaque = fill.alpha == 1f
     val surfaceColor = if (opaque) fill else Color.Transparent
     val surfaceModifier = Modifier.testTag("audio_player_surface").let { if (opaque) it else it.messageBacking(fill, shape = shape) }
-    val source: @Composable () -> Unit = { content(sourceModifier) }
     if (transcription == null && trailingContent == null) {
         if (sourceWrapper == null) {
             Surface(modifier = modifier.then(surfaceModifier), shape = shape, color = surfaceColor, contentColor = contentColor, border = outline, content = source)

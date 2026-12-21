@@ -12,9 +12,14 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
@@ -46,6 +51,7 @@ import java.net.Proxy
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -106,8 +112,8 @@ class InlineMediaPreviewTest {
     fun failedLoadReturnsToOneTapRetryOnTheSelectedRoute() {
         RoutedInlineMediaFixture().use { fixture ->
             fixture.server.enqueue(MockResponse().setResponseCode(500))
-            fixture.server.enqueue(imageResponse())
-            val url = "http://media.invalid/${UUID.randomUUID()}.png"
+            fixture.server.enqueue(imageResponse().setBodyDelay(1, TimeUnit.SECONDS))
+            val url = "http://media.invalid/${UUID.randomUUID()}.gif"
             compose.setContent {
                 MotdTheme(dynamicColor = false) {
                     CompositionLocalProvider(
@@ -126,10 +132,23 @@ class InlineMediaPreviewTest {
             }
 
             awaitTag("inline_media_awaiting")
-            compose.onNodeWithTag("inline_media_awaiting", useUnmergedTree = true).performTouchInput { click() }
+            val awaiting = compose.onNodeWithTag("inline_media_awaiting", useUnmergedTree = true)
+            val previewHeight = awaiting.getUnclippedBoundsInRoot().let { it.bottom - it.top }
+            awaiting.performTouchInput { click() }
             awaitTag("inline_media_failed")
             assertEquals(1, fixture.server.requestCount)
-            compose.onNodeWithTag("inline_media_failed", useUnmergedTree = true).performTouchInput { click() }
+            val failure = compose.onNodeWithTag("inline_media_failed", useUnmergedTree = true)
+            val failureHeight = failure.getUnclippedBoundsInRoot().let { it.bottom - it.top }
+            assertTrue(failureHeight < previewHeight)
+            compose.onNodeWithText("media.invalid", useUnmergedTree = true).assertExists()
+            failure.performTouchInput { longClick() }
+            compose.onNodeWithText("The media host returned HTTP 500.").assertExists()
+            compose.onNodeWithTag("remote_media_context_action").performClick()
+            failure.performTouchInput { click() }
+            awaitTag("inline_media_retrying")
+            val retry = compose.onNodeWithTag("inline_media_retrying", useUnmergedTree = true)
+            assertEquals(failureHeight, retry.getUnclippedBoundsInRoot().let { it.bottom - it.top })
+            retry.performTouchInput { click() }
             awaitTag("inline_media_loaded")
             assertEquals(2, fixture.server.requestCount)
             assertEquals(listOf(fixture.networkId, fixture.networkId), fixture.selectedNetworks.toList())
@@ -193,9 +212,13 @@ class InlineMediaPreviewTest {
                 }
             }
 
-            awaitTag("inline_media_failed")
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("Preview unavailable", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
             compose.runOnIdle { assertTrue(opened.isEmpty()) }
-            compose.onNodeWithTag("inline_video_preview").assertHasClickAction().performTouchInput { click() }
+            val playCard = compose.onNodeWithTag("inline_video_preview").assertHasClickAction()
+            assertTrue(playCard.getUnclippedBoundsInRoot().let { it.bottom - it.top } < 160.dp)
+            playCard.performTouchInput { click() }
             compose.runOnIdle {
                 assertEquals(listOf(url to true), opened)
                 assertEquals(1, fixture.server.requestCount)

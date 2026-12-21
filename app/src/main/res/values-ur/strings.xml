@@ -2205,7 +2205,15 @@
     <string name="chat_remote_media_download">آن لائن میڈیا ڈاؤن لوڈ کریں</string>
     <string name="chat_remote_media_retry">آن لائن میڈیا دوبارہ ڈاؤن لوڈ کرنے کی کوشش کریں</string>
     <string name="chat_remote_media_loading">آن لائن میڈیا ڈاؤن لوڈ ہو رہا ہے</string>
-    <string name="chat_remote_media_failed">آن لائن میڈیا ڈاؤن لوڈ نہیں ہو سکا۔ دوبارہ کوشش کے لیے ٹیپ کریں۔</string>
+    <string name="chat_remote_media_failed">ڈاؤن لوڈ ناکام رہا</string>
+    <string name="chat_media_failure_http">میڈیا سرور نے HTTP %1$d کوڈ واپس کیا۔</string>
+    <string name="chat_media_failure_unreachable">میڈیا سرور تک رسائی نہیں ہو سکی۔</string>
+    <string name="chat_media_failure_timeout">میڈیا سرور نے جواب دینے میں بہت دیر لگائی۔</string>
+    <string name="chat_media_failure_tls">میڈیا سرور سے محفوظ کنکشن قائم نہیں ہو سکا۔</string>
+    <string name="chat_media_failure_unreadable">میڈیا فائل پڑھی نہیں جا سکی۔</string>
+    <string name="chat_remote_media_show_reason">ڈاؤن لوڈ کی ناکامی کی وجہ دکھائیں</string>
+    <string name="chat_remote_media_retrying">ڈاؤن لوڈ ہو رہا ہے…</string>
+    <string name="chat_video_thumbnail_unavailable">پیش منظر دستیاب نہیں</string>
     <string name="chat_link_preview_download">لنک کا پیش منظر ڈاؤن لوڈ کریں</string>
     <string name="chat_link_preview_loading">لنک کا پیش منظر ڈاؤن لوڈ ہو رہا ہے</string>
     <string name="chat_link_preview_failed">پیش منظر لوڈ نہیں ہو سکا۔ دوبارہ کوشش کے لیے ٹیپ کریں۔</string>
