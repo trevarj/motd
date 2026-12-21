@@ -106,6 +106,7 @@ import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.conversationTag
 import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
 import io.github.trevarj.motd.ui.components.rememberSurfaceBackdropSource
+import io.github.trevarj.motd.ui.theme.LocalSpacing
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -733,7 +734,7 @@ private fun GlobalFeedLineRow(
     val sameBuffer = !activity && newerMessage?.bufferId == message.bufferId
     // Headers are drawn above the bubble, so both are decided against the newer row above.
     // showsSender takes the older of the pair — true means this row opens the group.
-    val showSender = newerMessage == null || !sameBuffer || showsSender(newerMessage, message)
+    val showSender = newerMessage == null || !sameBuffer || showsSender(newerMessage, message, LocalSpacing.current.compact)
     Column(modifier = Modifier.fillMaxWidth().testTag("${if (activity) "activity" else "feed"}_row_${message.id}")) {
         if (!sameBuffer) {
             Text(

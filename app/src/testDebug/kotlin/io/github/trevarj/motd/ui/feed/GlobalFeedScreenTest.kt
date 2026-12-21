@@ -67,6 +67,7 @@ import io.github.trevarj.motd.data.db.SearchHit
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.KeywordMatch
+import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.NickMentionStyle
 import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.visibility.ActivityFilter
@@ -314,6 +315,7 @@ class GlobalFeedScreenTest {
         onActivityViewportAtNewest: ((Boolean) -> Unit)? = null,
         visibilitySpec: () -> MessageVisibilitySpec = { MessageVisibilitySpec() },
         nickMentionStyle: () -> NickMentionStyle = { NickMentionStyle.BOLD },
+        layoutDensity: LayoutDensity = LayoutDensity.COMFORTABLE,
     ) {
         compose.setContent {
             // Motion off: the caption waits on a Lottie clock a stub composition never advances.
@@ -321,7 +323,7 @@ class GlobalFeedScreenTest {
                 LocalLottieMotionEnabled provides false,
                 LocalDickordLabsEnabled provides dickordEnabled,
             ) {
-                MotdTheme(dynamicColor = false, nickMentionStyle = nickMentionStyle()) {
+                MotdTheme(dynamicColor = false, nickMentionStyle = nickMentionStyle(), layoutDensity = layoutDensity) {
                     val listState = rememberLazyListState()
                     navigationListState = listState
                     Box(Modifier.fillMaxSize()) {
@@ -818,6 +820,23 @@ class GlobalFeedScreenTest {
         compose.onNodeWithText("Alice/discord").assertIsDisplayed()
         compose.onNodeWithText("#me.chat.alice").assertDoesNotExist()
         compose.onNodeWithText("Alice").assertDoesNotExist()
+    }
+
+    @Test
+    fun compactFeedMarksNoticeBoundariesInNewestFirstOrder() {
+        val rows =
+            listOf(
+                row(4, text = "newest"),
+                row(3, text = "first notice", kind = MessageKind.NOTICE),
+                row(2, text = "second notice", kind = MessageKind.NOTICE),
+                row(1, text = "oldest"),
+            )
+        setContent(flowOf(PagingData.from(rows)), layoutDensity = LayoutDensity.COMPACT)
+
+        awaitTag("feed_row_1")
+        for (line in listOf("<nick> newest", "-nick- first notice", "second notice", "<nick> oldest")) {
+            compose.onNodeWithText(line, useUnmergedTree = true).assertIsDisplayed()
+        }
     }
 
     @Test

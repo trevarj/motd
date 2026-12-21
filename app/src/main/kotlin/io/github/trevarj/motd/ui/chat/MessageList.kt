@@ -389,6 +389,7 @@ internal fun foolCollapseTag(
 fun showsSender(
     current: MessageEntity,
     olderNeighbor: MessageEntity?,
+    compact: Boolean = false,
 ): Boolean {
     if (olderNeighbor == null) return true
     val sameActor =
@@ -403,6 +404,7 @@ fun showsSender(
     // boundary, so a regular message following an ACTION shows its nick again instead of reading
     // as a continuation of the emote.
     if (current.kind == MessageKind.ACTION || olderNeighbor.kind == MessageKind.ACTION) return true
+    if (compact && (current.kind == MessageKind.NOTICE) != (olderNeighbor.kind == MessageKind.NOTICE)) return true
     if (isSystemKind(olderNeighbor.kind) != isSystemKind(current.kind)) return true
     return current.serverTime - olderNeighbor.serverTime > GROUP_WINDOW_MS
 }
@@ -2194,7 +2196,7 @@ private fun MessageRow(
 
     val hasDivider = seam != null || showDay || showNewDivider
     val spacing = LocalSpacing.current
-    val showSender = hasDivider || showsSender(msg, older)
+    val showSender = hasDivider || showsSender(msg, older, spacing.compact)
     val rawSender = msg.sender.ifBlank { fallbackSender.orEmpty() }
     val displaySender = timelineDisplaySender(rawSender, channelSenderPrefixes, identityRules, dickordEnabled)
     val gap = if (hasDivider || attachedFoolCard) 0.dp else bubbleGap(showSender, older != null, spacing)
@@ -2328,7 +2330,8 @@ private fun MessageRow(
                     .isBlank()
             }
         }
-    val standaloneAudio = !selecting && audioAttachments.isNotEmpty() && audioBodyBlank && reply == null
+    val needsNoticePrefix = spacing.compact && showSender && (msg.kind == MessageKind.NOTICE || older?.kind == MessageKind.NOTICE)
+    val standaloneAudio = !selecting && audioAttachments.isNotEmpty() && audioBodyBlank && reply == null && !needsNoticePrefix
 
     // A cached completion is rendered synchronously even while scrolling. A cache miss waits for
     // idle, then joins the repository's process-owned single-flight fetch. Null is a definitive

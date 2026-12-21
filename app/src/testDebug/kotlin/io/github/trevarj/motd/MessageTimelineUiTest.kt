@@ -711,6 +711,54 @@ class MessageTimelineUiTest {
     }
 
     @Test
+    fun compactNoticesOpenAndCloseTheirOwnSenderRun() {
+        val rows =
+            listOf(
+                message(5, 500, MessageKind.PRIVMSG, "continued"),
+                message(4, 400, MessageKind.PRIVMSG, "ordinary again"),
+                message(3, 300, MessageKind.NOTICE, "second notice"),
+                message(2, 200, MessageKind.NOTICE, "first notice").copy(replyToMsgid = "original"),
+                message(1, 100, MessageKind.PRIVMSG, "ordinary"),
+            )
+        var density by mutableStateOf(LayoutDensity.COMPACT)
+        render(flowOf(PagingData.from(rows)), layoutDensity = { density })
+
+        scrollTo(messageTag(1))
+        for (line in listOf("<alice> ordinary", "-alice- first notice", "second notice", "<alice> ordinary again", "continued")) {
+            compose.onNodeWithText(line, useUnmergedTree = true).assertIsDisplayed()
+        }
+        compose.onNodeWithTag("chat_reply_preview", useUnmergedTree = true).assertIsDisplayed()
+        for (mode in listOf(LayoutDensity.COMFORTABLE, LayoutDensity.TWO_LINE)) {
+            compose.runOnIdle { density = mode }
+            compose.onAllNodesWithText("alice", useUnmergedTree = true).assertCountEquals(1)
+            val notice = RuntimeEnvironment.getApplication().getString(R.string.chat_notice_label)
+            compose.onAllNodesWithText(notice, useUnmergedTree = true).assertCountEquals(2)
+        }
+    }
+
+    @Test
+    fun compactAudioOnlyNoticeStillShowsItsMarker() {
+        val url = "https://files.example/voice.ogg"
+        val rows =
+            listOf(
+                message(2, 200, MessageKind.NOTICE, "<$url>"),
+                message(1, 100, MessageKind.PRIVMSG, "ordinary"),
+            )
+        render(
+            flowOf(PagingData.from(rows)),
+            layoutDensity = { LayoutDensity.COMPACT },
+            hideInlineAudioLinks = true,
+            richContentReady = true,
+        )
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("audio_player", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("-alice-", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText(url, substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onAllNodesWithTag("audio_player", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
     fun eventOnlyReplyKeepsItsQuoteAndResolvesALateParent() {
         val target = ReplyTarget(eventId = 41)
         val parent = MutableStateFlow<ReplyPreviewState>(ReplyPreviewState.Loading)
