@@ -53,6 +53,7 @@ enum class AudioInputFailureKind {
 class AudioInputException(
     val kind: AudioInputFailureKind,
     internal val retryableDownload: Boolean = kind == AudioInputFailureKind.ROUTE_UNAVAILABLE || kind == AudioInputFailureKind.TLS_FAILED,
+    internal val httpStatus: Int? = null,
 ) : Exception(kind.safeMessage)
 
 private val AudioInputFailureKind.safeMessage: String
@@ -605,14 +606,15 @@ class AudioInputMaterializer
                 HttpURLConnection.HTTP_UNAUTHORIZED,
                 HttpURLConnection.HTTP_FORBIDDEN,
                 HttpURLConnection.HTTP_PROXY_AUTH,
-                -> throw AudioInputException(AudioInputFailureKind.HTTP_AUTHENTICATION_FAILED)
+                -> throw AudioInputException(AudioInputFailureKind.HTTP_AUTHENTICATION_FAILED, retryableDownload = true, httpStatus = code)
 
                 HttpURLConnection.HTTP_GONE -> throw AudioInputException(AudioInputFailureKind.EXPIRED)
             }
             if (code !in 200..299) {
                 throw AudioInputException(
                     AudioInputFailureKind.HTTP_FAILED,
-                    retryableDownload = code in 500..599 || code == 408 || code == 425 || code == 429,
+                    retryableDownload = true,
+                    httpStatus = code,
                 )
             }
         }

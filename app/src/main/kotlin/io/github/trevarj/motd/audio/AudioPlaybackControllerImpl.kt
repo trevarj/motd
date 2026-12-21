@@ -221,13 +221,16 @@ class AudioPlaybackControllerImpl
                             }
                             if (session != generation) return@launch
                             val inputError = error as? AudioInputException
+                            val message =
+                                inputError?.httpStatus?.let { context.getString(R.string.chat_media_failure_http, it) }
+                                    ?: context.getString(inputError?.kind?.playbackErrorRes ?: R.string.audio_player_failed)
                             _state.value =
                                 _state.value.copy(
                                     loading = false,
                                     loadingFraction = null,
                                     playing = false,
                                     canSeek = false,
-                                    error = context.getString(inputError?.kind?.playbackErrorRes ?: R.string.audio_player_failed),
+                                    error = message,
                                     downloadFailure = inputError?.takeIf { it.retryableDownload }?.kind,
                                 )
                             syncPositionPolling()

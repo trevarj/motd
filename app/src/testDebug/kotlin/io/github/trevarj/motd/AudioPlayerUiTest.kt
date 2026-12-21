@@ -347,7 +347,7 @@ class AudioPlayerUiTest {
         var state by mutableStateOf(
             AudioPlaybackState(
                 activeId = attachment.playbackId,
-                error = "The audio host could not provide the file",
+                error = "The media host returned HTTP 404.",
                 attachment = attachment,
                 origin = origin,
                 downloadFailure = AudioInputFailureKind.HTTP_FAILED,
@@ -385,7 +385,7 @@ class AudioPlayerUiTest {
         compose.onNodeWithText("private", substring = true).assertDoesNotExist()
 
         card.performTouchInput { longClick() }
-        compose.onNodeWithText("The audio host could not provide the file").assertIsDisplayed()
+        compose.onNodeWithText("The media host returned HTTP 404.").assertIsDisplayed()
         compose.onNodeWithTag("remote_media_context_action").performClick()
         compose.onNodeWithTag("audio_details_message_actions").performClick()
         compose.runOnIdle {
