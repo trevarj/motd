@@ -11,6 +11,11 @@ import io.github.trevarj.motd.data.notes.NickNotesDao
 import io.github.trevarj.motd.data.saved.SavedMessageEntity
 import io.github.trevarj.motd.data.saved.SavedMessageRedactionEntity
 import io.github.trevarj.motd.data.saved.SavedMessagesDao
+import io.github.trevarj.motd.data.saved.SavedNote
+import io.github.trevarj.motd.data.saved.SavedNoteDraftEntity
+import io.github.trevarj.motd.data.saved.SavedNotesDao
+import io.github.trevarj.motd.data.saved.SavedVoiceNote
+import io.github.trevarj.motd.data.saved.SavedVoiceNotesDao
 
 // Single app database. Destructive fallback is deliberately NOT configured so schema
 // drift surfaces in review instead of wiping real user data/history; schema changes ship a proper
@@ -32,6 +37,9 @@ import io.github.trevarj.motd.data.saved.SavedMessagesDao
         ScheduledMessageEntity::class,
         SavedMessageEntity::class,
         SavedMessageRedactionEntity::class,
+        SavedNote::class,
+        SavedNoteDraftEntity::class,
+        SavedVoiceNote::class,
         NickNoteEntity::class,
         EventAliasEntity::class,
         EventRedirectEntity::class,
@@ -47,7 +55,7 @@ import io.github.trevarj.motd.data.saved.SavedMessagesDao
         MemberEntity::class,
         DccTransferEntity::class,
     ],
-    version = 68,
+    version = 70,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -69,6 +77,10 @@ abstract class MotdDatabase : RoomDatabase() {
     abstract fun scheduledMessageDao(): ScheduledMessageDao
 
     internal abstract fun savedMessagesDao(): SavedMessagesDao
+
+    internal abstract fun savedNotesDao(): SavedNotesDao
+
+    internal abstract fun savedVoiceNotesDao(): SavedVoiceNotesDao
 
     internal abstract fun nickNotesDao(): NickNotesDao
 
@@ -1399,6 +1411,38 @@ val MIGRATION_67_68 =
         }
     }
 
+val MIGRATION_68_69 =
+    object : Migration(68, 69) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """CREATE TABLE saved_notes (
+                    id TEXT NOT NULL PRIMARY KEY, text TEXT NOT NULL, createdAt INTEGER NOT NULL, editedAt INTEGER
+                )""",
+            )
+            db.execSQL("CREATE INDEX index_saved_notes_createdAt ON saved_notes(createdAt)")
+            db.execSQL(
+                """CREATE TABLE saved_note_draft (
+                    id INTEGER NOT NULL PRIMARY KEY, text TEXT NOT NULL, editingId TEXT
+                )""",
+            )
+        }
+    }
+
+val MIGRATION_69_70 =
+    object : Migration(69, 70) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE saved_notes ADD COLUMN scheduledAt INTEGER")
+            db.execSQL("ALTER TABLE saved_notes ADD COLUMN scheduledZoneId TEXT")
+            db.execSQL(
+                """CREATE TABLE saved_voice_notes (
+                    id TEXT NOT NULL PRIMARY KEY, createdAt INTEGER NOT NULL, extension TEXT NOT NULL,
+                    durationMs INTEGER NOT NULL, mimeType TEXT NOT NULL, sizeBytes INTEGER NOT NULL, waveformEncoded TEXT
+                )""",
+            )
+            db.execSQL("CREATE INDEX index_saved_voice_notes_createdAt ON saved_voice_notes(createdAt)")
+        }
+    }
+
 /**
  * The complete registered upgrade path, single-sourced so the runtime builder (DbModule) and the
  * migration tests cannot drift apart.
@@ -1479,6 +1523,8 @@ val ALL_MIGRATIONS: Array<Migration> =
         MIGRATION_65_66,
         MIGRATION_66_67,
         MIGRATION_67_68,
+        MIGRATION_68_69,
+        MIGRATION_69_70,
     )
 
 private fun legacyReactionNormalizedSender(column: String): String = "replace(replace(replace(replace(lower($column), '[', '{'), ']', '}'), '\\', '|'), '~', '^')"
@@ -1518,6 +1564,8 @@ internal val OBSERVED_TABLES =
         "reactions",
         "room_aliases",
         "saved_messages",
+        "saved_notes",
+        "saved_voice_notes",
         "scheduled_messages",
         "users",
     )
@@ -1536,6 +1584,7 @@ internal val UNOBSERVED_TABLES =
         "nick_notes",
         "pending_folder_assignments",
         "saved_message_redactions",
+        "saved_note_draft",
     )
 
 /**

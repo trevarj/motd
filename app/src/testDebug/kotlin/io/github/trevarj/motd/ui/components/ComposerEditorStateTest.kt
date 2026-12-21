@@ -1037,6 +1037,31 @@ class ComposerEditorStateTest {
     }
 
     @Test
+    fun draftLimitKeepsTheLastValidTextAndAllowsEditsAfterRejectedInput() {
+        val draft = mutableStateOf(TextFieldValue("note", TextRange(4)))
+        var submitted: String? = null
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Composer(
+                    value = draft.value,
+                    onValueChange = { draft.value = it },
+                    onSend = { submitted = draft.value.text },
+                    enabled = true,
+                    maxDraftLength = 5,
+                )
+            }
+        }
+
+        val field = compose.onNodeWithTag("chat_composer_field")
+        field.performTextInput(" too long")
+        field.assertTextEquals("note")
+        field.performTextInput("!")
+        field.assertTextEquals("note!")
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        compose.runOnIdle { assertEquals("note!", submitted) }
+    }
+
+    @Test
     fun compactAndExpandedToolsShareStateAndDismissOnSend() {
         val draft = mutableStateOf(TextFieldValue("hello\n".repeat(8), TextRange(5)))
         var sends = 0

@@ -419,6 +419,7 @@ internal fun MotdNavGraph(
         composable<SavedMessagesRoute> { entry ->
             SavedMessagesScreen(
                 onBack = { navController.popBackStack() },
+                appearance = appearance,
                 onOpenSource = { source ->
                     if (navController.currentBackStackEntry == entry) {
                         openRelatedConversation(

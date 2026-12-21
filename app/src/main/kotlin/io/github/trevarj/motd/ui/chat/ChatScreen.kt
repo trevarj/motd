@@ -7583,11 +7583,11 @@ internal fun VoiceComposerPanel(
     state: VoiceMessageUiState,
     playbackState: AudioPlaybackState,
     onDelete: () -> Unit,
-    onSend: () -> Unit,
+    onSend: (() -> Unit)? = null,
     onPreview: (AudioAttachment) -> Unit,
     onPreviewSeek: (AudioAttachment, Long) -> Unit,
-    onToggleEncryption: () -> Unit,
-    onDestinationSelected: (io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit,
+    onToggleEncryption: (() -> Unit)? = null,
+    onDestinationSelected: ((io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit)? = null,
     onErrorDismissed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -7628,6 +7628,34 @@ internal fun VoiceComposerPanel(
                     waveform = staged.waveform,
                 )
             }
+        val uploadActions: (@Composable (Color) -> Unit)? =
+            if (onSend == null) {
+                null
+            } else {
+                { accent ->
+                    Column {
+                        VoiceUploadActions(
+                            staged = staged,
+                            accent = accent,
+                            enabled = reviewEnabled,
+                            cue = cue,
+                            onOptions = { destinationSheet = true },
+                            onSend = onSend,
+                        )
+                        if (cue == VoiceUploadCue.PENDING) {
+                            val bar = Modifier.padding(horizontal = 24.dp, vertical = 4.dp).fillMaxWidth().testTag("voice_send_progress")
+                            if (progress is VoiceSendProgress.Uploading && progress.totalBytes != null && progress.totalBytes > 0) {
+                                LinearProgressIndicator(
+                                    progress = { (progress.bytesSent.toFloat() / progress.totalBytes).coerceIn(0f, 1f) },
+                                    modifier = bar,
+                                )
+                            } else {
+                                LinearProgressIndicator(modifier = bar)
+                            }
+                        }
+                    }
+                }
+            }
         AudioSplitDock(
             attachment = preview,
             playback = playbackState,
@@ -7637,34 +7665,13 @@ internal fun VoiceComposerPanel(
             onPlayback = { onPreview(preview) },
             onSeek = { onPreviewSeek(preview, it) },
             modifier = modifier.padding(vertical = 4.dp).testTag("voice_preview_panel").semantics { paneTitle = title },
-        ) { accent ->
-            Column {
-                VoiceUploadActions(
-                    staged = staged,
-                    accent = accent,
-                    enabled = reviewEnabled,
-                    cue = cue,
-                    onOptions = { destinationSheet = true },
-                    onSend = onSend,
-                )
-                if (cue == VoiceUploadCue.PENDING) {
-                    val bar = Modifier.padding(horizontal = 24.dp, vertical = 4.dp).fillMaxWidth().testTag("voice_send_progress")
-                    if (progress is VoiceSendProgress.Uploading && progress.totalBytes != null && progress.totalBytes > 0) {
-                        LinearProgressIndicator(
-                            progress = { (progress.bytesSent.toFloat() / progress.totalBytes).coerceIn(0f, 1f) },
-                            modifier = bar,
-                        )
-                    } else {
-                        LinearProgressIndicator(modifier = bar)
-                    }
-                }
-            }
-        }
+            actions = uploadActions,
+        )
     }
     // The sheet stays keyed to the live staged value (not the held one) so it can never outlive
     // the message it configures.
     state.staged?.let { staged ->
-        if (destinationSheet && !state.sending) {
+        if (destinationSheet && !state.sending && onToggleEncryption != null && onDestinationSelected != null) {
             VoiceDestinationSheet(
                 staged = staged,
                 config =

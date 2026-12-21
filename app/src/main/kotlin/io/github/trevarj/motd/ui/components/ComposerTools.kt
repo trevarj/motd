@@ -344,6 +344,11 @@ internal fun BoxScope.ToolsShoulder(
     }
 }
 
+internal fun composerFormattingRange(
+    text: String,
+    commandAware: Boolean,
+): IntRange? = if (commandAware) messageFormattingRange(text) else text.indices
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ComposerToolsToolbar(
@@ -355,6 +360,7 @@ internal fun ComposerToolsToolbar(
     document: IrcEditorDocument,
     showEmoji: Boolean,
     showFormatting: Boolean,
+    commandAware: Boolean,
     onEmoji: () -> Unit,
     onToggle: (IrcEditorDocument, TextRange, IrcTextStyle) -> Unit,
     onColor: (IrcEditorDocument, TextRange) -> Unit,
@@ -568,7 +574,7 @@ internal fun ComposerToolsToolbar(
             }
         }
 
-        val allowed = if (showFormatting) messageFormattingRange(value.text) else null
+        val allowed = if (showFormatting) composerFormattingRange(value.text, commandAware) else null
         if (showFormatting) {
             val selection =
                 value.selection.takeIf {

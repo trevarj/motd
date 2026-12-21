@@ -127,6 +127,19 @@ internal fun ScheduledConfirmationSnackbar(data: SnackbarData) {
 
 private enum class SchedulePicker { Date, Time }
 
+internal data class ScheduleEdit(
+    val dueAt: Long?,
+    val zoneId: String?,
+    val needsDuplicateAcknowledgment: Boolean = false,
+)
+
+private fun chatScheduleTextError(text: String): Int? =
+    when {
+        plainIrcText(text).isBlank() -> R.string.scheduled_text_required
+        !isSchedulableMessage(text) -> R.string.scheduled_text_unsupported
+        else -> null
+    }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ScheduleMessageSheet(
@@ -135,8 +148,10 @@ internal fun ScheduleMessageSheet(
     onDismiss: () -> Unit,
     onSave: suspend (String, ScheduledTiming) -> Int?,
     onSaved: () -> Unit,
-    editing: ScheduledMessageEntity? = null,
+    editing: ScheduleEdit? = null,
     onOpenList: (() -> Unit)? = null,
+    timedOnly: Boolean = false,
+    validateText: (String) -> Int? = ::chatScheduleTextError,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -148,6 +163,7 @@ internal fun ScheduleMessageSheet(
                 ?: ZonedDateTime.now(zone).plusHours(1)
         }
     var timed by rememberSaveable { mutableStateOf(editing?.dueAt != null) }
+    val useTime = timedOnly || timed
     var epochDay by rememberSaveable { mutableLongStateOf(initial.toLocalDate().toEpochDay()) }
     var minuteOfDay by rememberSaveable { mutableIntStateOf(initial.hour * 60 + initial.minute) }
     var text by rememberSaveable { mutableStateOf(initialText) }
@@ -156,7 +172,7 @@ internal fun ScheduleMessageSheet(
     var error by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val duplicate = editing?.state == ScheduledMessageState.UNCERTAIN
+    val duplicate = editing?.needsDuplicateAcknowledgment == true
     val day = LocalDate.ofEpochDay(epochDay)
     val time = LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)
     val localDateTime = day.atTime(time)
@@ -170,12 +186,7 @@ internal fun ScheduleMessageSheet(
             dueAt == null || dueAt <= System.currentTimeMillis() -> R.string.scheduled_time_past
             else -> null
         }
-    val textError =
-        when {
-            plainIrcText(text).isBlank() -> R.string.scheduled_text_required
-            !isSchedulableMessage(text) -> R.string.scheduled_text_unsupported
-            else -> null
-        }
+    val textError = validateText(text)
     when (picker) {
         SchedulePicker.Date -> {
             DisposableEffect(Unit) {
@@ -248,17 +259,21 @@ internal fun ScheduleMessageSheet(
                     Text(stringResource(R.string.scheduled_formatting_help), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Column(Modifier.selectableGroup()) {
-                ScheduleChoice(R.string.scheduled_when_connected, "scheduled_when_connected", !timed, !saving) {
-                    timed = false
-                    error = null
-                }
-                ScheduleChoice(R.string.scheduled_at_time, "scheduled_at_time", timed, !saving) {
-                    timed = true
-                    error = null
+            if (timedOnly) {
+                Text(stringResource(R.string.scheduled_at_time), style = MaterialTheme.typography.titleSmall)
+            } else {
+                Column(Modifier.selectableGroup()) {
+                    ScheduleChoice(R.string.scheduled_when_connected, "scheduled_when_connected", !timed, !saving) {
+                        timed = false
+                        error = null
+                    }
+                    ScheduleChoice(R.string.scheduled_at_time, "scheduled_at_time", timed, !saving) {
+                        timed = true
+                        error = null
+                    }
                 }
             }
-            if (timed) {
+            if (useTime) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { picker = SchedulePicker.Date },
@@ -273,9 +288,18 @@ internal fun ScheduleMessageSheet(
                 }
                 Text(stringResource(R.string.scheduled_zone, offset?.let { zoneLabel(zone, it) } ?: zone.id))
                 if (offset != null && dateError == null) {
-                    Text(stringResource(R.string.scheduled_not_before, localDateTime.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)), zoneLabel(zone, offset)), modifier = Modifier.testTag("scheduled_not_before"))
+                    Text(
+                        stringResource(
+                            if (timedOnly) R.string.scheduled_time_display else R.string.scheduled_not_before,
+                            localDateTime.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)),
+                            zoneLabel(zone, offset),
+                        ),
+                        modifier = Modifier.testTag("scheduled_not_before"),
+                    )
                 }
-                Text(stringResource(R.string.scheduled_timing_help), style = MaterialTheme.typography.bodySmall)
+                if (!timedOnly) {
+                    Text(stringResource(R.string.scheduled_timing_help), style = MaterialTheme.typography.bodySmall)
+                }
             } else {
                 Text(stringResource(R.string.scheduled_when_connected_help), style = MaterialTheme.typography.bodySmall)
             }
@@ -298,16 +322,16 @@ internal fun ScheduleMessageSheet(
                     Text(stringResource(R.string.scheduled_duplicate_acknowledge))
                 }
             }
-            (error ?: textError ?: dateError.takeIf { timed })?.let { reason ->
+            (error ?: textError ?: dateError.takeIf { useTime })?.let { reason ->
                 Text(stringResource(reason), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             Button(
-                enabled = !saving && textError == null && (!timed || dateError == null) && (!duplicate || duplicateAcknowledged),
+                enabled = !saving && textError == null && (!useTime || dateError == null) && (!duplicate || duplicateAcknowledged),
                 modifier = Modifier.fillMaxWidth().testTag("scheduled_confirm"),
                 onClick = {
                     if (!saving) {
                         saving = true
-                        val timing = if (timed) ScheduledTiming(dueAt, zone.id) else ScheduledTiming()
+                        val timing = if (useTime) ScheduledTiming(dueAt, zone.id) else ScheduledTiming()
                         scope.launch {
                             error = onSave(text, timing)
                             saving = false
@@ -374,6 +398,17 @@ private fun zoneLabel(
     offset: ZoneOffset,
 ): String = "${zone.id}, UTC${if (offset == ZoneOffset.UTC) "+00:00" else offset.id}"
 
+@Composable
+internal fun scheduledTimeLabel(
+    dueAt: Long,
+    zoneId: String?,
+): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val at = Instant.ofEpochMilli(dueAt).atZone(zoneId?.let(ZoneId::of) ?: ZoneOffset.UTC)
+    val label = at.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale))
+    return stringResource(R.string.scheduled_time_display, label, zoneLabel(at.zone, at.offset))
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ScheduledMessagesScreen(
@@ -383,10 +418,8 @@ internal fun ScheduledMessagesScreen(
 ) {
     val all by viewModel.messages.collectAsStateWithLifecycle(initialValue = null)
     val messages = remember(all, bufferId) { all?.let { if (bufferId == null) it else it.filter { message -> message.bufferId == bufferId } } }
-    val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<ScheduledMessageEntity?>(null) }
     var removing by remember { mutableStateOf<ScheduledMessageEntity?>(null) }
-    var cancelling by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
     val now by produceState(System.currentTimeMillis(), messages) {
         val times = messages.orEmpty().mapNotNull { if (it.state == ScheduledMessageState.QUEUED) it.dueAt else null }
@@ -442,39 +475,59 @@ internal fun ScheduledMessagesScreen(
         ScheduleMessageSheet(
             target = stringResource(R.string.scheduled_destination, message.target, message.networkName),
             initialText = message.text,
-            editing = message,
+            editing = ScheduleEdit(message.dueAt, message.zoneId, message.state == ScheduledMessageState.UNCERTAIN),
             onDismiss = { editing = null },
             onSave = { text, timing -> viewModel.revise(message, text, timing) },
             onSaved = { editing = null },
         )
     }
     removing?.let { message ->
-        AlertDialog(
-            modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("scheduled_cancel_dialog"),
-            onDismissRequest = { if (!cancelling) removing = null },
-            title = { Text(stringResource(R.string.scheduled_cancel_message)) },
-            text = { Text(stringResource(if (message.state == ScheduledMessageState.UNCERTAIN) R.string.scheduled_cancel_uncertain else R.string.scheduled_cancel_prompt)) },
-            confirmButton = {
-                TextButton(
-                    enabled = !cancelling,
-                    modifier = Modifier.testTag("scheduled_cancel_confirm"),
-                    onClick = {
-                        if (!cancelling) {
-                            cancelling = true
-                            scope.launch {
-                                error = viewModel.remove(message)
-                                cancelling = false
-                                removing = null
-                            }
-                        }
-                    },
-                ) { Text(stringResource(R.string.scheduled_cancel_message)) }
-            },
-            dismissButton = {
-                TextButton(enabled = !cancelling, onClick = { removing = null }) { Text(stringResource(R.string.scheduled_keep)) }
+        ScheduleCancelDialog(
+            uncertain = message.state == ScheduledMessageState.UNCERTAIN,
+            onDismiss = { removing = null },
+            onCancel = { viewModel.remove(message) },
+            onCancelled = {
+                error = it
+                removing = null
             },
         )
     }
+}
+
+@Composable
+internal fun ScheduleCancelDialog(
+    onDismiss: () -> Unit,
+    onCancel: suspend () -> Int?,
+    onCancelled: (Int?) -> Unit,
+    uncertain: Boolean = false,
+) {
+    var cancelling by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("scheduled_cancel_dialog"),
+        onDismissRequest = { if (!cancelling) onDismiss() },
+        title = { Text(stringResource(R.string.scheduled_cancel_message)) },
+        text = { Text(stringResource(if (uncertain) R.string.scheduled_cancel_uncertain else R.string.scheduled_cancel_prompt)) },
+        confirmButton = {
+            TextButton(
+                enabled = !cancelling,
+                modifier = Modifier.testTag("scheduled_cancel_confirm"),
+                onClick = {
+                    if (!cancelling) {
+                        cancelling = true
+                        scope.launch {
+                            val error = onCancel()
+                            cancelling = false
+                            onCancelled(error)
+                        }
+                    }
+                },
+            ) { Text(stringResource(R.string.scheduled_cancel_message)) }
+        },
+        dismissButton = {
+            TextButton(enabled = !cancelling, onClick = onDismiss) { Text(stringResource(R.string.scheduled_keep)) }
+        },
+    )
 }
 
 @Composable
@@ -486,7 +539,6 @@ private fun ScheduledMessageRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val semantic = LocalMotdSemanticColors.current
-    val locale = LocalConfiguration.current.locales[0]
     val dueAt = message.dueAt
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("scheduled_message_${message.id}"),
@@ -515,10 +567,8 @@ private fun ScheduledMessageRow(
                 }
                 Text(mircFormattedText(message.text), maxLines = 5, overflow = TextOverflow.Ellipsis)
                 if (dueAt != null) {
-                    val at = Instant.ofEpochMilli(dueAt).atZone(message.zoneId?.let(ZoneId::of) ?: ZoneOffset.UTC)
-                    val atLabel = at.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale))
                     Text(
-                        stringResource(R.string.scheduled_time_display, atLabel, zoneLabel(at.zone, at.offset)),
+                        scheduledTimeLabel(dueAt, message.zoneId),
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )

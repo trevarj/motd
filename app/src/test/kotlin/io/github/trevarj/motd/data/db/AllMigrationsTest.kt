@@ -8,6 +8,9 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.data.prefs.KeywordMatch
 import io.github.trevarj.motd.data.repo.SUPPRESS_UNREAD
+import io.github.trevarj.motd.data.saved.SavedNote
+import io.github.trevarj.motd.data.saved.SavedNoteDraft
+import io.github.trevarj.motd.data.saved.SavedNoteDraftEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -903,6 +906,86 @@ class AllMigrationsTest {
             }
         }
 
+    @Test
+    fun migrateVersion68ToCurrent_preservesSavedMessagesAndKeepsNotesIndependentOfNetworks() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            legacyHelper = openExportedDatabase(context, 68)
+            legacyHelper!!.writableDatabase.apply {
+                execSQL(
+                    """INSERT INTO networks(id,name,role,host,port,tls,nick,username,realname,saslMechanism,autoConnect,ordering,restoreAutoConnect)
+                       VALUES (1,'Net','DIRECT','irc.example.org',6697,1,'me','me','Me','NONE',1,0,1)""",
+                )
+                execSQL(
+                    """INSERT INTO saved_messages(id,eventId,bufferId,networkId,channelName,msgid,sender,text,savedAt,serverTime,networkName,conversationName)
+                       VALUES (4,3,2,1,'#room','original','alice','saved text',2000,1000,'Net','#room'),
+                              (5,6,2,1,'#room','redacted','bob',NULL,3000,2000,'Net','#room')""",
+                )
+                execSQL("INSERT INTO saved_message_redactions(networkId,bufferId,msgid,channelName) VALUES (1,2,'redacted','#room')")
+            }
+            legacyHelper!!.close()
+            legacyHelper = null
+
+            val builder = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS)
+            val note = SavedNote("798c1ef2-724b-430f-b3ca-5914d0bdf631", "local only", 4000, null)
+            val draft = SavedNoteDraft("editing", note.id)
+            val migrated = builder.build()
+            try {
+                val messages = migrated.savedMessagesDao()
+                assertEquals(listOf(5L to null, 4L to "saved text"), messages.observe().first().map { it.id to it.text })
+                assertTrue(messages.wasRedacted(1, 2, "redacted"))
+                val notes = migrated.savedNotesDao()
+                assertTrue(notes.observe().first().isEmpty())
+                assertNull(notes.draft())
+                notes.insert(note)
+                notes.upsertDraft(SavedNoteDraftEntity(draft))
+                migrated.networkDao().deleteLocalTree(1)
+                assertTrue(messages.observe().first().isEmpty())
+            } finally {
+                migrated.close()
+            }
+
+            val reopened = builder.build()
+            try {
+                val notes = reopened.savedNotesDao()
+                assertEquals(listOf(note), notes.observe().first())
+                assertEquals(draft, notes.draft())
+            } finally {
+                reopened.close()
+            }
+        }
+
+    @Test
+    fun migrateVersion69ToCurrent_preservesNotebookAndAddsIndependentVoiceAndScheduleStorage() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val note = SavedNote("offline-note", "keep this text", 1000, 2000)
+            val draft = SavedNoteDraft("unfinished edit", note.id)
+            legacyHelper = openExportedDatabase(context, 69)
+            legacyHelper!!.writableDatabase.apply {
+                execSQL(
+                    "INSERT INTO saved_notes(id,text,createdAt,editedAt) VALUES (?,?,?,?)",
+                    arrayOf<Any?>(note.id, note.text, note.createdAt, note.editedAt),
+                )
+                execSQL(
+                    "INSERT INTO saved_note_draft(id,text,editingId) VALUES (1,?,?)",
+                    arrayOf(draft.text, draft.editingId),
+                )
+            }
+            legacyHelper!!.close()
+            legacyHelper = null
+
+            val migrated = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS).build()
+            try {
+                assertEquals(listOf(note), migrated.savedNotesDao().observe().first())
+                assertEquals(draft, migrated.savedNotesDao().draft())
+                val voices = migrated.savedVoiceNotesDao().observe().first()
+                assertTrue(voices.isEmpty())
+            } finally {
+                migrated.close()
+            }
+        }
+
     private fun openExportedDatabase(
         context: Context,
         version: Int,
@@ -933,6 +1016,6 @@ class AllMigrationsTest {
         const val DB_NAME = "all-migrations-test.db"
 
         /** Mirrors the CLASS-retained `@Database` version for the migrated database check. */
-        const val DECLARED_VERSION = 68
+        const val DECLARED_VERSION = 70
     }
 }

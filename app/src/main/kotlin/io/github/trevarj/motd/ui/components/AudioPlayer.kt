@@ -134,6 +134,8 @@ fun AudioAttachmentPlayers(
     onMessageActions: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     reactions: List<ReactionChip> = emptyList(),
     onReact: (String) -> Unit = {},
     onOpenReactions: (() -> Unit)? = null,
@@ -191,6 +193,8 @@ fun AudioAttachmentPlayers(
                         onMessageActions = onMessageActions,
                         onClick = onClick,
                         onClickLabel = onClickLabel,
+                        onLongClick = onLongClick,
+                        onLongClickLabel = onLongClickLabel,
                         sourceWrapper = sourceWrapper?.let { wrapper -> { content -> wrapper(index, content) } },
                         trailingContent = trailingContent.takeIf { index == 0 },
                         modifier =
@@ -237,6 +241,8 @@ private fun AudioAttachmentPlayer(
     onMessageActions: (() -> Unit)?,
     onClick: (() -> Unit)?,
     onClickLabel: String?,
+    onLongClick: (() -> Unit)?,
+    onLongClickLabel: String?,
     modifier: Modifier = Modifier,
     transcript: VoiceTranscriptState?,
     transcriptionEnabled: Boolean,
@@ -266,7 +272,8 @@ private fun AudioAttachmentPlayer(
     val playing = active && playbackState.playing
     val loading = active && playbackState.loading
     val error = playbackState.error.takeIf { active }
-    val needsDownload = !active && cacheStatus != AudioCacheStatus.CACHED
+    val localFile = attachment.url.startsWith("file:")
+    val needsDownload = !active && !localFile && cacheStatus != AudioCacheStatus.CACHED
     val duration = (if (active) playbackState.durationMs else attachment.durationMs) ?: attachment.durationMs
     val position = if (active) playbackState.positionMs else 0L
     val waveform = attachment.waveform?.takeIf { it.peaks.isNotEmpty() } ?: derivedWaveform ?: playbackState.waveform.takeIf { active }
@@ -302,12 +309,12 @@ private fun AudioAttachmentPlayer(
         contentColor = if (translucent) scheme.readableForeground(scheme.onSurface, playerColor) else contentColorFor(playerBase),
         sourceModifier =
             Modifier.testTag("audio_player").then(
-                if (detailsEnabled || onClick != null) {
+                if (detailsEnabled || onClick != null || onLongClick != null) {
                     Modifier.combinedClickable(
                         onClick = onClick ?: {},
                         onClickLabel = onClickLabel,
-                        onLongClickLabel = detailsLabel,
-                        onLongClick = if (detailsEnabled) ({ showDetails = true }) else null,
+                        onLongClickLabel = onLongClickLabel ?: detailsLabel,
+                        onLongClick = onLongClick ?: if (detailsEnabled) ({ showDetails = true }) else null,
                     )
                 } else {
                     Modifier
@@ -439,7 +446,7 @@ private fun AudioAttachmentPlayer(
                     }
                     val metadataColor = if (failed) errorInk else playerInk
                     if (formattedTime != null) {
-                        MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
+                        if (!localFile) MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
                         if (LocalTimestampConfig.current.show) {
                             Text(
                                 formattedTime,

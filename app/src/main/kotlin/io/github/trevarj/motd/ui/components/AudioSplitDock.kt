@@ -86,7 +86,7 @@ internal fun AudioSplitDock(
     enteringReview: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    actions: @Composable (Color) -> Unit,
+    actions: (@Composable (Color) -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
     val panel = colors.secondaryContainer
@@ -111,28 +111,31 @@ internal fun AudioSplitDock(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(modifier = backdrop, shape = DockShape, color = panel, border = outline) {
-                AudioDockButton(
-                    icon = Icons.Filled.Delete,
-                    description = stringResource(R.string.voice_review_discard),
-                    tint = error,
-                    enabled = enabled,
-                    onClick = onDismiss,
-                    modifier = Modifier.testTag("voice_delete"),
-                )
-            }
-            Surface(
-                modifier = Modifier.weight(1f).then(backdrop).testTag("voice_preview_actions"),
-                shape = DockShape,
-                color = panel,
-                contentColor = ink,
-                border = outline,
+        val discard: @Composable () -> Unit = {
+            AudioDockButton(
+                icon = Icons.Filled.Delete,
+                description = stringResource(R.string.voice_review_discard),
+                tint = error,
+                enabled = enabled,
+                onClick = onDismiss,
+                modifier = Modifier.testTag("voice_delete"),
+            )
+        }
+        if (actions != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.padding(2.dp)) { actions(accent) }
+                Surface(modifier = backdrop, shape = DockShape, color = panel, border = outline, content = discard)
+                Surface(
+                    modifier = Modifier.weight(1f).then(backdrop).testTag("voice_preview_actions"),
+                    shape = DockShape,
+                    color = panel,
+                    contentColor = ink,
+                    border = outline,
+                ) {
+                    Box(Modifier.padding(2.dp)) { actions(accent) }
+                }
             }
         }
         Surface(
@@ -197,6 +200,7 @@ internal fun AudioSplitDock(
                             }
                         }
                     }
+                    if (actions == null) discard()
                 }
                 if (failure != null) {
                     Text(

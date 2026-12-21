@@ -1,6 +1,5 @@
 package io.github.trevarj.motd.ui.chat
 
-import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -34,7 +33,6 @@ import io.github.trevarj.motd.audio.AudioInputMaterializer
 import io.github.trevarj.motd.audio.AudioPlaybackController
 import io.github.trevarj.motd.audio.AudioPlaybackRequest
 import io.github.trevarj.motd.audio.AudioWaveform
-import io.github.trevarj.motd.audio.CompletedVoiceRecording
 import io.github.trevarj.motd.audio.LocalAudioLease
 import io.github.trevarj.motd.audio.LocalPcmAudioLease
 import io.github.trevarj.motd.audio.MAX_AUDIO_INPUT_BYTES
@@ -42,13 +40,10 @@ import io.github.trevarj.motd.audio.MAX_DECODED_AUDIO_SECONDS
 import io.github.trevarj.motd.audio.PcmAudioDecoder
 import io.github.trevarj.motd.audio.PcmAudioException
 import io.github.trevarj.motd.audio.PcmAudioFailureKind
-import io.github.trevarj.motd.audio.VOICE_AMPLITUDE_INTERVAL_MS
 import io.github.trevarj.motd.audio.VoiceConfig
-import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.VoiceMessageSender
 import io.github.trevarj.motd.audio.VoicePrefs
 import io.github.trevarj.motd.audio.VoiceRecorder
-import io.github.trevarj.motd.audio.VoiceRecordingProfile
 import io.github.trevarj.motd.audio.VoiceSendException
 import io.github.trevarj.motd.audio.VoiceSendProgress
 import io.github.trevarj.motd.audio.VoiceSendRequest
@@ -56,22 +51,16 @@ import io.github.trevarj.motd.ui.nav.ChatRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -96,6 +85,8 @@ data class StagedVoiceMessage(
 ) {
     val source: AttachmentSource.LocalFile
         get() = AttachmentSource.LocalFile(file, file.name, mimeType, sizeBytes)
+
+    internal val playbackId: String = "voice:${file.toURI()}"
 }
 
 sealed interface VoiceTranscriptState {
@@ -246,10 +237,10 @@ class VoiceMessageViewModel
     @Inject
     internal constructor(
         savedStateHandle: SavedStateHandle,
-        private val recorder: VoiceRecorder,
+        recorder: VoiceRecorder,
         private val sender: VoiceMessageSender,
         private val prefs: VoicePrefs,
-        private val activityTracker: AudioActivityTracker,
+        activityTracker: AudioActivityTracker,
         private val playbackController: AudioPlaybackController,
         private val transcriptionCalls: VoiceTranscriptionCalls,
     ) : ViewModel() {
@@ -266,9 +257,8 @@ class VoiceMessageViewModel
             )
         val state: StateFlow<VoiceMessageUiState> = _state.asStateFlow()
         val playbackState = playbackController.state
-        internal val lastInputMode = prefs.lastInputMode.stateIn(viewModelScope, SharingStarted.Eagerly, VoiceInputMode.MESSAGE)
-        private val config = prefs.config.stateIn(viewModelScope, SharingStarted.Eagerly, VoiceConfig())
-        private var timerJob: Job? = null
+        private val capture = VoiceRecordingSession(viewModelScope, _state, recorder, prefs, activityTracker, playbackController)
+        internal val lastInputMode = capture.lastInputMode
         private var sendJob: Job? = null
         private val transcriptionLock = Any()
         private var nextTranscriptionToken = 0L
@@ -276,11 +266,6 @@ class VoiceMessageViewModel
         private val transcriptionJobs = mutableMapOf<String, Job>()
 
         init {
-            viewModelScope.launch {
-                config.collectLatest { config ->
-                    _state.update { current -> current.copy(config = config) }
-                }
-            }
             viewModelScope.launch {
                 transcriptionCalls.labsState
                     .map { it.voiceTranscriptionConfiguration() }
@@ -299,104 +284,25 @@ class VoiceMessageViewModel
             }
         }
 
-        fun startRecording(locked: Boolean) {
-            if (_state.value.recording != null || _state.value.staged != null) return
-            playbackController.pause()
-            activityTracker.stopReadingBeforeRecording()
-            val active =
-                try {
-                    recorder.start(
-                        VoiceRecordingProfile(
-                            quality = config.value.quality,
-                            noiseReduction = config.value.noiseReduction,
-                        ),
-                    )
-                } catch (error: Exception) {
-                    _state.update { it.copy(error = error.message?.let { detail -> VoiceMessageError.Raw(detail) } ?: VoiceMessageError.Localized(R.string.voice_record_start_failed)) }
-                    return
-                }
-            val amplitudes = MutableSharedFlow<Int>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-            activityTracker.setRecording(true)
-            _state.update {
-                it.copy(
-                    recording = VoiceRecordingUi(elapsedMs = 0L, locked = locked, amplitudes = amplitudes),
-                    uploadAccepted = false,
-                    error = null,
-                )
-            }
-            viewModelScope.launch { prefs.rememberInputMode(VoiceInputMode.MESSAGE) }
-            if (active.processingFallback) {
-                viewModelScope.launch {
-                    if (prefs.takeNoiseFallbackNotice()) {
-                        _state.update {
-                            it.copy(notice = R.string.voice_record_noise_fallback)
-                        }
-                    }
-                }
-            }
-            timerJob?.cancel()
-            timerJob =
-                viewModelScope.launch {
-                    while (true) {
-                        delay(VOICE_AMPLITUDE_INTERVAL_MS)
-                        val elapsed = SystemClock.elapsedRealtime() - active.startedAtMs
-                        amplitudes.tryEmit(recorder.currentAmplitude() ?: 0)
-                        if (elapsed >= MAX_RECORDING_MS) {
-                            stopRecording()
-                            break
-                        }
-                        val displayedMs = elapsed / 1_000L * 1_000L
-                        if (_state.value.recording?.elapsedMs != displayedMs) {
-                            _state.update { it.copy(recording = it.recording?.copy(elapsedMs = displayedMs)) }
-                        }
-                    }
-                }
-        }
+        fun startRecording(locked: Boolean) = capture.start(locked)
 
-        fun lockRecording() {
-            _state.update { it.copy(recording = it.recording?.copy(locked = true)) }
-        }
+        fun lockRecording() = capture.lock()
 
-        fun stopRecording() {
-            if (_state.value.recording == null) return
-            timerJob?.cancel()
-            timerJob = null
-            activityTracker.setRecording(false)
-            val completed =
-                try {
-                    recorder.stop()
-                } catch (_: IOException) {
-                    _state.update { it.copy(recording = null, error = VoiceMessageError.Localized(R.string.voice_record_finalize_failed)) }
-                    return
-                }
-            _state.update { current ->
-                current.copy(
-                    recording = null,
-                    staged = completed?.toStaged(current.config),
-                    error = if (completed == null) VoiceMessageError.Localized(R.string.voice_record_too_short) else null,
-                )
-            }
-        }
+        fun stopRecording() = capture.stop()
 
         fun stopForBackground() {
             cancelAllTranscriptions()
-            if (_state.value.recording != null) stopRecording()
+            stopRecording()
         }
 
-        fun cancelRecording() {
-            timerJob?.cancel()
-            timerJob = null
-            recorder.cancel()
-            activityTracker.setRecording(false)
-            _state.update { it.copy(recording = null, error = null) }
-        }
+        fun cancelRecording() = capture.cancel()
 
         fun deleteStaged() {
             val job = sendJob
             sendJob = null
             job?.cancel()
             _state.value.staged?.let { staged ->
-                dismissIfPreviewing(staged.file)
+                playbackController.dismiss(staged.playbackId)
                 staged.file.delete()
             }
             _state.update { it.copy(staged = null, sending = false, progress = null, uploadAccepted = false, error = null) }
@@ -404,7 +310,7 @@ class VoiceMessageViewModel
 
         fun toggleStagedPreview(attachment: AudioAttachment) {
             val staged = _state.value.staged ?: return
-            if (attachment.playbackId != "voice:${staged.file.toURI()}") return
+            if (attachment.playbackId != staged.playbackId) return
             playbackController.toggle(AudioPlaybackRequest(attachment, null))
         }
 
@@ -413,7 +319,7 @@ class VoiceMessageViewModel
             positionMs: Long,
         ) {
             val staged = _state.value.staged ?: return
-            if (attachment.playbackId != "voice:${staged.file.toURI()}") return
+            if (attachment.playbackId != staged.playbackId) return
             playbackController.seekTo(attachment.playbackId, positionMs)
         }
 
@@ -436,18 +342,12 @@ class VoiceMessageViewModel
                 prefs.setEncryptionDefault(enabled)
             }
 
-        fun clearError() {
-            _state.update { it.copy(error = null) }
-        }
+        fun clearError() = capture.clearError()
 
         /** A denied Android permission must remain visible instead of looking like a broken control. */
-        fun recordingPermissionDenied() {
-            _state.update { it.copy(error = VoiceMessageError.Localized(R.string.voice_record_permission_denied)) }
-        }
+        fun recordingPermissionDenied() = capture.permissionDenied()
 
-        fun clearNotice() {
-            _state.update { it.copy(notice = null) }
-        }
+        fun clearNotice() = capture.clearNotice()
 
         fun transcribe(
             request: AudioPlaybackRequest,
@@ -673,7 +573,7 @@ class VoiceMessageViewModel
                                 if (sendJob !== owner) return@collect
                                 currentCoroutineContext().ensureActive()
                                 if (progress is VoiceSendProgress.Complete) {
-                                    dismissIfPreviewing(staged.file)
+                                    playbackController.dismiss(staged.playbackId)
                                     staged.file.delete()
                                     _state.update { it.copy(staged = null, progress = null, uploadAccepted = true, error = null) }
                                 } else {
@@ -710,26 +610,6 @@ class VoiceMessageViewModel
             deleteStaged()
             cancelAllTranscriptions()
             cancelRecording()
-        }
-
-        private fun dismissIfPreviewing(file: File) {
-            playbackController.dismiss("voice:${file.toURI()}")
-        }
-
-        private fun CompletedVoiceRecording.toStaged(config: VoiceConfig): StagedVoiceMessage =
-            StagedVoiceMessage(
-                file = file,
-                durationMs = durationMs,
-                mimeType = mimeType,
-                extension = extension,
-                sizeBytes = sizeBytes,
-                encrypted = config.encryptionDefault,
-                destination = config.rememberedDestination,
-                waveform = waveform,
-            )
-
-        private companion object {
-            const val MAX_RECORDING_MS = 30L * 60L * 1000L
         }
     }
 

@@ -229,7 +229,6 @@ import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
 import io.github.trevarj.motd.ui.chat.applyPick
 import io.github.trevarj.motd.ui.chat.emojiSearchEntries
 import io.github.trevarj.motd.ui.chat.insertDictation
-import io.github.trevarj.motd.ui.chat.messageFormattingRange
 import io.github.trevarj.motd.ui.chat.remainingCommandParameters
 import io.github.trevarj.motd.ui.chat.searchEmojis
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
@@ -599,6 +598,11 @@ fun Composer(
     aiTools: ComposerAiTools? = null,
     offerAiTools: Any? = null,
     leadingAction: (@Composable (restoreEditor: () -> Unit) -> Unit)? = null,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    sendDescription: String = stringResource(R.string.chat_composer_send),
+    readOnly: Boolean = false,
+    maxDraftLength: Int? = null,
+    hasStagedVoice: Boolean = false,
 ) {
     val gestures = remember { VoiceGestureHost() }
     val editorDensity = LocalDensity.current
@@ -636,12 +640,15 @@ fun Composer(
             null
         }
     val dock = hold ?: pin?.hold
-    val frozen = dictating || hold != null || voiceRecording != null
+    val frozen = readOnly || dictating || hold != null || voiceRecording != null
+    val latestReadOnly by rememberUpdatedState(readOnly)
     val latestDictation by rememberUpdatedState(dictation)
     val latestVoiceRecording by rememberUpdatedState(voiceRecording)
+    val latestMaxDraftLength by rememberUpdatedState(maxDraftLength)
+    val commandAware = commandContextIsChannel != null
 
     // A listener installed before recomposition (e.g. a held button) must check the current phase.
-    fun canEditDraft(): Boolean = latestDictation?.active != true && latestVoiceRecording == null && gestures.hold == null
+    fun canEditDraft(): Boolean = !latestReadOnly && latestDictation?.active != true && latestVoiceRecording == null && gestures.hold == null
 
     val editorScrollState = rememberScrollState()
     val initialEditor = remember { IrcEditorDocument.fromRaw(value.text, value.selection.start, value.selection.end) }
@@ -687,6 +694,14 @@ fun Composer(
     val context = LocalContext.current
     val latestOnImageContent by rememberUpdatedState(onImageContent)
     val reportFeedback by rememberUpdatedState(LocalTransientFeedback.current)
+
+    fun acceptsDraft(text: String): Boolean {
+        val limit = latestMaxDraftLength ?: return true
+        if (text.length <= limit) return true
+        reportFeedback?.invoke(R.string.ai_error_input_too_long)
+        return false
+    }
+
     val imageContentModifier =
         if (onImageContent == null || !enabled) {
             Modifier
@@ -754,6 +769,7 @@ fun Composer(
             rawInstallation = null
             if (!canEditDraft()) {
                 previous = current
+                if (latestReadOnly && current != installed) installRaw(lastEmitted)
                 return@collect
             }
             val editorChanged = current.selection != previous.selection || current.text != previous.text
@@ -776,8 +792,12 @@ fun Composer(
             if (editorChanged) {
                 nextDocument = nextDocument.moveCaret(current.selection.start)
             }
-            editorDocument = nextDocument
             val raw = nextDocument.toRawValue(current.selection.start, current.selection.end)
+            if (!acceptsDraft(raw.text)) {
+                installRaw(lastEmitted)
+                return@collect
+            }
+            editorDocument = nextDocument
             val outgoing = TextFieldValue(raw.text, TextRange(raw.selectionStart, raw.selectionEnd))
             if (outgoing != lastEmitted) {
                 lastEmitted = outgoing
@@ -961,7 +981,7 @@ fun Composer(
         ).coerceAtLeast(148.dp)
 
     fun selectedRange(): TextRange? {
-        val allowed = if (ircFormattingEnabled) messageFormattingRange(editorValue.text) else null
+        val allowed = if (ircFormattingEnabled) composerFormattingRange(editorValue.text, commandAware) else null
         val selection = editorValue.selection
         val allowedEnd = allowed?.last?.plus(1) ?: return null
         return selection.takeIf {
@@ -979,6 +999,8 @@ fun Composer(
                 selection.start.coerceIn(0, next.text.length),
                 selection.end.coerceIn(0, next.text.length),
             )
+        val raw = next.toRawValue(boundedSelection.start, boundedSelection.end)
+        if (!acceptsDraft(raw.text)) return
         editorDocument = next
         if (next.text != editorValue.text) {
             caretTrail?.let { trail ->
@@ -991,7 +1013,6 @@ fun Composer(
                 this.selection = boundedSelection
             }
         }
-        val raw = next.toRawValue(boundedSelection.start, boundedSelection.end)
         lastEmitted = TextFieldValue(raw.text, TextRange(raw.selectionStart, raw.selectionEnd))
         latestOnValueChange(lastEmitted)
     }
@@ -1070,7 +1091,6 @@ fun Composer(
                 }
             }
         }
-    val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusOnEnter, enabled, windowInfo.isWindowFocused) {
         if (focusOnEnter && enabled && canEditDraft() && windowInfo.isWindowFocused && focusRequester.requestFocus()) {
             withFrameNanos { }
@@ -1377,7 +1397,7 @@ fun Composer(
         }
     }
 
-    val canSend = enabled && sendEnabled && hasText
+    val canSend = enabled && sendEnabled && (hasText || hasStagedVoice)
     val sendPrimary = canSend || onSchedule != null || if (dictation == null) !voiceEnabled else hasText
     val mode =
         when {
@@ -1489,7 +1509,7 @@ fun Composer(
         val active = if (showSend) canSend || schedule != null else enabled
         val other = alternate?.takeIf { !showSend && active }
         val otherDescription = other?.let { stringResource(it.description) }
-        val description = stringResource(if (showSend) R.string.chat_composer_send else mode.description)
+        val description = if (showSend) sendDescription else stringResource(mode.description)
         val colors = IconButtonDefaults.filledIconButtonColors()
         val fill = MaterialTheme.colorScheme.primary
         val ink = MaterialTheme.colorScheme.onPrimary
@@ -1528,7 +1548,7 @@ fun Composer(
                                 closeTools()
                                 caretTrail?.clear()
                                 val line = editorTextLayout
-                                if (sendTravel != null && canBridgeLine && line != null &&
+                                if (!hasStagedVoice && sendTravel != null && canBridgeLine && line != null &&
                                     line.lineCount == 1 && !line.hasVisualOverflow && editorScrollState.value == 0 &&
                                     line.layoutInput.text.text == value.text && value.text.contentEquals(textFieldState.text) &&
                                     !value.text.startsWith("/") && !containsIrcFormatting(value.text)
@@ -1678,7 +1698,7 @@ fun Composer(
     }
 
     fun publishPick(result: TextFieldValue) {
-        if (!canEditDraft()) return
+        if (!canEditDraft() || !acceptsDraft(result.text)) return
         installRaw(result, userEdit = true)
         if (suggestions.isEmpty()) onAutocompletePick(result) else latestOnValueChange(result)
     }
@@ -1788,6 +1808,7 @@ fun Composer(
             document = editorDocument,
             showEmoji = showEmojiTool,
             showFormatting = formattingToolsVisible,
+            commandAware = commandAware,
             onEmoji = {
                 closeTools()
                 openEmojiPicker()
@@ -2688,7 +2709,7 @@ private fun BoxScope.ComposerTextField(
 ) {
     fun allowedSelection(): TextRange? {
         val text = state.text.toString()
-        val allowed = if (ircFormattingEnabled) messageFormattingRange(text) else null
+        val allowed = if (ircFormattingEnabled) composerFormattingRange(text, commandContextIsChannel != null) else null
         val selection = state.selection
         val end = allowed?.last?.plus(1) ?: return null
         return selection.takeIf {
@@ -2740,7 +2761,8 @@ private fun BoxScope.ComposerTextField(
         } else {
             null
         }
-    val commandEnd = if (ircFormattingEnabled) completedCommandEnd(text) else null
+    val commandAware = commandContextIsChannel != null
+    val commandEnd = if (ircFormattingEnabled && commandAware) completedCommandEnd(text) else null
     val commandHint =
         if (!frozen && commandContextIsChannel != null && state.selection == TextRange(text.length)) {
             remainingCommandParameters(text, commandContextIsChannel)
@@ -2774,7 +2796,7 @@ private fun BoxScope.ComposerTextField(
     val latestBackground = rememberUpdatedState(fieldBackground)
     val latestForeground = rememberUpdatedState(fieldForeground)
     val outputTransformation =
-        remember(ircFormattingEnabled, commandForeground, commandFontSize) {
+        remember(ircFormattingEnabled, commandAware, commandForeground, commandFontSize) {
             // OutputTransformation identity is part of BasicTextField's input-session state.
             // Read renderer, surface and live roster updates without replacing it.
             OutputTransformation {
@@ -2786,8 +2808,10 @@ private fun BoxScope.ComposerTextField(
                         displayed.runs.forEach { run ->
                             addStyle(run.state.toSpanStyle(latestBackground.value, latestForeground.value), run.start, run.end)
                         }
-                        completedCommandEnd(visibleText)?.let { end ->
-                            addStyle(SpanStyle(color = commandForeground, fontFamily = FontFamily.Monospace, fontSize = commandFontSize), 0, end)
+                        if (commandAware) {
+                            completedCommandEnd(visibleText)?.let { end ->
+                                addStyle(SpanStyle(color = commandForeground, fontFamily = FontFamily.Monospace, fontSize = commandFontSize), 0, end)
+                            }
                         }
                     }
                     if (colorMention != null && !visibleText.startsWith("/")) {

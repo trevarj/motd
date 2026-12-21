@@ -118,6 +118,26 @@ class VoiceMessageViewModelTest {
         }
 
     @Test
+    fun `cancelling after a failed start cannot interrupt another capture session`() =
+        voiceTest {
+            val recorder = RecordingRecorder()
+            val tracker = AudioActivityTracker()
+            val owner = fixture(Harness(), recorder = recorder, activityTracker = tracker)
+            val another = fixture(Harness(), recorder = recorder, activityTracker = tracker)
+
+            owner.startRecording(locked = true)
+            another.startRecording(locked = true)
+            assertNotNull(another.state.value.error)
+            assertNull(another.state.value.recording)
+            another.cancelRecording()
+
+            assertTrue(tracker.recording.value)
+            owner.stopRecording()
+            assertTrue(requireNotNull(owner.state.value.staged).file.exists())
+            assertFalse(tracker.recording.value)
+        }
+
+    @Test
     fun `successful voice capture remembers its mode without replacing an earlier mode on a microphone failure`() =
         voiceTest {
             val prefs = VoicePrefs(ApplicationProvider.getApplicationContext<Context>())
@@ -1444,6 +1464,7 @@ class VoiceMessageViewModelTest {
             nowMs: Long,
         ): ActiveVoiceRecording {
             startFailure?.let { throw it }
+            check(active == null) { "Microphone busy" }
             return ActiveVoiceRecording(
                 file =
                     File
