@@ -56,6 +56,12 @@ object MotdMotion {
             easing = StandardEasing,
         )
 
+    val microSize: FiniteAnimationSpec<IntSize> =
+        tween(
+            durationMillis = MicroDurationMs,
+            easing = StandardEasing,
+        )
+
     /** Container-color state changes: micro tempo, so a tint never lags the tap that caused it. */
     val colorFade: FiniteAnimationSpec<Color> =
         tween(

@@ -1,10 +1,12 @@
 package io.github.trevarj.motd.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,15 +52,18 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -91,9 +97,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.EffectSurface
 import io.github.trevarj.motd.irc.format.IrcEditorDocument
@@ -101,6 +110,7 @@ import io.github.trevarj.motd.irc.format.IrcTextStyle
 import io.github.trevarj.motd.ui.chat.messageFormattingRange
 import io.github.trevarj.motd.ui.theme.LocalInputCornerStyle
 import io.github.trevarj.motd.ui.theme.LocalSurfaceEffects
+import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.UiIcon
 import io.github.trevarj.motd.ui.theme.cornerRadius
 import kotlin.math.roundToInt
@@ -152,15 +162,80 @@ internal class ComposerShoulder(
 
 internal val LocalComposerToolsRegion = staticCompositionLocalOf<PaddingValues?> { null }
 
+internal class ComposerDockEditorState {
+    var locksWidth by mutableStateOf(false)
+    var usesHeader by mutableStateOf(false)
+}
+
+internal class ComposerJumpDock(
+    val editor: ComposerDockEditorState,
+    val reserveLane: Boolean,
+    val control: (@Composable () -> Unit)?,
+)
+
+internal val LocalComposerJumpDock = compositionLocalOf<ComposerJumpDock?> { null }
+
+private val JumpDockGap = 8.dp
+private val JumpDockWidth = 48.dp + JumpDockGap
+
+@Composable
+internal fun ComposerInputBand(
+    modifier: Modifier,
+    jumpDock: ComposerJumpDock?,
+    buttonBottomInset: Dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    if (jumpDock == null) {
+        Box(modifier, content = content)
+    } else {
+        val reveal =
+            animateFloatAsState(
+                targetValue = if (jumpDock.reserveLane) 1f else 0f,
+                animationSpec = MotdMotion.microFadeIn,
+                label = "composer jump lane",
+            )
+        Box {
+            Box(
+                Modifier
+                    .layout { measurable, constraints ->
+                        val laneWidth = (JumpDockWidth.roundToPx() * reveal.value).roundToInt()
+                        val input = measurable.measure(constraints.offset(horizontal = -laneWidth))
+                        layout(constraints.constrainWidth(input.width + laneWidth), input.height) {
+                            input.placeRelative(0, 0)
+                        }
+                    }.then(modifier),
+                content = content,
+            )
+            jumpDock.control?.let { control ->
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = JumpDockGap, bottom = buttonBottomInset)
+                        .clipToBounds()
+                        .testTag("chat_composer_jump_dock"),
+                ) {
+                    Box(
+                        Modifier.offset {
+                            val laneWidth = JumpDockWidth.roundToPx()
+                            IntOffset(laneWidth - (laneWidth * reveal.value).roundToInt(), 0)
+                        },
+                    ) { control() }
+                }
+            }
+        }
+    }
+}
+
 // The controls preceding the composer (typing, uploads, share review, etc.) rise together
 // in placement only. The editor, host measurement and Scaffold's timeline inset never move.
 @Composable
 internal fun ComposerBottomHost(
     modifier: Modifier,
     topPadding: PaddingValues,
+    jumpDock: ComposerJumpDock? = null,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalComposerToolsRegion provides topPadding) {
+    CompositionLocalProvider(LocalComposerToolsRegion provides topPadding, LocalComposerJumpDock provides jumpDock) {
         Layout(content, modifier) { children, constraints ->
             var height = 0
             var width = constraints.minWidth

@@ -29,9 +29,11 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -1008,6 +1010,18 @@ class FoolCollapseUiTest {
                 items?.itemCount == 60
             }
             compose.onNodeWithTag("chat_timeline").performScrollToIndex(59)
+            val bar = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val more =
+                compose
+                    .onNodeWithTag("chat_overflow")
+                    .assertIsDisplayed()
+                    .assertTouchHeightIsEqualTo(48.dp)
+                    .assertTouchWidthIsEqualTo(48.dp)
+                    .getUnclippedBoundsInRoot()
+            assertTrue(
+                "The fool menu must stay in the header while reading revealed history",
+                more.left >= bar.left && more.top >= bar.top && more.right <= bar.right && more.bottom <= bar.bottom,
+            )
             compose.waitUntil(10_000) {
                 compose.waitForIdle()
                 "reaction-1" in visibleMsgids && vm.reactionChips.value["reaction-1"]

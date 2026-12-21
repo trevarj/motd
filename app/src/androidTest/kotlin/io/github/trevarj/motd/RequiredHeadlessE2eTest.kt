@@ -25,6 +25,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -32,6 +33,8 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -1474,17 +1477,36 @@ class RequiredHeadlessE2eTest {
         assertTrue(secondUnread.anchor() < newest.anchor())
         timeline.assertMessageVisible(firstUnread.tag())
         timeline.assertNotAtConversationBottom()
-        val compactHeader = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val compactTitle = compose.onNodeWithTag("chat_title", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val header = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true)
+        val title = compose.onNodeWithTag("chat_title")
+        val more = compose.onNodeWithTag("chat_overflow")
+        val compactHeader = header.getUnclippedBoundsInRoot()
+        val compactTitle = title.assertHasNoClickAction().getUnclippedBoundsInRoot()
         // Compare the informational strip with the real bar, leaving status-bar insets device-owned.
-        assertEquals("Older history must keep the thin title bar", 36f, (compactTitle.bottom - compactTitle.top).value, 1f)
+        assertEquals("Older history must keep the compact title bar", 48f, (compactTitle.bottom - compactTitle.top).value, 1f)
         assertEquals("Older history retained expanded title padding", compactTitle.bottom.value, compactHeader.bottom.value, 1f)
-        compose.onNodeWithTag("chat_compact_actions").assertIsDisplayed()
+        val compactMore =
+            more
+                .assertIsDisplayed()
+                .assertTouchHeightIsEqualTo(48.dp)
+                .assertTouchWidthIsEqualTo(48.dp)
+                .getUnclippedBoundsInRoot()
+        assertTrue(
+            "More must sit inside the history header, beside its title",
+            compactMore.left >= compactTitle.right && compactMore.top >= compactHeader.top &&
+                compactMore.right <= compactHeader.right && compactMore.bottom <= compactHeader.bottom,
+        )
 
         timeline.scrollToBottom()
-        val expandedHeader = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertEquals("Returning to actual latest must restore the bar", 28f, (expandedHeader.bottom - expandedHeader.top).value - (compactHeader.bottom - compactHeader.top).value, 1f)
-        compose.onNodeWithTag("chat_compact_actions").assertDoesNotExist()
+        val expandedHeader = header.getUnclippedBoundsInRoot()
+        val heightChange = (expandedHeader.bottom - expandedHeader.top) - (compactHeader.bottom - compactHeader.top)
+        assertEquals("Returning to actual latest must restore the bar", 16f, heightChange.value, 1f)
+        val expandedMore = more.assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(
+            "More must remain inside the expanded header",
+            expandedMore.left >= expandedHeader.left && expandedMore.top >= expandedHeader.top &&
+                expandedMore.right <= expandedHeader.right && expandedMore.bottom <= expandedHeader.bottom,
+        )
         // The write this waits for is issued by the viewport mark-read effect off the rendered
         // newest anchor — both composition-scoped — so the thread that would block here is the same
         // one that has to keep frames coming. Budget matches the helper's own withTimeout.

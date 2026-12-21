@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -106,6 +107,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.graphics.Insets
@@ -560,6 +562,7 @@ class ComposerSendClearUiTest {
         nickMentionStyle: NickMentionStyle = NickMentionStyle.BOLD,
         nickColorsEnabled: Boolean = true,
         contentHeight: () -> Dp? = { null },
+        contentWidth: () -> Dp? = { null },
         voiceState: () -> VoiceMessageUiState = { VoiceMessageUiState() },
         voiceEnabled: () -> Boolean = { true },
         onViewportRefreshAnchor: (ViewportRefreshAnchor?) -> Unit = {},
@@ -594,7 +597,8 @@ class ComposerSendClearUiTest {
                 ) {
                     Box(
                         Modifier
-                            .then(contentHeight()?.let { Modifier.height(it).fillMaxWidth() } ?: Modifier.fillMaxSize())
+                            .then(contentWidth()?.let { Modifier.width(it) } ?: Modifier.fillMaxWidth())
+                            .then(contentHeight()?.let { Modifier.height(it) } ?: Modifier.fillMaxSize())
                             .testTag("chat_surface_root"),
                     ) {
                         ChatContent(
@@ -1122,14 +1126,12 @@ class ComposerSendClearUiTest {
         val title = compose.onNodeWithTag("chat_title")
         title.assertHeightIsAtLeast(48.dp)
         timeline.performScrollToIndex(50)
-        title.assertHeightIsEqualTo(36.dp).assertHasNoClickAction()
-        compose.onNodeWithTag("chat_compact_actions").assertIsDisplayed().assertTouchHeightIsEqualTo(56.dp)
-        compose.onNodeWithTag("chat_compact_back").assertIsDisplayed().assertTouchHeightIsEqualTo(56.dp)
-        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed()
+        title.assertHeightIsEqualTo(48.dp).assertHasNoClickAction()
+        assertHistoryHeaderControls()
+        assertJumpBesideComposer()
         timeline.performScrollToIndex(0)
         title.assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithTag("chat_compact_actions").assertDoesNotExist()
-        compose.onNodeWithTag("chat_compact_back").assertDoesNotExist()
+        assertHistoryHeaderControls()
         compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(0, positionsHandled)
@@ -3044,6 +3046,235 @@ class ComposerSendClearUiTest {
             )
         }
 
+    private val DpRect.width
+        get() = right - left
+
+    private val DpRect.height
+        get() = bottom - top
+
+    private fun assertInside(
+        label: String,
+        outer: DpRect,
+        inner: DpRect,
+    ) {
+        assertTrue(
+            "$label must stay inside its host: control=$inner host=$outer",
+            inner.left >= outer.left && inner.right <= outer.right && inner.top >= outer.top && inner.bottom <= outer.bottom,
+        )
+    }
+
+    private fun assertHistoryHeaderControls(showBack: Boolean = true) {
+        val header = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithTag("chat_title").getUnclippedBoundsInRoot()
+        val overflow =
+            compose
+                .onNodeWithTag("chat_overflow")
+                .assertIsDisplayed()
+                .assertTouchHeightIsEqualTo(48.dp)
+                .assertTouchWidthIsEqualTo(48.dp)
+        val more = overflow.getUnclippedBoundsInRoot()
+        assertInside("More", header, more)
+        assertTrue("More must not overlap the title", title.right <= more.left)
+        val back = compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.chat_back))
+        if (showBack) {
+            val bounds =
+                back
+                    .assertIsDisplayed()
+                    .assertTouchHeightIsEqualTo(48.dp)
+                    .assertTouchWidthIsEqualTo(48.dp)
+                    .getUnclippedBoundsInRoot()
+            assertInside("Back", header, bounds)
+            assertTrue("Back must not overlap the title", bounds.right <= title.left)
+        } else {
+            back.assertDoesNotExist()
+        }
+    }
+
+    private fun assertJumpInsideHeader() {
+        val header = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithTag("chat_title").getUnclippedBoundsInRoot()
+        val more = compose.onNodeWithTag("chat_overflow").getUnclippedBoundsInRoot()
+        val jump = jumpBounds()
+        val slot = compose.onNodeWithTag("chat_header_jump", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertInside("Jump", slot, jump)
+        assertInside("Jump slot", header, slot)
+        assertTrue("Jump must not overlap the title or More", title.right <= jump.left && jump.right <= more.left)
+    }
+
+    private fun assertJumpBesideComposer() {
+        val row = compose.onNodeWithTag("chat_composer_input_row").getUnclippedBoundsInRoot()
+        val host = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot()
+        val slot = compose.onNodeWithTag("chat_composer_jump_dock", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val jump = jumpBounds()
+        assertInside("Jump", slot, jump)
+        assertInside("Dock", host, slot)
+        assertTrue("Jump must sit beside, not above or over, the input row", row.right <= jump.left && jump.top < row.bottom && jump.bottom > row.top)
+    }
+
+    private fun jumpBounds(): DpRect =
+        compose
+            .onNodeWithTag("chat_scroll_to_bottom_fab")
+            .assertIsDisplayed()
+            .assertTouchHeightIsEqualTo(48.dp)
+            .assertTouchWidthIsEqualTo(48.dp)
+            .getUnclippedBoundsInRoot()
+
+    @Test
+    fun historyJumpUsesSafePaneWidthAtTheDockThreshold() {
+        var width by mutableStateOf(359.dp)
+        var collapse by mutableStateOf(true)
+        setContent(
+            draft = { ComposerDraftState(hydrated = true) },
+            pages = flowOf(PagingData.from(headerHistory())),
+            contentWidth = { width },
+            collapseTitleBar = { collapse },
+            onSubmit = { _, _ -> },
+        )
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val bar = compose.onNodeWithTag("chat_top_app_bar")
+        val expandedHeight = bar.getUnclippedBoundsInRoot().height
+        val narrowWidth = field.getUnclippedBoundsInRoot().width
+
+        timeline.performScrollToIndex(50)
+        assertHistoryHeaderControls()
+        assertJumpInsideHeader()
+        assertEquals(narrowWidth, field.getUnclippedBoundsInRoot().width)
+        compose.runOnIdle { collapse = false }
+        assertHistoryHeaderControls()
+        assertJumpInsideHeader()
+        assertEquals(expandedHeight, bar.getUnclippedBoundsInRoot().height)
+        assertEquals(narrowWidth, field.getUnclippedBoundsInRoot().width)
+
+        timeline.performScrollToIndex(0)
+        compose.runOnIdle {
+            width = 360.dp
+            collapse = true
+        }
+        val wideWidth = field.getUnclippedBoundsInRoot().width
+        timeline.performScrollToIndex(50)
+        assertHistoryHeaderControls()
+        assertJumpBesideComposer()
+        assertEquals("The dock must reserve exactly one action and gap", 56f, (wideWidth - field.getUnclippedBoundsInRoot().width).value, 1f)
+
+        compose.onNodeWithTag("chat_scroll_to_bottom_fab").performTouchInput { click() }
+        compose.onNodeWithTag("chat_message_header-100", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
+        assertEquals(wideWidth, field.getUnclippedBoundsInRoot().width)
+    }
+
+    @Test
+    fun historyJumpSlidesInAndOutAsTheComposerChangesWidth() {
+        setContent(
+            draft = { ComposerDraftState(hydrated = true) },
+            pages = flowOf(PagingData.from(headerHistory())),
+            onSubmit = { _, _ -> },
+        )
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val row = compose.onNodeWithTag("chat_composer_input_row")
+        val jump = compose.onNodeWithTag("chat_scroll_to_bottom_fab")
+        val full = row.getUnclippedBoundsInRoot()
+
+        compose.mainClock.autoAdvance = false
+        timeline.performScrollToIndex(50)
+        compose.mainClock.advanceTimeBy(80)
+        val opening = row.getUnclippedBoundsInRoot()
+        val enteringJump = jump.getUnclippedBoundsInRoot()
+
+        compose.mainClock.advanceTimeBy(240)
+        val docked = row.getUnclippedBoundsInRoot()
+        val dockedJump = jumpBounds()
+        assertTrue(opening.width > docked.width && opening.width < full.width)
+        assertTrue(enteringJump.left > dockedJump.left && enteringJump.left >= opening.right)
+        assertEquals(full.bottom, opening.bottom)
+
+        timeline.performScrollToIndex(0)
+        compose.mainClock.advanceTimeBy(80)
+        val closing = row.getUnclippedBoundsInRoot()
+        val exitingJump = jump.getUnclippedBoundsInRoot()
+        assertTrue(closing.width > docked.width && closing.width < full.width)
+        assertTrue(exitingJump.left > dockedJump.left && exitingJump.left >= closing.right)
+        assertEquals(full.bottom, closing.bottom)
+
+        compose.mainClock.advanceTimeBy(240)
+        jump.assertDoesNotExist()
+        assertEquals(full, row.getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun focusedDraftStartingAtLatestKeepsFullWidthWhenReturningToHistory() {
+        var draft by mutableStateOf(ComposerDraftState(hydrated = true, revision = 1))
+        lateinit var clearFocus: () -> Unit
+        setContent(
+            draft = { draft },
+            pages = flowOf(PagingData.from(headerHistory())),
+            onDraftChanged = { draft = draft.copy(text = it, revision = draft.revision + 1) },
+            aiSheet = {
+                val focusManager = LocalFocusManager.current
+                SideEffect { clearFocus = { focusManager.clearFocus() } }
+            },
+            onSubmit = { _, _ -> },
+        )
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val input = compose.onNodeWithTag("chat_composer_input_row")
+        val field = compose.onNodeWithTag("chat_composer_field")
+        field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        field.performTextInput("preserve this draft")
+        val fullWidth = input.getUnclippedBoundsInRoot().width
+
+        timeline.performScrollToIndex(50)
+        assertJumpInsideHeader()
+        field.assertIsFocused().assertTextEquals("preserve this draft")
+        assertEquals(fullWidth, input.getUnclippedBoundsInRoot().width)
+        field.performTextReplacement("")
+        assertJumpInsideHeader()
+        field.assertIsFocused()
+        assertEquals(fullWidth, input.getUnclippedBoundsInRoot().width)
+
+        compose.runOnIdle { clearFocus() }
+        assertJumpBesideComposer()
+        assertEquals(56f, (fullWidth - input.getUnclippedBoundsInRoot().width).value, 1f)
+    }
+
+    @Test
+    fun draftStartedBesideTheDockRetainsWidthUntilLatestIsCleanAndInactive() {
+        var draft by mutableStateOf(ComposerDraftState(hydrated = true, revision = 1))
+        lateinit var clearFocus: () -> Unit
+        setContent(
+            draft = { draft },
+            pages = flowOf(PagingData.from(headerHistory())),
+            onDraftChanged = { draft = draft.copy(text = it, revision = draft.revision + 1) },
+            aiSheet = {
+                val focusManager = LocalFocusManager.current
+                SideEffect { clearFocus = { focusManager.clearFocus() } }
+            },
+            onSubmit = { _, _ -> },
+        )
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val input = compose.onNodeWithTag("chat_composer_input_row")
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val fullWidth = input.getUnclippedBoundsInRoot().width
+        timeline.performScrollToIndex(50)
+        assertJumpBesideComposer()
+        val dockedWidth = input.getUnclippedBoundsInRoot().width
+
+        field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        field.performTextInput("keep the wrapping width")
+        val draftWidth = field.getUnclippedBoundsInRoot().width
+        assertEquals(dockedWidth, input.getUnclippedBoundsInRoot().width)
+        timeline.performScrollToIndex(0)
+        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
+        field.assertIsFocused().assertTextEquals("keep the wrapping width")
+        assertEquals(draftWidth, field.getUnclippedBoundsInRoot().width)
+
+        compose.runOnIdle { clearFocus() }
+        field.assertTextEquals("keep the wrapping width")
+        assertEquals(draftWidth, field.getUnclippedBoundsInRoot().width)
+        compose.runOnIdle { draft = draft.copy(text = "", revision = draft.revision + 1) }
+        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        assertEquals(fullWidth, input.getUnclippedBoundsInRoot().width)
+    }
+
     @Test
     fun timelineDrawsBehindComposerAndKeepsNewestAboveHost() {
         var style by mutableStateOf(ComposerStyle.COMFORTABLE)
@@ -3066,10 +3297,11 @@ class ComposerSendClearUiTest {
         for (selectedStyle in ComposerStyle.entries) {
             compose.runOnIdle {
                 style = selectedStyle
-                draft = draft.copy(text = "hello", revision = draft.revision + 1)
+                draft = draft.copy(text = "", revision = draft.revision + 1)
             }
             timeline.performScrollToIndex(0)
             compose.waitForIdle()
+            compose.runOnIdle { draft = draft.copy(text = "hello", revision = draft.revision + 1) }
             val viewport = timeline.getUnclippedBoundsInRoot()
             val host = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot()
             val pill = compose.onNodeWithTag("chat_composer_pill").getUnclippedBoundsInRoot()
@@ -3122,11 +3354,9 @@ class ComposerSendClearUiTest {
             val parkedRow = compose.onNodeWithTag("chat_message_header-${parked.id}", useUnmergedTree = true).getUnclippedBoundsInRoot()
             val occupiedHost = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot()
             assertTrue("Refresh/read viewport must name a row visible above the host: parked=$parked row=$parkedRow host=$occupiedHost; $geometry", parkedRow.top < occupiedHost.top)
-            for (tag in listOf("chat_scroll_to_bottom_fab", "chat_compact_actions", "chat_compact_back")) {
-                val action = compose.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
-                val occupied = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot()
-                assertTrue("$tag must clear the occupied bottom host", action.bottom < occupied.top)
-            }
+            assertHistoryHeaderControls()
+            assertJumpInsideHeader()
+            assertEquals("A nonempty draft must keep the full composer width", pill.width, floatingPill.width)
             // Physical hit testing, not the semantics click action: the composer wins over the row below.
             compose.onNodeWithTag("chat_composer_send").assertIsEnabled().performTouchInput { click(Offset(1.dp.toPx(), center.y)) }
             compose.runOnIdle { assertEquals("hello", submitted.last()) }
@@ -3142,8 +3372,9 @@ class ComposerSendClearUiTest {
     fun nativeTimelineScrollsUnderNavigationHandleWithoutDoublePaddingIme() {
         var sendColor = 0
         var fabColor = 0
+        var draft by mutableStateOf(ComposerDraftState(hydrated = true, revision = 1))
         setContent(
-            draft = { ComposerDraftState("hello", hydrated = true, revision = 1) },
+            draft = { draft },
             pages = flowOf(PagingData.from(headerHistory())),
             chatWallpaper = WallpaperRenderSpec(WallpaperSelection(ChatWallpaperPreset.NONE), null),
             aiSheet = {
@@ -3195,7 +3426,7 @@ class ComposerSendClearUiTest {
         assertEquals("The actual timeline must reach the window bottom", rootBounds.bottom.value, timeline.getUnclippedBoundsInRoot().bottom.value, 0.5f)
         assertEquals("The measured host includes the navigation band", rootBounds.bottom.value, restingHost.bottom.value, 0.5f)
         assertEquals("Only the composer moves above navigation", navigationDp, (originalPill.bottom - restingPill.bottom).value, 1f)
-        assertTrue("Composer touch targets stay above navigation", compose.onNodeWithTag("chat_composer_send").getUnclippedBoundsInRoot().bottom <= rootBounds.bottom - navigationDp.dp)
+        assertTrue("Composer touch targets stay above navigation", compose.onNodeWithTag("chat_composer_input_row").getUnclippedBoundsInRoot().bottom <= rootBounds.bottom - navigationDp.dp)
 
         fun assertNewestClearsHost() {
             val newest = compose.onNodeWithTag("chat_message_header-100", useUnmergedTree = true).getUnclippedBoundsInRoot()
@@ -3204,7 +3435,9 @@ class ComposerSendClearUiTest {
         assertNewestClearsHost()
 
         timeline.performScrollToIndex(50)
-        compose.waitForIdle()
+        assertJumpBesideComposer()
+        compose.runOnIdle { draft = draft.copy(text = "hello", revision = draft.revision + 1) }
+        assertJumpBesideComposer()
         val crossingRow = compose.onNodeWithTag("chat_message_header-50", useUnmergedTree = true)
 
         fun moveRowTo(centerDp: Float) {
@@ -3300,6 +3533,8 @@ class ComposerSendClearUiTest {
         assertEquals("The bottom mask must preserve the backing surface", centerBackground, after.getPixel(after.width - 1, after.height - 2))
         assertOpaqueControl(after, "chat_composer_send", sendColor)
         assertOpaqueControl(after, "chat_scroll_to_bottom_fab", fabColor)
+        assertJumpBesideComposer()
+        assertTrue("Jump must clear the navigation band", jumpBounds().bottom <= navigationTop)
         val left = ((crossed.left - rootBounds.left).value * density).toInt().coerceIn(0, after.width - 1)
         val right = ((crossed.right - rootBounds.left).value * density).toInt().coerceIn(left + 1, after.width)
         val top = ((maxOf(crossed.top, navigationTop) - rootBounds.top).value * density).toInt().coerceIn(0, after.height - 1)
@@ -3317,6 +3552,8 @@ class ComposerSendClearUiTest {
         before.recycle()
         after.recycle()
 
+        val input = compose.onNodeWithTag("chat_composer_input_row")
+        val dockedWidth = input.getUnclippedBoundsInRoot().width
         timeline.performScrollToIndex(0)
         for (imeDp in listOf(120, 240, 120, 0)) {
             dispatchInsets(imeDp)
@@ -3327,6 +3564,7 @@ class ComposerSendClearUiTest {
             assertEquals("Consumed IME must not leave extra navigation padding", (restingHost.bottom - restingHost.top).value - if (imeDp > 0) navigationDp else 0f, (keyboardHost.bottom - keyboardHost.top).value, 1f)
             assertEquals("Composer window position subtracts keyboard but never both keyboard and navigation", restingPill.bottom.value - if (imeDp > 0) imeDp - navigationDp else 0f, pill.getUnclippedBoundsInRoot().bottom.value, 1f)
             assertNewestClearsHost()
+            assertEquals("IME changes must not resize the held draft horizontally", dockedWidth, input.getUnclippedBoundsInRoot().width)
         }
     }
 
@@ -4007,12 +4245,12 @@ class ComposerSendClearUiTest {
         compose.mainClock.advanceTimeBy(64)
         compose.waitForIdle()
         val intermediateHeight = headerHeight()
-        assertTrue("The real titlebar must be partway through collapse", intermediateHeight < expandedHeight - 1f && intermediateHeight > expandedHeight - 27f)
+        assertTrue("The real titlebar must be partway through collapse", intermediateHeight < expandedHeight - 1f && intermediateHeight > expandedHeight - 15f)
         assertArrayEquals("Wallpaper moved during titlebar collapse", expandedPixels, wallpaperPixels())
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
         val collapsedHeight = headerHeight()
-        assertEquals("The real titlebar must finish collapsing", 28f, expandedHeight - collapsedHeight, 1f)
+        assertEquals("The real titlebar must finish collapsing", 16f, expandedHeight - collapsedHeight, 1f)
         assertArrayEquals("Wallpaper moved with the collapsed titlebar", expandedPixels, wallpaperPixels())
         timeline.performScrollToIndex(0)
         compose.mainClock.advanceTimeBy(64)
@@ -4042,7 +4280,6 @@ class ComposerSendClearUiTest {
         )
         val search = compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.chat_search))
         val overflow = compose.onNodeWithTag("chat_overflow")
-        val compactActions = compose.onNodeWithTag("chat_compact_actions")
         val links = compose.onNodeWithTag("chat_open_links")
         val compactSearch = compose.onNodeWithTag("chat_compact_search")
         val timeline = compose.onNodeWithTag("chat_timeline")
@@ -4051,9 +4288,9 @@ class ComposerSendClearUiTest {
         overflow.performClick()
         links.assertIsDisplayed().performClick()
         timeline.performScrollToIndex(50)
-        compactActions.performClick()
+        overflow.performClick()
         compactSearch.performClick()
-        compactActions.performClick()
+        overflow.performClick()
         links.assertIsDisplayed().performClick()
         timeline.performScrollToIndex(0)
 
@@ -4135,25 +4372,24 @@ class ComposerSendClearUiTest {
             onSubmit = { _, _ -> },
         )
         val bar = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true)
-        val expandedBounds = bar.getUnclippedBoundsInRoot()
-        val expandedHeight = (expandedBounds.bottom - expandedBounds.top).value
+        val title = compose.onNodeWithTag("chat_title")
+        val expandedHeight = bar.getUnclippedBoundsInRoot().height
         val timeline = compose.onNodeWithTag("chat_timeline")
         timeline.performScrollToIndex(50)
-        compose.onNodeWithTag("chat_title").assertHeightIsAtLeast(48.dp).assertHasClickAction()
-        compose.onNodeWithTag("chat_overflow").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithTag("chat_compact_actions").assertDoesNotExist()
-        compose.onNodeWithTag("chat_compact_back").assertDoesNotExist()
-        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed()
-        val historyBounds = bar.getUnclippedBoundsInRoot()
-        assertEquals(expandedHeight, (historyBounds.bottom - historyBounds.top).value, 0.5f)
+        title.assertHasClickAction()
+        assertHistoryHeaderControls()
+        assertJumpBesideComposer()
+        assertEquals(expandedHeight, bar.getUnclippedBoundsInRoot().height)
 
         compose.runOnIdle { collapse = true }
-        compose.onNodeWithTag("chat_compact_actions").assertIsDisplayed()
-        compose.onNodeWithTag("chat_overflow").assertDoesNotExist()
+        title.assertHasNoClickAction()
+        assertHistoryHeaderControls()
+        assertJumpBesideComposer()
+        assertEquals(16f, (expandedHeight - bar.getUnclippedBoundsInRoot().height).value, 1f)
         compose.runOnIdle { collapse = false }
-        compose.onNodeWithTag("chat_overflow").assertIsDisplayed()
-        compose.onNodeWithTag("chat_compact_actions").assertDoesNotExist()
-        compose.onNodeWithTag("chat_compact_back").assertDoesNotExist()
+        title.assertHasClickAction()
+        assertHistoryHeaderControls()
+        assertEquals(expandedHeight, bar.getUnclippedBoundsInRoot().height)
         timeline.performScrollToIndex(0)
         compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
         compose.onNodeWithTag("chat_overflow").assertIsDisplayed().performClick()
@@ -4221,13 +4457,12 @@ class ComposerSendClearUiTest {
         val resources = RuntimeEnvironment.getApplication().resources
         val back = compose.onNodeWithContentDescription(resources.getString(R.string.chat_back))
         val search = compose.onNodeWithContentDescription(resources.getString(R.string.chat_search))
+        val overflow = compose.onNodeWithTag("chat_overflow")
         val expandedHeight = headerHeight()
         title.assertHeightIsAtLeast(48.dp)
-        back.assertHeightIsAtLeast(48.dp).performClick()
+        assertHistoryHeaderControls()
+        back.performClick()
         search.assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithTag("chat_overflow").assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithTag("chat_compact_actions").assertDoesNotExist()
-        compose.onNodeWithTag("chat_compact_back").assertDoesNotExist()
         assertMemberLayout(inline = false)
         compose.mainClock.autoAdvance = false
         timeline.performScrollToIndex(50)
@@ -4238,14 +4473,14 @@ class ComposerSendClearUiTest {
         compose.mainClock.advanceTimeBy(64)
         compose.waitForIdle()
         val intermediateHeight = headerHeight()
-        assertTrue("The actual bar must have an intermediate layout height", intermediateHeight < expandedHeight - 1f && intermediateHeight > expandedHeight - 27f)
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
         val compactHeight = headerHeight()
-        assertEquals(28f, expandedHeight - compactHeight, 1f)
+        assertTrue("The actual bar must have an intermediate layout height", intermediateHeight < expandedHeight - 1f && intermediateHeight > compactHeight + 1f)
+        assertEquals(16f, expandedHeight - compactHeight, 1f)
         assertEquals("Header resizing moved the canonical history row", anchorBottom, anchor.getUnclippedBoundsInRoot().bottom.value, 0.5f)
         compose.mainClock.autoAdvance = true
-        title.assertHeightIsEqualTo(36.dp).assertHasNoClickAction()
+        title.assertHeightIsEqualTo(48.dp).assertHasNoClickAction()
         assertMemberLayout(inline = true)
         val longTitle = "#a-long-conversation-title-that-must-ellipsize-without-hiding-the-member-count"
         compose.runOnIdle { headerBuffer = buffer.copy(displayName = longTitle) }
@@ -4276,42 +4511,22 @@ class ComposerSendClearUiTest {
         assertEquals("Compact identity must stay close to its avatar", 8f, (titleBounds.left - avatarBounds.right).value, 0.5f)
         assertEquals(
             "The compact avatar must be centered below the status-bar inset",
-            bar.getUnclippedBoundsInRoot().bottom.value - 18f,
+            bar.getUnclippedBoundsInRoot().bottom.value - 24f,
             (avatarBounds.top.value + avatarBounds.bottom.value) / 2f,
             0.5f,
         )
-        compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("chat_top_app_bar")), useUnmergedTree = true).assertCountEquals(0)
-        back.assertIsDisplayed().assertTouchHeightIsEqualTo(56.dp).assertTouchWidthIsEqualTo(56.dp)
+        assertHistoryHeaderControls()
+        assertJumpBesideComposer()
         search.assertDoesNotExist()
-        compose.onNodeWithTag("chat_overflow").assertDoesNotExist()
-        val actions = compose.onNodeWithTag("chat_compact_actions")
-        actions.assertIsDisplayed().assertTouchHeightIsEqualTo(56.dp).assertTouchWidthIsEqualTo(56.dp)
-        val compactBack = compose.onNodeWithTag("chat_compact_back")
-        compactBack
-            .assertIsDisplayed()
-            .assertTouchHeightIsEqualTo(56.dp)
-            .assertTouchWidthIsEqualTo(56.dp)
-            .performClick()
+        back.performClick()
         compose.onNodeWithTag("chat_overflow_menu").assertDoesNotExist()
-        val actionsBounds = actions.getUnclippedBoundsInRoot()
-        val backBounds = compactBack.getUnclippedBoundsInRoot()
-        val latestBounds =
-            compose
-                .onNodeWithTag("chat_scroll_to_bottom_fab")
-                .assertTouchHeightIsEqualTo(56.dp)
-                .assertTouchWidthIsEqualTo(56.dp)
-                .getUnclippedBoundsInRoot()
-        assertEquals("Conversation actions must align with latest on the right", latestBounds.right.value, actionsBounds.right.value, 0.5f)
-        assertEquals("Back must align with latest on the right", latestBounds.right.value, backBounds.right.value, 0.5f)
-        assertEquals("Conversation actions must sit above Back with a gap", 8f, (backBounds.top - actionsBounds.bottom).value, 0.5f)
-        assertEquals("Back must sit above latest with a gap", 8f, (latestBounds.top - backBounds.bottom).value, 0.5f)
-        actions.performClick()
+        overflow.performClick()
         compose.onAllNodesWithTag("chat_overflow_menu").assertCountEquals(1)
         compose.onNodeWithText(resources.getString(R.string.chat_back)).assertDoesNotExist()
         compose.onNodeWithTag("chat_compact_details").assertHeightIsAtLeast(48.dp).performClick()
-        actions.performClick()
+        overflow.performClick()
         compose.onNodeWithTag("chat_compact_search").assertHeightIsAtLeast(48.dp).performClick()
-        actions.performClick()
+        overflow.performClick()
         compose.onNodeWithTag("chat_invite_user").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(2, backs)
@@ -4360,12 +4575,9 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
         assertEquals(expandedHeight, headerHeight(), 0.5f)
         assertMemberLayout(inline = false)
-        actions.assertDoesNotExist()
-        compactBack.assertDoesNotExist()
         title.assertHeightIsAtLeast(48.dp)
-        back.assertHeightIsAtLeast(48.dp)
         search.assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithTag("chat_overflow").assertHeightIsAtLeast(48.dp)
+        assertHistoryHeaderControls()
         compose.mainClock.autoAdvance = true
         timeline.performScrollToIndex(50)
         assertEquals(compactHeight, headerHeight(), 0.5f)
@@ -4382,8 +4594,7 @@ class ComposerSendClearUiTest {
     }
 
     @Test
-    @Config(qualifiers = "w320dp-h640dp")
-    fun compactHeaderGrowsForLargeTextAndKeepsFloatingActionsAccessible() {
+    fun compactHeaderGrowsForLargeTextAndKeepsHeaderActionsAccessible() {
         val longTitle = "#a-long-conversation-title-that-must-remain-readable-to-accessibility"
         setContent(
             draft = { ComposerDraftState(hydrated = true) },
@@ -4394,9 +4605,15 @@ class ComposerSendClearUiTest {
             onSubmit = { _, _ -> },
         )
         compose.onNodeWithTag("chat_timeline").performScrollToIndex(50)
-        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed()
+        assertHistoryHeaderControls()
+        assertJumpInsideHeader()
         val bar = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val title = compose.onNodeWithTag("chat_title").assertHeightIsAtLeast(64.dp).getUnclippedBoundsInRoot()
+        val title =
+            compose
+                .onNodeWithTag("chat_title")
+                .assertHeightIsAtLeast(64.dp)
+                .assertHasNoClickAction()
+                .getUnclippedBoundsInRoot()
         assertTrue("Accessibility text must grow the bar instead of being clipped", title.top >= bar.top && title.bottom <= bar.bottom)
         val avatarBounds = compose.onNodeWithTag("chat_header_avatar", useUnmergedTree = true).assertHeightIsEqualTo(20.dp).getUnclippedBoundsInRoot()
         assertEquals(
@@ -4410,39 +4627,8 @@ class ComposerSendClearUiTest {
         assertEquals("The glyph must be centered in its tile", (avatarBounds.top.value + avatarBounds.bottom.value) / 2f, (glyphBounds.top.value + glyphBounds.bottom.value) / 2f, 0.5f)
         compose.onNodeWithText(longTitle, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("SASL authentication failed", useUnmergedTree = true).assertIsDisplayed()
-        compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("chat_top_app_bar")), useUnmergedTree = true).assertCountEquals(0)
-        val resources = RuntimeEnvironment.getApplication().resources
-        val actions =
-            compose
-                .onNodeWithTag("chat_compact_actions")
-                .assertIsDisplayed()
-                .assertTouchHeightIsEqualTo(56.dp)
-                .assertTouchWidthIsEqualTo(56.dp)
-        compose.onNodeWithContentDescription(resources.getString(R.string.action_more)).assertIsDisplayed()
-        val compactBack =
-            compose
-                .onNodeWithTag("chat_compact_back")
-                .assertIsDisplayed()
-                .assertTouchHeightIsEqualTo(56.dp)
-                .assertTouchWidthIsEqualTo(56.dp)
-        compose.onNodeWithContentDescription(resources.getString(R.string.chat_back)).assertIsDisplayed()
-        val actionsBounds = actions.getUnclippedBoundsInRoot()
-        val backBounds = compactBack.getUnclippedBoundsInRoot()
-        val latestBounds =
-            compose
-                .onNodeWithTag("chat_scroll_to_bottom_fab")
-                .assertTouchHeightIsEqualTo(56.dp)
-                .assertTouchWidthIsEqualTo(56.dp)
-                .getUnclippedBoundsInRoot()
-        val composerBounds = compose.onNodeWithTag("chat_composer_field").getUnclippedBoundsInRoot()
-        assertEquals("Conversation actions must align with latest on the right", latestBounds.right.value, actionsBounds.right.value, 0.5f)
-        assertEquals("Back must align with latest on the right", latestBounds.right.value, backBounds.right.value, 0.5f)
-        assertEquals("Conversation actions must sit above Back with a gap", 8f, (backBounds.top - actionsBounds.bottom).value, 0.5f)
-        assertEquals("Back must sit above latest with a gap", 8f, (latestBounds.top - backBounds.bottom).value, 0.5f)
-        assertTrue("Conversation actions escaped the safe message pane", actionsBounds.top > bar.bottom && actionsBounds.bottom <= composerBounds.top)
-        actions.performClick()
+        compose.onNodeWithTag("chat_overflow").performClick()
         compose.onAllNodesWithTag("chat_overflow_menu").assertCountEquals(1)
-        compose.onNodeWithText(resources.getString(R.string.chat_back)).assertDoesNotExist()
         compose.onNodeWithTag("chat_compact_details").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         compose
             .onNodeWithTag("chat_compact_search")
@@ -4466,32 +4652,26 @@ class ComposerSendClearUiTest {
         )
         compose.onNodeWithTag("chat_open_conversation_list").assertIsDisplayed()
         compose.onNodeWithTag("chat_timeline").performScrollToIndex(50)
-        compose.onNodeWithTag("chat_title").assertHeightIsEqualTo(36.dp).assertHasNoClickAction()
-        val spinner = compose.onNodeWithTag(CHAT_TITLE_SYNC_SPINNER_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
-        val bar = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val avatar = compose.onNodeWithTag("chat_header_avatar", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertEquals("The avatar and progress cue should share the same outer inset", (avatar.left - bar.left).value, (bar.right - spinner.right).value, 0.5f)
-        compose.onNodeWithTag("chat_open_conversation_list").assertDoesNotExist()
-        val actions = compose.onNodeWithTag("chat_compact_actions")
-        actions.assertTouchHeightIsEqualTo(56.dp).assertTouchWidthIsEqualTo(56.dp)
-        compose.onNodeWithTag("chat_compact_back").assertDoesNotExist()
-        compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.chat_back)).assertDoesNotExist()
-        val actionsBounds = actions.getUnclippedBoundsInRoot()
-        val latestBounds =
+        val title =
             compose
-                .onNodeWithTag("chat_scroll_to_bottom_fab")
-                .assertTouchHeightIsEqualTo(56.dp)
-                .assertTouchWidthIsEqualTo(56.dp)
+                .onNodeWithTag("chat_title")
+                .assertHeightIsEqualTo(48.dp)
+                .assertHasNoClickAction()
                 .getUnclippedBoundsInRoot()
-        assertEquals("Conversation actions must align with latest on the right", latestBounds.right.value, actionsBounds.right.value, 0.5f)
-        assertEquals("Without Back, conversation actions must sit above latest with a gap", 8f, (latestBounds.top - actionsBounds.bottom).value, 0.5f)
-        actions.performClick()
+        val spinner = compose.onNodeWithTag(CHAT_TITLE_SYNC_SPINNER_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val avatar = compose.onNodeWithTag("chat_header_avatar", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertInside("Progress cue", title, spinner)
+        assertTrue("The progress cue must not cover the avatar", avatar.right <= spinner.left)
+        assertHistoryHeaderControls(showBack = false)
+        assertJumpInsideHeader()
+        compose.onNodeWithTag("chat_open_conversation_list").assertDoesNotExist()
+        val overflow = compose.onNodeWithTag("chat_overflow")
+        overflow.performClick()
         compose.onAllNodesWithTag("chat_overflow_menu").assertCountEquals(1)
-        compose.onNodeWithTag("chat_compact_back").assertDoesNotExist()
         compose.onNodeWithTag("chat_open_conversation_list").assertHeightIsAtLeast(48.dp).performClick()
         compose.runOnIdle { assertEquals(1, conversationLists) }
         compose.onNodeWithTag("chat_overflow_menu").assertDoesNotExist()
-        actions.performClick()
+        overflow.performClick()
         val menuOrder =
             listOf(
                 "chat_open_conversation_list",
@@ -4531,8 +4711,8 @@ class ComposerSendClearUiTest {
             onSubmit = { _, _ -> },
         )
         compose.onNodeWithTag("chat_timeline").performScrollToIndex(50)
-        val actions = compose.onNodeWithTag("chat_compact_actions")
-        actions.performClick()
+        val overflow = compose.onNodeWithTag("chat_overflow")
+        overflow.performClick()
         compose.onNodeWithTag("chat_invite_user").assertDoesNotExist()
         compose
             .onNodeWithTag("chat_compact_details")
@@ -4542,8 +4722,8 @@ class ComposerSendClearUiTest {
             assertEquals(1, details)
             currentBuffer = buffer.copy(name = "server", displayName = "server", type = BufferType.SERVER)
         }
-        compose.onNodeWithTag("chat_title").assertHeightIsEqualTo(36.dp).assertHasNoClickAction()
-        actions.performClick()
+        compose.onNodeWithTag("chat_title").assertHeightIsEqualTo(48.dp).assertHasNoClickAction()
+        overflow.performClick()
         compose.onAllNodesWithTag("chat_overflow_menu").assertCountEquals(1)
         compose.onNodeWithTag("chat_compact_details").assertDoesNotExist()
         compose.onNodeWithTag("chat_invite_user").assertDoesNotExist()

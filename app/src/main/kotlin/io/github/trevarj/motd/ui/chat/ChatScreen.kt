@@ -20,15 +20,18 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
@@ -71,6 +74,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -100,7 +104,6 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -195,15 +198,19 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -310,6 +317,8 @@ import io.github.trevarj.motd.ui.components.ChannelNotificationSheet
 import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.ComposerAiTools
 import io.github.trevarj.motd.ui.components.ComposerBottomHost
+import io.github.trevarj.motd.ui.components.ComposerDockEditorState
+import io.github.trevarj.motd.ui.components.ComposerJumpDock
 import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
@@ -362,6 +371,7 @@ import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdSizes
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
+import io.github.trevarj.motd.ui.theme.conversationTypographyScaleFactor
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.spacingFor
 import kotlinx.coroutines.CoroutineStart
@@ -1849,6 +1859,7 @@ internal fun ChatContent(
     val wallpaperSource = rememberSurfaceBackdropSource()
     val pageBackdrop = rememberSurfaceBackdropSource(wallpaperSource)
     val listState = presentation?.listState ?: rememberLazyListState()
+    var paneWidthPx by remember { mutableIntStateOf(0) }
     // Scope the page before deriving UI state: capturing the entire derived screen exceeds JVM parameter slots.
     SurfaceBackdropPage(pageBackdrop) {
         val dickordEnabled = LocalDickordLabsEnabled.current
@@ -4387,12 +4398,7 @@ internal fun ChatContent(
                 }
             }
         }
-        val compactHeader by remember {
-            derivedStateOf {
-                // Keep 48dp controls out until the animated bar can contain them without jumping.
-                36.dp + (TopAppBarDefaults.TopAppBarExpandedHeight - 36.dp) * headerExpansion.value < 48.dp
-            }
-        }
+        val compactHeader by remember { derivedStateOf { headerExpansion.value < 0.5f } }
         val ordinaryChatOrVoiceRecording =
             !keyboardOverlayOpen && !overflowOpen && !datePickerOpen && !shortcutsOpen && activeSelectionId == null && sheetRequest == null &&
                 !conversationLayoutSheetOpen && !notificationSheetOpen && !presenceModeSheetOpen && !historySyncModeSheetOpen &&
@@ -4422,7 +4428,9 @@ internal fun ChatContent(
             } else {
                 false
             }
-        val keyboardBlocked = !ordinaryChat || composerOverlayOpen || callInviteOpen || dictationBlockingKeyboard || chatServices(state)?.tray?.expanded == true
+        val services = chatServices(state)
+        val servicesExpanded = services?.tray?.expanded == true
+        val keyboardBlocked = !ordinaryChat || composerOverlayOpen || callInviteOpen || dictationBlockingKeyboard || servicesExpanded
         DisposableEffect(keyboardBlocked, onKeyboardBlockedChange) {
             onKeyboardBlockedChange(keyboardBlocked)
             onDispose { if (keyboardBlocked) onKeyboardBlockedChange(false) }
@@ -4430,9 +4438,70 @@ internal fun ChatContent(
         if (shortcutsOpen && onKeyboardNavigate != null) {
             ChatKeyboardShortcutsDialog(onAction = { onKeyboardNavigate(it, false) }, onDismiss = { shortcutsOpen = false })
         }
+        val density = LocalDensity.current
+        val horizontalInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+        val paneWidth =
+            with(density) {
+                val direction = LocalLayoutDirection.current
+                val insets = horizontalInsets.getLeft(density, direction) + horizontalInsets.getRight(density, direction)
+                (paneWidthPx - insets).coerceAtLeast(0).toDp()
+            }
+        val editorEm = with(density) { (16.sp * conversationTypographyScaleFactor(conversationFontScalePercent)).toDp() }
+        val standardComposer =
+            temporaryShare == null && (buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY) &&
+                !isServerBuffer && (services?.menu as? ServiceMenu.Guided)?.directMessage == null
+        val paneFitsDock = standardComposer && paneWidth >= 360.dp + (editorEm - 16.dp).coerceAtLeast(0.dp) * 8
+        val dockEditor = remember(traceBufferId) { ComposerDockEditorState() }
+        val reviewVisibility = remember(traceBufferId) { MutableTransitionState(voiceState.staged != null) }
+        reviewVisibility.targetState = voiceState.staged != null
+        val captureOrReview =
+            voiceState.recording != null || dictationBlockingKeyboard ||
+                voiceState.sending || reviewVisibility.currentState || reviewVisibility.targetState
+        val useHeaderForEditor = captureOrReview || dockEditor.usesHeader
+        val jumpEligible =
+            timelineVisible && payloadAllowed && viewportMeasured && items.itemSnapshotList.items.isNotEmpty() && !servicesExpanded
+        val jumpVisibility = remember(traceBufferId, jumpEligible) { MutableTransitionState(false) }
+        val jumpVisible = jumpEligible && shouldShowNewestFab(atBottom, autoScrolling)
+        jumpVisibility.targetState = jumpVisible
+        val showJumpControl = jumpVisible || !jumpVisibility.isIdle
+        var lastReservedLane by remember(traceBufferId) { mutableStateOf(false) }
+        val lockJumpLane = captureOrReview || dockEditor.locksWidth || composerText.text.isNotEmpty()
+        val reserveJumpLane =
+            paneFitsDock && if (lockJumpLane) lastReservedLane else jumpVisible && !useHeaderForEditor
+        if (lastReservedLane != reserveJumpLane) SideEffect { lastReservedLane = reserveJumpLane }
+        val dockJump = paneFitsDock && !useHeaderForEditor && (!lockJumpLane || lastReservedLane)
+        val headerJump = showJumpControl && !dockJump
+        val jumpControl: @Composable (Modifier, Boolean) -> Unit = { modifier, resizeSlot ->
+            ViewportScrollToBottomFab(
+                listState = listState,
+                readMarker = readMarkerLive,
+                visibilityPolicy = visibilityPolicy,
+                countUnreadBelowViewport = countUnreadBelowViewport,
+                nearestUnreadMentionBelow = nearestUnreadMentionBelow,
+                visibility = jumpVisibility,
+                onJumpMention = onFocusRecentMention,
+                onJumpNewest = {
+                    onJumpToNewest()
+                    scope.launch { scrollToNewest(animate = true, reason = "jump_fab") }
+                },
+                modifier = modifier,
+                resizeSlot = resizeSlot,
+            )
+        }
+        val portalActionLabel = if (onOpenConversationList != null) stringResource(R.string.dickord_portal_channels) else null
+        val textMeasurer = rememberTextMeasurer()
+        val portalActionStyle = MaterialTheme.typography.labelLarge
+        val titleRoom = paneWidth - 16.dp - (if (showBack) 48.dp else 0.dp) - (if (headerJump) 48.dp else 0.dp) - 48.dp
+        val showHeaderPrimaryAction = !compactHeader && titleRoom >= 168.dp
+        val showHeaderPortalAction =
+            !compactHeader && portalActionLabel != null && showHeaderPrimaryAction &&
+                with(density) {
+                    val label = textMeasurer.measure(portalActionLabel, portalActionStyle, maxLines = 1)
+                    titleRoom >= 192.dp + label.size.width.toDp()
+                }
         val conversationActionsMenu: @Composable () -> Unit = {
             DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("chat_overflow_menu")) {
-                if (compactHeader && onOpenInMotd != null) {
+                if (!showHeaderPrimaryAction && onOpenInMotd != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_open_in_motd)) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
@@ -4465,28 +4534,28 @@ internal fun ChatContent(
                         },
                     )
                 }
-                if (compactHeader) {
-                    if (titleClickLabel != null) {
-                        DropdownMenuItem(
-                            modifier = Modifier.testTag("chat_compact_details"),
-                            text = { Text(titleClickLabel) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null) },
-                            onClick = {
-                                overflowOpen = false
-                                buffer?.let { onOpenChannelInfo(it.id) }
-                            },
-                        )
-                    }
-                    onOpenConversationList?.let { openConversationList ->
-                        DropdownMenuItem(
-                            modifier = Modifier.testTag("chat_open_conversation_list"),
-                            text = { Text(stringResource(R.string.dickord_portal_channels)) },
-                            onClick = {
-                                overflowOpen = false
-                                openConversationList()
-                            },
-                        )
-                    }
+                if (compactHeader && titleClickLabel != null) {
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag("chat_compact_details"),
+                        text = { Text(titleClickLabel) },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null) },
+                        onClick = {
+                            overflowOpen = false
+                            buffer?.let { onOpenChannelInfo(it.id) }
+                        },
+                    )
+                }
+                if (!showHeaderPortalAction && onOpenConversationList != null && portalActionLabel != null) {
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag("chat_open_conversation_list"),
+                        text = { Text(portalActionLabel) },
+                        onClick = {
+                            overflowOpen = false
+                            onOpenConversationList()
+                        },
+                    )
+                }
+                if (compactHeader || !showHeaderPrimaryAction && onOpenInMotd == null) {
                     DropdownMenuItem(
                         modifier = Modifier.testTag("chat_compact_search"),
                         text = { Text(stringResource(R.string.chat_search)) },
@@ -4629,7 +4698,10 @@ internal fun ChatContent(
                     )
                 }
 
-                if (compactHeader || showScheduleActions || showInvite || hasFools) {
+                if (
+                    compactHeader || !showHeaderPrimaryAction || !showHeaderPortalAction && onOpenConversationList != null ||
+                    showScheduleActions || showInvite || hasFools
+                ) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp).testTag("chat_overflow_actions_divider"))
                 }
 
@@ -4778,6 +4850,7 @@ internal fun ChatContent(
         Scaffold(
             modifier =
                 Modifier
+                    .onSizeChanged { paneWidthPx = it.width }
                     .onKeyEvent { event ->
                         !keyboardBlocked && onKeyboardNavigate != null &&
                             chatKeyboardAction(event)?.let { onKeyboardNavigate(it, true) } == true
@@ -4803,7 +4876,7 @@ internal fun ChatContent(
                                 }
                             },
                         // Material grows beyond this minimum when accessibility text needs more room.
-                        expandedHeight = 36.dp + (TopAppBarDefaults.TopAppBarExpandedHeight - 36.dp) * expansion,
+                        expandedHeight = 48.dp + (TopAppBarDefaults.TopAppBarExpandedHeight - 48.dp) * expansion,
                         colors =
                             TopAppBarDefaults.topAppBarColors(
                                 containerColor = Color.Transparent,
@@ -4814,7 +4887,7 @@ internal fun ChatContent(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = if (compactHeader) 36.dp else 48.dp)
+                                        .heightIn(min = 48.dp)
                                         .then(
                                             if (compactHeader) {
                                                 // The title slot already leaves 8.dp at the end, even without actions.
@@ -4877,7 +4950,18 @@ internal fun ChatContent(
                                         else -> 10.dp
                                     }
                                 Column(modifier = Modifier.padding(start = avatarGap).weight(1f)) {
-                                    if (compactHeader && subtitleModel is ChatSubtitleModel.Text && subtitleModel.isMemberCount) {
+                                    val inlineMembers =
+                                        if (compactHeader && subtitleModel is ChatSubtitleModel.Text && subtitleModel.isMemberCount) {
+                                            val membersWidth =
+                                                with(density) {
+                                                    val label = textMeasurer.measure(subtitleModel.value, MaterialTheme.typography.bodySmall, maxLines = 1)
+                                                    label.size.width.toDp()
+                                                }
+                                            titleRoom >= membersWidth + avatarGap + (if (hideAvatar) 0.dp else 20.dp) + 108.dp
+                                        } else {
+                                            false
+                                        }
+                                    if (inlineMembers && subtitleModel is ChatSubtitleModel.Text) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             ChatHeaderIdentity(primaryTitle, secondaryTitle, compactHeader, Modifier.weight(1f, fill = false).alignByBaseline())
                                             Text(
@@ -4934,7 +5018,7 @@ internal fun ChatContent(
                                     }
                                 }
                                 ChatTitleSyncSpinner(timelineHistoryStatus)
-                                if (!compactHeader && titleTarget != ChatTitleTarget.NONE) {
+                                if (!compactHeader && titleRoom >= 120.dp && titleTarget != ChatTitleTarget.NONE) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                                         contentDescription = null,
@@ -4945,7 +5029,7 @@ internal fun ChatContent(
                             }
                         },
                         navigationIcon = {
-                            if (!compactHeader && showBack) {
+                            if (showBack) {
                                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.ArrowBack,
@@ -4955,16 +5039,16 @@ internal fun ChatContent(
                             }
                         },
                         actions = {
-                            if (!compactHeader) {
-                                onOpenConversationList?.let { openConversationList ->
-                                    TextButton(
-                                        colors = readableTextButtonColors(),
-                                        onClick = openConversationList,
-                                        modifier = Modifier.heightIn(min = 48.dp).testTag("chat_open_conversation_list"),
-                                    ) {
-                                        Text(stringResource(R.string.dickord_portal_channels))
-                                    }
+                            if (showHeaderPortalAction && onOpenConversationList != null && portalActionLabel != null) {
+                                TextButton(
+                                    colors = readableTextButtonColors(),
+                                    onClick = onOpenConversationList,
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("chat_open_conversation_list"),
+                                ) {
+                                    Text(portalActionLabel)
                                 }
+                            }
+                            if (showHeaderPrimaryAction) {
                                 if (onOpenInMotd == null) {
                                     IconButton(onClick = { buffer?.let { onOpenSearch(it.id) } }, modifier = Modifier.size(48.dp)) {
                                         Icon(
@@ -4980,6 +5064,9 @@ internal fun ChatContent(
                                         )
                                     }
                                 }
+                            }
+                            if (headerJump) jumpControl(Modifier.testTag("chat_header_jump"), true)
+                            Box {
                                 IconButton(
                                     onClick = { overflowOpen = true },
                                     modifier = Modifier.size(48.dp).testTag("chat_overflow"),
@@ -5115,15 +5202,25 @@ internal fun ChatContent(
                             contentWindowInsets = WindowInsets(0),
                             containerColor = Color.Transparent,
                             bottomBar = {
+                                val dockedControl: (@Composable () -> Unit)? =
+                                    if (showJumpControl && dockJump) {
+                                        { jumpControl(Modifier, false) }
+                                    } else {
+                                        null
+                                    }
+                                val composerJumpDock =
+                                    remember(dockEditor, reserveJumpLane, dockedControl) {
+                                        ComposerJumpDock(dockEditor, reserveJumpLane, dockedControl)
+                                    }
                                 ComposerBottomHost(
                                     topPadding = padding,
+                                    jumpDock = composerJumpDock,
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
                                             .testTag("chat_bottom_host")
                                             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                 ) composerHost@{
-                                    val services = chatServices(state)
                                     val composerToolsEligible =
                                         ordinaryChat && !callInviteOpen && voiceState.staged == null && !voiceState.sending && temporaryShare == null
                                     val controlsAvailable = composerToolsEligible && !composerOverlayOpen
@@ -5201,6 +5298,7 @@ internal fun ChatContent(
                                         VoiceComposerPanel(
                                             state = voiceState,
                                             playbackState = audioPlaybackState,
+                                            visibility = reviewVisibility,
                                             onDelete = onVoiceDelete,
                                             onSend = onVoiceSend,
                                             onPreview = { attachment -> onAudioToggle(AudioPlaybackRequest(attachment, null)) },
@@ -5828,58 +5926,6 @@ internal fun ChatContent(
                                         modifier = Modifier.padding(innerPadding),
                                         ghostRows = true,
                                     )
-                                }
-
-                                val servicesExpanded = chatServices(state)?.tray?.expanded == true
-                                // Keep the hot firstVisibleItemIndex read inside the FAB subtree. Reading it in
-                                // ChatContent made every row boundary re-run the entire Scaffold/list/composer.
-                                if (timelineVisible && payloadAllowed && viewportMeasured && items.itemSnapshotList.items.isNotEmpty()) {
-                                    ViewportScrollToBottomFab(
-                                        listState = listState,
-                                        readMarker = readMarkerLive,
-                                        visibilityPolicy = visibilityPolicy,
-                                        countUnreadBelowViewport = countUnreadBelowViewport,
-                                        nearestUnreadMentionBelow = nearestUnreadMentionBelow,
-                                        visible = !servicesExpanded && shouldShowNewestFab(atBottom, autoScrolling),
-                                        onJumpMention = onFocusRecentMention,
-                                        onJumpNewest = {
-                                            onJumpToNewest()
-                                            scope.launch { scrollToNewest(animate = true, reason = "jump_fab") }
-                                        },
-                                        modifier = Modifier.align(Alignment.BottomEnd).padding(innerPadding).padding(end = 16.dp, bottom = 16.dp),
-                                    )
-                                }
-
-                                if (compactHeader && !servicesExpanded) {
-                                    Column(
-                                        modifier =
-                                            Modifier
-                                                .align(Alignment.BottomEnd)
-                                                .padding(innerPadding)
-                                                .padding(end = 16.dp, bottom = 16.dp + MotdSizes.floatingActionButton + 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Box {
-                                            FloatingActionButton(
-                                                onClick = { overflowOpen = true },
-                                                modifier = Modifier.size(MotdSizes.floatingActionButton).testTag("chat_compact_actions"),
-                                            ) {
-                                                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
-                                            }
-                                            conversationActionsMenu()
-                                        }
-                                        if (showBack) {
-                                            FloatingActionButton(
-                                                onClick = onBack,
-                                                modifier = Modifier.size(MotdSizes.floatingActionButton).testTag("chat_compact_back"),
-                                            ) {
-                                                Icon(
-                                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                                    contentDescription = stringResource(R.string.chat_back),
-                                                )
-                                            }
-                                        }
-                                    }
                                 }
 
                                 TimelineTopOverlays(
@@ -7355,13 +7401,17 @@ internal fun ScrollToBottomFab(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    visibility: MutableTransitionState<Boolean> = remember { MutableTransitionState(false) },
+    resizeSlot: Boolean = false,
 ) {
+    visibility.targetState = visible
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     // Keep the latest callbacks so the long-lived pointerInput gesture always dispatches to the
     // current mention/bottom resolution, even as mentionTarget updates between recompositions.
     val latestOnClick by rememberUpdatedState(onClick)
     val latestOnLongClick by rememberUpdatedState(onLongClick)
+    val canJump by rememberUpdatedState(visible)
     val newestLabel = stringResource(R.string.chat_jump_to_newest)
     val jumpLabel = if (mentionPending) stringResource(R.string.chat_next_unread_mention) else newestLabel
     // Hold progress 0..1: fills a ring around the FAB while pressed, so the user can see how long
@@ -7384,39 +7434,32 @@ internal fun ScrollToBottomFab(
     }
 
     fun fire() {
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         settle()
-        latestOnLongClick()
+        if (canJump) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            latestOnLongClick()
+        }
     }
 
+    val appear = fadeIn(MotdMotion.microFadeIn) + scaleIn(MotdMotion.microFadeIn, initialScale = 0.96f)
+    val disappear = fadeOut(MotdMotion.microFadeOut) + scaleOut(MotdMotion.microFadeOut, targetScale = 0.96f)
     AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(MotdMotion.microFadeIn) + scaleIn(MotdMotion.microFadeIn, initialScale = 0.96f),
-        exit = fadeOut(MotdMotion.microFadeOut) + scaleOut(MotdMotion.microFadeOut, targetScale = 0.96f),
+        visibleState = visibility,
+        enter = if (resizeSlot) appear + expandHorizontally(MotdMotion.microSize, expandFrom = Alignment.End) else appear,
+        exit = if (resizeSlot) disappear + shrinkHorizontally(MotdMotion.microSize, shrinkTowards = Alignment.End) else disappear,
         modifier = modifier,
     ) {
-        BadgedBox(
-            badge = {
-                // An unread @mention of our nick takes priority over the plain unread count: the
-                // "@" badge signals the next tap stops at that mention before continuing to bottom.
-                when {
-                    mentionPending -> {
-                        Badge { Text("@") }
-                    }
-
-                    unread > 0 -> {
-                        Badge {
-                            Text(
-                                stringResource(
-                                    if (unread >= MAX_UNREAD_BADGE_COUNT) R.string.chat_count_plus else R.string.chat_count_number,
-                                    unread.coerceAtMost(MAX_UNREAD_BADGE_COUNT),
-                                ),
-                            )
-                        }
-                    }
-                }
-            },
-        ) {
+        val countLabel =
+            if (!mentionPending && unread > 0) {
+                stringResource(
+                    if (unread >= MAX_UNREAD_BADGE_COUNT) R.string.chat_count_plus else R.string.chat_count_number,
+                    unread.coerceAtMost(MAX_UNREAD_BADGE_COUNT),
+                )
+            } else {
+                null
+            }
+        val badge = if (mentionPending) "@" else countLabel
+        Box(Modifier.size(48.dp)) {
             // A custom hold-to-fire gesture owns both tap and long-press: a quick tap performs the
             // mention-walk/bottom jump via onClick, while holding past HOLD_MS draws a filling
             // progress ring and then fires onLongClick (skip straight to newest). The semantic
@@ -7424,18 +7467,20 @@ internal fun ScrollToBottomFab(
             FloatingActionButton(
                 // Keep the semantic click functional for accessibility and non-touch input. The
                 // custom pointer recognizer consumes physical releases before Surface sees them.
-                onClick = latestOnClick,
+                onClick = { if (canJump) latestOnClick() },
+                shape = CircleShape,
                 modifier =
                     Modifier
+                        .matchParentSize()
                         .testTag("chat_scroll_to_bottom_fab")
                         .semantics {
                             contentDescription = jumpLabel
+                            countLabel?.let { stateDescription = it }
                             if (mentionPending) {
                                 customActions =
                                     listOf(
                                         CustomAccessibilityAction(newestLabel) {
-                                            latestOnLongClick()
-                                            true
+                                            canJump.also { if (it) latestOnLongClick() }
                                         },
                                     )
                             }
@@ -7473,7 +7518,7 @@ internal fun ScrollToBottomFab(
                                         // Released early: settle the partial ring and perform a tap.
                                         releaseResult.getOrNull()?.consume()
                                         settle()
-                                        latestOnClick()
+                                        if (canJump) latestOnClick()
                                     }
 
                                     else -> {
@@ -7521,6 +7566,20 @@ internal fun ScrollToBottomFab(
                     modifier = Modifier.scale(scrollToBottomFabIconScale(holdProgress.value)),
                 )
             }
+            if (badge != null) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density)) {
+                    Badge(Modifier.align(Alignment.TopEnd).clearAndSetSemantics { }) {
+                        Text(
+                            badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -7541,10 +7600,11 @@ private fun ViewportScrollToBottomFab(
     visibilityPolicy: MessageVisibilityPolicy,
     countUnreadBelowViewport: suspend (Int, io.github.trevarj.motd.data.db.TimelineAnchor) -> Int,
     nearestUnreadMentionBelow: suspend (Int, io.github.trevarj.motd.data.db.TimelineAnchor) -> ChatPositionTarget?,
-    visible: Boolean,
+    visibility: MutableTransitionState<Boolean>,
     onJumpMention: (ChatPositionTarget) -> Unit,
     onJumpNewest: () -> Unit,
     modifier: Modifier = Modifier,
+    resizeSlot: Boolean,
 ) {
     val firstVisible by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex }
@@ -7575,12 +7635,14 @@ private fun ViewportScrollToBottomFab(
         }
     }
     ScrollToBottomFab(
-        visible = visible,
+        visible = visibility.targetState,
         unread = unread,
         mentionPending = pending != null,
         onClick = { dispatch(false) },
         onLongClick = { dispatch(true) },
         modifier = modifier,
+        visibility = visibility,
+        resizeSlot = resizeSlot,
     )
 }
 
@@ -7612,13 +7674,15 @@ internal fun VoiceComposerPanel(
     onDestinationSelected: ((io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit)? = null,
     onErrorDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    visibility: MutableTransitionState<Boolean> = remember { MutableTransitionState(state.staged != null) },
 ) {
+    visibility.targetState = state.staged != null
     var destinationSheet by remember(state.staged?.file) { mutableStateOf(false) }
     // Keep the preview visible during its exit, but read sending and playback state live.
     var lastStaged by remember { mutableStateOf(state.staged) }
     state.staged?.let { lastStaged = it }
     AnimatedVisibility(
-        visible = state.staged != null,
+        visibleState = visibility,
         enter =
             expandVertically(animationSpec = MotdMotion.contentSize, expandFrom = Alignment.Top) +
                 fadeIn(MotdMotion.microFadeIn),

@@ -574,11 +574,13 @@ flowchart TD
   reader scrolls still animate, and latest stays expanded.
   With Appearance's title-bar collapse disabled, entry placement instead waits for the
   expanded viewport and keeps ordinary toolbar actions; suspended placement reads the live choice.
-  The compact bar keeps its 36dp minimum and 20dp resting avatar. Its avatar and trailing
-  sync cue share equal edge insets. Inline member counts share the title baseline but keep separate
-  text semantics. Typing and connection/failure subtitles sit closer to the title without changing
-  the line heights. Expanded headers still stack the count below the title, and accessibility text
-  can grow either bar.
+  The compact bar starts at 48dp with a 20dp resting avatar. Back and More stay in the header;
+  Jump to newest sits beside the composer when there is room, or in the header when the editor
+  needs its width. The dock opens and closes with the composer instead of snapping its width.
+  The controls never cover message text. An active draft keeps its editor width while reading
+  history, typing, or recording. Inline member counts share the title baseline when
+  there is room and keep separate text semantics. Expanded headers stack the count below the title,
+  and accessibility text can grow either bar.
   Both typing placements replace the static ellipsis with the same fixed-size dot animation.
   The localized typing label remains accessible, and disabled system animations leave static dots.
   Entry's frozen unread metadata reads only the resolved canonical room, reusing the
@@ -644,7 +646,7 @@ flowchart TD
   and composer hosts, following expanded/mini headers and composer/IME changes.
   The fade draws only the two edge bands unless they meet.
   Wallpaper uses matching boundaries in its fixed viewport; the readable area
-  between hosts stays unfaded. Header, composer, and floating controls remain unmasked.
+  between hosts stays unfaded. Header, composer, and docked controls remain unmasked.
   After Send at the followed live end, the durable outgoing row takes its full height on the
   first visible frame and the rows above it make room without a placement spring. For a live,
   single-row composer send, an overlay moves the real painted bubble from the field to the

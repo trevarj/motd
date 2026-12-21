@@ -793,8 +793,10 @@ class ChatPresentationLifetimeUiTest {
             assertEquals(0, changed.reads)
             compose.onNodeWithTag(CHAT_ENTRY_VEIL_TAG).assertDoesNotExist()
             compose.onNodeWithTag("chat_entry_progress").assertDoesNotExist()
-            compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed()
             compose.onNodeWithTag("chat_message_${fixture.expectedMsgid(room)}", useUnmergedTree = true).assertIsDisplayed()
+
+            compose.mainClock.autoAdvance = true
+            compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed()
         }
 
     @Test

@@ -608,6 +608,7 @@ fun Composer(
     val editorDensity = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val toolsRegion = LocalComposerToolsRegion.current
+    val jumpDock = LocalComposerJumpDock.current
     gestures.windowInsets = WindowInsets.safeDrawing
     gestures.headerPadding = toolsRegion
     val motionEnabled = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor != 0f
@@ -1107,6 +1108,21 @@ fun Composer(
     var acknowledgedImeInteraction by remember { mutableIntStateOf(0) }
     var imeReturning by remember { mutableStateOf(false) }
     var restoreImeOnReturn by remember { mutableStateOf(false) }
+    jumpDock?.editor?.let { dockEditor ->
+        val capture = frozen || gestures.micContact || discard != null
+        val picker = emojiPickerSession != null
+        val locksWidth = inputFocused || imeVisible || imeReturning || keyboardOverlay || capture
+        SideEffect {
+            dockEditor.locksWidth = locksWidth
+            dockEditor.usesHeader = capture || picker
+        }
+        DisposableEffect(dockEditor) {
+            onDispose {
+                dockEditor.locksWidth = false
+                dockEditor.usesHeader = false
+            }
+        }
+    }
     val latestKeyboard by rememberUpdatedState(keyboard)
     val latestComposerEnabled by rememberUpdatedState(enabled)
     val imeScope = rememberCoroutineScope()
@@ -1977,14 +1993,10 @@ fun Composer(
                 // footprint there, never in the measured chat bottom bar.
                 if (showShoulder && toolsRegion == null) Spacer(Modifier.height(ToolsRise))
 
-                Box(
-                    Modifier.then(
-                        if (floatingPill) {
-                            Modifier.padding(horizontal = 8.dp, vertical = verticalInset)
-                        } else {
-                            Modifier
-                        },
-                    ),
+                ComposerInputBand(
+                    modifier = if (floatingPill) Modifier.padding(horizontal = 8.dp, vertical = verticalInset) else Modifier,
+                    jumpDock = jumpDock,
+                    buttonBottomInset = verticalInset + if (floatingPill) primaryVerticalInset else 0.dp,
                 ) {
                     if (showShoulder) {
                         ToolsShoulder(shoulder, floatingTools, surface.tint, composerInk, pillRadius) { Tools(it) }
