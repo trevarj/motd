@@ -2714,7 +2714,7 @@
     <string name="chatlist_views_copy">Kopie „%1$s“</string>
     <string name="chatlist_views_deleted">Pohled byl smazán</string>
     <string name="chatlist_views_name">Název pohledu</string>
-    <string name="chatlist_views_name_invalid">Zadejte název na jeden řádek (max. %1$d znaků).</string>
+    <string name="chatlist_views_name_invalid">Zadejte název na jeden řádek. Maximální počet znaků: %1$d.</string>
     <string name="chatlist_views_name_taken">Pohled s tímto názvem už existuje.</string>
     <string name="chatlist_views_any">Bez omezení</string>
     <string name="chatlist_views_order">Pořadí</string>

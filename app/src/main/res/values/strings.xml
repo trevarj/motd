@@ -1984,7 +1984,7 @@
     <string name="chatlist_views_copy">Copy of %1$s</string>
     <string name="chatlist_views_deleted">View deleted</string>
     <string name="chatlist_views_name">View name</string>
-    <string name="chatlist_views_name_invalid">Enter a name on one line, up to %1$d characters.</string>
+    <string name="chatlist_views_name_invalid">Enter a name on one line. Character limit: %1$d.</string>
     <string name="chatlist_views_name_taken">A view with this name already exists.</string>
     <string name="chatlist_views_any">Any</string>
     <string name="chatlist_views_order">Order</string>

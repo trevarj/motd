@@ -2573,7 +2573,7 @@
     <string name="chatlist_views_copy">Bản sao của %1$s</string>
     <string name="chatlist_views_deleted">Đã xóa chế độ xem</string>
     <string name="chatlist_views_name">Tên chế độ xem</string>
-    <string name="chatlist_views_name_invalid">Nhập tên trên một dòng, tối đa %1$d ký tự.</string>
+    <string name="chatlist_views_name_invalid">Nhập tên trên một dòng. Số ký tự tối đa: %1$d.</string>
     <string name="chatlist_views_name_taken">Đã có chế độ xem mang tên này.</string>
     <string name="chatlist_views_any">Bất kỳ</string>
     <string name="chatlist_views_order">Thứ tự</string>

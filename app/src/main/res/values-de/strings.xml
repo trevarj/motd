@@ -2620,7 +2620,7 @@
     <string name="chatlist_views_copy">Kopie von %1$s</string>
     <string name="chatlist_views_deleted">Ansicht gelöscht</string>
     <string name="chatlist_views_name">Name der Ansicht</string>
-    <string name="chatlist_views_name_invalid">Gib einen einzeiligen Namen mit höchstens %1$d Zeichen ein.</string>
+    <string name="chatlist_views_name_invalid">Gib einen einzeiligen Namen ein. Maximale Zeichenanzahl: %1$d.</string>
     <string name="chatlist_views_name_taken">Eine Ansicht mit diesem Namen gibt es bereits.</string>
     <string name="chatlist_views_any">Beliebig</string>
     <string name="chatlist_views_order">Reihenfolge</string>

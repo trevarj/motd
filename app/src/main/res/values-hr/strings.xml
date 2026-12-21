@@ -2666,7 +2666,7 @@
     <string name="chatlist_views_copy">Kopija prikaza %1$s</string>
     <string name="chatlist_views_deleted">Prikaz je izbrisan</string>
     <string name="chatlist_views_name">Naziv prikaza</string>
-    <string name="chatlist_views_name_invalid">Unesi naziv u jednom retku. Najveći broj znakova: %1$d.</string>
+    <string name="chatlist_views_name_invalid">Unesi naziv u jednom retku. Maksimalan broj znakova: %1$d.</string>
     <string name="chatlist_views_name_taken">Već postoji prikaz s tim nazivom.</string>
     <string name="chatlist_views_any">Svejedno</string>
     <string name="chatlist_views_order">Redoslijed</string>

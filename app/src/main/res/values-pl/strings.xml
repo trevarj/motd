@@ -2714,7 +2714,7 @@
     <string name="chatlist_views_copy">Kopia „%1$s”</string>
     <string name="chatlist_views_deleted">Usunięto widok</string>
     <string name="chatlist_views_name">Nazwa widoku</string>
-    <string name="chatlist_views_name_invalid">Wpisz nazwę w jednym wierszu (maks. %1$d znaków).</string>
+    <string name="chatlist_views_name_invalid">Wpisz nazwę w jednym wierszu. Limit znaków: %1$d.</string>
     <string name="chatlist_views_name_taken">Widok o tej nazwie już istnieje.</string>
     <string name="chatlist_views_any">Dowolne</string>
     <string name="chatlist_views_order">Kolejność</string>

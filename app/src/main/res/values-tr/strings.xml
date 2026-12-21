@@ -2621,7 +2621,7 @@
     <string name="chatlist_views_copy">%1$s (kopya)</string>
     <string name="chatlist_views_deleted">Görünüm silindi</string>
     <string name="chatlist_views_name">Görünüm adı</string>
-    <string name="chatlist_views_name_invalid">Tek satırda en fazla %1$d karakterlik bir ad girin.</string>
+    <string name="chatlist_views_name_invalid">Tek satırda bir ad girin. Karakter sınırı: %1$d.</string>
     <string name="chatlist_views_name_taken">Bu adda bir görünüm zaten var.</string>
     <string name="chatlist_views_any">Fark etmez</string>
     <string name="chatlist_views_order">Sıralama</string>

@@ -2573,7 +2573,7 @@
     <string name="chatlist_views_copy">%1$s 사본</string>
     <string name="chatlist_views_deleted">보기를 삭제했습니다</string>
     <string name="chatlist_views_name">보기 이름</string>
-    <string name="chatlist_views_name_invalid">이름은 한 줄에 %1$d자 이내로 입력하세요.</string>
+    <string name="chatlist_views_name_invalid">이름을 한 줄로 입력하세요. 최대 글자 수: %1$d.</string>
     <string name="chatlist_views_name_taken">같은 이름의 보기가 이미 있습니다.</string>
     <string name="chatlist_views_any">상관없음</string>
     <string name="chatlist_views_order">정렬 순서</string>

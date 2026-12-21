@@ -2713,7 +2713,7 @@
     <string name="chatlist_views_copy">Kopija pogleda %1$s</string>
     <string name="chatlist_views_deleted">Pogled je izbrisan</string>
     <string name="chatlist_views_name">Ime pogleda</string>
-    <string name="chatlist_views_name_invalid">Vnesi ime v eni vrstici. Največje število znakov: %1$d.</string>
+    <string name="chatlist_views_name_invalid">Vnesi ime v eni vrstici. Največje dovoljeno število znakov: %1$d.</string>
     <string name="chatlist_views_name_taken">Pogled s tem imenom že obstaja.</string>
     <string name="chatlist_views_any">Vseeno</string>
     <string name="chatlist_views_order">Vrstni red</string>

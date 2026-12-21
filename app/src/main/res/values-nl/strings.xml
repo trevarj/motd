@@ -2620,7 +2620,7 @@
     <string name="chatlist_views_copy">Kopie van %1$s</string>
     <string name="chatlist_views_deleted">Weergave verwijderd</string>
     <string name="chatlist_views_name">Naam van de weergave</string>
-    <string name="chatlist_views_name_invalid">Voer een naam in op één regel, met maximaal %1$d tekens.</string>
+    <string name="chatlist_views_name_invalid">Voer een naam in op één regel. Maximumaantal tekens: %1$d.</string>
     <string name="chatlist_views_name_taken">Er bestaat al een weergave met deze naam.</string>
     <string name="chatlist_views_any">Maakt niet uit</string>
     <string name="chatlist_views_order">Volgorde</string>

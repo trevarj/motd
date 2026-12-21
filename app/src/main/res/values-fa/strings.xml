@@ -2621,7 +2621,7 @@
     <string name="chatlist_views_copy">کپیِ %1$s</string>
     <string name="chatlist_views_deleted">نما حذف شد</string>
     <string name="chatlist_views_name">نام نما</string>
-    <string name="chatlist_views_name_invalid">نامی یک‌خطی با حداکثر %1$d نویسه وارد کنید.</string>
+    <string name="chatlist_views_name_invalid">نامی یک‌خطی وارد کنید. حداکثر تعداد نویسه‌ها: %1$d.</string>
     <string name="chatlist_views_name_taken">نمایی با این نام از قبل وجود دارد.</string>
     <string name="chatlist_views_any">فرقی ندارد</string>
     <string name="chatlist_views_order">ترتیب</string>

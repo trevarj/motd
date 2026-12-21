@@ -7668,13 +7668,13 @@ internal fun VoiceComposerPanel(
     state: VoiceMessageUiState,
     playbackState: AudioPlaybackState,
     onDelete: () -> Unit,
-    onSend: (() -> Unit)? = null,
     onPreview: (AudioAttachment) -> Unit,
     onPreviewSeek: (AudioAttachment, Long) -> Unit,
-    onToggleEncryption: (() -> Unit)? = null,
-    onDestinationSelected: ((io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit)? = null,
     onErrorDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    onSend: (() -> Unit)? = null,
+    onToggleEncryption: (() -> Unit)? = null,
+    onDestinationSelected: ((io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit)? = null,
     visibility: MutableTransitionState<Boolean> = remember { MutableTransitionState(state.staged != null) },
 ) {
     visibility.targetState = state.staged != null

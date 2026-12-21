@@ -2620,7 +2620,7 @@
     <string name="chatlist_views_copy">%1$s की कॉपी</string>
     <string name="chatlist_views_deleted">व्यू मिटा दिया गया</string>
     <string name="chatlist_views_name">व्यू का नाम</string>
-    <string name="chatlist_views_name_invalid">एक पंक्ति में ज़्यादा से ज़्यादा %1$d वर्णों का नाम डालें।</string>
+    <string name="chatlist_views_name_invalid">एक ही पंक्ति में नाम डालें। वर्णों की अधिकतम संख्या: %1$d।</string>
     <string name="chatlist_views_name_taken">इस नाम का व्यू पहले से मौजूद है।</string>
     <string name="chatlist_views_any">कोई भी</string>
     <string name="chatlist_views_order">क्रम</string>

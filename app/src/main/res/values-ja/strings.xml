@@ -2573,7 +2573,7 @@
     <string name="chatlist_views_copy">%1$s のコピー</string>
     <string name="chatlist_views_deleted">ビューを削除しました</string>
     <string name="chatlist_views_name">ビュー名</string>
-    <string name="chatlist_views_name_invalid">名前は1行、%1$d文字以内で入力してください。</string>
+    <string name="chatlist_views_name_invalid">名前は1行で入力してください。文字数の上限：%1$d。</string>
     <string name="chatlist_views_name_taken">同じ名前のビューがすでにあります。</string>
     <string name="chatlist_views_any">指定なし</string>
     <string name="chatlist_views_order">表示順</string>

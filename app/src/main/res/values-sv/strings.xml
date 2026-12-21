@@ -2620,7 +2620,7 @@
     <string name="chatlist_views_copy">Kopia av %1$s</string>
     <string name="chatlist_views_deleted">Vyn har tagits bort</string>
     <string name="chatlist_views_name">Vyns namn</string>
-    <string name="chatlist_views_name_invalid">Ange ett namn på en rad med högst %1$d tecken.</string>
+    <string name="chatlist_views_name_invalid">Ange ett namn på en enda rad. Högsta antal tecken: %1$d.</string>
     <string name="chatlist_views_name_taken">Det finns redan en vy med det namnet.</string>
     <string name="chatlist_views_any">Oavsett status</string>
     <string name="chatlist_views_order">Ordning</string>

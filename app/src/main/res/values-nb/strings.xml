@@ -2620,7 +2620,7 @@
     <string name="chatlist_views_copy">Kopi av %1$s</string>
     <string name="chatlist_views_deleted">Visningen er slettet</string>
     <string name="chatlist_views_name">Navn på visningen</string>
-    <string name="chatlist_views_name_invalid">Skriv inn et navn på én linje med maks %1$d tegn.</string>
+    <string name="chatlist_views_name_invalid">Skriv inn et navn på én linje. Maksimalt antall tegn: %1$d.</string>
     <string name="chatlist_views_name_taken">Det finnes allerede en visning med dette navnet.</string>
     <string name="chatlist_views_any">Uansett status</string>
     <string name="chatlist_views_order">Rekkefølge</string>

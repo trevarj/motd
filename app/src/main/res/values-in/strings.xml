@@ -2573,7 +2573,7 @@
     <string name="chatlist_views_copy">Salinan %1$s</string>
     <string name="chatlist_views_deleted">Tampilan dihapus</string>
     <string name="chatlist_views_name">Nama tampilan</string>
-    <string name="chatlist_views_name_invalid">Masukkan nama dalam satu baris, maksimal %1$d karakter.</string>
+    <string name="chatlist_views_name_invalid">Masukkan nama dalam satu baris. Jumlah karakter maksimum: %1$d.</string>
     <string name="chatlist_views_name_taken">Sudah ada tampilan dengan nama ini.</string>
     <string name="chatlist_views_any">Apa saja</string>
     <string name="chatlist_views_order">Urutan</string>

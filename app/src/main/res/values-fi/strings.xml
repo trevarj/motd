@@ -2620,7 +2620,7 @@
     <string name="chatlist_views_copy">%1$s – kopio</string>
     <string name="chatlist_views_deleted">Näkymä poistettu</string>
     <string name="chatlist_views_name">Näkymän nimi</string>
-    <string name="chatlist_views_name_invalid">Anna nimi yhdellä rivillä (enintään %1$d merkkiä).</string>
+    <string name="chatlist_views_name_invalid">Anna nimi yhdellä rivillä. Merkkien enimmäismäärä: %1$d.</string>
     <string name="chatlist_views_name_taken">Samanniminen näkymä on jo olemassa.</string>
     <string name="chatlist_views_any">Mikä tahansa</string>
     <string name="chatlist_views_order">Järjestys</string>

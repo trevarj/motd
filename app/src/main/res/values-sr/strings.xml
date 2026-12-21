@@ -2667,7 +2667,7 @@
     <string name="chatlist_views_copy">Копија приказа %1$s</string>
     <string name="chatlist_views_deleted">Приказ је обрисан</string>
     <string name="chatlist_views_name">Назив приказа</string>
-    <string name="chatlist_views_name_invalid">Унеси назив у једном реду. Највећи број знакова: %1$d.</string>
+    <string name="chatlist_views_name_invalid">Унеси назив у једном реду. Максималан број знакова: %1$d.</string>
     <string name="chatlist_views_name_taken">Већ постоји приказ с тим називом.</string>
     <string name="chatlist_views_any">Свеједно</string>
     <string name="chatlist_views_order">Редослед</string>

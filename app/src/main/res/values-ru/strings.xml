@@ -2715,7 +2715,7 @@
     <string name="chatlist_views_copy">Копия «%1$s»</string>
     <string name="chatlist_views_deleted">Представление удалено</string>
     <string name="chatlist_views_name">Название представления</string>
-    <string name="chatlist_views_name_invalid">Введите название в одну строку. Максимум символов: %1$d.</string>
+    <string name="chatlist_views_name_invalid">Введите название в одну строку. Максимальное число символов: %1$d.</string>
     <string name="chatlist_views_name_taken">Представление с таким названием уже существует.</string>
     <string name="chatlist_views_any">Любой</string>
     <string name="chatlist_views_order">Порядок</string>

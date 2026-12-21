@@ -2667,7 +2667,7 @@
     <string name="chatlist_views_copy">Copie de %1$s</string>
     <string name="chatlist_views_deleted">Vue supprimée</string>
     <string name="chatlist_views_name">Nom de la vue</string>
-    <string name="chatlist_views_name_invalid">Saisissez un nom sur une seule ligne (%1$d caractères maximum).</string>
+    <string name="chatlist_views_name_invalid">Saisissez un nom sur une seule ligne. Nombre maximal de caractères : %1$d.</string>
     <string name="chatlist_views_name_taken">Une vue porte déjà ce nom.</string>
     <string name="chatlist_views_any">Indifférent</string>
     <string name="chatlist_views_order">Ordre</string>

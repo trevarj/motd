@@ -2621,7 +2621,7 @@
     <string name="chatlist_views_copy">Копие на „%1$s“</string>
     <string name="chatlist_views_deleted">Изгледът е изтрит</string>
     <string name="chatlist_views_name">Име на изгледа</string>
-    <string name="chatlist_views_name_invalid">Въведете име на един ред (до %1$d знака).</string>
+    <string name="chatlist_views_name_invalid">Въведете име на един ред. Максимален брой знаци: %1$d.</string>
     <string name="chatlist_views_name_taken">Вече има изглед с това име.</string>
     <string name="chatlist_views_any">Без ограничение</string>
     <string name="chatlist_views_order">Подредба</string>

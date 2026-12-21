@@ -2714,7 +2714,7 @@
     <string name="chatlist_views_copy">Kópia „%1$s“</string>
     <string name="chatlist_views_deleted">Zobrazenie bolo odstránené</string>
     <string name="chatlist_views_name">Názov zobrazenia</string>
-    <string name="chatlist_views_name_invalid">Zadajte názov na jeden riadok (max. %1$d znakov).</string>
+    <string name="chatlist_views_name_invalid">Zadajte názov na jeden riadok. Maximálny počet znakov: %1$d.</string>
     <string name="chatlist_views_name_taken">Zobrazenie s týmto názvom už existuje.</string>
     <string name="chatlist_views_any">Bez obmedzenia</string>
     <string name="chatlist_views_order">Poradie</string>

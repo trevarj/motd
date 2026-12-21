@@ -2620,7 +2620,7 @@
     <string name="chatlist_views_copy">Kopya ng %1$s</string>
     <string name="chatlist_views_deleted">Na-delete ang view</string>
     <string name="chatlist_views_name">Pangalan ng view</string>
-    <string name="chatlist_views_name_invalid">Maglagay ng pangalang nasa isang linya at hanggang %1$d character.</string>
+    <string name="chatlist_views_name_invalid">Maglagay ng pangalan sa iisang linya. Limitasyon sa bilang ng mga character: %1$d.</string>
     <string name="chatlist_views_name_taken">May view na may ganitong pangalan.</string>
     <string name="chatlist_views_any">Anuman</string>
     <string name="chatlist_views_order">Pagkakasunod-sunod</string>

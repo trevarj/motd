@@ -2621,7 +2621,7 @@
     <string name="chatlist_views_copy">Αντίγραφο: %1$s</string>
     <string name="chatlist_views_deleted">Η προβολή διαγράφηκε</string>
     <string name="chatlist_views_name">Όνομα προβολής</string>
-    <string name="chatlist_views_name_invalid">Πληκτρολογήστε όνομα σε μία γραμμή, έως %1$d χαρακτήρες.</string>
+    <string name="chatlist_views_name_invalid">Πληκτρολογήστε ένα όνομα σε μία γραμμή. Μέγιστος αριθμός χαρακτήρων: %1$d.</string>
     <string name="chatlist_views_name_taken">Υπάρχει ήδη προβολή με αυτό το όνομα.</string>
     <string name="chatlist_views_any">Χωρίς περιορισμό</string>
     <string name="chatlist_views_order">Σειρά</string>

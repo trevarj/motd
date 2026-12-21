@@ -2621,7 +2621,7 @@
     <string name="chatlist_views_copy">%1$s másolata</string>
     <string name="chatlist_views_deleted">Nézet törölve</string>
     <string name="chatlist_views_name">Nézet neve</string>
-    <string name="chatlist_views_name_invalid">Adj meg egy egysoros, legfeljebb %1$d karakteres nevet.</string>
+    <string name="chatlist_views_name_invalid">Adj meg egy egysoros nevet. Legnagyobb karakterszám: %1$d.</string>
     <string name="chatlist_views_name_taken">Már létezik ilyen nevű nézet.</string>
     <string name="chatlist_views_any">Bármelyik</string>
     <string name="chatlist_views_order">Sorrend</string>

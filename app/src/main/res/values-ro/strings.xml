@@ -2667,7 +2667,7 @@
     <string name="chatlist_views_copy">Copie după %1$s</string>
     <string name="chatlist_views_deleted">Vizualizare ștearsă</string>
     <string name="chatlist_views_name">Numele vizualizării</string>
-    <string name="chatlist_views_name_invalid">Introdu un nume pe un singur rând, de cel mult %1$d caractere.</string>
+    <string name="chatlist_views_name_invalid">Introdu un nume pe un singur rând. Număr maxim de caractere: %1$d.</string>
     <string name="chatlist_views_name_taken">Există deja o vizualizare cu acest nume.</string>
     <string name="chatlist_views_any">Oricare</string>
     <string name="chatlist_views_order">Ordine</string>

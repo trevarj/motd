@@ -2809,7 +2809,7 @@
     <string name="chatlist_views_copy">نسخة من %1$s</string>
     <string name="chatlist_views_deleted">تم حذف طريقة العرض</string>
     <string name="chatlist_views_name">اسم طريقة العرض</string>
-    <string name="chatlist_views_name_invalid">أدخل اسمًا في سطر واحد لا يتجاوز %1$d حرفًا.</string>
+    <string name="chatlist_views_name_invalid">أدخل اسمًا في سطر واحد. الحد الأقصى لعدد الأحرف: %1$d.</string>
     <string name="chatlist_views_name_taken">توجد طريقة عرض بهذا الاسم بالفعل.</string>
     <string name="chatlist_views_any">الكل</string>
     <string name="chatlist_views_order">الترتيب</string>

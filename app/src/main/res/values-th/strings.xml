@@ -2573,7 +2573,7 @@
     <string name="chatlist_views_copy">สำเนาของ %1$s</string>
     <string name="chatlist_views_deleted">ลบมุมมองแล้ว</string>
     <string name="chatlist_views_name">ชื่อมุมมอง</string>
-    <string name="chatlist_views_name_invalid">ป้อนชื่อในบรรทัดเดียว ไม่เกิน %1$d อักขระ</string>
+    <string name="chatlist_views_name_invalid">ป้อนชื่อในบรรทัดเดียว จำนวนอักขระสูงสุด: %1$d</string>
     <string name="chatlist_views_name_taken">มีมุมมองชื่อนี้อยู่แล้ว</string>
     <string name="chatlist_views_any">ไม่จำกัด</string>
     <string name="chatlist_views_order">ลำดับ</string>

@@ -2621,7 +2621,7 @@
     <string name="chatlist_views_copy">%1$s کی نقل</string>
     <string name="chatlist_views_deleted">ویو حذف کر دیا گیا</string>
     <string name="chatlist_views_name">ویو کا نام</string>
-    <string name="chatlist_views_name_invalid">ایک سطر میں زیادہ سے زیادہ %1$d حروف کا نام درج کریں۔</string>
+    <string name="chatlist_views_name_invalid">ایک ہی سطر میں نام درج کریں۔ حروف کی زیادہ سے زیادہ تعداد: %1$d۔</string>
     <string name="chatlist_views_name_taken">اس نام کا ویو پہلے ہی موجود ہے۔</string>
     <string name="chatlist_views_any">کوئی بھی</string>
     <string name="chatlist_views_order">ترتیب</string>

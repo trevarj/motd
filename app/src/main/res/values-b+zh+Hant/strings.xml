@@ -2573,7 +2573,7 @@
     <string name="chatlist_views_copy">%1$s的副本</string>
     <string name="chatlist_views_deleted">已刪除檢視</string>
     <string name="chatlist_views_name">檢視名稱</string>
-    <string name="chatlist_views_name_invalid">請輸入單行名稱，最多 %1$d 個字元。</string>
+    <string name="chatlist_views_name_invalid">請輸入單行名稱。字元數上限：%1$d。</string>
     <string name="chatlist_views_name_taken">已有同名檢視。</string>
     <string name="chatlist_views_any">不限</string>
     <string name="chatlist_views_order">排序</string>

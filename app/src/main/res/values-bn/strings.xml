@@ -2620,7 +2620,7 @@
     <string name="chatlist_views_copy">%1$s-এর অনুলিপি</string>
     <string name="chatlist_views_deleted">ভিউ মুছে ফেলা হয়েছে</string>
     <string name="chatlist_views_name">ভিউয়ের নাম</string>
-    <string name="chatlist_views_name_invalid">এক লাইনে সর্বোচ্চ %1$d অক্ষরের নাম লিখুন।</string>
+    <string name="chatlist_views_name_invalid">এক লাইনে একটি নাম লিখুন। সর্বোচ্চ অক্ষরসংখ্যা: %1$d।</string>
     <string name="chatlist_views_name_taken">এই নামে একটি ভিউ ইতিমধ্যে আছে।</string>
     <string name="chatlist_views_any">যেকোনো</string>
     <string name="chatlist_views_order">সাজানোর ক্রম</string>

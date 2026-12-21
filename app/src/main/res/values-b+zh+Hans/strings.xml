@@ -2573,7 +2573,7 @@
     <string name="chatlist_views_copy">%1$s的副本</string>
     <string name="chatlist_views_deleted">已删除视图</string>
     <string name="chatlist_views_name">视图名称</string>
-    <string name="chatlist_views_name_invalid">请输入单行名称，最多 %1$d 个字符。</string>
+    <string name="chatlist_views_name_invalid">请输入单行名称。字符数上限：%1$d。</string>
     <string name="chatlist_views_name_taken">已存在同名视图。</string>
     <string name="chatlist_views_any">不限</string>
     <string name="chatlist_views_order">排序</string>

@@ -2668,7 +2668,7 @@
     <string name="chatlist_views_copy">עותק של %1$s</string>
     <string name="chatlist_views_deleted">התצוגה נמחקה</string>
     <string name="chatlist_views_name">שם התצוגה</string>
-    <string name="chatlist_views_name_invalid">יש להזין שם בשורה אחת, באורך של עד %1$d תווים.</string>
+    <string name="chatlist_views_name_invalid">יש להזין שם בשורה אחת. מספר התווים המרבי: %1$d.</string>
     <string name="chatlist_views_name_taken">כבר קיימת תצוגה בשם הזה.</string>
     <string name="chatlist_views_any">ללא הגבלה</string>
     <string name="chatlist_views_order">סדר</string>
