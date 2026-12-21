@@ -39,6 +39,7 @@ import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatFolderEntity
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
 import io.github.trevarj.motd.data.prefs.OnboardingPrefs
@@ -149,29 +150,32 @@ class ChatListUnreadNavigationUiTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w411dp-h891dp-nokeys")
-    fun overflowHidesShortcutsForNumpadAndOnlyDividesVisibleViews() {
+    fun overflowGroupsViewsBeforeNetworkActivityWithoutNumpadShortcuts() {
         attachKeypad(AndroidKeyEvent.KEYCODE_NUMPAD_1)
         launchList()
         val more = compose.onNodeWithTag("chatlist_more")
         val menu = compose.onNodeWithTag("chatlist_more_menu")
         val shortcuts = compose.onNodeWithTag("chatlist_keyboard_shortcuts")
+        val views = compose.onNodeWithTag("chatlist_views_open")
         val unread = compose.onNodeWithTag("chatlist_show_unread")
         val divider = compose.onNodeWithTag("chatlist_more_views_divider")
         val activity = compose.onNodeWithTag("chatlist_network_activity")
         more.performClick()
         menu.assertIsDisplayed()
         shortcuts.assertDoesNotExist()
-        val unreadTop = unread.assertIsDisplayed().getUnclippedBoundsInRoot().top
+        val viewsTop = views.assertIsDisplayed().getUnclippedBoundsInRoot().top
         val dividerTop = divider.assertIsDisplayed().getUnclippedBoundsInRoot().top
         val activityTop = activity.assertIsDisplayed().getUnclippedBoundsInRoot().top
-        assertTrue(unreadTop < dividerTop && dividerTop < activityTop)
+        assertTrue(viewsTop < dividerTop && dividerTop < activityTop)
+        unread.assertDoesNotExist()
 
+        views.performClick()
         unread.performClick()
         assertUnread()
         more.performClick()
         activity.assertIsDisplayed()
+        views.assertIsDisplayed()
         unread.assertDoesNotExist()
-        divider.assertDoesNotExist()
     }
 
     @Test
@@ -286,7 +290,7 @@ class ChatListUnreadNavigationUiTest {
         val state =
             ChatListState(
                 loading = false,
-                selectedNetworkId = 7L,
+                views = ChatViewSession(networkId = 7L),
                 folders = listOf(folder),
                 fools = setOf("hidden"),
                 rows =
@@ -321,6 +325,27 @@ class ChatListUnreadNavigationUiTest {
     }
 
     @Test
+    fun smartViewsChangeKeyboardOrderWithoutMutatingPriorityTiers() {
+        val anchor = row(1, 1).copy(anchorOrder = 0)
+        val pin = row(2, 1).copy(pinned = true)
+        val channel = row(3, 1)
+        val dm = row(4, 1).copy(type = BufferType.QUERY)
+        val state = ChatListState(rows = listOf(channel, dm, pin, anchor), loading = false)
+
+        fun next(
+            current: Long?,
+            view: BuiltInChatView,
+        ) = state.copy(views = state.views.select(view.id)).keyboardTarget(ChatKeyboardAction.NEXT, current, null, null, false)
+
+        assertEquals(anchor.bufferId, next(null, BuiltInChatView.DMS_FIRST))
+        assertEquals(pin.bufferId, next(anchor.bufferId, BuiltInChatView.DMS_FIRST))
+        assertEquals(dm.bufferId, next(pin.bufferId, BuiltInChatView.DMS_FIRST))
+        assertEquals(channel.bufferId, next(dm.bufferId, BuiltInChatView.DMS_FIRST))
+        assertEquals(dm.bufferId, next(null, BuiltInChatView.DMS_ONLY))
+        assertEquals(null, next(dm.bufferId, BuiltInChatView.DMS_ONLY))
+    }
+
+    @Test
     fun onlyExactInitialControlFunctionKeysAreCommands() {
         fun classify(
             code: Int,
@@ -346,6 +371,7 @@ class ChatListUnreadNavigationUiTest {
 
     private fun enableUnread() {
         compose.onNodeWithTag("chatlist_more").performClick()
+        compose.onNodeWithTag("chatlist_views_open").performClick()
         compose.onNodeWithTag("chatlist_show_unread").performClick()
     }
 

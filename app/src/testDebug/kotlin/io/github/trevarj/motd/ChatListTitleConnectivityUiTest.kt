@@ -46,6 +46,7 @@ import io.github.trevarj.motd.ui.chatlist.ChatListContent
 import io.github.trevarj.motd.ui.chatlist.ChatListState
 import io.github.trevarj.motd.ui.chatlist.ChatListSyncChrome
 import io.github.trevarj.motd.ui.chatlist.ChatListTitleActivityStatus
+import io.github.trevarj.motd.ui.chatlist.ChatViewSession
 import io.github.trevarj.motd.ui.chatlist.LocalSeasonalWordmarkCountry
 import io.github.trevarj.motd.ui.chatlist.LocalSeasonalWordmarkDate
 import io.github.trevarj.motd.ui.chatlist.NetworkActivityAction
@@ -236,7 +237,7 @@ class ChatListTitleConnectivityUiTest {
             Triple("selection", LayoutDensity.COMFORTABLE, 2f),
         )) {
             compose.runOnIdle {
-                state.value = state.value.copy(selectedNetworkId = if (mode == "default") null else 1L)
+                state.value = state.value.copy(views = ChatViewSession(networkId = if (mode == "default") null else 1L))
                 density.value = layout
                 fontScale.value = scale
             }
@@ -541,7 +542,7 @@ class ChatListTitleConnectivityUiTest {
 
         fun selectNetwork(id: Long?) {
             compose.runOnUiThread {
-                state.value = state.value.copy(selectedNetworkId = id)
+                state.value = state.value.copy(views = ChatViewSession(networkId = id))
                 Snapshot.sendApplyNotifications()
             }
             compose.mainClock.advanceTimeBy(320)
@@ -686,7 +687,7 @@ class ChatListTitleConnectivityUiTest {
                 MotdTheme(dynamicColor = false, layoutDensity = LayoutDensity.COMFORTABLE) {
                     Box(Modifier.width(280.dp)) {
                         ChatListContent(
-                            state = ChatListState(rows = listOf(row), networks = listOf(network, network.copy(id = 2, name = "OFTC")), selectedNetworkId = 1, loading = false),
+                            state = ChatListState(rows = listOf(row), networks = listOf(network, network.copy(id = 2, name = "OFTC")), views = ChatViewSession(networkId = 1), loading = false),
                             networkActivity = activity.value,
                             hasUnseenNetworkActivity = unseen.value,
                             onNetworkActivitySeen = { unseen.value = false },

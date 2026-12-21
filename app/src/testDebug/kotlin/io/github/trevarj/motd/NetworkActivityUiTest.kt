@@ -64,6 +64,7 @@ import io.github.trevarj.motd.ui.chatlist.ChatListInvitation
 import io.github.trevarj.motd.ui.chatlist.ChatListState
 import io.github.trevarj.motd.ui.chatlist.ChatListSyncChrome
 import io.github.trevarj.motd.ui.chatlist.ChatListViewModel
+import io.github.trevarj.motd.ui.chatlist.ChatViewSession
 import io.github.trevarj.motd.ui.chatlist.CommunityInvitation
 import io.github.trevarj.motd.ui.chatlist.NetworkActivityAction
 import io.github.trevarj.motd.ui.chatlist.NetworkActivityChat
@@ -196,7 +197,7 @@ class NetworkActivityUiTest {
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "New network activity"))
                 .assertTouchHeightIsEqualTo(48.dp)
                 .assertTouchWidthIsEqualTo(48.dp)
-            compose.runOnIdle { listState.value = listState.value.copy(selectedNetworkId = 1) }
+            compose.runOnIdle { listState.value = listState.value.copy(views = ChatViewSession(networkId = 1)) }
             compose.onNodeWithTag("chatlist_more_network_activity_new_dot", true).assertIsDisplayed()
             compose.onNodeWithTag("chatlist_more").performClick()
             val menuEntry = compose.onNodeWithTag("chatlist_network_activity")
@@ -394,7 +395,7 @@ class NetworkActivityUiTest {
         setList(
             activity = { activity(listOf(issue(), issue("Full history reason in every mode", 7, false, 2))) },
             chrome = { ChatListSyncChrome.Syncing(1, 3) },
-            listState = ChatListState(rows = listOf(row()), archivedRows = listOf(row(true).copy(bufferId = 8)), invitations = listOf(invitation), networks = listOf(network), selectedNetworkId = 1, loading = false),
+            listState = ChatListState(rows = listOf(row()), archivedRows = listOf(row(true).copy(bufferId = 8)), invitations = listOf(invitation), networks = listOf(network), views = ChatViewSession(networkId = 1), loading = false),
             onAction = { _, action -> calls += action },
             onSeen = { seenCalls++ },
             onArchive = { ids, archived -> archiveCalls += ids.toList() to archived },
@@ -643,7 +644,7 @@ class NetworkActivityUiTest {
 
     @Test fun sheetBackAndClosePreserveScopeSelectionAndDoNotAcknowledge() {
         val calls = mutableListOf<NetworkActivityAction>()
-        setList(listState = ChatListState(rows = listOf(row()), networks = listOf(network), selectedNetworkId = 1, loading = false), onAction = { _, action -> calls += action })
+        setList(listState = ChatListState(rows = listOf(row()), networks = listOf(network), views = ChatViewSession(networkId = 1), loading = false), onAction = { _, action -> calls += action })
         compose.onNodeWithTag("chatlist_row_7").performTouchInput { longClick() }
         openInspector("chatlist_selection_more")
         compose.runOnIdle { ShadowDialog.getLatestDialog().onBackPressed() }

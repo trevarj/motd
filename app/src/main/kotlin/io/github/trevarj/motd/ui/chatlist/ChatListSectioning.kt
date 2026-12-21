@@ -2,15 +2,18 @@ package io.github.trevarj.motd.ui.chatlist
 
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.prefs.BuiltInChatView
+import io.github.trevarj.motd.data.prefs.ChatViewRules
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.matchesConfiguredNick
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
+import java.util.Locale
 
 /**
  * Chat-list priority sectioning. Pure and unit-tested.
  *
  * Anchored rows lead in manual order. Pinned rows follow, then friends, regular chats and fools.
- * Only queries classify by nick or verified peer account. Unanchored tiers preserve the activity-ordered input.
+ * Only queries classify by nick or verified peer account.
  *
  * Note: QUERY `displayName` is the nick today (`ensureQueryBuffer`); if display renaming ever
  * lands, classification should switch to the underlying buffer name.
@@ -21,11 +24,34 @@ data class ChatListSections(
     val regular: List<ChatListRow>,
     val fools: List<ChatListRow>,
     val anchored: List<ChatListRow> = emptyList(),
+    val groupByType: Boolean = false,
 ) {
-    /** A label is useful only when regular rows follow an earlier visible priority tier. */
     val showRecentHeader: Boolean
-        get() = regular.isNotEmpty() && (anchored.isNotEmpty() || pinned.isNotEmpty() || friends.isNotEmpty())
+        get() = !groupByType && regular.isNotEmpty() && (anchored.isNotEmpty() || pinned.isNotEmpty() || friends.isNotEmpty())
+
+    private val typeGroups: List<List<ChatListRow>> =
+        if (groupByType) {
+            buildList {
+                var start = 0
+                while (start < regular.size) {
+                    val type = regular[start].type
+                    var end = start + 1
+                    while (end < regular.size && regular[end].type == type) end++
+                    add(regular.subList(start, end))
+                    start = end
+                }
+            }
+        } else {
+            emptyList()
+        }
+
+    internal inline fun forEachRegularGroup(emit: (BufferType?, List<ChatListRow>) -> Unit) {
+        if (!groupByType) return emit(null, regular)
+        for (rows in typeGroups) emit(rows.first().type, rows)
+    }
 }
+
+internal val BufferType.chatGroupKey: String get() = "chat-type-$name"
 
 /** Splits the already-scoped projection before badges, drawer rollups, or sectioning run. */
 internal fun partitionArchivedRows(rows: List<ChatListRow>): Pair<List<ChatListRow>, List<ChatListRow>> = rows.filterNot(ChatListRow::archived) to rows.filter(ChatListRow::archived)
@@ -368,6 +394,8 @@ fun sectionChatList(
     friends: Set<String>,
     fools: Set<String>,
     foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
+    ordering: ChatViewRules = BuiltInChatView.ALL.rules,
+    locale: Locale = Locale.getDefault(),
 ): ChatListSections {
     val anchored = ArrayList<ChatListRow>()
     val pinnedRows = ArrayList<ChatListRow>()
@@ -396,9 +424,10 @@ fun sectionChatList(
     return ChatListSections(
         anchored = anchored.sortedWith(compareBy<ChatListRow> { it.anchorOrder }.thenBy { it.bufferId }),
         pinned = pinnedRows,
-        friends = friendRows,
-        regular = regular,
-        fools = foolRows,
+        friends = ordering.orderRows(friendRows, locale),
+        regular = ordering.orderRows(regular, locale),
+        fools = ordering.orderRows(foolRows, locale),
+        groupByType = ordering.groupByType,
     )
 }
 
@@ -447,8 +476,10 @@ internal fun unreadActivityBeforeDisplayIndex(
         consumeHeader()
         consumeRows(sections.friends)
     }
-    if (sections.showRecentHeader) consumeHeader()
-    consumeRows(sections.regular)
+    sections.forEachRegularGroup { type, rows ->
+        if (type != null || sections.showRecentHeader) consumeHeader()
+        consumeRows(rows)
+    }
     if (sections.fools.isNotEmpty()) {
         consumeHeader()
         if (foolsExpanded) consumeRows(sections.fools)
@@ -472,6 +503,7 @@ internal fun chatListTopItemKey(
     folders: List<PresentedChatFolder> = emptyList(),
     pinned: List<ChatListRow> = sections.pinned,
     anchored: List<ChatListRow> = sections.anchored,
+    showViewEmpty: Boolean = false,
 ): Any? =
     when {
         invitationMode -> {
@@ -499,11 +531,16 @@ internal fun chatListTopItemKey(
         }
 
         sections.regular.isNotEmpty() -> {
-            sections.regular.first().bufferId
+            val first = sections.regular.first()
+            if (sections.groupByType) first.type.chatGroupKey else first.bufferId
         }
 
         sections.fools.isNotEmpty() -> {
             "fools-header"
+        }
+
+        showViewEmpty -> {
+            "view-empty"
         }
 
         else -> {

@@ -331,6 +331,7 @@ class ChatListReadFreshnessTest {
         resync: HistoryResyncController? = null,
     ) = ChatListViewModel(
         context = ApplicationProvider.getApplicationContext(),
+        chatViewPreferences = testChatViewPreferences(),
         bufferRepository = buffers,
         networkRepository = networks,
         connectionManager = connections,

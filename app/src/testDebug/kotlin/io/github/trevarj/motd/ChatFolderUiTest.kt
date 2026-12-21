@@ -32,8 +32,11 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -45,8 +48,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Dp
@@ -60,12 +65,17 @@ import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.InviteState
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.prefs.BuiltInChatView
+import io.github.trevarj.motd.data.prefs.ChatViewsState
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.MentionsPlacement
+import io.github.trevarj.motd.data.prefs.SavedChatView
 import io.github.trevarj.motd.ui.chatlist.ChatListContent
 import io.github.trevarj.motd.ui.chatlist.ChatListInvitation
+import io.github.trevarj.motd.ui.chatlist.ChatListSource
 import io.github.trevarj.motd.ui.chatlist.ChatListState
+import io.github.trevarj.motd.ui.chatlist.ChatViewSession
 import io.github.trevarj.motd.ui.chatlist.FolderTabStrip
 import io.github.trevarj.motd.ui.chatlist.ordinaryChatListRows
 import io.github.trevarj.motd.ui.chatlist.partitionArchivedRows
@@ -187,7 +197,7 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
         compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_more").performClick()
+        openViews()
         compose.onNodeWithTag("chatlist_show_unread").performClick()
 
         compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
@@ -213,7 +223,7 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
 
-        compose.onNodeWithTag("chatlist_more").performClick()
+        openViews()
         compose.onNodeWithTag("chatlist_show_unread").assertDoesNotExist()
         compose.runOnIdle {
             state.value = state.value.copy(rows = listOf(readPin, lowerBound, advertisedOnly, incompleteOnly, otherFolderUnread))
@@ -248,7 +258,7 @@ class ChatFolderUiTest {
                 rows = listOf(readDev, unreadDev, readOther),
                 folders = listOf(folder(), folder(8, "Other")),
                 networks = listOf(originalNetwork, remainingNetwork),
-                selectedNetworkId = originalNetwork.id,
+                views = ChatViewSession(networkId = originalNetwork.id),
                 folderDisplayMode = FolderDisplayMode.TABS,
                 showFolderChatsInAll = false,
                 loading = false,
@@ -257,7 +267,7 @@ class ChatFolderUiTest {
         setContent(state)
 
         compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
-        compose.onNodeWithTag("chatlist_more").performClick()
+        openViews()
         compose.onNodeWithTag("chatlist_show_unread").performClick()
         compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_1").assertDoesNotExist()
@@ -281,14 +291,14 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
 
-        compose.onNodeWithTag("chatlist_more").performClick()
+        openViews()
         compose.onNodeWithTag("chatlist_show_unread").performClick()
         compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
         compose.runOnIdle {
             state.value =
                 remainingFolder.copy(
                     rows = listOf(readOther.copy(networkId = remainingNetwork.id, networkName = remainingNetwork.name)),
-                    selectedNetworkId = null,
+                    views = ChatViewSession(),
                     networks = listOf(remainingNetwork),
                 )
         }
@@ -299,6 +309,240 @@ class ChatFolderUiTest {
         compose.runOnIdle { state.value = remainingFolder }
         compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+    }
+
+    private fun scopedDefault(): ChatListState {
+        val first = NetworkEntity(1, "First", NetworkRole.DIRECT, host = "test.invalid", port = 6697, nick = "me", username = "me", realname = "Me")
+        val second = first.copy(id = 2, name = "Second")
+        val work = SavedChatView("work", "Work", BuiltInChatView.DMS_ONLY.rules, networkId = first.id)
+        val dm = row(1, "maya").copy(type = BufferType.QUERY, networkName = first.name)
+        val channel = row(2, "#work").copy(networkName = first.name)
+        val other = dm.copy(bufferId = 3, displayName = "alice", folderId = null, networkId = second.id, networkName = second.name, unreadCount = 1)
+        return ChatListState(
+            rows = listOf(dm, channel),
+            source = ChatListSource(listOf(dm, channel, other), emptyList()),
+            networks = listOf(first, second),
+            views = ChatViewSession(ChatViewsState(defaultId = work.id, custom = listOf(work))),
+            folders = listOf(folder()),
+            folderDisplayMode = FolderDisplayMode.TABS,
+            loading = false,
+        )
+    }
+
+    @Test
+    fun networkOverrideResetsBothViewAndScope() {
+        setContent(mutableStateOf(scopedDefault()))
+        val reset = compose.onNodeWithTag("chatlist_views_reset_default")
+        val search = compose.onNodeWithTag("chatlist_search")
+        val first = compose.onNodeWithTag("chatlist_row_1")
+        val channel = compose.onNodeWithTag("chatlist_row_2")
+        val other = compose.onNodeWithTag("chatlist_row_3")
+        val folder = compose.onNodeWithTag("chatlist_folder_tab_7")
+        reset.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("First"))
+        folder.performClick().assertIsSelected()
+        first.assertIsDisplayed()
+        val overlay = compose.onNodeWithTag("chatlist_folder_overlay")
+        val initialTop = overlay.getUnclippedBoundsInRoot().top
+        channel.assertDoesNotExist()
+        other.assertDoesNotExist()
+        openViews()
+        compose.onNodeWithTag("chatlist_view_work").assertIsSelected()
+        compose.onNodeWithTag("chatlist_views_default_work", true).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_network").performClick()
+        compose.onNodeWithTag("chatlist_views_network_2").performClick()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("Second"))
+        first.assertDoesNotExist()
+        other.assertIsDisplayed()
+        reset.assert(hasContentDescription("Reset to Work")).assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+        assertTrue(reset.getUnclippedBoundsInRoot().right <= search.getUnclippedBoundsInRoot().left)
+        compose.onNodeWithTag("chatlist_view_chip").assertDoesNotExist()
+        compose.onNode(hasContentDescription("Clear network filter")).assertDoesNotExist()
+        openViews()
+        compose.onNodeWithTag("chatlist_view_work").assertIsSelected()
+        compose.onNodeWithTag("chatlist_view_all").performClick()
+        folder.assertIsSelected()
+        channel.assertIsDisplayed()
+        assertEquals(initialTop, overlay.getUnclippedBoundsInRoot().top)
+        openViews()
+        compose.onNodeWithTag("chatlist_views_network").performClick()
+        compose.onNodeWithTag("chatlist_views_network_2").performClick()
+        openViews()
+        compose.onNodeWithTag("chatlist_show_unread").performClick()
+        compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
+        reset.performClick()
+        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
+        reset.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("First"))
+        folder.assertIsSelected()
+        first.assertIsDisplayed()
+        channel.assertDoesNotExist()
+        other.assertDoesNotExist()
+    }
+
+    @Test
+    fun manageDefaultDoesNotSwitchActiveView() {
+        setContent(mutableStateOf(scopedDefault()))
+        openViews()
+        compose.onNodeWithTag("chatlist_views_manage").performClick()
+        compose.onNodeWithTag("chatlist_views_default_work", true).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_more_all").performClick()
+        compose.onNodeWithTag("chatlist_views_set_default").performClick()
+        compose.onNodeWithTag("chatlist_views_default_all", true).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_back").performClick()
+        compose.onNodeWithTag("chatlist_view_work").assertIsSelected()
+        compose.onNodeWithTag("chatlist_views_default_all", true).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_view_work").performClick()
+        compose.onNodeWithTag("chatlist_row_2").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_reset_default").assert(hasContentDescription("Reset to All Chats")).performClick()
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+        openViews()
+        compose.onNodeWithTag("chatlist_views_manage").performClick()
+        compose.onNodeWithTag("chatlist_views_more_work").performClick()
+        compose.onNodeWithTag("chatlist_views_set_default").performClick()
+        compose.onNodeWithTag("chatlist_views_default_work", true).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_back").performClick()
+        compose.onNodeWithTag("chatlist_view_all").assertIsSelected()
+        compose.onNodeWithTag("chatlist_view_all").performClick()
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+    }
+
+    @Test
+    fun duplicatePreviewsOtherNetworksAndKeepsItsOwnScope() {
+        setContent(mutableStateOf(scopedDefault()))
+        openViews()
+        compose.onNodeWithTag("chatlist_view_all").assert(hasContentDescription("3 matching chats"))
+        compose.onNodeWithTag("chatlist_view_work").assert(hasContentDescription("1 matching chat"))
+        compose.onNodeWithTag("chatlist_views_manage").performClick()
+        compose.onNodeWithTag("chatlist_views_more_work").performClick()
+        compose.onNodeWithTag("chatlist_views_duplicate").performClick()
+        val menu = compose.onNodeWithTag("chatlist_views_network")
+        menu.assert(hasText("First")).performClick()
+        compose.onNodeWithTag("chatlist_views_network_2").performClick()
+        val underPreview = hasAnyAncestor(hasTestTag("chatlist_views_preview"))
+        compose.onNode(hasText("alice") and underPreview, true).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("maya") and underPreview, true).assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_save_use").performClick()
+        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_1").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+    }
+
+    @Test
+    fun unavailableDefaultNeverShowsOtherNetworkRows() {
+        val initial = scopedDefault()
+        setContent(mutableStateOf(initial.copy(rows = emptyList(), networks = initial.networks.drop(1))))
+        compose.onNodeWithTag("chatlist_title").assert(hasText("Unavailable Network"))
+        compose.onNodeWithTag("chatlist_views_reset_default").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+        openViews()
+        compose.onNodeWithTag("chatlist_views_network").assert(hasText("Unavailable Network"))
+        compose.onNodeWithTag("chatlist_view_work").assert(hasText("Unavailable Network"))
+        compose.onNodeWithTag("chatlist_views_network").performClick()
+        compose.onNodeWithTag("chatlist_views_network_2").performClick()
+        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("Unavailable Network"))
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+    }
+
+    @Test
+    fun customDmViewStaysActiveAcrossFoldersAndNeverChangesMembership() {
+        val dm = row(1, "maya").copy(type = BufferType.QUERY)
+        val channel = row(2, "#work", pinned = true)
+        val other = row(3, "#social", folderId = 8)
+        val state =
+            mutableStateOf(
+                ChatListState(
+                    rows = listOf(channel, dm, other),
+                    folders = listOf(folder(), folder(8, "Social")),
+                    folderDisplayMode = FolderDisplayMode.TABS,
+                    showFolderChatsInAll = false,
+                    loading = false,
+                ),
+            )
+        setContent(state)
+        compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
+        openViews()
+        compose.onNodeWithTag("chatlist_views_create").performClick()
+        compose.onNodeWithTag("chatlist_views_name").performTextInput("DM inbox")
+        compose.onNodeWithTag("chatlist_views_type").performClick()
+        compose.onNodeWithTag("chatlist_views_type_dms").performClick()
+        compose.onNodeWithTag("chatlist_views_save_use").performClick()
+        compose.onNodeWithTag("chatlist_views_reset_default").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_2").assertDoesNotExist()
+
+        compose.onNodeWithTag("chatlist_folder_tab_8").performClick().assertIsSelected()
+        compose.onNodeWithTag("chatlist_views_reset_default").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        compose.onNodeWithTag("chatlist_folder_tab_8").assertIsSelected()
+        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+
+        compose.onNodeWithTag("chatlist_folder_tab_7").performClick().assertIsSelected()
+        compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
+    }
+
+    @Test
+    fun botsViewSuggestsServicesAndLetsUsersAddAndExcludeDms() {
+        val service = row(1, "NickServ", folderId = null).copy(type = BufferType.QUERY)
+        val manual = row(2, "build-helper", folderId = null).copy(type = BufferType.QUERY)
+        val channel = row(3, "#bots", folderId = null)
+        setContent(mutableStateOf(ChatListState(rows = listOf(service, manual, channel), loading = false)))
+
+        fun openBots() {
+            openViews()
+            compose.onNodeWithTag("chatlist_view_bots").performClick()
+        }
+
+        fun changeBotMembership(id: Long) {
+            compose.onNodeWithTag("chatlist_row_$id").performTouchInput { longClick() }
+            compose.onNodeWithTag("chatlist_selection_more").performClick()
+            compose.onNodeWithTag("chatlist_selection_bots").performClick()
+        }
+
+        openBots()
+        compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_2").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        changeBotMembership(2)
+        openBots()
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
+        changeBotMembership(1)
+        compose.onNodeWithTag("chatlist_row_1").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
+    }
+
+    @Test
+    fun smartViewPreviewDoesNotShowChatsInsideCollapsedFolders() {
+        val state =
+            mutableStateOf(
+                ChatListState(
+                    rows = listOf(row(1, "#nested"), row(2, "#visible", folderId = null)),
+                    folders = listOf(folder()),
+                    loading = false,
+                ),
+            )
+        setContent(state)
+        openViews()
+        compose.onNodeWithTag("chatlist_views_create").performClick()
+
+        val underPreview = hasAnyAncestor(hasTestTag("chatlist_views_preview"))
+        compose.onNode(hasText("#visible") and underPreview, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNode(hasText("#nested") and underPreview, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -1598,17 +1842,33 @@ class ChatFolderUiTest {
         }
     }
 
+    private fun openViews() {
+        compose.onNodeWithTag("chatlist_more").performClick()
+        compose.onNodeWithTag("chatlist_views_open").performClick()
+    }
+
     private fun setContent(
         state: androidx.compose.runtime.State<ChatListState>,
         colorScheme: ColorScheme? = null,
         callbacks: Callbacks.() -> Unit = {},
     ) {
         val configured = Callbacks().apply(callbacks)
+        val chatViews = mutableStateOf<ChatViewSession?>(null)
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 MaterialTheme(colorScheme = colorScheme ?: MaterialTheme.colorScheme) {
+                    val base = state.value
+                    val current = chatViews.value ?: base.views
+                    val list =
+                        if (current.networkId == base.selectedNetworkId) {
+                            base.copy(views = current)
+                        } else {
+                            val scoped = base.source.project(current.networkId, base.networks, base.dickordEnabled)
+                            base.copy(views = current, rows = scoped.active, archivedRows = scoped.archived, invitations = scoped.invitations)
+                        }
                     ChatListContent(
-                        state = state.value,
+                        state = list,
+                        onUpdateChatViews = { update -> chatViews.value = update(chatViews.value ?: base.views) },
                         onOpenBuffer = configured.onOpenBuffer,
                         onOpenSettings = {},
                         onOpenSearch = {},

@@ -2143,11 +2143,68 @@ class RequiredHeadlessE2eTest {
                     }
                 }
             }
-            // Finish rather than recreate: a new Activity/ViewModel must reload the stored order.
+            val note = "$token notebook"
+            chatList.apply {
+                click("chatlist_more")
+                click("chatlist_views_open")
+                click("chatlist_view_dms_only")
+                awaitTag("chatlist_views_reset_default")
+                awaitTagGone("chatlist_anchored_$roomId")
+                assertAnchoredOrder(queryId)
+                click("chatlist_more")
+                click("chatlist_views_open")
+                click("saved_messages_open")
+                awaitTag("saved_messages")
+                replace("chat_composer_field", note)
+                click("chat_composer_send")
+            }
+            val savedNote = hasText(note) and hasAnyAncestor(hasTestTag("saved_messages_list"))
+            compose.waitUntil("Notebook note appears", 10_000) {
+                compose.onAllNodes(savedNote, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            chatList.awaitTag("chatlist_views_reset_default")
+            chatList.assertAnchoredOrder(queryId)
+            scenario.close()
+            scenario.launch()
+            chatList.apply {
+                awaitTag("chatlist_anchored_$roomId")
+                awaitTagGone("chatlist_views_reset_default")
+                assertAnchoredOrder(queryId, roomId)
+                click("chatlist_more")
+                click("chatlist_views_open")
+                click("chatlist_views_manage")
+                click("chatlist_views_more_dms_only")
+                click("chatlist_views_set_default")
+                awaitTag("chatlist_views_default_dms_only")
+                click("chatlist_views_back")
+                click("chatlist_view_all")
+                awaitTag("chatlist_views_reset_default")
+                assertAnchoredOrder(queryId, roomId)
+            }
             scenario.close()
             scenario.launch()
             chatList.apply {
                 awaitTag("chatlist_anchored_$queryId")
+                awaitTagGone("chatlist_views_reset_default")
+                awaitTagGone("chatlist_anchored_$roomId")
+                click("chatlist_more")
+                click("chatlist_views_open")
+                click("saved_messages_open")
+                awaitTag("saved_messages_list")
+                compose.onNode(savedNote, useUnmergedTree = true).assertIsDisplayed()
+                scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                awaitTagGone("saved_messages")
+                click("chatlist_more")
+                click("chatlist_views_open")
+                click("chatlist_views_manage")
+                click("chatlist_views_more_all")
+                click("chatlist_views_set_default")
+                awaitTag("chatlist_views_default_all")
+                click("chatlist_views_back")
+                click("chatlist_view_dms_only")
+                click("chatlist_views_reset_default")
+                awaitTag("chatlist_anchored_$roomId")
                 assertAnchoredOrder(queryId, roomId)
                 selectionAction(roomId, "chatlist_selection_anchor")
                 assertAnchoredOrder(queryId)
@@ -2156,6 +2213,8 @@ class RequiredHeadlessE2eTest {
                 selectionAction(roomId, "chatlist_selection_pin")
             }
             milestones.record("anchored_chats_reordered_and_restored", "channel=$roomId query=$queryId")
+            milestones.record("chat_view_restored_without_changing_anchors")
+            milestones.record("local_notebook_note_restored_after_relaunch")
         }
         val directoryTarget = "#browse${bootstrap.args.runId.filter(Char::isLetterOrDigit).takeLast(16)}"
         val literalTarget = "##literal${bootstrap.args.runId.filter(Char::isLetterOrDigit).takeLast(16)}"

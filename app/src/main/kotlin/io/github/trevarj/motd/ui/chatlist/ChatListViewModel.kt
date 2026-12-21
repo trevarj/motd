@@ -24,6 +24,7 @@ import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.identityRules
 import io.github.trevarj.motd.data.prefs.BouncerKindPrefs
 import io.github.trevarj.motd.data.prefs.ChatListSwipeAction
+import io.github.trevarj.motd.data.prefs.ChatViewPreferences
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
@@ -81,6 +82,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -91,6 +93,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 
@@ -163,6 +166,35 @@ private data class NickSuggestionRequest(
     val selfNick: String,
 )
 
+data class ChatListSource(
+    val rows: List<ChatListRow>,
+    val invitations: List<ChatListInvitation>,
+) {
+    internal fun project(
+        networkId: Long?,
+        networks: List<NetworkEntity>,
+        dickordEnabled: Boolean,
+    ): ScopedChatRows {
+        val scoped = scopeRows(rows, networkId, networks)
+        val (active, archived) = partitionArchivedRows(ordinaryChatListRows(scoped, dickordEnabled))
+        val invites =
+            if (invitations.isEmpty()) {
+                emptyList()
+            } else {
+                val ids = scoped.mapTo(mutableSetOf(), ChatListRow::bufferId)
+                invitations.filter { it.bufferId in ids }
+            }
+        return ScopedChatRows(scoped, active, archived, invites)
+    }
+}
+
+internal class ScopedChatRows(
+    val all: List<ChatListRow>,
+    val active: List<ChatListRow>,
+    val archived: List<ChatListRow>,
+    val invitations: List<ChatListInvitation>,
+)
+
 /** Single UI state for the chat list screen. */
 data class ChatListState(
     val rows: List<ChatListRow> = emptyList(),
@@ -182,8 +214,8 @@ data class ChatListState(
     val friends: Set<String> = emptySet(),
     val fools: Set<String> = emptySet(),
     val foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
-    // Round 5: drawer server selector + scoping.
-    val selectedNetworkId: Long? = null,
+    val views: ChatViewSession = ChatViewSession(),
+    val source: ChatListSource = ChatListSource(rows, invitations),
     val drawerRows: List<DrawerRow> = emptyList(),
     val allMentions: Int = 0, // "All chats" mention rollup
     /** Global Feed lab flag; off hides both entry points into the feed. */
@@ -204,7 +236,8 @@ data class ChatListState(
     val scopedUnreadCount: Int
         get() = rows.filterNot { it.type == BufferType.SERVER || it.muted }.sumOf { it.unreadCount }
 
-    /** The scoped network's name, or null when unscoped (drives the top-bar title/chip). */
+    val selectedNetworkId: Long? get() = views.networkId
+
     val selectedNetworkName: String?
         get() = selectedNetworkId?.let { id -> networks.firstOrNull { it.id == id }?.name }
 
@@ -245,13 +278,14 @@ class ChatListViewModel
         private val onboardingPrefs: OnboardingPrefs,
         globalFeedPrefs: GlobalFeedPrefs,
         dickordLabsPrefs: DickordLabsPrefs,
-        private val savedStateHandle: SavedStateHandle,
+        savedStateHandle: SavedStateHandle,
         private val appVisibility: AppVisibility,
         bouncerKindPrefs: BouncerKindPrefs = NoopBouncerKindPrefs,
         val chatPageCache: ChatPageCache? = null,
         @ApplicationContext private val context: Context,
         networkIdentityDao: NetworkIdentityDao? = null,
         private val typingTracker: TypingTracker? = null,
+        chatViewPreferences: ChatViewPreferences = ChatViewPreferences(context),
     ) : ViewModel() {
         init {
             // The coordinator is process-scoped and observes persisted pending closes, so creating a
@@ -550,13 +584,17 @@ class ChatListViewModel
             }
         }
 
-        // Scope selection survives config changes; null = unified list (default).
-        private val selection = MutableStateFlow(savedStateHandle.get<Long?>(KEY_SELECTED))
-
         // Both panes use the same tab selection and Unread scope, including after recreation.
         internal val folderSelection = savedStateHandle.getMutableStateFlow<Long?>(KEY_SELECTED_FOLDER, null)
         internal val unreadFilter = savedStateHandle.getMutableStateFlow<ChatListUnreadScope?>(KEY_UNREAD_SCOPE, null)
         internal val foolsExpansion = MutableStateFlow(false)
+
+        private val views = ChatViewSessions(savedStateHandle, chatViewPreferences)
+        internal val chatViewLocale: Locale get() = context.resources.configuration.locales[0] ?: Locale.ROOT
+
+        internal fun updateChatViews(transform: (ChatViewSession) -> ChatViewSession) {
+            viewModelScope.launch { views.update(transform) }
+        }
 
         private val nickSuggestionRequest = MutableStateFlow<NickSuggestionRequest?>(null)
         val nickSuggestions: StateFlow<NickSuggestions> =
@@ -571,27 +609,10 @@ class ChatListViewModel
                     }
                 }.stateIn(viewModelScope, WhileSubscribed(5_000), NickSuggestions())
 
-        // Title-bar connectivity cue, kept out of the [state] combine like the sync flows above so a
-        // socket transition never rebuilds the row list. connectionStates republishes on every caps/
-        // isupport re-snapshot of a Ready connection (the churn ef42ae77 conflated out of the status
-        // notification); collapsing to one boolean BEFORE the anti-flash windows keeps all of that from
-        // ever reaching composition. Scoped to the selected network's ids so a cue beside a network
-        // name reports only that network's sockets.
-        val titleConnecting: StateFlow<Boolean> =
-            combine(
-                connectionManager.connectionStates,
-                networkRepository.observeNetworks(),
-                selection,
-            ) { states, networks, selected ->
-                titleConnectingSnapshot(states, scopeNetworkIds(selected, networks))
-            }.distinctUntilChanged()
-                .presentTitleConnecting(SystemClock::elapsedRealtime)
-                .stateIn(viewModelScope, WhileSubscribed(5_000), false)
-
         // Manual drawer order the user is arranging or that Room has not published back yet. Null means
         // "stored order is authoritative"; see [pendingNetworkOrder] and [commitNetworkOrder].
         private val pendingOrder = MutableStateFlow<List<Long>?>(null)
-        private val selectionAndOrder = selection.combine(pendingOrder, ::Pair)
+        private val viewsAndOrder = views.state.combine(pendingOrder, ::Pair)
         private val archiveOverrides = MutableStateFlow<Map<Long, Boolean>>(emptyMap())
         private val chatListRows =
             bufferRepository
@@ -602,7 +623,7 @@ class ChatListViewModel
                 }.combine(archiveOverrides, ::applyArchiveOverrides)
         private val chatListData =
             combine(chatListRows, bufferRepository.observeInvitations(), chatFolders?.observeFolders() ?: kotlinx.coroutines.flow.flowOf(emptyList())) { rows, invitations, folders ->
-                Triple(rows, invitations, folders)
+                ChatListSource(rows, invitations.mapNotNull(::toChatListInvitation)) to folders
             }
         private val settingsAndLabs =
             combine(
@@ -622,16 +643,14 @@ class ChatListViewModel
                 networkRepository.observeNetworks().combine(bouncerKindPrefs.zncNetworkIds, ::Pair),
                 connectionManager.connectionStates,
                 settingsAndLabs,
-                selectionAndOrder,
-            ) { listData, networksAndZncIds, connection, settingsAndLabs, selectionAndOrder ->
+                viewsAndOrder,
+            ) { listData, networksAndZncIds, connection, settingsAndLabs, viewsAndOrder ->
                 val (networks, zncNetworkIds) = networksAndZncIds
-                val (rows, invitationEvents, folders) = listData
+                val (source, folders) = listData
+                val rows = source.rows
                 val (settingsAndOnboarding, dickordEnabled) = settingsAndLabs
                 val (settings, onboardingComplete, globalFeedEnabled) = settingsAndOnboarding
-                val (selected, pending) = selectionAndOrder
-                // If the selected network was deleted, fall back to the unified list.
-                val validSelection = selected?.takeIf { id -> networks.any { it.id == id } }
-                if (validSelection != selected) setSelection(validSelection)
+                val (session, pending) = viewsAndOrder
 
                 val storedDrawerRows = buildDrawerRows(networks, rows.filterNot(ChatListRow::archived), connection, zncNetworkIds)
                 // The stored rows already display the pending arrangement: drop the overlay so stored
@@ -643,17 +662,11 @@ class ChatListViewModel
                     pendingOrder.compareAndSet(pending, null)
                 }
 
-                val scopedRows = scopeRows(rows, validSelection, networks)
-                val ordinaryScopedRows = ordinaryChatListRows(scopedRows, dickordEnabled)
-                val (activeRows, archivedRows) = partitionArchivedRows(ordinaryScopedRows)
-                val scopedBufferIds = scopedRows.mapTo(mutableSetOf(), ChatListRow::bufferId)
+                val scoped = source.project(session.networkId, networks, dickordEnabled)
                 ChatListState(
-                    rows = activeRows,
-                    archivedRows = archivedRows,
-                    invitations =
-                        invitationEvents
-                            .filter { it.bufferId in scopedBufferIds }
-                            .mapNotNull(::toChatListInvitation),
+                    rows = scoped.active,
+                    archivedRows = scoped.archived,
+                    invitations = scoped.invitations,
                     folders = folders,
                     folderDisplayMode = settings.folderDisplayMode,
                     showFolderChatsInAll = settings.showFolderChatsInAll,
@@ -661,7 +674,7 @@ class ChatListViewModel
                     chatListSwipeAction = settings.chatListSwipeAction,
                     connection = connection,
                     queryPresenceKeys =
-                        scopedRows
+                        scoped.all
                             .asSequence()
                             .filter { it.type == BufferType.QUERY }
                             .mapNotNull { row ->
@@ -676,7 +689,8 @@ class ChatListViewModel
                     friends = settings.friends,
                     fools = settings.fools,
                     foolAccounts = settings.foolAccounts,
-                    selectedNetworkId = validSelection,
+                    views = session,
+                    source = source,
                     drawerRows = applyDrawerOrder(storedDrawerRows, pending),
                     allMentions = rows.filterNot { it.muted || it.archived }.sumOf { it.mentionCount },
                     globalFeedEnabled = globalFeedEnabled,
@@ -700,6 +714,14 @@ class ChatListViewModel
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = ChatListState(),
             )
+
+        val titleConnecting: StateFlow<Boolean> =
+            state
+                .filterNot { it.loading }
+                .map { titleConnectingSnapshot(it.connection, scopeNetworkIds(it.selectedNetworkId, it.networks)) }
+                .distinctUntilChanged()
+                .presentTitleConnecting(SystemClock::elapsedRealtime)
+                .stateIn(viewModelScope, WhileSubscribed(5_000), false)
 
         /**
          * Hold [state] hot for as long as the app is on screen, not merely while this pane is composed.
@@ -1121,11 +1143,6 @@ class ChatListViewModel
                 }
         }
 
-        // -- Round 5: drawer selection + per-network / global connectivity --
-
-        /** Scope the list to [networkId] (root includes children); null clears the scope. */
-        fun selectNetwork(networkId: Long?) = setSelection(networkId)
-
         // -- Manual drawer order (see DrawerReorder.kt for the pure move rules) --
         //
         // Persistence timing: a completed intent is written once, immediately. The move actions are one
@@ -1340,13 +1357,7 @@ class ChatListViewModel
             }
         }
 
-        private fun setSelection(networkId: Long?) {
-            selection.value = networkId
-            savedStateHandle[KEY_SELECTED] = networkId
-        }
-
         private companion object {
-            const val KEY_SELECTED = "selected_network"
             const val KEY_SELECTED_FOLDER = "selected_folder"
             const val KEY_UNREAD_SCOPE = "unread_scope"
             const val NEW_CONVERSATION_JOIN_TIMEOUT_MS = 20_000L

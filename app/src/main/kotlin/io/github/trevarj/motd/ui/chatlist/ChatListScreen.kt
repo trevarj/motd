@@ -17,12 +17,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,8 +33,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -64,6 +60,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -87,13 +84,13 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Mail
-import androidx.compose.material.icons.outlined.MarkChatUnread
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
@@ -133,6 +130,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -160,12 +158,16 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -176,6 +178,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -222,9 +225,10 @@ import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.InviteState
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.ChatListSwipeAction
+import io.github.trevarj.motd.data.prefs.ChatViewOrder
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
-import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.MentionsPlacement
 import io.github.trevarj.motd.data.repo.FolderIconRef
 import io.github.trevarj.motd.irc.event.IrcClientState
@@ -232,7 +236,6 @@ import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.service.PresenceKey
 import io.github.trevarj.motd.service.PresenceState
 import io.github.trevarj.motd.service.isUnreadChat
-import io.github.trevarj.motd.service.unreadChatRows
 import io.github.trevarj.motd.ui.components.AdvertisedActivityDot
 import io.github.trevarj.motd.ui.components.AudioMiniPlayer
 import io.github.trevarj.motd.ui.components.AudioPlaybackViewModel
@@ -270,12 +273,32 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.components.EffectDropdownMenu as DropdownMenu
 import io.github.trevarj.motd.ui.components.EffectFloatingActionButton as FloatingActionButton
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
+
+private val ViewsWindow by lazy(LazyThreadSafetyMode.NONE) {
+    ImageVector
+        .Builder("ViewsWindow", 24.dp, 24.dp, 24f, 24f)
+        .path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(5f, 3.5f)
+            horizontalLineTo(19f)
+            arcToRelative(2.5f, 2.5f, 0f, false, true, 2.5f, 2.5f)
+            verticalLineTo(18f)
+            arcToRelative(2.5f, 2.5f, 0f, false, true, -2.5f, 2.5f)
+            horizontalLineTo(5f)
+            arcToRelative(2.5f, 2.5f, 0f, false, true, -2.5f, -2.5f)
+            verticalLineTo(6f)
+            arcToRelative(2.5f, 2.5f, 0f, false, true, 2.5f, -2.5f)
+            close()
+            moveTo(2.5f, 9f)
+            horizontalLineTo(21.5f)
+        }.build()
+}
 
 /** Stateful entry: wires the ViewModel and drives navigation/empty-state. */
 @Composable
@@ -310,6 +333,7 @@ internal fun ChatListScreen(
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    if (state.loading) return
     val community by viewModel.community.collectAsStateWithLifecycle()
     val newConversationJoin by viewModel.newConversationJoin.collectAsStateWithLifecycle()
     val newConversationChannelRules by viewModel.newConversationChannelRules.collectAsStateWithLifecycle()
@@ -365,9 +389,6 @@ internal fun ChatListScreen(
             onOpenOnboarding()
         }
     }
-    LaunchedEffect(state.loading, state.rows, onDefaultBufferAvailable) {
-        if (!state.loading) defaultChatBufferId(state.rows)?.let(onDefaultBufferAvailable)
-    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     MuteBacklogUndoEffect(
@@ -378,6 +399,8 @@ internal fun ChatListScreen(
 
     ChatListContent(
         state = state,
+        onUpdateChatViews = viewModel::updateChatViews,
+        onDefaultBufferAvailable = onDefaultBufferAvailable,
         unreadFilter = viewModel.unreadFilter,
         folderSelection = viewModel.folderSelection,
         foolsExpansion = viewModel.foolsExpansion,
@@ -441,7 +464,6 @@ internal fun ChatListScreen(
         onConsumeNewConversationJoin = viewModel::consumeNewConversationJoin,
         onMessageUser = { networkId, nick -> viewModel.messageUser(networkId, nick, onOpenBuffer) },
         // Round 5: drawer selection + connectivity + nav.
-        onSelectNetwork = viewModel::selectNetwork,
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
         onGoOffline = viewModel::goOffline,
@@ -496,9 +518,10 @@ private fun chatListTopBarMode(
 data class ChatListUnreadScope(
     val networkId: Long?,
     val folderId: Long?,
+    val viewId: String = BuiltInChatView.ALL.id,
 ) : java.io.Serializable
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatListContent(
     state: ChatListState,
@@ -538,7 +561,6 @@ internal fun ChatListContent(
     onAcceptInvitation: (Long) -> Unit = {},
     onIgnoreInvitation: (Long) -> Unit = {},
     // Round 5: drawer + scoping. Defaulted so previews stay terse.
-    onSelectNetwork: (Long?) -> Unit = {},
     onConnect: (Long) -> Unit = {},
     onDisconnect: (Long) -> Unit = {},
     onGoOffline: () -> Unit = {},
@@ -579,7 +601,10 @@ internal fun ChatListContent(
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
     typingNicks: ((Long) -> StateFlow<List<String>>?)? = null,
     presenceStates: StateFlow<Map<PresenceKey, PresenceState>>? = null,
+    onUpdateChatViews: UpdateViews = {},
+    onDefaultBufferAvailable: ((Long) -> Unit)? = null,
 ) {
+    val chatViews = state.views
     var archiveMode by rememberSaveable { mutableStateOf(false) }
     val swipeAction = if (archiveMode) ChatListSwipeAction.ARCHIVE else state.chatListSwipeAction
     val connection = state.connection
@@ -598,6 +623,7 @@ internal fun ChatListContent(
             }
         }
     var invitationMode by rememberSaveable { mutableStateOf(false) }
+    var showViews by rememberSaveable { mutableStateOf(false) }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val newConversationStateHolder = rememberSaveableStateHolder()
     val newConversationDraftKey = "new_conversation"
@@ -619,21 +645,50 @@ internal fun ChatListContent(
     val selectedFolderId by folderSelection.collectAsStateWithLifecycle()
     val folderScope = remember(state, selectedFolderId) { ChatFolderScope(state, selectedFolderId) }
     val effectiveFolderId = folderScope.folderId
-    LaunchedEffect(state.loading, state.folderDisplayMode, selectedFolderId, effectiveFolderId) {
-        if (!state.loading && state.folderDisplayMode == FolderDisplayMode.TABS && selectedFolderId != effectiveFolderId) {
+    LaunchedEffect(state.loading, state.folderDisplayMode, state.folders, selectedFolderId, effectiveFolderId, chatViews.atDefault) {
+        if (state.loading || state.folderDisplayMode != FolderDisplayMode.TABS || selectedFolderId == effectiveFolderId) return@LaunchedEffect
+        if (selectedFolderId == null && chatViews.atDefault || selectedFolderId != null && state.folders.none { it.id == selectedFolderId }) {
             folderSelection.compareAndSet(selectedFolderId, effectiveFolderId)
         }
     }
     val unreadScope by unreadFilter.collectAsStateWithLifecycle()
-    val unreadOnly = !state.loading && unreadScope?.let { it.networkId == state.selectedNetworkId && it.folderId == effectiveFolderId } == true
-    val filterUnread = unreadOnly && !archiveMode && !invitationMode
+    val ordinaryList = !archiveMode && !invitationMode
+    val viewActive = ordinaryList && chatViews.activeId != BuiltInChatView.ALL.id
+    val rules = if (viewActive) chatViews.activeRules else BuiltInChatView.ALL.rules
+    val unreadOnly =
+        !state.loading &&
+            unreadScope?.let { it.networkId == state.selectedNetworkId && it.folderId == effectiveFolderId && it.viewId == chatViews.activeId } == true
+    val filterUnread = unreadOnly && ordinaryList
     val scopedRows =
         when {
             archiveMode -> state.archivedRows
             invitationMode -> state.rows
             else -> folderScope.rows
         }
-    val displayedRows = if (filterUnread) remember(scopedRows) { unreadChatRows(scopedRows) } else scopedRows
+    val folders = if (state.folderDisplayMode == FolderDisplayMode.INLINE) state.folders else emptyList()
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
+    val presentation =
+        remember(scopedRows, folders, state.friends, state.fools, selectedBufferId, state.foolAccounts, rules, locale, filterUnread, chatViews.saved.botOverrides) {
+            presentChatFolders(
+                scopedRows,
+                folders,
+                state.friends,
+                state.fools,
+                selectedBufferId,
+                state.foolAccounts,
+                rules,
+                locale,
+                filterUnread,
+                chatViews.saved.botOverrides,
+            )
+        }
+    val displayedRows = presentation.rows
+    if (onDefaultBufferAvailable != null && selectedBufferId == null && !state.loading && ordinaryList) {
+        LaunchedEffect(presentation, onDefaultBufferAvailable) {
+            val candidates = if (viewActive || filterUnread) presentation.navigationRows(foolsExpansion.value) else state.rows
+            defaultChatBufferId(candidates)?.let(onDefaultBufferAvailable)
+        }
+    }
     var scrollToTopSignal by rememberSaveable { mutableIntStateOf(0) }
 
     // A placeholder cannot invalidate a saved scope. A resolved mismatch never filters the new list.
@@ -646,15 +701,21 @@ internal fun ChatListContent(
 
     fun setUnreadFilter(enabled: Boolean) {
         if (enabled && state.loading) return
-        val scope = if (enabled) ChatListUnreadScope(state.selectedNetworkId, effectiveFolderId) else null
+        val scope = if (enabled) ChatListUnreadScope(state.selectedNetworkId, effectiveFolderId, chatViews.activeId) else null
         if (unreadFilter.value == scope) return
         unreadFilter.value = scope
         scrollToTopSignal++
     }
 
+    fun selectView(id: String) {
+        showViews = false
+        setUnreadFilter(false)
+        onUpdateChatViews { it.select(id) }
+    }
+
     fun selectNetwork(id: Long?) {
         if (id != state.selectedNetworkId) setUnreadFilter(false)
-        onSelectNetwork(id)
+        onUpdateChatViews { it.selectNetwork(id) }
     }
 
     var selectedIds by rememberSaveable(archiveMode, invitationMode, state.selectedNetworkId, effectiveFolderId) { mutableStateOf(emptyList<Long>()) }
@@ -666,7 +727,7 @@ internal fun ChatListContent(
             selectionActive = selectionActive,
             invitationMode = invitationMode,
             archiveMode = archiveMode,
-            scoped = state.selectedNetworkName != null,
+            scoped = state.selectedNetworkId != null,
         )
     val titleSyncing = (syncChrome as? ChatListSyncChrome.Syncing)?.takeUnless { archiveMode || invitationMode }
     val titleIssueCount =
@@ -677,11 +738,13 @@ internal fun ChatListContent(
     val titleActivityVisibility = remember { MutableTransitionState(showTitleStatus) }
     val compactDefaultTitle = showTitleStatus || titleActivityVisibility.currentState || !titleActivityVisibility.isIdle
     // Exit latches: the selection empties and the scope name nulls on the same frame their mode
-    // leaves, so the outgoing top-bar/chip content holds the last real value while it fades.
+    // leaves, so the outgoing top-bar content holds the last real value while it fades.
     var lastSelectedRows by remember { mutableStateOf(listOf<ChatListRow>()) }
     if (selectedRows.isNotEmpty()) lastSelectedRows = selectedRows
     var lastScopeName by remember { mutableStateOf("") }
-    state.selectedNetworkName?.let { lastScopeName = it }
+    val networkName = state.selectedNetworkName
+    val networkUnavailable = state.selectedNetworkId != null && networkName == null
+    if (state.selectedNetworkId != null) lastScopeName = networkName ?: stringResource(R.string.chatlist_views_network_unavailable)
     var confirmRemoval by remember { mutableStateOf(false) }
     var swipeRemoval by remember { mutableStateOf<ChatListRow?>(null) }
     var archiveRevealSignal by rememberSaveable(state.selectedNetworkId) { mutableIntStateOf(0) }
@@ -691,7 +754,7 @@ internal fun ChatListContent(
     val keyboardBlocked =
         archiveMode || invitationMode || selectionActive || drawerState.currentValue != DrawerValue.Closed ||
             drawerState.targetValue != DrawerValue.Closed || showSheet || showMarkAllReadDialog || showFolderAssignment ||
-            showActivitySheet || confirmRemoval || swipeRemoval != null
+            showViews || showActivitySheet || confirmRemoval || swipeRemoval != null
     val blocksDetailKeyboard = keyboardBlocked || moreOpen || showShortcuts
     DisposableEffect(blocksDetailKeyboard) {
         if (blocksDetailKeyboard) onKeyboardBlockedChange(true)
@@ -738,7 +801,7 @@ internal fun ChatListContent(
     }
 
     // Close the drawer and contextual modes before clearing the list filter.
-    BackHandler(enabled = !showActivitySheet && (drawerState.isOpen || selectionActive || archiveMode || invitationMode || filterUnread)) {
+    BackHandler(enabled = !showActivitySheet && !showViews && (drawerState.isOpen || selectionActive || archiveMode || invitationMode || filterUnread)) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             selectionActive -> selectedIds = emptyList()
@@ -822,8 +885,12 @@ internal fun ChatListContent(
                 !archiveMode &&
                     state.dickordEnabled &&
                     (state.dickordUnreadSummary?.visibleCount ?: 0) > 0
+            val showViewEmpty =
+                ordinaryList && !filterUnread && !state.loading && displayedRows.isEmpty() &&
+                    (networkUnavailable || viewActive && (state.networks.isNotEmpty() || state.rows.isNotEmpty() || state.archivedRows.isNotEmpty()))
             val showEmptyState =
-                !invitationMode &&
+                !showViewEmpty &&
+                    !invitationMode &&
                     !state.loading &&
                     if (filterUnread) {
                         displayedRows.isEmpty()
@@ -1056,6 +1123,20 @@ internal fun ChatListContent(
                                                             overflowOpen = false
                                                         },
                                                     )
+                                                    if (ordinaryList && selectionActive && selectedRows.all { it.type == BufferType.QUERY }) {
+                                                        val include = aggregateToggleTarget(selectedRows) { isBotChat(it, chatViews.saved.botOverrides) }
+                                                        DropdownMenuItem(
+                                                            text = { Text(stringResource(if (include) R.string.chatlist_views_bots_add else R.string.chatlist_views_bots_remove)) },
+                                                            leadingIcon = { Icon(Icons.Outlined.Memory, contentDescription = null) },
+                                                            modifier = Modifier.testTag("chatlist_selection_bots"),
+                                                            onClick = {
+                                                                val overrides = selectedRows.associate { it.bufferId to include }
+                                                                onUpdateChatViews { latest -> latest.withSaved(latest.saved.copy(botOverrides = latest.saved.botOverrides + overrides)) }
+                                                                selectedIds = emptyList()
+                                                                overflowOpen = false
+                                                            },
+                                                        )
+                                                    }
                                                     val anchorTarget = aggregateToggleTarget(lastSelectedRows) { it.anchorOrder != null }
                                                     DropdownMenuItem(
                                                         text = { Text(stringResource(if (anchorTarget) R.string.anchor_chat else R.string.unanchor_chat)) },
@@ -1098,7 +1179,28 @@ internal fun ChatListContent(
                                         }
 
                                         ChatListTopBarMode.DEFAULT, ChatListTopBarMode.SCOPED -> {
-                                            IconButton(onClick = onOpenSearch) {
+                                            if (!chatViews.atDefault) {
+                                                val label = stringResource(R.string.chatlist_views_reset_default, chatViewDisplayName(chatViews.saved, chatViews.saved.defaultId))
+                                                IconButton(
+                                                    onClick = { selectView(chatViews.saved.defaultId) },
+                                                    modifier = Modifier.size(48.dp).testTag("chatlist_views_reset_default").semantics { contentDescription = label },
+                                                ) {
+                                                    Box(Modifier.size(24.dp)) {
+                                                        Icon(ViewsWindow, null)
+                                                        Icon(
+                                                            Icons.Filled.Close,
+                                                            null,
+                                                            modifier =
+                                                                Modifier
+                                                                    .align(Alignment.BottomEnd)
+                                                                    .offset(4.dp, 4.dp)
+                                                                    .size(14.dp)
+                                                                    .background(MaterialTheme.colorScheme.surface, CircleShape),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            IconButton(onClick = onOpenSearch, modifier = Modifier.testTag("chatlist_search")) {
                                                 Icon(
                                                     Icons.Outlined.Search,
                                                     contentDescription = stringResource(R.string.chatlist_search),
@@ -1124,18 +1226,15 @@ internal fun ChatListContent(
                                                     }
                                                 }
                                                 DropdownMenu(moreOpen, { moreOpen = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("chatlist_more_menu")) {
-                                                    val showUnread = !state.loading && !unreadOnly && scopedRows.any(::isUnreadChat)
-                                                    if (showUnread) {
-                                                        DropdownMenuItem(
-                                                            text = { Text(stringResource(R.string.chatlist_show_unread)) },
-                                                            leadingIcon = { Icon(Icons.Outlined.MarkChatUnread, contentDescription = null) },
-                                                            modifier = Modifier.testTag("chatlist_show_unread"),
-                                                            onClick = {
-                                                                moreOpen = false
-                                                                setUnreadFilter(true)
-                                                            },
-                                                        )
-                                                    }
+                                                    DropdownMenuItem(
+                                                        text = { Text(stringResource(R.string.chatlist_views_title)) },
+                                                        leadingIcon = { Icon(ViewsWindow, contentDescription = null) },
+                                                        modifier = Modifier.testTag("chatlist_views_open"),
+                                                        onClick = {
+                                                            moreOpen = false
+                                                            showViews = true
+                                                        },
+                                                    )
                                                     if (onOpenScheduledMessages != null) {
                                                         DropdownMenuItem(
                                                             text = { Text(stringResource(R.string.scheduled_title)) },
@@ -1144,17 +1243,6 @@ internal fun ChatListContent(
                                                             onClick = {
                                                                 moreOpen = false
                                                                 onOpenScheduledMessages()
-                                                            },
-                                                        )
-                                                    }
-                                                    if (onOpenSavedMessages != null) {
-                                                        DropdownMenuItem(
-                                                            text = { Text(stringResource(R.string.saved_messages_title)) },
-                                                            leadingIcon = { Icon(Icons.Outlined.StarBorder, contentDescription = null) },
-                                                            modifier = Modifier.testTag("saved_messages_open"),
-                                                            onClick = {
-                                                                moreOpen = false
-                                                                onOpenSavedMessages()
                                                             },
                                                         )
                                                     }
@@ -1169,9 +1257,7 @@ internal fun ChatListContent(
                                                             modifier = Modifier.testTag("chatlist_open_feed"),
                                                         )
                                                     }
-                                                    if (showUnread || onOpenScheduledMessages != null || onOpenSavedMessages != null || state.globalFeedEnabled) {
-                                                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp).testTag("chatlist_more_views_divider"))
-                                                    }
+                                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp).testTag("chatlist_more_views_divider"))
                                                     NetworkActivityMenuItem(showNewNetworkActivity) {
                                                         moreOpen = false
                                                         inspectNetworkActivity()
@@ -1300,9 +1386,12 @@ internal fun ChatListContent(
                             )
                         } else {
                             ChatList(
-                                rows = displayedRows,
+                                presentation = presentation,
+                                chatViews = chatViews,
+                                showViewEmpty = showViewEmpty,
+                                networkUnavailable = networkUnavailable,
+                                onChooseView = { showViews = true },
                                 archivedRows = if (!filterUnread && (effectiveFolderId == null || archiveMode || invitationMode)) state.archivedRows else emptyList(),
-                                folders = if (state.folderDisplayMode == FolderDisplayMode.INLINE) state.folders else emptyList(),
                                 invitations = if (!filterUnread && (effectiveFolderId == null || archiveMode || invitationMode)) state.invitations else emptyList(),
                                 archiveMode = archiveMode,
                                 swipeAction = swipeAction,
@@ -1318,13 +1407,11 @@ internal fun ChatListContent(
                                 syncIndicators = syncIndicators,
                                 recoveringActivityIds = recoveringActivityIds,
                                 friends = state.friends,
-                                fools = state.fools,
-                                foolAccounts = state.foolAccounts,
                                 foolsExpansion = foolsExpansion,
                                 multiNetwork = showNetworkChip,
                                 onOpenBuffer = onOpenBuffer,
                                 onReorderAnchored = onReorderAnchored,
-                                allowAnchorReorder = !filterUnread,
+                                allowAnchorReorder = !filterUnread && !rules.restrictsMembership,
                                 onSwipe = { row ->
                                     val ids = listOf(row.bufferId)
                                     when (swipeAction) {
@@ -1370,7 +1457,7 @@ internal fun ChatListContent(
                                     mentionsIncomplete = state.allMentionsIncomplete,
                                     selectedFolderId = effectiveFolderId,
                                     onSelect = { folderId ->
-                                        if (folderId != effectiveFolderId) {
+                                        if (folderId != effectiveFolderId || folderId != selectedFolderId) {
                                             selectedIds = emptyList()
                                             unreadFilter.value = null
                                             folderSelection.value = folderId
@@ -1399,32 +1486,14 @@ internal fun ChatListContent(
                                 .onSizeChanged { stationaryHeaderHeightPx = it.height },
                     ) {
                         // These headers remain sharp at their original coordinates; only rows scroll behind them.
-                        val clearNetworkLabel = stringResource(R.string.chatlist_scope_clear)
                         if (filterUnread) {
-                            FlowRow(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (state.selectedNetworkId != null) {
-                                    ScopeChip(lastScopeName, clearNetworkLabel, onClear = { selectNetwork(null) })
-                                }
-                                ScopeChip(
-                                    name = stringResource(R.string.chatlist_unread),
-                                    clearLabel = stringResource(R.string.chatlist_unread_clear),
-                                    onClear = { setUnreadFilter(false) },
-                                    modifier = Modifier.testTag("chatlist_unread_chip"),
-                                )
-                            }
-                        } else {
-                            AnimatedVisibility(
-                                visible = state.selectedNetworkId != null,
-                                enter = fadeIn(MotdMotion.microFadeIn) + expandVertically(animationSpec = MotdMotion.contentSize),
-                                exit = fadeOut(MotdMotion.microFadeOut) + shrinkVertically(animationSpec = MotdMotion.contentSize),
-                            ) {
-                                Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                                    ScopeChip(lastScopeName, clearNetworkLabel, onClear = { selectNetwork(null) })
-                                }
-                            }
+                            FilterChip(
+                                selected = true,
+                                onClick = { setUnreadFilter(false) },
+                                label = { Text(stringResource(R.string.chatlist_unread), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.chatlist_unread_clear)) },
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("chatlist_unread_chip"),
+                            )
                         }
                         if (!folderTabsVisible && pinnedActivityVisible) {
                             ActivityPinnedRow(state.allMentions, state.allMentionsIncomplete, onOpenActivity)
@@ -1447,6 +1516,50 @@ internal fun ChatListContent(
                     }
                 }
             }
+        }
+
+        if (showViews) {
+            val foolsExpanded = foolsExpansion.collectAsStateWithLifecycle().value
+            ChatViewsSheet(
+                list = state,
+                selectedFolderId = selectedFolderId,
+                folderScope = folderScope,
+                previewRows = { rows, previewRules, previewLocale ->
+                    presentChatFolders(
+                        rows = rows,
+                        folders = folders,
+                        friends = state.friends,
+                        fools = state.fools,
+                        activeBufferId = selectedBufferId,
+                        foolAccounts = state.foolAccounts,
+                        rules = previewRules,
+                        locale = previewLocale,
+                        botOverrides = chatViews.saved.botOverrides,
+                    ).navigationRows(foolsExpanded)
+                },
+                onSelectNetwork = { id ->
+                    showViews = false
+                    selectNetwork(id)
+                },
+                unreadActive = filterUnread,
+                unreadAvailable = !state.loading && displayedRows.any(::isUnreadChat),
+                onToggleUnread = {
+                    showViews = false
+                    setUnreadFilter(!filterUnread)
+                },
+                onOpenSavedMessages =
+                    onOpenSavedMessages?.let { open ->
+                        {
+                            showViews = false
+                            open()
+                        }
+                    },
+                onUpdate = onUpdateChatViews,
+                onSelect = { id ->
+                    if (id == chatViews.activeId) showViews = false else selectView(id)
+                },
+                onDismiss = { showViews = false },
+            )
         }
 
         if (showActivitySheet) {
@@ -1578,13 +1691,18 @@ internal fun ChatListContent(
                     )
                 },
                 text = {
-                    Text(
-                        pluralStringResource(
-                            R.plurals.mark_all_read_dialog_message,
-                            state.scopedUnreadCount,
-                            state.scopedUnreadCount,
-                        ),
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (rules.restrictsMembership) {
+                            Text(stringResource(R.string.chatlist_views_mark_all, chatViewDisplayName(chatViews.saved, chatViews.activeId)))
+                        }
+                        Text(
+                            pluralStringResource(
+                                R.plurals.mark_all_read_dialog_message,
+                                state.scopedUnreadCount,
+                                state.scopedUnreadCount,
+                            ),
+                        )
+                    }
                 },
                 confirmButton = {
                     TextButton(
@@ -1665,22 +1783,6 @@ private fun NetworkActivityMenuItem(
                 if (showDot) stateDescription = newActivity
             },
         onClick = onClick,
-    )
-}
-
-@Composable
-private fun ScopeChip(
-    name: String,
-    clearLabel: String,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilterChip(
-        selected = true,
-        onClick = onClear,
-        label = { Text(name) },
-        trailingIcon = { Icon(Icons.Filled.Close, contentDescription = clearLabel) },
-        modifier = modifier,
     )
 }
 
@@ -2036,9 +2138,12 @@ private fun queryPresence(
 
 @Composable
 private fun ChatList(
-    rows: List<ChatListRow>,
+    presentation: FolderChatListPresentation,
+    chatViews: ChatViewSession,
+    showViewEmpty: Boolean,
+    networkUnavailable: Boolean,
+    onChooseView: () -> Unit,
     archivedRows: List<ChatListRow>,
-    folders: List<io.github.trevarj.motd.data.db.ChatFolderEntity>,
     invitations: List<ChatListInvitation>,
     archiveMode: Boolean,
     swipeAction: ChatListSwipeAction,
@@ -2054,8 +2159,6 @@ private fun ChatList(
     syncIndicators: Map<Long, ChatListSyncIndicator>,
     recoveringActivityIds: Set<Long>,
     friends: Set<String>,
-    fools: Set<String>,
-    foolAccounts: Map<Long, Map<String, FoolPreferences>>,
     multiNetwork: Boolean,
     onOpenBuffer: (Long) -> Unit,
     onSwipe: (ChatListRow) -> Unit,
@@ -2075,11 +2178,6 @@ private fun ChatList(
     foolsExpansion: MutableStateFlow<Boolean>,
 ) {
     val presence = if (queryPresenceKeys.isEmpty()) null else presenceStates?.collectAsStateWithLifecycle()
-    // Extract anchors only from authoritative scoped rows; all lower tiers exclude them.
-    val presentation =
-        remember(rows, folders, friends, fools, activeBufferId, foolAccounts) {
-            presentChatFolders(rows, folders, friends, fools, activeBufferId, foolAccounts)
-        }
     val authoritativeAnchorIds = remember(presentation.anchored) { presentation.anchored.map(ChatListRow::bufferId) }
     // Discard pending moves when the visible anchor order changes, not when a row's content changes.
     var anchoredIds by remember(authoritativeAnchorIds, allowAnchorReorder) { mutableStateOf(authoritativeAnchorIds) }
@@ -2092,7 +2190,10 @@ private fun ChatList(
                 anchoredIds.map(rowsById::getValue)
             }
         }
-    val sections = presentation.remaining.copy(anchored = anchoredRows)
+    val sections =
+        remember(presentation.remaining, anchoredRows) {
+            if (anchoredRows.isEmpty()) presentation.remaining else presentation.remaining.copy(anchored = anchoredRows)
+        }
 
     fun moveAnchor(
         id: Long,
@@ -2102,7 +2203,7 @@ private fun ChatList(
     }
 
     val foolsExpanded by foolsExpansion.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val listState = key(chatViews.activeId, chatViews.networkId) { rememberLazyListState() }
     var handledScrollToTopSignal by rememberSaveable { mutableIntStateOf(scrollToTopSignal) }
     LaunchedEffect(scrollToTopSignal) {
         if (handledScrollToTopSignal != scrollToTopSignal) {
@@ -2129,6 +2230,7 @@ private fun ChatList(
             presentation.folders,
             presentation.pinned,
             presentation.anchored,
+            showViewEmpty,
         )
     val topItemTracker = remember { ChatListTopItemTracker(topItemKey) }
     if (topItemTracker.key != topItemKey) {
@@ -2144,7 +2246,7 @@ private fun ChatList(
         topItemTracker.key = topItemKey
         if (repin) listState.requestScrollToItem(0)
     }
-    val hasActiveRows = rows.isNotEmpty() || actionableInvitationCount > 0
+    val hasActiveRows = presentation.rows.isNotEmpty() || actionableInvitationCount > 0
     val hasArchivedRows = archivedRows.isNotEmpty()
     var archiveFolderHeightPx by remember { mutableIntStateOf(0) }
     // Input can arrive after measurement but before the next recomposition.
@@ -2303,7 +2405,7 @@ private fun ChatList(
     val currentSettleArchivePull by rememberUpdatedState(::settleArchivePull)
     val currentArchiveFolderPullEligible by rememberUpdatedState(archiveFolderPullEligible)
     val archiveFolderPullConnection =
-        remember {
+        remember(listState) {
             object : NestedScrollConnection {
                 override fun onPreScroll(
                     available: Offset,
@@ -2661,45 +2763,82 @@ private fun ChatList(
                             )
                         }
                     }
-                    if (sections.showRecentHeader) {
-                        item(key = "recent-header") {
-                            Box(
+                    sections.forEachRegularGroup { type, rows ->
+                        if (type != null || sections.showRecentHeader) {
+                            item(key = type?.chatGroupKey ?: "recent-header") {
+                                Box(
+                                    modifier =
+                                        Modifier.animateItem(
+                                            fadeInSpec = ChatListItemMotion.fadeInSpec,
+                                            fadeOutSpec = ChatListItemMotion.fadeOutSpec,
+                                            placementSpec = placementSpec,
+                                        ),
+                                ) {
+                                    val label =
+                                        when (type) {
+                                            BufferType.QUERY -> R.string.dickord_dms
+                                            BufferType.CHANNEL -> R.string.dickord_portal_channels
+                                            BufferType.SERVER -> R.string.drawer_server_messages
+                                            null -> if (archiveMode || chatViews.activeRules.order == ChatViewOrder.RECENT) R.string.chatlist_recent else R.string.chatlist_views_chats
+                                        }
+                                    SectionHeader(stringResource(label))
+                                }
+                            }
+                        }
+                        items(rows, key = { it.bufferId }) { row ->
+                            SelectableChatListRow(
+                                row,
+                                queryPresence(presence, queryPresenceKeys[row.bufferId]),
+                                isFriend = false,
+                                multiNetwork,
+                                onOpenBuffer,
+                                archiveMode,
+                                swipeAction = swipeAction,
+                                selected = row.bufferId in selectedIds,
+                                active = row.bufferId == activeBufferId,
+                                selectionActive = selectionActive,
+                                onToggleSelection = onToggleSelection,
+                                onStartSelection = onStartSelection,
+                                onSwipe = { onSwipe(row) },
+                                syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
+                                activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
+                                observeTyping = observeRowTyping,
                                 modifier =
                                     Modifier.animateItem(
                                         fadeInSpec = ChatListItemMotion.fadeInSpec,
                                         fadeOutSpec = ChatListItemMotion.fadeOutSpec,
                                         placementSpec = placementSpec,
                                     ),
-                            ) {
-                                SectionHeader(stringResource(R.string.chatlist_recent))
-                            }
+                            )
                         }
                     }
-                    items(sections.regular, key = { it.bufferId }) { row ->
-                        SelectableChatListRow(
-                            row,
-                            queryPresence(presence, queryPresenceKeys[row.bufferId]),
-                            isFriend = false,
-                            multiNetwork,
-                            onOpenBuffer,
-                            archiveMode,
-                            swipeAction = swipeAction,
-                            selected = row.bufferId in selectedIds,
-                            active = row.bufferId == activeBufferId,
-                            selectionActive = selectionActive,
-                            onToggleSelection = onToggleSelection,
-                            onStartSelection = onStartSelection,
-                            onSwipe = { onSwipe(row) },
-                            syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
-                            activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
-                            observeTyping = observeRowTyping,
-                            modifier =
-                                Modifier.animateItem(
-                                    fadeInSpec = ChatListItemMotion.fadeInSpec,
-                                    fadeOutSpec = ChatListItemMotion.fadeOutSpec,
-                                    placementSpec = placementSpec,
-                                ),
-                        )
+                    if (showViewEmpty) {
+                        item(key = "view-empty") {
+                            val attention = chatViews.activeId == BuiltInChatView.NEEDS_ATTENTION.id
+                            val bots = chatViews.activeId == BuiltInChatView.BOTS.id
+                            val hint =
+                                when {
+                                    networkUnavailable -> R.string.chatlist_views_empty_hint
+                                    attention -> R.string.chatlist_views_empty_attention
+                                    bots -> R.string.chatlist_views_bots_hint
+                                    else -> R.string.chatlist_views_empty_hint
+                                }
+                            EmptyState(
+                                icon = if (bots) Icons.Outlined.Memory else Icons.Outlined.Tune,
+                                title =
+                                    stringResource(
+                                        when {
+                                            networkUnavailable -> R.string.chatlist_views_network_unavailable
+                                            attention -> R.string.chatlist_views_caught_up
+                                            else -> R.string.chatlist_views_empty
+                                        },
+                                    ),
+                                message = stringResource(hint),
+                                modifier = Modifier.fillParentMaxHeight().testTag("chatlist_view_empty"),
+                                actionLabel = stringResource(R.string.chatlist_views_choose),
+                                onAction = onChooseView,
+                            )
+                        }
                     }
                     if (sections.fools.isNotEmpty()) {
                         item(key = "fools-header") {

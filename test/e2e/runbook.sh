@@ -510,12 +510,12 @@ phase_b() {
   # 14. Scope to network.
   step "Scope list to libera"
   tap_tag_prefix_containing_text drawer_network_row_ "libera"
-  assert_text "libera"                   # ScopeChip / title
+  assert_text "libera"
   assert_no_crash
 
   # 15. Clear scope.
   step "Clear network scope"
-  tap_desc "Clear network filter"
+  tap_tag chatlist_views_reset_default
   assert_desc_present "New conversation"
   assert_no_crash
 

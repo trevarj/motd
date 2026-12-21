@@ -329,6 +329,7 @@ class ChatListDeleteTest {
         close: ChannelCloseCoordinator,
     ) = ChatListViewModel(
         context = ApplicationProvider.getApplicationContext(),
+        chatViewPreferences = testChatViewPreferences(),
         bufferRepository = buffers,
         networkRepository = FakeNetworkRepository(),
         connectionManager = cm,

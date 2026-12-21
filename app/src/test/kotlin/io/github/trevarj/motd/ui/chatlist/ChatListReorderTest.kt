@@ -359,6 +359,7 @@ class ChatListReorderTest {
         buffers: BufferRepository = FakeBufferRepository(),
     ) = ChatListViewModel(
         context = ApplicationProvider.getApplicationContext(),
+        chatViewPreferences = testChatViewPreferences(),
         bufferRepository = buffers,
         networkRepository = repository,
         connectionManager = FakeConnectionManager(),

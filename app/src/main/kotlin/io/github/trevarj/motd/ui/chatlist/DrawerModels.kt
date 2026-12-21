@@ -139,8 +139,8 @@ fun scopeNetworkIds(
     networks: List<NetworkEntity>,
 ): Set<Long>? {
     if (selectedNetworkId == null) return null
-    val selected = networks.firstOrNull { it.id == selectedNetworkId }
-    return when (selected?.role) {
+    val selected = networks.firstOrNull { it.id == selectedNetworkId } ?: return emptySet()
+    return when (selected.role) {
         NetworkRole.BOUNCER_ROOT -> {
             networks.filter { it.parentId == selectedNetworkId }.map { it.id }.toSet() + selectedNetworkId
         }
