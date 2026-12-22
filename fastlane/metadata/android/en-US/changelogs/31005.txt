@@ -1,0 +1,7 @@
+Unread Messages is now a built-in View. It shows unread chats in the selected network and folder, and you can make it your default.
+
+Saved Messages is back in the chat-list menu, and the Shortcuts section has been removed.
+
+The composer’s + menu is now a floating toolbar. Arrows appear only when more tools are available.
+
+New unread messages settle into place when you open a chat. This respects Android’s animation setting.
