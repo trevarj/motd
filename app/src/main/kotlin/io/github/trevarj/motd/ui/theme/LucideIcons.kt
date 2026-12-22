@@ -1344,6 +1344,20 @@ internal enum class LucideIcon(
             curveToRelative(0.344f, -0.215f, 0.825f, -0.004f, 0.803f, 0.401f)
         }
     }),
+    MUSIC_2({
+        stroke {
+            moveTo(19.0f, 6.0f)
+            lineToRelative(-5.2f, -3.9f)
+            arcToRelative(0.5f, 0.5f, 0.0f, false, false, -0.8f, 0.4f)
+            verticalLineTo(18.0f)
+        }
+        stroke {
+            moveTo(13.0f, 18.0f)
+            arcToRelative(4.0f, 4.0f, 0.0f, true, true, -8.0f, 0.0f)
+            arcToRelative(4.0f, 4.0f, 0.0f, true, true, 8.0f, 0.0f)
+            close()
+        }
+    }),
     NETWORK({
         stroke {
             moveTo(17.0f, 16.0f)

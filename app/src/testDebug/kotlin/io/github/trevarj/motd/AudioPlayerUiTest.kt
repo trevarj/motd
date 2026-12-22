@@ -86,6 +86,7 @@ import io.github.trevarj.motd.audio.AudioPlaybackState
 import io.github.trevarj.motd.audio.AudioWaveform
 import io.github.trevarj.motd.audio.projectAudioPlaybackState
 import io.github.trevarj.motd.data.prefs.UiCornerStyle
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.ui.chat.VoiceTranscriptFailureKind
 import io.github.trevarj.motd.ui.chat.VoiceTranscriptState
 import io.github.trevarj.motd.ui.components.AudioAttachmentPlayers
@@ -356,7 +357,7 @@ class AudioPlayerUiTest {
         val retries = mutableListOf<AudioPlaybackRequest>()
         var actions = 0
         compose.setContent {
-            MotdTheme(dynamicColor = false) {
+            MotdTheme(dynamicColor = false, uiIconSet = UiIconSet.LUCIDE) {
                 AudioAttachmentPlayers(
                     attachments = listOf(attachment),
                     playbackState = state,

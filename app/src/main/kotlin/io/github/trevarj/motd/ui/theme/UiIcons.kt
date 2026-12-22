@@ -312,6 +312,9 @@ internal fun resolveUiIcon(
             "Outlined.DarkMode",
             -> LucideIcon.MOON
 
+            "Outlined.MusicNote",
+            -> LucideIcon.MUSIC_2
+
             "Outlined.Lan",
             -> LucideIcon.NETWORK
 
@@ -321,6 +324,7 @@ internal fun resolveUiIcon(
 
             "Outlined.DynamicFeed",
             "Outlined.ViewAgenda",
+            "ViewsWindow",
             -> LucideIcon.PANELS_TOP_LEFT
 
             "Outlined.AttachFile",

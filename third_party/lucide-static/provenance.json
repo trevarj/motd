@@ -298,6 +298,10 @@
       "sha256": "4b96d954f8713f2e3bd1ee4c83caf80cd99f1f76ccbe2c847401363c3fe03e5f",
       "svg": "<!-- @license lucide-static v1.69.0 - ISC -->\n<svg\n  class=\"lucide lucide-moon\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />\n</svg>\n"
     },
+    "music-2": {
+      "sha256": "b2d4b8dc0e3654b10352abaceea6b7a3ad21eec385561a77fb5908f57970e1fe",
+      "svg": "<!-- @license lucide-static v1.69.0 - ISC -->\n<svg\n  class=\"lucide lucide-music-2\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18\" />\n  <circle cx=\"9\" cy=\"18\" r=\"4\" />\n</svg>\n"
+    },
     "network": {
       "sha256": "bf36e062c7b3be7a91f8f76ab4ad7ecea1563bacb2644555efc18cef0bb9db83",
       "svg": "<!-- @license lucide-static v1.69.0 - ISC -->\n<svg\n  class=\"lucide lucide-network\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" />\n  <rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" />\n  <rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\" />\n  <path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\" />\n  <path d=\"M12 12V8\" />\n</svg>\n"

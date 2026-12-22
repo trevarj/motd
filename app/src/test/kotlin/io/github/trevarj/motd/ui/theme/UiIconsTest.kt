@@ -124,6 +124,7 @@ import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Mood
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -320,6 +321,7 @@ class UiIconsTest {
             Icons.Outlined.Mic,
             Icons.Outlined.Mood,
             Icons.Outlined.MoreHoriz,
+            Icons.Outlined.MusicNote,
             Icons.Outlined.Notifications,
             Icons.Outlined.NotificationsActive,
             Icons.Outlined.NotificationsOff,
