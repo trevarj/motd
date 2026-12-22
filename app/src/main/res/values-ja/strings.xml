@@ -1533,6 +1533,8 @@
     <string name="chat_composer_send">送信</string>
     <string name="chat_composer_tools_open">入力ツールを開く</string>
     <string name="chat_composer_tools_close">入力ツールを閉じる</string>
+    <string name="chat_composer_tools_earlier">前のツールへ</string>
+    <string name="chat_composer_tools_later">次のツールへ</string>
     <string name="chat_composer_emoji">絵文字を挿入</string>
     <string name="chat_composer_emoji_close">絵文字ピッカーを閉じる</string>
     <string name="chat_composer_replying_to">%1$s に返信</string>

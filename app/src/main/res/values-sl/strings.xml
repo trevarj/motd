@@ -1632,6 +1632,8 @@
     <string name="chat_composer_send">Pošlji</string>
     <string name="chat_composer_tools_open">Odpri orodja urejevalnika</string>
     <string name="chat_composer_tools_close">Zapri orodja urejevalnika</string>
+    <string name="chat_composer_tools_earlier">Prejšnja orodja</string>
+    <string name="chat_composer_tools_later">Naslednja orodja</string>
     <string name="chat_composer_emoji">Vstavi čustvenček</string>
     <string name="chat_composer_emoji_close">Zapri izbirnik čustvenčkov</string>
     <string name="chat_composer_replying_to">Odgovarjate uporabniku %1$s</string>

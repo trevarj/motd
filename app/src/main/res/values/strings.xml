@@ -909,6 +909,8 @@
     <string name="chat_composer_send">Send</string>
     <string name="chat_composer_tools_open">Open composer tools</string>
     <string name="chat_composer_tools_close">Close composer tools</string>
+    <string name="chat_composer_tools_earlier">Previous tools</string>
+    <string name="chat_composer_tools_later">Next tools</string>
     <string name="chat_composer_emoji">Insert emoji</string>
     <string name="chat_composer_emoji_close">Close emoji picker</string>
     <string name="chat_composer_replying_to">Replying to %1$s</string>

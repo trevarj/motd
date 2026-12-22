@@ -1600,6 +1600,8 @@
     <string name="chat_composer_send">Пошаљи</string>
     <string name="chat_composer_tools_open">Отвори алатке за писање поруке</string>
     <string name="chat_composer_tools_close">Затвори алатке за писање поруке</string>
+    <string name="chat_composer_tools_earlier">Претходне алатке</string>
+    <string name="chat_composer_tools_later">Следеће алатке</string>
     <string name="chat_composer_emoji">Уметни емоџи</string>
     <string name="chat_composer_emoji_close">Затвори избор емоџија</string>
     <string name="chat_composer_replying_to">Одговор кориснику %1$s</string>

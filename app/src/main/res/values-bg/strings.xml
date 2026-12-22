@@ -1567,6 +1567,8 @@
     <string name="chat_composer_send">Изпращане</string>
     <string name="chat_composer_tools_open">Отваряне на инструментите за писане</string>
     <string name="chat_composer_tools_close">Затваряне на инструментите за писане</string>
+    <string name="chat_composer_tools_earlier">Предишни инструменти</string>
+    <string name="chat_composer_tools_later">Следващи инструменти</string>
     <string name="chat_composer_emoji">Вмъкване на емоджи</string>
     <string name="chat_composer_emoji_close">Затваряне на панела с емоджита</string>
     <string name="chat_composer_replying_to">Отговаряте на %1$s</string>

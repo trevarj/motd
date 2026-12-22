@@ -46,6 +46,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -71,7 +72,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
@@ -87,13 +87,17 @@ class ComposerRailUiTest {
     private val field get() = compose.onNodeWithTag("chat_composer_field")
     private val tools get() = compose.onNodeWithTag("chat_composer_tools")
     private val rail get() = compose.onNodeWithTag("chat_composer_format_toolbar")
+    private val ribbon get() = compose.onNodeWithTag("chat_composer_tools_ribbon")
+    private val earlier get() = compose.onNodeWithTag("chat_composer_tools_earlier")
+    private val later get() = compose.onNodeWithTag("chat_composer_tools_later")
     private val ai get() = compose.onNodeWithTag("chat_composer_toolbar_ai")
     private val back get() = compose.onNodeWithTag("chat_composer_ai_back")
     private val expand get() = compose.onNodeWithTag("chat_composer_format_expand")
 
     @Test
-    fun railShowsScrollPositionOnlyWhenToolsOverflow() {
+    fun ribbonScrollsInBothDirectionsAndOnlyShowsAvailableControls() {
         var formatting by mutableStateOf(true)
+        var invites = 0
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -104,7 +108,7 @@ class ComposerRailUiTest {
                         enabled = true,
                         ircFormattingEnabled = true,
                         showFormattingTools = formatting,
-                        onCallInvite = {},
+                        onCallInvite = { invites++ },
                         onAttachment = {},
                         onUploadDraft = {},
                     )
@@ -113,39 +117,70 @@ class ComposerRailUiTest {
         }
         tools.performClick()
 
-        fun contrastAtEnds(): Pair<Float, Float> {
-            val pixels = rail.captureToImage().toPixelMap()
-            val line = pixels.height - with(compose.density) { 3.dp.roundToPx() }
-            val below = pixels.height - with(compose.density) { 5.dp.roundToPx() }
+        fun scrollRange() = rail.fetchSemanticsNode().config[SemanticsProperties.HorizontalScrollAxisRange]
 
-            fun contrast(x: Int): Float {
-                val ink = pixels[x, line]
-                val base = pixels[x, below]
-                return abs(ink.red - base.red) + abs(ink.green - base.green) + abs(ink.blue - base.blue)
+        fun reachEdge(tag: String) {
+            repeat(8) {
+                val matches = compose.onAllNodesWithTag(tag)
+                if (matches.fetchSemanticsNodes().isEmpty()) return
+                compose.onNodeWithTag(tag).performClick()
             }
-
-            return contrast(pixels.width / 8) to contrast(pixels.width * 7 / 8)
+            error("The ribbon did not reach its edge")
         }
 
-        val full = rail.fetchSemanticsNode().boundsInRoot
-        val (leftStart, rightStart) = contrastAtEnds()
-        assertTrue("The thumb starts at the left of the overflowing rail", leftStart > rightStart + 0.05f)
-        compose.onNodeWithTag("chat_composer_upload_draft").performScrollTo()
-        val (leftEnd, rightEnd) = contrastAtEnds()
-        assertTrue("The thumb follows the scroll to the right", rightEnd > leftEnd + 0.05f)
+        val full = ribbon.fetchSemanticsNode().boundsInRoot
+        val initialViewport = rail.fetchSemanticsNode().boundsInRoot
+        val invite = compose.onNodeWithTag("chat_composer_call_invite")
+        val attachment = compose.onNodeWithTag("chat_composer_attachment")
+        val pixelsPerDp = compose.density.density
+        earlier.assertDoesNotExist()
+        later.assertIsDisplayed().assertTouchWidthIsEqualTo(48.dp)
+        assertEquals(full.left, initialViewport.left, 1f)
+        assertEquals(8 * pixelsPerDp, invite.fetchSemanticsNode().boundsInRoot.left - full.left, 1f)
+        assertTrue(later.fetchSemanticsNode().boundsInRoot.left >= initialViewport.right)
+
+        fun attachmentCenterX(): Float {
+            val node = attachment.fetchSemanticsNode()
+            return node.boundsInRoot.center.x
+        }
+
+        val before = attachmentCenterX()
+        rail.performSemanticsAction(SemanticsActions.ScrollBy) { it(16 * pixelsPerDp, 0f) }
+        earlier.assertIsDisplayed()
+        assertEquals(before - scrollRange().value(), attachmentCenterX(), 1f)
+        earlier.performTouchInput { click() }
+        assertEquals(0f, scrollRange().value(), 0f)
+        compose.runOnIdle { assertEquals(0, invites) }
+        rail.performTouchInput { swipeLeft() }
+        assertTrue(scrollRange().value() > 0f)
+        assertEquals(full, ribbon.fetchSemanticsNode().boundsInRoot)
+        reachEdge("chat_composer_tools_later")
+        assertEquals(scrollRange().maxValue(), scrollRange().value(), 0f)
+        val finalViewport = rail.fetchSemanticsNode().boundsInRoot
+        earlier.assertIsDisplayed()
+        assertTrue(earlier.fetchSemanticsNode().boundsInRoot.right <= finalViewport.left)
+        assertEquals(full.right, finalViewport.right, 1f)
+        later.assertDoesNotExist()
+        val upload = compose.onNodeWithTag("chat_composer_upload_draft").assertIsDisplayed()
+        assertEquals(8 * pixelsPerDp, full.right - upload.fetchSemanticsNode().boundsInRoot.right, 1f)
+
+        reachEdge("chat_composer_tools_earlier")
+        assertEquals(0f, scrollRange().value(), 0f)
+        assertEquals(initialViewport, rail.fetchSemanticsNode().boundsInRoot)
+        earlier.assertDoesNotExist()
+        later.assertIsDisplayed()
 
         compose.runOnIdle { formatting = false }
-        val fitted = rail.fetchSemanticsNode().boundsInRoot
-        assertTrue("A short row must wrap its content", fitted.width < full.width)
+        val fitted = ribbon.fetchSemanticsNode().boundsInRoot
+        assertTrue(fitted.width < full.width)
         assertEquals(full.left, fitted.left, 0.5f)
-        val (leftFit, rightFit) = contrastAtEnds()
-        assertEquals(0f, leftFit, 0.01f)
-        assertEquals(0f, rightFit, 0.01f)
+        earlier.assertDoesNotExist()
+        later.assertDoesNotExist()
     }
 
     @Test
     @Config(qualifiers = "en-w393dp-h720dp")
-    fun aSingleTranslucentShoulderJoinsBothPagesAtTheMeasuredPlusInEitherDirection() {
+    fun theRibbonAndShortAiPageStaySeparateFromTheEditorInEitherDirection() {
         var direction by mutableStateOf(LayoutDirection.Ltr)
         var style by mutableStateOf(ComposerStyle.COMFORTABLE)
         compose.setContent {
@@ -173,54 +208,36 @@ class ComposerRailUiTest {
             }
         }
 
-        fun assertConnected(short: Boolean) {
+        fun assertDetached(short: Boolean) {
             val pill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
-            val band = rail.fetchSemanticsNode().boundsInRoot
-            val seat =
-                tools
-                    .fetchSemanticsNode()
-                    .boundsInRoot.center.x
+            val band = ribbon.fetchSemanticsNode().boundsInRoot
             val dp = compose.density.density
-            assertEquals(60 * dp, band.height, 1f)
+            assertEquals(68 * dp, band.height, 1f)
             assertEquals(8 * dp, pill.top - band.bottom, 1f)
             if (direction == LayoutDirection.Ltr) {
-                assertEquals(pill.left, band.left, 0.5f)
+                assertEquals(4 * dp, band.left - pill.left, 1f)
             } else {
-                assertEquals(pill.right, band.right, 0.5f)
+                assertEquals(4 * dp, pill.right - band.right, 1f)
             }
             if (short) {
                 assertTrue(band.width < pill.width * 0.7f)
+                later.assertDoesNotExist()
             } else {
-                assertEquals(pill.width, band.width, 0.5f)
+                assertEquals(pill.width - 8 * dp, band.width, 1f)
+                val visibleTools = rail.fetchSemanticsNode().boundsInRoot
+                val next = later.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                if (direction == LayoutDirection.Ltr) {
+                    assertTrue(next.left >= visibleTools.right)
+                } else {
+                    assertTrue(next.right <= visibleTools.left)
+                }
             }
             val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val x = band.center.x.roundToInt()
             val middle = ((band.bottom + pill.top) / 2f).roundToInt()
-            val surface = pixels[pill.center.x.roundToInt(), (pill.top + 2 * dp).roundToInt()]
-            assertTrue("The received blue is translucent", surface.blue > surface.red && surface.red > 0.1f)
-            val expected = surface.toArgb()
-
-            fun assertSurface(
-                x: Int,
-                y: Int,
-            ) {
-                // Allow native compositing rounding without accepting a stroke or a second translucent fill.
-                val actual = pixels[x, y].toArgb()
-                for (shift in 0..24 step 8) {
-                    val delta = (expected ushr shift and 255) - (actual ushr shift and 255)
-                    assertTrue("No seam, overdraw or stroke at $x,$y (channel $shift, delta $delta)", abs(delta) <= 2)
-                }
-            }
-
-            for (dx in listOf(-8, 0, 8)) {
-                val x = (seat + dx * dp).roundToInt()
-                for (y in (band.bottom - dp).roundToInt()..(pill.top + dp).roundToInt()) {
-                    assertSurface(x, y)
-                }
-            }
-            for (dx in listOf(-19, 19)) {
-                assertEquals("Only the Plus seat bridges the gap", Color.White, pixels[(seat + dx * dp).roundToInt(), middle])
-            }
-            assertSurface(seat.roundToInt(), (band.top + 3 * dp).roundToInt())
+            assertEquals(Color.White, pixels[x, middle])
+            val tint = pixels[x, (band.top + 4 * dp).roundToInt()]
+            assertTrue(tint.blue > tint.red && tint.red > 0.1f)
         }
 
         for (rtl in listOf(false, true)) {
@@ -229,11 +246,11 @@ class ComposerRailUiTest {
                 style = if (rtl) ComposerStyle.COMPACT else ComposerStyle.COMFORTABLE
             }
             tools.performSemanticsAction(SemanticsActions.OnClick)
-            assertConnected(short = false)
+            assertDetached(short = false)
             ai.performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            assertConnected(short = true)
+            assertDetached(short = true)
             back.performSemanticsAction(SemanticsActions.OnClick)
-            assertConnected(short = false)
+            assertDetached(short = false)
             tools.performSemanticsAction(SemanticsActions.OnClick)
         }
     }
@@ -256,7 +273,6 @@ class ComposerRailUiTest {
                                 onValueChange = {},
                                 onSend = {},
                                 enabled = true,
-                                ircFormattingEnabled = true,
                                 onCallInvite = { invites++ },
                                 dictation = ComposerDictationActions({ false }, {}, {}, listening, false),
                             )
@@ -279,10 +295,10 @@ class ComposerRailUiTest {
             width = 216.dp
             direction = LayoutDirection.Rtl
         }
-        val resized = rail.fetchSemanticsNode().boundsInRoot
+        val resized = ribbon.fetchSemanticsNode().boundsInRoot
         val region = host.fetchSemanticsNode().boundsInRoot
         val pill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
-        assertEquals(pill.right, resized.right, 0.5f)
+        assertEquals(4 * compose.density.density, pill.right - resized.right, 1f)
         assertTrue(resized.bottom <= region.top && resized.left > oldTarget.x)
         assertTrue(
             invite
@@ -444,7 +460,7 @@ class ComposerRailUiTest {
             .assertTouchHeightIsEqualTo(48.dp)
             .assertTouchWidthIsEqualTo(48.dp)
             .assertContentDescriptionEquals("AI Tools")
-        val originalRail = rail.fetchSemanticsNode().boundsInRoot
+        val originalRail = ribbon.fetchSemanticsNode().boundsInRoot
         val originalButton = ai.fetchSemanticsNode().boundsInRoot
 
         fun scrollOffset() = rail.fetchSemanticsNode().config[SemanticsProperties.HorizontalScrollAxisRange].value()
@@ -454,7 +470,7 @@ class ComposerRailUiTest {
         compose.onAllNodesWithTag("chat_composer_format_toolbar").assertCountEquals(1)
         compose.onNodeWithTag("chat_format_bold").assertDoesNotExist()
         assertEquals(0f, scrollOffset(), 0f)
-        assertEquals(originalRail, rail.fetchSemanticsNode().boundsInRoot)
+        assertEquals(originalRail, ribbon.fetchSemanticsNode().boundsInRoot)
         back.assertIsDisplayed().assertTouchWidthIsEqualTo(48.dp)
         compose.onNodeWithTag("chat_composer_ai_rewrite").performScrollTo().assertTouchHeightIsEqualTo(48.dp)
         assertInputUnchanged()
@@ -514,10 +530,10 @@ class ComposerRailUiTest {
         }
         field.assertIsFocused()
         back.assertIsDisplayed()
-        val fitted = rail.fetchSemanticsNode().boundsInRoot
+        val fitted = ribbon.fetchSemanticsNode().boundsInRoot
         val pill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
         assertTrue(fitted.width < pill.width)
-        assertEquals(pill.left, fitted.left, 0.5f)
+        assertEquals(4 * compose.density.density, fitted.left - pill.left, 1f)
         compose.onNodeWithTag("chat_composer_ai_fix").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_ai_rewrite").assertDoesNotExist()
         back.performClick()

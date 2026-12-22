@@ -1566,6 +1566,8 @@
     <string name="chat_composer_send">Skicka</string>
     <string name="chat_composer_tools_open">Öppna skrivverktygen</string>
     <string name="chat_composer_tools_close">Stäng skrivverktygen</string>
+    <string name="chat_composer_tools_earlier">Föregående verktyg</string>
+    <string name="chat_composer_tools_later">Nästa verktyg</string>
     <string name="chat_composer_emoji">Infoga emoji</string>
     <string name="chat_composer_emoji_close">Stäng emojiväljaren</string>
     <string name="chat_composer_replying_to">Svarar %1$s</string>

@@ -1599,6 +1599,8 @@
     <string name="chat_composer_send">Envoyer</string>
     <string name="chat_composer_tools_open">Afficher les outils de rédaction</string>
     <string name="chat_composer_tools_close">Masquer les outils de rédaction</string>
+    <string name="chat_composer_tools_earlier">Outils précédents</string>
+    <string name="chat_composer_tools_later">Outils suivants</string>
     <string name="chat_composer_emoji">Insérer un emoji</string>
     <string name="chat_composer_emoji_close">Fermer le sélecteur d’emojis</string>
     <string name="chat_composer_replying_to">Réponse à %1$s</string>

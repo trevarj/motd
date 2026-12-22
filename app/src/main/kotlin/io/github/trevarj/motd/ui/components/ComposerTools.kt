@@ -1,9 +1,13 @@
 package io.github.trevarj.motd.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Code
@@ -53,10 +58,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -64,17 +70,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,7 +87,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -113,6 +118,7 @@ import io.github.trevarj.motd.ui.theme.LocalSurfaceEffects
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.UiIcon
 import io.github.trevarj.motd.ui.theme.cornerRadius
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
@@ -147,16 +153,15 @@ private val CircuitAi by lazy(LazyThreadSafetyMode.NONE) {
     builder.build()
 }
 
-private val ToolsHeight = 60.dp
+private val ToolsHeight = 68.dp
 private val ToolsGap = 8.dp
+private val ToolTarget = 48.dp
+private val ToolSpacing = 4.dp
 internal val ToolsRise = ToolsHeight + ToolsGap
 
-internal class ComposerShoulder(
+internal class ComposerRibbonMotion(
     val reveal: State<Float>,
 ) {
-    var seat by mutableFloatStateOf(0f)
-    var railWidth by mutableIntStateOf(0)
-
     fun lift(density: Density): Int = with(density) { (ToolsRise.roundToPx() * reveal.value).roundToInt() }
 }
 
@@ -239,13 +244,13 @@ internal fun ComposerBottomHost(
         Layout(content, modifier) { children, constraints ->
             var height = 0
             var width = constraints.minWidth
-            var shoulder: ComposerShoulder? = null
+            var ribbon: ComposerRibbonMotion? = null
             var editor = 0
             val rows =
                 Array(children.size) { index ->
                     val child = children[index]
-                    (child.layoutId as? ComposerShoulder)?.let {
-                        shoulder = it
+                    (child.layoutId as? ComposerRibbonMotion)?.let {
+                        ribbon = it
                         editor = height
                     }
                     val remaining = if (constraints.hasBoundedHeight) constraints.maxHeight - height else Constraints.Infinity
@@ -255,7 +260,7 @@ internal fun ComposerBottomHost(
                     }
                 }
             layout(width, constraints.constrainHeight(height)) {
-                val lift = if (editor == 0) 0 else shoulder?.lift(this@Layout) ?: 0
+                val lift = if (editor == 0) 0 else ribbon?.lift(this@Layout) ?: 0
                 var y = 0
                 rows.forEach {
                     it.placeRelative(0, if (y < editor) y - lift else y)
@@ -279,142 +284,50 @@ internal fun Modifier.toolsHeadroom(
         layout(editor.width, editor.height) { editor.place(0, 0) }
     }
 
-private fun shoulderWidth(fraction: Float) = fraction * (2f - fraction)
-
-// One clockwise contour. The two sides of the waist end tangent to the adjoining
-// surfaces. In particular there is no editor top edge underneath the join.
-private fun Path.shoulderOutline(
-    width: Float,
-    height: Float,
-    top: Float,
-    gap: Float,
-    radius: Float,
-    railRadius: Float,
-    halfNeck: Float,
-    seat: Float,
-    railWidth: Float,
-    fraction: Float,
-    rtl: Boolean,
-) {
-    fun x(logical: Float) = if (rtl) width - logical else logical
-
-    rewind()
-    val spread = shoulderWidth(fraction)
-    val left = seat * (1f - spread)
-    val right = left + railWidth * spread
-    val upper = top * (1f - fraction)
-    val lower = top - gap * fraction
-    val middle = (lower + top) / 2f
-    val neckStart = seat - halfNeck * fraction
-    val neckEnd = seat + halfNeck * fraction
-    val r = minOf(railRadius, (lower - upper) / 2f, right - neckEnd - gap * fraction / 2f)
-    val bend = minOf(gap * fraction, right - neckEnd - r)
-    val k = 0.5522848f // cubic quarter circle
-    moveTo(x(neckStart), middle)
-    if (left + r + bend < neckStart) {
-        cubicTo(x(neckStart), lower, x(neckStart - bend / 2f), lower, x(neckStart - bend), lower)
-        lineTo(x(left + r), lower)
-        cubicTo(x(left + r * (1 - k)), lower, x(left), lower - r * (1 - k), x(left), lower - r)
-    } else {
-        cubicTo(x(neckStart), lower - r * 0.1f, x(left), lower - r * 0.25f, x(left), lower - r)
-    }
-    lineTo(x(left), upper + r)
-    cubicTo(x(left), upper + r * (1 - k), x(left + r * (1 - k)), upper, x(left + r), upper)
-    lineTo(x(right - r), upper)
-    cubicTo(x(right - r * (1 - k)), upper, x(right), upper + r * (1 - k), x(right), upper + r)
-    lineTo(x(right), lower - r)
-    cubicTo(x(right), lower - r * (1 - k), x(right - r * (1 - k)), lower, x(right - r), lower)
-    lineTo(x(neckEnd + bend), lower)
-    cubicTo(x(neckEnd + bend / 2f), lower, x(neckEnd), lower, x(neckEnd), middle)
-    cubicTo(x(neckEnd), top, x(neckEnd + bend / 2f), top, x(neckEnd + bend), top)
-    val inset = radius * (1 - k)
-    lineTo(x(width - radius), top)
-    cubicTo(x(width - inset), top, x(width), top + inset, x(width), top + radius)
-    lineTo(x(width), height - radius)
-    cubicTo(x(width), height - inset, x(width - inset), height, x(width - radius), height)
-    lineTo(x(radius), height)
-    cubicTo(x(inset), height, x(0f), height - inset, x(0f), height - radius)
-    lineTo(x(0f), top + radius)
-    if (radius + bend < neckStart) {
-        cubicTo(x(0f), top + inset, x(inset), top, x(radius), top)
-        lineTo(x(neckStart - bend), top)
-        cubicTo(x(neckStart - bend / 2f), top, x(neckStart), top, x(neckStart), middle)
-    } else {
-        cubicTo(x(0f), top + inset, x(neckStart), top + radius * 0.1f * fraction, x(neckStart), middle)
-    }
-    close()
-}
-
 @Composable
-internal fun BoxScope.ToolsShoulder(
-    shoulder: ComposerShoulder,
+internal fun BoxScope.ComposerRibbon(
+    motion: ComposerRibbonMotion,
     open: Boolean,
     fill: Color,
     ink: Color,
-    pillRadius: Dp,
     tools: @Composable (Modifier) -> Unit,
 ) {
-    val railRadius = LocalInputCornerStyle.current.cornerRadius(22.dp, roundedRadius = 22.dp)
+    val shape = RoundedCornerShape(LocalInputCornerStyle.current.cornerRadius(20.dp, roundedRadius = 20.dp))
     val outline = LocalSurfaceEffects.current[EffectSurface.INPUT_BAR].opacityPercent != 0
-    // Record the *live* toolbar, not a second set of controls. On dismissal the nodes
-    // leave immediately; only their last drawing can follow the retracting surface.
     val layer = rememberGraphicsLayer()
     Layout(
-        modifier = Modifier.matchParentSize().testTag("chat_composer_pill"),
+        modifier = Modifier.matchParentSize().padding(horizontal = 4.dp),
         content = {
-            Spacer(
-                Modifier
-                    .drawWithCache {
-                        val mask = Path()
-                        val stroke = Stroke(width = 0.8.dp.toPx(), join = StrokeJoin.Round)
-                        val top = ToolsRise.roundToPx().toFloat()
-                        val radius = minOf(pillRadius.toPx(), (size.height - top) / 2f, size.width / 2f)
-                        val rtl = layoutDirection == LayoutDirection.Rtl
-                        onDrawWithContent {
-                            val p = shoulder.reveal.value
-                            mask.shoulderOutline(
-                                width = size.width,
-                                height = size.height,
-                                top = top,
-                                gap = ToolsGap.toPx(),
-                                radius = radius,
-                                railRadius = railRadius.toPx(),
-                                halfNeck = 12.dp.toPx(),
-                                seat = shoulder.seat,
-                                railWidth = shoulder.railWidth.toFloat(),
-                                fraction = p,
-                                rtl = rtl,
-                            )
-                            clipPath(mask) { this@onDrawWithContent.drawContent() }
-                            if (outline) drawPath(mask, ink.copy(alpha = 0.14f * p), style = stroke)
-                        }
-                    }.effectSurface(EffectSurface.INPUT_BAR, fill),
-            )
             val art =
                 Modifier.drawWithContent {
                     if (open) layer.record { this@drawWithContent.drawContent() }
-                    val p = shoulder.reveal.value
-                    val seat = if (layoutDirection == LayoutDirection.Ltr) shoulder.seat else size.width - shoulder.seat
-                    layer.alpha = p
-                    scale(shoulderWidth(p), p, pivot = Offset(seat, ToolsRise.roundToPx().toFloat())) {
-                        drawLayer(layer)
-                    }
+                    val fraction = motion.reveal.value
+                    layer.alpha = fraction
+                    translate(top = ToolsGap.toPx() * (1f - fraction)) { drawLayer(layer) }
                 }
-            if (open) tools(art.clip(RoundedCornerShape(railRadius))) else Spacer(art)
+            if (open) {
+                tools(
+                    art
+                        .effectSurface(EffectSurface.INPUT_BAR, fill, shape)
+                        .then(if (outline) Modifier.border(0.8.dp, ink.copy(alpha = 0.14f), shape) else Modifier)
+                        .clip(shape)
+                        .testTag("chat_composer_tools_ribbon"),
+                )
+            } else {
+                Spacer(art)
+            }
         },
     ) { children, constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val rise = ToolsRise.roundToPx()
-        val plate = children[0].measure(Constraints.fixed(width, height + rise))
-        val rail =
-            children[1].measure(
-                if (open) Constraints(maxWidth = width) else Constraints.fixed(minOf(width, layer.size.width), ToolsHeight.roundToPx()),
+        val band =
+            children.single().measure(
+                if (open) {
+                    Constraints(maxWidth = constraints.maxWidth, maxHeight = ToolsHeight.roundToPx())
+                } else {
+                    Constraints.fixed(minOf(constraints.maxWidth, layer.size.width), ToolsHeight.roundToPx())
+                },
             )
-        layout(width, height) {
-            shoulder.railWidth = rail.width
-            plate.place(0, -rise)
-            rail.placeRelative(0, -rise)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            band.placeRelative(0, -ToolsRise.roundToPx())
         }
     }
 }
@@ -424,11 +337,152 @@ internal fun composerFormattingRange(
     commandAware: Boolean,
 ): IntRange? = if (commandAware) messageFormattingRange(text) else text.indices
 
+@Composable
+private fun ToolRibbonArrow(
+    scroll: ScrollState,
+    later: Boolean,
+    available: Boolean,
+    reveal: State<Float>,
+    lane: Int,
+    step: Int,
+    tint: Color,
+) {
+    val modifier = Modifier.size(ToolTarget).graphicsLayer { alpha = ((reveal.value - 0.4f) / 0.6f).coerceIn(0f, 1f) }
+    val icon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+    val facing = Modifier.rotate(if (later) 0f else 180f)
+    val revealed by remember(reveal) { derivedStateOf { reveal.value >= 1f } }
+    if (available && revealed) {
+        val scope = rememberCoroutineScope()
+        IconButton(
+            modifier = modifier.testTag(if (later) "chat_composer_tools_later" else "chat_composer_tools_earlier"),
+            onClick = {
+                scope.launch {
+                    val position = scroll.value
+                    val slots = ((scroll.viewportSize - 2 * lane) / step).coerceIn(1, 4)
+                    val slot =
+                        if (later) {
+                            position / step + slots
+                        } else {
+                            (position - 1).coerceAtLeast(0) / step - slots + 1
+                        }
+                    scroll.animateScrollTo((slot * step).coerceIn(0, scroll.maxValue))
+                }
+            },
+        ) {
+            UiIcon(
+                icon,
+                stringResource(if (later) R.string.chat_composer_tools_later else R.string.chat_composer_tools_earlier),
+                modifier = facing,
+                tint = tint,
+            )
+        }
+    } else {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            UiIcon(icon, null, modifier = facing, tint = tint)
+        }
+    }
+}
+
+private fun Modifier.toolStripViewport(
+    lane: Int,
+    earlier: State<Float>,
+    later: State<Float>,
+): Modifier =
+    layout { clipped, constraints ->
+        val start = (lane * earlier.value).roundToInt()
+        val end = (lane * later.value).roundToInt()
+        val viewport = clipped.measure(constraints.offset(horizontal = -(start + end)))
+        layout(constraints.constrainWidth(viewport.width + start + end), viewport.height) {
+            viewport.placeRelative(start, 0)
+        }
+    }.clipToBounds()
+        .testTag("chat_composer_format_toolbar")
+        .layout { tools, constraints ->
+            val start = (lane * earlier.value).roundToInt()
+            val end = (lane * later.value).roundToInt()
+            val row = tools.measure(constraints.offset(horizontal = start + end))
+            layout(constraints.constrainWidth(row.width - start - end), row.height) {
+                row.placeRelative(-start, 0)
+            }
+        }
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ComposerToolStrip(
+    modifier: Modifier,
+    active: Boolean,
+    ribbon: Boolean,
+    scroll: ScrollState,
+    accent: Color,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val density = LocalDensity.current
+    val lane = with(density) { ToolTarget.roundToPx() }
+    val step = lane + with(density) { ToolSpacing.roundToPx() }
+    val hasRoom = active && scroll.viewportSize >= 3 * lane
+    val earlier = hasRoom && scroll.canScrollBackward
+    val later = hasRoom && scroll.canScrollForward
+    val startReveal = animateFloatAsState(if (earlier) 1f else 0f, MotdMotion.microFadeIn, label = "earlier tools")
+    val endReveal = animateFloatAsState(if (later) 1f else 0f, MotdMotion.microFadeIn, label = "later tools")
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val baseBringIntoView = LocalBringIntoViewSpec.current
+    val bringIntoView =
+        remember(baseBringIntoView, scroll, lane, rtl) {
+            object : BringIntoViewSpec {
+                override fun calculateScrollDistance(
+                    offset: Float,
+                    size: Float,
+                    containerSize: Float,
+                ): Float {
+                    val showArrows = scroll.viewportSize >= 3 * lane
+                    val start = if (showArrows && scroll.canScrollBackward) lane else 0
+                    val end = if (showArrows && scroll.canScrollForward) lane else 0
+                    val leading = if (rtl) end else start
+                    return baseBringIntoView.calculateScrollDistance(offset - leading, size, containerSize - start - end)
+                }
+            }
+        }
+
+    Layout(
+        modifier =
+            modifier
+                .then(if (active) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
+                .then(if (ribbon) Modifier.height(ToolsHeight) else Modifier.fillMaxWidth()),
+        content = {
+            CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
+                Row(
+                    modifier =
+                        Modifier
+                            .toolStripViewport(lane, startReveal, endReveal)
+                            .horizontalScroll(scroll, enabled = active)
+                            .padding(horizontal = 8.dp, vertical = if (ribbon) 0.dp else 4.dp),
+                    horizontalArrangement = if (ribbon) Arrangement.spacedBy(ToolSpacing) else Arrangement.Start,
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = content,
+                )
+            }
+            ToolRibbonArrow(scroll, later = false, earlier, startReveal, lane, step, accent)
+            ToolRibbonArrow(scroll, later = true, later, endReveal, lane, step, accent)
+        },
+    ) { children, constraints ->
+        val row = children[0].measure(constraints)
+        val arrowConstraints = Constraints.fixed(lane, lane)
+        val back = children[1].measure(arrowConstraints)
+        val next = children[2].measure(arrowConstraints)
+        layout(row.width, row.height) {
+            val top = (row.height - lane) / 2
+            row.placeRelative(0, 0)
+            back.placeRelative(0, top)
+            next.placeRelative(row.width - lane, top)
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ComposerToolsToolbar(
     active: Boolean,
-    shoulder: Boolean,
+    ribbon: Boolean,
     modifier: Modifier,
     mainScroll: ScrollState,
     value: TextFieldValue,
@@ -467,40 +521,20 @@ internal fun ComposerToolsToolbar(
         tint: Color = wash,
         content: @Composable RowScope.() -> Unit,
     ) {
-        if (!first) Spacer(Modifier.width(8.dp))
-        Row(
-            modifier = Modifier.background(tint, CircleShape),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
+        if (ribbon) {
+            content()
+        } else {
+            if (!first) Spacer(Modifier.width(8.dp))
+            Row(
+                modifier = Modifier.background(tint, CircleShape),
+                horizontalArrangement = Arrangement.spacedBy(ToolSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
     }
 
-    Row(
-        modifier =
-            modifier
-                .then(if (active) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
-                .then(if (shoulder) Modifier.height(ToolsHeight) else Modifier.fillMaxWidth())
-                .drawWithContent {
-                    drawContent()
-                    val overflow = scroll.maxValue
-                    val inset = if (shoulder) 20.dp.toPx() else 8.dp.toPx()
-                    val trackWidth = size.width - 2f * inset
-                    if (!active || overflow == 0 || overflow == Int.MAX_VALUE || trackWidth <= 0f) return@drawWithContent
-
-                    val thickness = 1.dp.toPx()
-                    val y = size.height - if (shoulder) 3.dp.toPx() else 2.dp.toPx()
-                    val thumbWidth = (trackWidth * size.width / (size.width + overflow)).coerceAtLeast(12.dp.toPx()).coerceAtMost(trackWidth)
-                    val progress = scroll.value.toFloat() / overflow
-                    val offset = if (layoutDirection == LayoutDirection.Rtl) 1f - progress else progress
-                    val start = inset + (trackWidth - thumbWidth) * offset
-                    drawLine(contentColor.copy(alpha = 0.13f), Offset(inset, y), Offset(size.width - inset, y), thickness, StrokeCap.Round)
-                    drawLine(contentColor.copy(alpha = 0.50f), Offset(start, y), Offset(start + thumbWidth, y), thickness, StrokeCap.Round)
-                }.horizontalScroll(scroll, enabled = active)
-                .padding(horizontal = 8.dp, vertical = if (shoulder) 0.dp else 4.dp)
-                .testTag("chat_composer_format_toolbar"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ComposerToolStrip(modifier, active, ribbon, scroll, accent) {
         @Composable
         fun AiButton(
             label: Int,
@@ -550,7 +584,7 @@ internal fun ComposerToolsToolbar(
                     AiButton(R.string.ai_text_rewrite, "chat_composer_ai_rewrite", Icons.Filled.AutoFixHigh) { onAiAction(action) }
                 }
             }
-            return@Row
+            return@ComposerToolStrip
         }
 
         @Composable
@@ -644,7 +678,7 @@ internal fun ComposerToolsToolbar(
                     enabled = active,
                     modifier = Modifier.size(48.dp).testTag("chat_composer_toolbar_ai"),
                 ) {
-                    UiIcon(rememberVectorPainter(CircuitAi), stringResource(R.string.chat_composer_ai_tools), Modifier.size(24.dp), tint = contentColor)
+                    UiIcon(rememberVectorPainter(CircuitAi), stringResource(R.string.chat_composer_ai_tools), Modifier.size(24.dp), tint = if (ribbon) accent else contentColor)
                 }
             }
         }

@@ -882,13 +882,13 @@ fun Composer(
     val toolsTarget = if (floatingTools) 1f else 0f
     val reveal =
         if (motionEnabled && showToolsButton && enabled && !frozen && emojiPickerSession == null) {
-            animateFloatAsState(toolsTarget, if (floatingTools) MotdMotion.fadeIn else MotdMotion.fadeOut, label = "composer_tools")
+            animateFloatAsState(toolsTarget, if (floatingTools) MotdMotion.microFadeIn else MotdMotion.microFadeOut, label = "composer_tools")
         } else {
             rememberUpdatedState(toolsTarget)
         }
-    val shoulder = remember(reveal) { ComposerShoulder(reveal) }
-    val hasShoulderInk by remember(reveal) { derivedStateOf { reveal.value > 0f } }
-    val showShoulder = floatingTools || (showToolsButton && hasShoulderInk)
+    val ribbon = remember(reveal) { ComposerRibbonMotion(reveal) }
+    val hasRibbonInk by remember(reveal) { derivedStateOf { reveal.value > 0f } }
+    val showRibbon = floatingTools || (showToolsButton && hasRibbonInk)
     val mainToolsScroll = rememberScrollState()
     val collapsedVerticalPadding =
         when (composerStyle) {
@@ -1373,12 +1373,7 @@ fun Composer(
 
     @Composable
     fun ToolsButton() {
-        val slot =
-            Modifier.size(ComposerActionSize).onPlaced {
-                gestures.tools = it
-                val x = gestures.editor.localPositionOf(it, Offset(it.size.width / 2f, 0f)).x
-                shoulder.seat = if (direction == LayoutDirection.Ltr) x else gestures.editor.size.width - x
-            }
+        val slot = Modifier.size(ComposerActionSize).onPlaced { gestures.tools = it }
         if (hideActions) {
             Spacer(slot)
             return
@@ -1817,7 +1812,7 @@ fun Composer(
     fun Tools(placement: Modifier) {
         ComposerToolsToolbar(
             active = enabled && !frozen && !hideActions,
-            shoulder = floatingPill,
+            ribbon = floatingPill,
             modifier = placement,
             mainScroll = mainToolsScroll,
             value = editorValue.copy(selection = toolbarSelection),
@@ -1885,7 +1880,7 @@ fun Composer(
         modifier =
             modifier
                 .fillMaxWidth()
-                .then(if (toolsRegion != null && floatingPill) Modifier.layoutId(shoulder) else Modifier)
+                .then(if (toolsRegion != null && floatingPill) Modifier.layoutId(ribbon) else Modifier)
                 .then(voiceGestures),
         showOverlay = autocompleteOpen && !frozen && !hideActions && !transientToolsVisible,
         overlay = {
@@ -1979,7 +1974,7 @@ fun Composer(
                 AnimatedVisibility(
                     visible = replyVisible && reply != null,
                     modifier =
-                        (if (toolsRegion != null && floatingPill) Modifier.offset { IntOffset(0, -shoulder.lift(this)) } else Modifier)
+                        (if (toolsRegion != null && floatingPill) Modifier.offset { IntOffset(0, -ribbon.lift(this)) } else Modifier)
                             .then(if (sendTravel == null) Modifier else Modifier.onSizeChanged { sendTravel.replyHeightPx = it.height }),
                     enter = expandVertically(animationSpec = MotdMotion.contentSize) + fadeIn(MotdMotion.fadeIn),
                     exit = shrinkVertically(animationSpec = MotdMotion.contentSize) + fadeOut(MotdMotion.microFadeOut),
@@ -1989,19 +1984,16 @@ fun Composer(
                     }
                     reply?.let { ReplyBar(it, replyWarning, enabled = !dictating) { if (canEditDraft()) onCancelReply() } }
                 }
-                // Settings sheets clip to their preview. Give the same shoulder a real
-                // footprint there, never in the measured chat bottom bar.
-                if (showShoulder && toolsRegion == null) Spacer(Modifier.height(ToolsRise))
+                if (showRibbon && toolsRegion == null) Spacer(Modifier.height(ToolsRise))
 
                 ComposerInputBand(
                     modifier = if (floatingPill) Modifier.padding(horizontal = 8.dp, vertical = verticalInset) else Modifier,
                     jumpDock = jumpDock,
                     buttonBottomInset = verticalInset + if (floatingPill) primaryVerticalInset else 0.dp,
                 ) {
-                    if (showShoulder) {
-                        ToolsShoulder(shoulder, floatingTools, surface.tint, composerInk, pillRadius) { Tools(it) }
-                    } else if (floatingPill && !dictating) {
-                        ComposerPill()
+                    if (floatingPill && !dictating) ComposerPill()
+                    if (showRibbon) {
+                        ComposerRibbon(ribbon, floatingTools, surface.tint, composerInk) { Tools(it) }
                     }
                     Column {
                         if (dictating) {

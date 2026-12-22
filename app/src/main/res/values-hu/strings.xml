@@ -1567,6 +1567,8 @@
     <string name="chat_composer_send">Küldés</string>
     <string name="chat_composer_tools_open">Üzenetíró eszközök megnyitása</string>
     <string name="chat_composer_tools_close">Üzenetíró eszközök bezárása</string>
+    <string name="chat_composer_tools_earlier">Előző eszközök</string>
+    <string name="chat_composer_tools_later">Következő eszközök</string>
     <string name="chat_composer_emoji">Emodzsi beszúrása</string>
     <string name="chat_composer_emoji_close">Emodzsiválasztó bezárása</string>
     <string name="chat_composer_replying_to">Válasz %1$s üzenetére</string>

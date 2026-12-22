@@ -1566,6 +1566,8 @@
     <string name="chat_composer_send">Verzenden</string>
     <string name="chat_composer_tools_open">Berichthulpmiddelen openen</string>
     <string name="chat_composer_tools_close">Berichthulpmiddelen sluiten</string>
+    <string name="chat_composer_tools_earlier">Vorige hulpmiddelen</string>
+    <string name="chat_composer_tools_later">Volgende hulpmiddelen</string>
     <string name="chat_composer_emoji">Emoji invoegen</string>
     <string name="chat_composer_emoji_close">Emojikiezer sluiten</string>
     <string name="chat_composer_replying_to">Antwoord aan %1$s</string>

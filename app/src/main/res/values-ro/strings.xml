@@ -1599,6 +1599,8 @@
     <string name="chat_composer_send">Trimite</string>
     <string name="chat_composer_tools_open">Deschide instrumentele de compunere</string>
     <string name="chat_composer_tools_close">Închide instrumentele de compunere</string>
+    <string name="chat_composer_tools_earlier">Instrumentele anterioare</string>
+    <string name="chat_composer_tools_later">Instrumentele următoare</string>
     <string name="chat_composer_emoji">Inserează un emoji</string>
     <string name="chat_composer_emoji_close">Închide selectorul de emoji</string>
     <string name="chat_composer_replying_to">Răspunzi lui %1$s</string>

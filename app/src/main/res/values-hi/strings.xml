@@ -1566,6 +1566,8 @@
     <string name="chat_composer_send">भेजें</string>
     <string name="chat_composer_tools_open">मैसेज लिखने के टूल खोलें</string>
     <string name="chat_composer_tools_close">मैसेज लिखने के टूल बंद करें</string>
+    <string name="chat_composer_tools_earlier">पिछले टूल</string>
+    <string name="chat_composer_tools_later">अगले टूल</string>
     <string name="chat_composer_emoji">इमोजी जोड़ें</string>
     <string name="chat_composer_emoji_close">इमोजी पैनल बंद करें</string>
     <string name="chat_composer_replying_to">%1$s को जवाब दे रहे हैं</string>

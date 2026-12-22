@@ -1567,6 +1567,8 @@
     <string name="chat_composer_send">ارسال</string>
     <string name="chat_composer_tools_open">باز کردن ابزارهای نوشتن پیام</string>
     <string name="chat_composer_tools_close">بستن ابزارهای نوشتن پیام</string>
+    <string name="chat_composer_tools_earlier">ابزارهای قبلی</string>
+    <string name="chat_composer_tools_later">ابزارهای بعدی</string>
     <string name="chat_composer_emoji">درج ایموجی</string>
     <string name="chat_composer_emoji_close">بستن انتخابگر ایموجی</string>
     <string name="chat_composer_replying_to">در حال پاسخ به %1$s</string>

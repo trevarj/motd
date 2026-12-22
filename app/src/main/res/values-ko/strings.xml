@@ -1533,6 +1533,8 @@
     <string name="chat_composer_send">보내기</string>
     <string name="chat_composer_tools_open">입력 도구 열기</string>
     <string name="chat_composer_tools_close">입력 도구 닫기</string>
+    <string name="chat_composer_tools_earlier">이전 도구</string>
+    <string name="chat_composer_tools_later">다음 도구</string>
     <string name="chat_composer_emoji">이모지 삽입</string>
     <string name="chat_composer_emoji_close">이모지 선택창 닫기</string>
     <string name="chat_composer_replying_to">답장 대상: %1$s</string>

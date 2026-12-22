@@ -1632,6 +1632,8 @@
     <string name="chat_composer_send">Wyślij</string>
     <string name="chat_composer_tools_open">Otwórz narzędzia edycji wiadomości</string>
     <string name="chat_composer_tools_close">Zamknij narzędzia edycji wiadomości</string>
+    <string name="chat_composer_tools_earlier">Poprzednie narzędzia</string>
+    <string name="chat_composer_tools_later">Następne narzędzia</string>
     <string name="chat_composer_emoji">Wstaw emoji</string>
     <string name="chat_composer_emoji_close">Zamknij panel emoji</string>
     <string name="chat_composer_replying_to">Odpowiadasz na wiadomość od %1$s</string>

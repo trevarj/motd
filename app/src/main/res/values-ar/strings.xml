@@ -1699,6 +1699,8 @@
     <string name="chat_composer_send">إرسال</string>
     <string name="chat_composer_tools_open">فتح أدوات كتابة الرسالة</string>
     <string name="chat_composer_tools_close">إغلاق أدوات كتابة الرسالة</string>
+    <string name="chat_composer_tools_earlier">الأدوات السابقة</string>
+    <string name="chat_composer_tools_later">الأدوات التالية</string>
     <string name="chat_composer_emoji">إدراج رمز تعبيري</string>
     <string name="chat_composer_emoji_close">إغلاق لوحة الرموز التعبيرية</string>
     <string name="chat_composer_replying_to">الرد على %1$s</string>

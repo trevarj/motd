@@ -1533,6 +1533,8 @@
     <string name="chat_composer_send">Kirim</string>
     <string name="chat_composer_tools_open">Buka alat penulisan pesan</string>
     <string name="chat_composer_tools_close">Tutup alat penulisan pesan</string>
+    <string name="chat_composer_tools_earlier">Alat sebelumnya</string>
+    <string name="chat_composer_tools_later">Alat berikutnya</string>
     <string name="chat_composer_emoji">Sisipkan emoji</string>
     <string name="chat_composer_emoji_close">Tutup pemilih emoji</string>
     <string name="chat_composer_replying_to">Membalas %1$s</string>

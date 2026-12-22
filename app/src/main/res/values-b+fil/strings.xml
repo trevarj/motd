@@ -1566,6 +1566,8 @@
     <string name="chat_composer_send">Ipadala</string>
     <string name="chat_composer_tools_open">Buksan ang mga tool ng editor ng mensahe</string>
     <string name="chat_composer_tools_close">Isara ang mga tool ng editor ng mensahe</string>
+    <string name="chat_composer_tools_earlier">Mga naunang tool</string>
+    <string name="chat_composer_tools_later">Mga susunod na tool</string>
     <string name="chat_composer_emoji">Maglagay ng emoji</string>
     <string name="chat_composer_emoji_close">Isara ang tagapili ng emoji</string>
     <string name="chat_composer_replying_to">Sumasagot kay %1$s</string>

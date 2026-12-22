@@ -1566,6 +1566,8 @@
     <string name="chat_composer_send">Lähetä</string>
     <string name="chat_composer_tools_open">Avaa viestikentän työkalut</string>
     <string name="chat_composer_tools_close">Sulje viestikentän työkalut</string>
+    <string name="chat_composer_tools_earlier">Edelliset työkalut</string>
+    <string name="chat_composer_tools_later">Seuraavat työkalut</string>
     <string name="chat_composer_emoji">Lisää emoji</string>
     <string name="chat_composer_emoji_close">Sulje emojivalitsin</string>
     <string name="chat_composer_replying_to">Vastaus käyttäjälle %1$s</string>

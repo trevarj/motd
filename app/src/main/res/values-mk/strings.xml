@@ -1567,6 +1567,8 @@
     <string name="chat_composer_send">Испрати</string>
     <string name="chat_composer_tools_open">Отвори ги алатките за пишување</string>
     <string name="chat_composer_tools_close">Затвори ги алатките за пишување</string>
+    <string name="chat_composer_tools_earlier">Претходни алатки</string>
+    <string name="chat_composer_tools_later">Следни алатки</string>
     <string name="chat_composer_emoji">Вметни емоџи</string>
     <string name="chat_composer_emoji_close">Затвори го избирачот на емоџи</string>
     <string name="chat_composer_replying_to">Одговараш на %1$s</string>

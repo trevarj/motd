@@ -1566,6 +1566,8 @@
     <string name="chat_composer_send">Send</string>
     <string name="chat_composer_tools_open">Åpne skriveverktøy</string>
     <string name="chat_composer_tools_close">Lukk skriveverktøy</string>
+    <string name="chat_composer_tools_earlier">Forrige verktøy</string>
+    <string name="chat_composer_tools_later">Neste verktøy</string>
     <string name="chat_composer_emoji">Sett inn emoji</string>
     <string name="chat_composer_emoji_close">Lukk emojivelgeren</string>
     <string name="chat_composer_replying_to">Svarer på %1$s</string>

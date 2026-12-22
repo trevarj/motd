@@ -1533,6 +1533,8 @@
     <string name="chat_composer_send">Gửi</string>
     <string name="chat_composer_tools_open">Mở công cụ soạn thảo</string>
     <string name="chat_composer_tools_close">Đóng công cụ soạn thảo</string>
+    <string name="chat_composer_tools_earlier">Các công cụ trước</string>
+    <string name="chat_composer_tools_later">Các công cụ tiếp theo</string>
     <string name="chat_composer_emoji">Chèn emoji</string>
     <string name="chat_composer_emoji_close">Đóng bộ chọn emoji</string>
     <string name="chat_composer_replying_to">Đang trả lời %1$s</string>

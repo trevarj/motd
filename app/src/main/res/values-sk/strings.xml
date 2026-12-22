@@ -1632,6 +1632,8 @@
     <string name="chat_composer_send">Odoslať</string>
     <string name="chat_composer_tools_open">Otvoriť nástroje na písanie správ</string>
     <string name="chat_composer_tools_close">Zavrieť nástroje na písanie správ</string>
+    <string name="chat_composer_tools_earlier">Predchádzajúce nástroje</string>
+    <string name="chat_composer_tools_later">Nasledujúce nástroje</string>
     <string name="chat_composer_emoji">Vložiť emoji</string>
     <string name="chat_composer_emoji_close">Zavrieť výber emoji</string>
     <string name="chat_composer_replying_to">Odpovedáte na správu od %1$s</string>

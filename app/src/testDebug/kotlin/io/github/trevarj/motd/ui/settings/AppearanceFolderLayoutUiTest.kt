@@ -1289,7 +1289,8 @@ class AppearanceFolderLayoutUiTest {
         val expandedPreviewPill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
         val expandedPreviewTools = compose.onNodeWithTag("chat_composer_format_toolbar").fetchSemanticsNode().boundsInRoot
         assertEquals("The preview editor stays the same size", collapsedPreviewHeight, expandedPreviewPill.height, 0.5f)
-        assertEquals(expandedPreviewPill.left, expandedPreviewTools.left, 0.5f)
+        val ribbon = compose.onNodeWithTag("chat_composer_tools_ribbon").fetchSemanticsNode().boundsInRoot
+        assertEquals(4 * compose.density.density, ribbon.left - expandedPreviewPill.left, 1f)
         assertTrue("Preview tools are above the editor", expandedPreviewTools.bottom < expandedPreviewPill.top)
         compose.onNodeWithTag("chat_composer_emoji").assertDoesNotExist()
         compose

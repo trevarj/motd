@@ -1567,6 +1567,8 @@
     <string name="chat_composer_send">Αποστολή</string>
     <string name="chat_composer_tools_open">Άνοιγμα εργαλείων σύνταξης</string>
     <string name="chat_composer_tools_close">Κλείσιμο εργαλείων σύνταξης</string>
+    <string name="chat_composer_tools_earlier">Προηγούμενα εργαλεία</string>
+    <string name="chat_composer_tools_later">Επόμενα εργαλεία</string>
     <string name="chat_composer_emoji">Εισαγωγή emoji</string>
     <string name="chat_composer_emoji_close">Κλείσιμο επιλογέα emoji</string>
     <string name="chat_composer_replying_to">Απάντηση σε: %1$s</string>

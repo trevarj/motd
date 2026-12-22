@@ -1533,6 +1533,8 @@
     <string name="chat_composer_send">发送</string>
     <string name="chat_composer_tools_open">打开编辑工具</string>
     <string name="chat_composer_tools_close">关闭编辑工具</string>
+    <string name="chat_composer_tools_earlier">上一组工具</string>
+    <string name="chat_composer_tools_later">下一组工具</string>
     <string name="chat_composer_emoji">插入表情符号</string>
     <string name="chat_composer_emoji_close">关闭表情符号选择器</string>
     <string name="chat_composer_replying_to">正在回复 %1$s</string>

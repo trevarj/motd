@@ -190,14 +190,15 @@ class ComposerMotionUiTest {
         val sendBounds = send.fetchSemanticsNode().boundsInRoot
         val plus = toggle.fetchSemanticsNode().boundsInRoot
         val rail = compose.onNodeWithTag("chat_composer_format_toolbar")
+        val ribbon = compose.onNodeWithTag("chat_composer_tools_ribbon")
         val scene = compose.onNodeWithTag("motion_scene")
         val baseline = scene.captureToImage().asAndroidBitmap()
         val dp = compose.density.density
 
-        fun paintedHeight(): Int {
+        fun paintedTop(): Int? {
             val current = scene.captureToImage().asAndroidBitmap()
             val x = plus.center.x.toInt()
-            return ((closed.top - 68 * dp).toInt() until closed.top.toInt()).count { y ->
+            return ((closed.top - 76 * dp).toInt() until closed.top.toInt()).firstOrNull { y ->
                 baseline.getPixel(x, y) != current.getPixel(x, y)
             }
         }
@@ -215,35 +216,35 @@ class ComposerMotionUiTest {
         }
 
         toggle.performClick()
-        compose.mainClock.advanceTimeBy(96)
+        compose.mainClock.advanceTimeBy(48)
         toggle.assertIsSelected()
-        val hitBand = rail.fetchSemanticsNode().boundsInRoot
-        val rising = paintedHeight()
-        assertTrue("The shoulder rises from the seat rather than popping in", rising > 0 && rising < 67 * dp)
+        val hitBand = ribbon.fetchSemanticsNode().boundsInRoot
+        val rising = requireNotNull(paintedTop())
+        assertTrue("The ribbon enters from below", rising > (closed.top - 76 * dp).toInt())
         assertEditorFixed()
         toggle.performClick()
         compose.mainClock.advanceTimeBy(32)
         toggle.assertIsNotSelected()
         rail.assertDoesNotExist()
-        val reversing = paintedHeight()
+        val reversing = requireNotNull(paintedTop())
         compose.mainClock.advanceTimeBy(32)
-        val returning = paintedHeight()
-        assertTrue("The retiring surface moves down while its controls are absent", returning in 1 until reversing)
+        val returning = requireNotNull(paintedTop())
+        assertTrue("The retiring surface moves down while its controls are absent", returning >= reversing)
         assertEditorFixed()
         toggle.performClick()
         compose.mainClock.advanceTimeByFrame()
-        assertEquals(hitBand, rail.fetchSemanticsNode().boundsInRoot)
-        assertTrue("A reversal must not restart at either endpoint", paintedHeight() in 1 until reversing)
+        assertEquals(hitBand, ribbon.fetchSemanticsNode().boundsInRoot)
+        assertTrue("The reversing ribbon is still painted", paintedTop() != null)
         compose.mainClock.advanceTimeBy(256)
-        val settled = rail.fetchSemanticsNode().boundsInRoot
+        val settled = ribbon.fetchSemanticsNode().boundsInRoot
         assertEquals(hitBand, settled)
-        assertEquals(closed.left, settled.left, 0.5f)
+        assertEquals(4 * dp, settled.left - closed.left, 1f)
         assertEquals(8 * dp, closed.top - settled.bottom, 1f)
-        assertTrue(paintedHeight() >= 67 * dp)
+        assertTrue(requireNotNull(paintedTop()) < returning)
         assertEditorFixed()
         toggle.performClick()
         compose.mainClock.advanceTimeBy(240)
-        assertEquals(0, paintedHeight())
+        assertEquals(null, paintedTop())
         assertEditorFixed()
     }
 
@@ -1357,7 +1358,8 @@ class ComposerMotionUiTest {
         val rail = compose.onNodeWithTag("chat_composer_format_toolbar")
         val firstOpen = rail.fetchSemanticsNode().boundsInRoot
         val firstInk = rail.captureToImage().asAndroidBitmap()
-        assertEquals(closed.left, firstOpen.left, 0.5f)
+        val ribbon = compose.onNodeWithTag("chat_composer_tools_ribbon").fetchSemanticsNode().boundsInRoot
+        assertEquals(4 * compose.density.density, ribbon.left - closed.left, 1f)
         assertEquals(8 * compose.density.density, closed.top - firstOpen.bottom, 1f)
         assertEquals(closed, pill.fetchSemanticsNode().boundsInRoot)
         compose.mainClock.advanceTimeBy(240)

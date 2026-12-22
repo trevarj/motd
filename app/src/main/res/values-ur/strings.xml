@@ -1567,6 +1567,8 @@
     <string name="chat_composer_send">بھیجیں</string>
     <string name="chat_composer_tools_open">پیغام لکھنے کے ٹولز کھولیں</string>
     <string name="chat_composer_tools_close">پیغام لکھنے کے ٹولز بند کریں</string>
+    <string name="chat_composer_tools_earlier">پچھلے ٹولز</string>
+    <string name="chat_composer_tools_later">اگلے ٹولز</string>
     <string name="chat_composer_emoji">ایموجی شامل کریں</string>
     <string name="chat_composer_emoji_close">ایموجی چننے کا پینل بند کریں</string>
     <string name="chat_composer_replying_to">%1$s کو جواب</string>

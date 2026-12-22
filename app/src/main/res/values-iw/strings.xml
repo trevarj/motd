@@ -1600,6 +1600,8 @@
     <string name="chat_composer_send">שליחה</string>
     <string name="chat_composer_tools_open">פתיחת כלי העריכה</string>
     <string name="chat_composer_tools_close">סגירת כלי העריכה</string>
+    <string name="chat_composer_tools_earlier">הכלים הקודמים</string>
+    <string name="chat_composer_tools_later">הכלים הבאים</string>
     <string name="chat_composer_emoji">הוספת אימוג׳י</string>
     <string name="chat_composer_emoji_close">סגירת בורר האימוג׳י</string>
     <string name="chat_composer_replying_to">תגובה אל %1$s</string>

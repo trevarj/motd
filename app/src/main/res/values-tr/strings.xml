@@ -1567,6 +1567,8 @@
     <string name="chat_composer_send">Gönder</string>
     <string name="chat_composer_tools_open">Mesaj yazma araçlarını aç</string>
     <string name="chat_composer_tools_close">Mesaj yazma araçlarını kapat</string>
+    <string name="chat_composer_tools_earlier">Önceki araçlar</string>
+    <string name="chat_composer_tools_later">Sonraki araçlar</string>
     <string name="chat_composer_emoji">Emoji ekle</string>
     <string name="chat_composer_emoji_close">Emoji seçiciyi kapat</string>
     <string name="chat_composer_replying_to">Yanıtlanan: %1$s</string>

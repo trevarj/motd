@@ -1633,6 +1633,8 @@
     <string name="chat_composer_send">Отправить</string>
     <string name="chat_composer_tools_open">Открыть инструменты ввода</string>
     <string name="chat_composer_tools_close">Закрыть инструменты ввода</string>
+    <string name="chat_composer_tools_earlier">Предыдущие инструменты</string>
+    <string name="chat_composer_tools_later">Следующие инструменты</string>
     <string name="chat_composer_emoji">Вставить эмодзи</string>
     <string name="chat_composer_emoji_close">Закрыть панель эмодзи</string>
     <string name="chat_composer_replying_to">Ответ на сообщение от %1$s</string>

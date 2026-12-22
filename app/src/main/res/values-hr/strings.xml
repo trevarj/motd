@@ -1599,6 +1599,8 @@
     <string name="chat_composer_send">Pošalji</string>
     <string name="chat_composer_tools_open">Otvori alate za pisanje poruke</string>
     <string name="chat_composer_tools_close">Zatvori alate za pisanje poruke</string>
+    <string name="chat_composer_tools_earlier">Prethodni alati</string>
+    <string name="chat_composer_tools_later">Sljedeći alati</string>
     <string name="chat_composer_emoji">Umetni emoji</string>
     <string name="chat_composer_emoji_close">Zatvori odabir emojija</string>
     <string name="chat_composer_replying_to">Odgovor za %1$s</string>

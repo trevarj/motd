@@ -1566,6 +1566,8 @@
     <string name="chat_composer_send">পাঠান</string>
     <string name="chat_composer_tools_open">মেসেজ লেখার টুল খুলুন</string>
     <string name="chat_composer_tools_close">মেসেজ লেখার টুল বন্ধ করুন</string>
+    <string name="chat_composer_tools_earlier">পূর্ববর্তী টুল</string>
+    <string name="chat_composer_tools_later">পরবর্তী টুল</string>
     <string name="chat_composer_emoji">ইমোজি যোগ করুন</string>
     <string name="chat_composer_emoji_close">ইমোজি পিকার বন্ধ করুন</string>
     <string name="chat_composer_replying_to">%1$s-কে উত্তর দিচ্ছেন</string>
