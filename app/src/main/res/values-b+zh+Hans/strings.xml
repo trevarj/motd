@@ -2562,8 +2562,8 @@
     <string name="chatlist_views_bots_add">添加到机器人视图</string>
     <string name="chatlist_views_bots_remove">从机器人视图移除</string>
     <string name="chatlist_views_bots_hint">长按私信即可将其添加到机器人视图。</string>
+    <string name="chatlist_views_unread">未读消息</string>
     <string name="chatlist_views_attention">待查看</string>
-    <string name="chatlist_views_shortcuts">快捷方式</string>
     <string name="chatlist_views_built_in">内置视图</string>
     <string name="chatlist_views_custom">自定义视图</string>
     <string name="chatlist_views_reset_order">重置顺序</string>
@@ -2595,11 +2595,7 @@
     <plurals name="chatlist_views_matches">
         <item quantity="other">%1$d 个聊天符合条件</item>
     </plurals>
-    <string name="chatlist_show_unread">未读聊天</string>
     <string name="chatlist_unread">未读</string>
-    <string name="chatlist_unread_clear">清除未读筛选</string>
-    <string name="chatlist_unread_empty">这里没有未读聊天</string>
-    <string name="chatlist_show_all">显示所有聊天</string>
     <string name="network_settings_status_ready">已就绪 · %1$s</string>
     <string name="network_settings_status_connecting">正在连接…</string>
     <string name="network_settings_status_registering">正在注册…</string>

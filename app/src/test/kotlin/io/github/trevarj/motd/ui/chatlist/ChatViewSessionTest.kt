@@ -65,6 +65,27 @@ class ChatViewSessionTest {
         }
 
     @Test
+    fun `unread default restores the task network only on recreation`() =
+        runTest {
+            val preferences = testChatViewPreferences()
+            preferences.update { saved }
+            val task = SavedStateHandle()
+            val views = ChatViewSessions(task, preferences)
+            val workScope = views.state.first().networkId
+            views.update { it.select(BuiltInChatView.UNREAD.id, workScope) }
+            assertEquals(work.id, preferences.state.first().defaultId)
+            views.update { it.setDefault(BuiltInChatView.UNREAD.id) }
+            val restored = ChatViewSessions(SavedStateHandle(task.keys().associateWith { task.get<Any?>(it) }), preferences).state.first()
+            assertEquals(BuiltInChatView.UNREAD.rules, restored.activeRules)
+            assertEquals(1L, restored.networkId)
+            assertFalse(restored.atDefault)
+            val startup = ChatViewSessions(SavedStateHandle(), preferences).state.first()
+            assertEquals(BuiltInChatView.UNREAD.id, startup.activeId)
+            assertNull(startup.networkId)
+            assertTrue(startup.atDefault)
+        }
+
+    @Test
     fun `legacy scoped task and explicit All Networks override restore without changing the preset`() =
         runTest {
             val preferences = testChatViewPreferences()
@@ -158,10 +179,13 @@ class ChatViewSessionTest {
         val state = list(ChatViewSession(saved))
         assertEquals(5, state.scopedUnreadCount)
         assertEquals(listOf(5L), state.archivedRows.map { it.bufferId })
-        assertEquals(1L, state.keyboardTarget(ChatKeyboardAction.NEXT, null, 7, ChatListUnreadScope(1, 7, "all"), false))
-        assertNull(state.keyboardTarget(ChatKeyboardAction.NEXT, null, 7, ChatListUnreadScope(1, 7, "work"), false))
-        val directOnly = list(state.views.selectNetwork(3))
-        assertEquals(2L, directOnly.keyboardTarget(ChatKeyboardAction.NEXT, null, 7, null, false))
+        assertEquals(1L, state.keyboardTarget(ChatKeyboardAction.NEXT, null, 7, false))
+        assertNull(state.keyboardTarget(ChatKeyboardAction.NEXT_UNREAD, null, 7, false))
+        val unread = list(state.views.select(BuiltInChatView.UNREAD.id, state.selectedNetworkId))
+        assertEquals(3L, unread.keyboardTarget(ChatKeyboardAction.NEXT, null, 7, false))
+        assertNull(unread.keyboardTarget(ChatKeyboardAction.NEXT, 3, 7, false))
+        val directOnly = list(unread.views.selectNetwork(3))
+        assertEquals(2L, directOnly.keyboardTarget(ChatKeyboardAction.NEXT, null, 7, false))
         val missing = source.project(2, listOf(direct), false)
         assertTrue(missing.active.isEmpty())
         assertTrue(missing.archived.isEmpty())

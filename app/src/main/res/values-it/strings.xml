@@ -2656,8 +2656,8 @@
     <string name="chatlist_views_dms_first">Prima i messaggi diretti</string>
     <string name="chatlist_views_dms_only">Solo messaggi diretti</string>
     <string name="chatlist_views_channels_only">Solo canali</string>
+    <string name="chatlist_views_unread">Messaggi non letti</string>
     <string name="chatlist_views_attention">Da controllare</string>
-    <string name="chatlist_views_shortcuts">Scorciatoie</string>
     <string name="chatlist_views_built_in">Viste predefinite</string>
     <string name="chatlist_views_custom">Viste personalizzate</string>
     <string name="chatlist_views_reset_order">Ripristina ordine</string>
@@ -2691,11 +2691,7 @@
         <item quantity="many">%1$d di chat corrispondenti</item>
         <item quantity="other">%1$d chat corrispondenti</item>
     </plurals>
-    <string name="chatlist_show_unread">Chat non lette</string>
     <string name="chatlist_unread">Non lette</string>
-    <string name="chatlist_unread_clear">Rimuovi il filtro delle chat non lette</string>
-    <string name="chatlist_unread_empty">Non ci sono chat non lette</string>
-    <string name="chatlist_show_all">Mostra tutte le chat</string>
     <string name="network_settings_status_ready">Connesso come %1$s</string>
     <string name="network_settings_status_connecting">Connessione…</string>
     <string name="network_settings_status_registering">Registrazione…</string>

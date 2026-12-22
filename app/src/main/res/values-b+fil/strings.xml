@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_bots_add">Idagdag sa view ng mga bot</string>
     <string name="chatlist_views_bots_remove">Alisin sa view ng mga bot</string>
     <string name="chatlist_views_bots_hint">Pindutin nang matagal ang isang direktang mensahe para idagdag ito sa view ng mga bot.</string>
+    <string name="chatlist_views_unread">Mga hindi pa nababasang mensahe</string>
     <string name="chatlist_views_attention">Kailangan ng pansin</string>
-    <string name="chatlist_views_shortcuts">Mga shortcut</string>
     <string name="chatlist_views_built_in">Mga nakahandang view</string>
     <string name="chatlist_views_custom">Mga sariling view</string>
     <string name="chatlist_views_reset_order">Ibalik ang orihinal na ayos</string>
@@ -2643,11 +2643,7 @@
         <item quantity="one">%1$d chat ang tumutugma</item>
         <item quantity="other">%1$d chat ang tumutugma</item>
     </plurals>
-    <string name="chatlist_show_unread">Mga hindi pa nababasang chat</string>
     <string name="chatlist_unread">Hindi pa nababasa</string>
-    <string name="chatlist_unread_clear">Alisin ang filter ng hindi pa nababasa</string>
-    <string name="chatlist_unread_empty">Walang hindi pa nababasang chat dito</string>
-    <string name="chatlist_show_all">Ipakita ang lahat ng chat</string>
     <string name="network_settings_status_ready">Handa na bilang %1$s</string>
     <string name="network_settings_status_connecting">Kumokonekta…</string>
     <string name="network_settings_status_registering">Nagrerehistro…</string>

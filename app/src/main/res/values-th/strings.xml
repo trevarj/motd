@@ -2562,8 +2562,8 @@
     <string name="chatlist_views_bots_add">เพิ่มในมุมมองบอต</string>
     <string name="chatlist_views_bots_remove">นำออกจากมุมมองบอต</string>
     <string name="chatlist_views_bots_hint">แตะข้อความส่วนตัวค้างไว้เพื่อเพิ่มในมุมมองบอต</string>
+    <string name="chatlist_views_unread">ข้อความที่ยังไม่ได้อ่าน</string>
     <string name="chatlist_views_attention">ต้องตรวจดู</string>
-    <string name="chatlist_views_shortcuts">ทางลัด</string>
     <string name="chatlist_views_built_in">มุมมองที่มีให้</string>
     <string name="chatlist_views_custom">มุมมองที่กำหนดเอง</string>
     <string name="chatlist_views_reset_order">คืนลำดับเดิม</string>
@@ -2595,11 +2595,7 @@
     <plurals name="chatlist_views_matches">
         <item quantity="other">แชทที่ตรงเงื่อนไข %1$d รายการ</item>
     </plurals>
-    <string name="chatlist_show_unread">แชทที่ยังไม่ได้อ่าน</string>
     <string name="chatlist_unread">ยังไม่ได้อ่าน</string>
-    <string name="chatlist_unread_clear">ล้างตัวกรองยังไม่ได้อ่าน</string>
-    <string name="chatlist_unread_empty">ไม่มีแชทที่ยังไม่ได้อ่านที่นี่</string>
-    <string name="chatlist_show_all">แสดงแชททั้งหมด</string>
     <string name="network_settings_status_ready">พร้อมใช้งานในชื่อ %1$s</string>
     <string name="network_settings_status_connecting">กำลังเชื่อมต่อ…</string>
     <string name="network_settings_status_registering">กำลังลงทะเบียน…</string>

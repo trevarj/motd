@@ -2610,8 +2610,8 @@
     <string name="chatlist_views_dms_first">اول پیام‌های مستقیم</string>
     <string name="chatlist_views_dms_only">فقط پیام‌های مستقیم</string>
     <string name="chatlist_views_channels_only">فقط کانال‌ها</string>
+    <string name="chatlist_views_unread">پیام‌های خوانده‌نشده</string>
     <string name="chatlist_views_attention">نیازمند توجه</string>
-    <string name="chatlist_views_shortcuts">میان‌برها</string>
     <string name="chatlist_views_built_in">نماهای آماده</string>
     <string name="chatlist_views_custom">نماهای سفارشی</string>
     <string name="chatlist_views_reset_order">بازنشانی ترتیب</string>
@@ -2644,11 +2644,7 @@
         <item quantity="one">%1$d گفت‌وگوی منطبق</item>
         <item quantity="other">%1$d گفت‌وگوی منطبق</item>
     </plurals>
-    <string name="chatlist_show_unread">گفتگوهای خوانده‌نشده</string>
     <string name="chatlist_unread">خوانده‌نشده</string>
-    <string name="chatlist_unread_clear">پاک کردن فیلتر خوانده‌نشده‌ها</string>
-    <string name="chatlist_unread_empty">اینجا گفتگوی خوانده‌نشده‌ای نیست</string>
-    <string name="chatlist_show_all">نمایش همهٔ گفتگوها</string>
     <string name="network_settings_status_ready">آماده با نام %1$s</string>
     <string name="network_settings_status_connecting">در حال اتصال…</string>
     <string name="network_settings_status_registering">در حال ثبت…</string>

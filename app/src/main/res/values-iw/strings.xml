@@ -2657,8 +2657,8 @@
     <string name="chatlist_views_dms_first">הודעות פרטיות תחילה</string>
     <string name="chatlist_views_dms_only">הודעות פרטיות בלבד</string>
     <string name="chatlist_views_channels_only">ערוצים בלבד</string>
+    <string name="chatlist_views_unread">הודעות שלא נקראו</string>
     <string name="chatlist_views_attention">דורשים תשומת לב</string>
-    <string name="chatlist_views_shortcuts">קיצורי דרך</string>
     <string name="chatlist_views_built_in">תצוגות מובנות</string>
     <string name="chatlist_views_custom">תצוגות מותאמות אישית</string>
     <string name="chatlist_views_reset_order">איפוס הסדר</string>
@@ -2692,11 +2692,7 @@
         <item quantity="two">%1$d שיחות תואמות</item>
         <item quantity="other">%1$d שיחות תואמות</item>
     </plurals>
-    <string name="chatlist_show_unread">שיחות שלא נקראו</string>
     <string name="chatlist_unread">לא נקראו</string>
-    <string name="chatlist_unread_clear">ביטול הסינון לפי שיחות שלא נקראו</string>
-    <string name="chatlist_unread_empty">אין כאן שיחות שלא נקראו</string>
-    <string name="chatlist_show_all">הצגת כל השיחות</string>
     <string name="network_settings_status_ready">מחובר תחת הכינוי %1$s</string>
     <string name="network_settings_status_connecting">מתבצעת התחברות…</string>
     <string name="network_settings_status_registering">מתבצע רישום…</string>

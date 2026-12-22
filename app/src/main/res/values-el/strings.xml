@@ -2610,8 +2610,8 @@
     <string name="chatlist_views_dms_first">Πρώτα τα άμεσα μηνύματα</string>
     <string name="chatlist_views_dms_only">Μόνο άμεσα μηνύματα</string>
     <string name="chatlist_views_channels_only">Μόνο κανάλια</string>
+    <string name="chatlist_views_unread">Μη αναγνωσμένα μηνύματα</string>
     <string name="chatlist_views_attention">Χρειάζονται προσοχή</string>
-    <string name="chatlist_views_shortcuts">Συντομεύσεις</string>
     <string name="chatlist_views_built_in">Ενσωματωμένες προβολές</string>
     <string name="chatlist_views_custom">Προσαρμοσμένες προβολές</string>
     <string name="chatlist_views_reset_order">Επαναφορά σειράς</string>
@@ -2644,11 +2644,7 @@
         <item quantity="one">%1$d συνομιλία ταιριάζει</item>
         <item quantity="other">%1$d συνομιλίες ταιριάζουν</item>
     </plurals>
-    <string name="chatlist_show_unread">Μη αναγνωσμένες συνομιλίες</string>
     <string name="chatlist_unread">Μη αναγνωσμένα</string>
-    <string name="chatlist_unread_clear">Κατάργηση φίλτρου μη αναγνωσμένων</string>
-    <string name="chatlist_unread_empty">Δεν υπάρχουν μη αναγνωσμένες συνομιλίες εδώ</string>
-    <string name="chatlist_show_all">Εμφάνιση όλων των συνομιλιών</string>
     <string name="network_settings_status_ready">Έτοιμο με το ψευδώνυμο %1$s</string>
     <string name="network_settings_status_connecting">Σύνδεση…</string>
     <string name="network_settings_status_registering">Εγγραφή…</string>

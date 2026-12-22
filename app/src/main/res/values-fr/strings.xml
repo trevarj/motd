@@ -2656,8 +2656,8 @@
     <string name="chatlist_views_dms_first">Messages privés en premier</string>
     <string name="chatlist_views_dms_only">Messages privés uniquement</string>
     <string name="chatlist_views_channels_only">Canaux uniquement</string>
+    <string name="chatlist_views_unread">Messages non lus</string>
     <string name="chatlist_views_attention">À traiter</string>
-    <string name="chatlist_views_shortcuts">Raccourcis</string>
     <string name="chatlist_views_built_in">Vues prédéfinies</string>
     <string name="chatlist_views_custom">Vues personnalisées</string>
     <string name="chatlist_views_reset_order">Réinitialiser l’ordre</string>
@@ -2691,11 +2691,7 @@
         <item quantity="many">%1$d de conversations correspondantes</item>
         <item quantity="other">%1$d conversations correspondantes</item>
     </plurals>
-    <string name="chatlist_show_unread">Conversations non lues</string>
     <string name="chatlist_unread">Non lues</string>
-    <string name="chatlist_unread_clear">Effacer le filtre des conversations non lues</string>
-    <string name="chatlist_unread_empty">Aucune conversation non lue ici</string>
-    <string name="chatlist_show_all">Afficher toutes les conversations</string>
     <string name="network_settings_status_ready">Connecté sous le pseudo %1$s</string>
     <string name="network_settings_status_connecting">Connexion…</string>
     <string name="network_settings_status_registering">Enregistrement…</string>

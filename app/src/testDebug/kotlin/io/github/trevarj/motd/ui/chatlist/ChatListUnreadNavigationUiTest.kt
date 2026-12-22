@@ -63,6 +63,8 @@ import io.github.trevarj.motd.ui.nav.ChatKeyboardNavigate
 import io.github.trevarj.motd.ui.nav.ChatListRoute
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.ChatWorkspace
+import io.github.trevarj.motd.ui.nav.SavedMessagesRoute
+import io.github.trevarj.motd.ui.nav.ScheduledMessagesRoute
 import io.github.trevarj.motd.ui.nav.SettingsRoute
 import io.github.trevarj.motd.ui.nav.chatKeyboardAction
 import io.github.trevarj.motd.ui.nav.currentChatListPresentationOwner
@@ -116,13 +118,13 @@ class ChatListUnreadNavigationUiTest {
 
         compose.runOnIdle { nav.navigate(SettingsRoute()) }
         compose.onNodeWithText("Settings overlay").assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_reset_default").assertDoesNotExist()
         compose.runOnIdle { nav.popBackStack() }
         compose.onNodeWithText("Detail 2").assertIsDisplayed()
         assertUnread()
 
         compose.runOnIdle { buffers.chats.value = buffers.chats.value.map { it.copy(unreadCount = 0) } }
-        compose.onNodeWithTag("chatlist_unread_empty").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
         assertUnread()
     }
 
@@ -131,12 +133,12 @@ class ChatListUnreadNavigationUiTest {
     fun unread_is_off_on_fresh_list_and_survives_phone_chat_back() {
         launchList()
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_reset_default").assertDoesNotExist()
         enableUnread()
 
         compose.onNodeWithTag("chatlist_row_1").performClick()
         compose.onNodeWithText("Detail 1").assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_reset_default").assertDoesNotExist()
         compose.runOnIdle { nav.popBackStack() }
         assertUnread()
     }
@@ -158,25 +160,35 @@ class ChatListUnreadNavigationUiTest {
         val menu = compose.onNodeWithTag("chatlist_more_menu")
         val shortcuts = compose.onNodeWithTag("chatlist_keyboard_shortcuts")
         val views = compose.onNodeWithTag("chatlist_views_open")
-        val unread = compose.onNodeWithTag("chatlist_show_unread")
+        val saved = compose.onNodeWithTag("saved_messages_open")
+        val scheduled = compose.onNodeWithTag("scheduled_open_global")
         val divider = compose.onNodeWithTag("chatlist_more_views_divider")
         val activity = compose.onNodeWithTag("chatlist_network_activity")
         more.performClick()
         menu.assertIsDisplayed()
         shortcuts.assertDoesNotExist()
         val viewsTop = views.assertIsDisplayed().getUnclippedBoundsInRoot().top
+        val savedTop = saved.assertIsDisplayed().getUnclippedBoundsInRoot().top
+        val scheduledTop = scheduled.assertIsDisplayed().getUnclippedBoundsInRoot().top
         val dividerTop = divider.assertIsDisplayed().getUnclippedBoundsInRoot().top
         val activityTop = activity.assertIsDisplayed().getUnclippedBoundsInRoot().top
-        assertTrue(viewsTop < dividerTop && dividerTop < activityTop)
-        unread.assertDoesNotExist()
+        assertTrue(viewsTop < savedTop && savedTop < scheduledTop && scheduledTop < dividerTop && dividerTop < activityTop)
 
         views.performClick()
-        unread.performClick()
+        saved.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_view_unread").performClick()
         assertUnread()
         more.performClick()
         activity.assertIsDisplayed()
         views.assertIsDisplayed()
-        unread.assertDoesNotExist()
+        saved.performClick()
+        compose.onNodeWithTag("saved_messages").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(SavedMessagesRoute, nav.currentBackStackEntry?.toRoute<SavedMessagesRoute>())
+            nav.popBackStack()
+        }
+        menu.assertDoesNotExist()
+        assertUnread()
     }
 
     @Test
@@ -308,21 +320,22 @@ class ChatListUnreadNavigationUiTest {
             list: ChatListState,
             current: Long,
             expanded: Boolean = false,
-            unread: ChatListUnreadScope? = null,
-        ) = list.keyboardTarget(ChatKeyboardAction.NEXT, current, folder.id, unread, expanded)
+        ) = list.keyboardTarget(ChatKeyboardAction.NEXT, current, folder.id, expanded)
         assertEquals(4L, next(state, 5))
         assertEquals(1L, next(state, 4))
         assertEquals(5L, next(state, 1))
         assertEquals(3L, next(state, 1, expanded = true))
-        assertEquals(5L, next(state, 4, unread = ChatListUnreadScope(7, null)))
-        assertEquals(1L, next(state, 4, unread = ChatListUnreadScope(8, null)))
+        val unread = state.copy(views = state.views.select(BuiltInChatView.UNREAD.id, state.selectedNetworkId))
+        assertEquals(5L, next(unread, 4))
+        assertEquals(3L, next(unread, 4, expanded = true))
         assertEquals(2L, next(state.copy(folders = listOf(folder.copy(expanded = true))), 4))
         val tabs = state.copy(folderDisplayMode = FolderDisplayMode.TABS)
         assertEquals(2L, next(tabs, 1))
         assertEquals(null, next(tabs, 2))
         val readInCollapsedFolder =
-            state.copy(rows = state.rows + listOf(row(6, 0).copy(folderId = 9), row(7, 1).copy(folderId = 9), row(8, 1)))
-        assertEquals(8L, next(readInCollapsedFolder, 6, unread = ChatListUnreadScope(7, null)))
+            unread.copy(rows = state.rows + listOf(row(6, 0).copy(folderId = 9), row(7, 1).copy(folderId = 9), row(8, 1)))
+        assertEquals(8L, next(readInCollapsedFolder, 6))
+        assertEquals(7L, next(readInCollapsedFolder, 2))
     }
 
     @Test
@@ -336,7 +349,7 @@ class ChatListUnreadNavigationUiTest {
         fun next(
             current: Long?,
             view: BuiltInChatView,
-        ) = state.copy(views = state.views.select(view.id)).keyboardTarget(ChatKeyboardAction.NEXT, current, null, null, false)
+        ) = state.copy(views = state.views.select(view.id)).keyboardTarget(ChatKeyboardAction.NEXT, current, null, false)
 
         assertEquals(anchor.bufferId, next(null, BuiltInChatView.DMS_FIRST))
         assertEquals(pin.bufferId, next(anchor.bufferId, BuiltInChatView.DMS_FIRST))
@@ -389,11 +402,12 @@ class ChatListUnreadNavigationUiTest {
     private fun enableUnread() {
         compose.onNodeWithTag("chatlist_more").performClick()
         compose.onNodeWithTag("chatlist_views_open").performClick()
-        compose.onNodeWithTag("chatlist_show_unread").performClick()
+        compose.onNodeWithTag("chatlist_view_unread").performClick()
     }
 
     private fun assertUnread() {
-        compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_reset_default").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(BuiltInChatView.UNREAD.id, listModel.state.value.views.activeId) }
         compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
     }
 
@@ -434,6 +448,8 @@ class ChatListUnreadNavigationUiTest {
                                     viewModel = model,
                                     audioViewModel = audio,
                                     onOpenSettings = { controller.navigate(SettingsRoute()) },
+                                    onOpenSavedMessages = { controller.navigate(SavedMessagesRoute) },
+                                    onOpenScheduledMessages = { controller.navigate(ScheduledMessagesRoute()) },
                                     onOpenBuffer = { controller.openChat(ChatRoute(it), replaceCurrentChat = false) },
                                     onKeyboardNavigate = { action, hardware ->
                                         controller.openKeyboardChat(entry, false, hardware) { model.keyboardTarget(action, null) }
@@ -472,6 +488,8 @@ class ChatListUnreadNavigationUiTest {
                             },
                         )
                     }
+                    composable<SavedMessagesRoute> { Text("Saved Messages", Modifier.testTag("saved_messages")) }
+                    composable<ScheduledMessagesRoute> { Text("Scheduled Messages") }
                     composable<SettingsRoute> { entry ->
                         settingsBack = { controller.popFrom(entry) }
                         Text("Settings overlay")

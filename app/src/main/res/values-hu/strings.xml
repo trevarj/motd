@@ -2610,8 +2610,8 @@
     <string name="chatlist_views_dms_first">Privát üzenetek elöl</string>
     <string name="chatlist_views_dms_only">Csak privát üzenetek</string>
     <string name="chatlist_views_channels_only">Csak csatornák</string>
+    <string name="chatlist_views_unread">Olvasatlan üzenetek</string>
     <string name="chatlist_views_attention">Figyelmet igényel</string>
-    <string name="chatlist_views_shortcuts">Gyorsparancsok</string>
     <string name="chatlist_views_built_in">Beépített nézetek</string>
     <string name="chatlist_views_custom">Saját nézetek</string>
     <string name="chatlist_views_reset_order">Sorrend visszaállítása</string>
@@ -2644,11 +2644,7 @@
         <item quantity="one">%1$d megfelelő beszélgetés</item>
         <item quantity="other">%1$d megfelelő beszélgetés</item>
     </plurals>
-    <string name="chatlist_show_unread">Olvasatlan beszélgetések</string>
     <string name="chatlist_unread">Olvasatlan</string>
-    <string name="chatlist_unread_clear">Olvasatlanokra szűrés törlése</string>
-    <string name="chatlist_unread_empty">Itt nincsenek olvasatlan beszélgetések</string>
-    <string name="chatlist_show_all">Összes beszélgetés megjelenítése</string>
     <string name="network_settings_status_ready">Kapcsolódva ezzel a becenévvel: %1$s</string>
     <string name="network_settings_status_connecting">Csatlakozás…</string>
     <string name="network_settings_status_registering">Regisztráció…</string>

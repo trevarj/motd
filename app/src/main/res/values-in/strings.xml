@@ -2562,8 +2562,8 @@
     <string name="chatlist_views_bots_add">Tambahkan ke tampilan Bot</string>
     <string name="chatlist_views_bots_remove">Keluarkan dari tampilan Bot</string>
     <string name="chatlist_views_bots_hint">Tekan lama pesan langsung untuk menambahkannya ke tampilan Bot.</string>
+    <string name="chatlist_views_unread">Pesan yang belum dibaca</string>
     <string name="chatlist_views_attention">Perlu perhatian</string>
-    <string name="chatlist_views_shortcuts">Pintasan</string>
     <string name="chatlist_views_built_in">Tampilan bawaan</string>
     <string name="chatlist_views_custom">Tampilan kustom</string>
     <string name="chatlist_views_reset_order">Kembalikan urutan awal</string>
@@ -2595,11 +2595,7 @@
     <plurals name="chatlist_views_matches">
         <item quantity="other">%1$d chat yang cocok</item>
     </plurals>
-    <string name="chatlist_show_unread">Chat belum dibaca</string>
     <string name="chatlist_unread">Belum dibaca</string>
-    <string name="chatlist_unread_clear">Hapus filter belum dibaca</string>
-    <string name="chatlist_unread_empty">Tidak ada chat yang belum dibaca di sini</string>
-    <string name="chatlist_show_all">Tampilkan semua chat</string>
     <string name="network_settings_status_ready">Siap sebagai %1$s</string>
     <string name="network_settings_status_connecting">Menghubungkan…</string>
     <string name="network_settings_status_registering">Mendaftar…</string>

@@ -2656,8 +2656,8 @@
     <string name="chatlist_views_dms_first">Mesajele directe mai întâi</string>
     <string name="chatlist_views_dms_only">Doar mesaje directe</string>
     <string name="chatlist_views_channels_only">Doar canale</string>
+    <string name="chatlist_views_unread">Mesaje necitite</string>
     <string name="chatlist_views_attention">Necesită atenție</string>
-    <string name="chatlist_views_shortcuts">Comenzi rapide</string>
     <string name="chatlist_views_built_in">Vizualizări predefinite</string>
     <string name="chatlist_views_custom">Vizualizări personalizate</string>
     <string name="chatlist_views_reset_order">Resetează ordinea</string>
@@ -2691,11 +2691,7 @@
         <item quantity="few">%1$d conversații corespund</item>
         <item quantity="other">%1$d de conversații corespund</item>
     </plurals>
-    <string name="chatlist_show_unread">Conversații necitite</string>
     <string name="chatlist_unread">Necitite</string>
-    <string name="chatlist_unread_clear">Elimină filtrul pentru conversații necitite</string>
-    <string name="chatlist_unread_empty">Nicio conversație necitită aici</string>
-    <string name="chatlist_show_all">Afișează toate conversațiile</string>
     <string name="network_settings_status_ready">Conectat ca %1$s</string>
     <string name="network_settings_status_connecting">Se conectează…</string>
     <string name="network_settings_status_registering">Se înregistrează…</string>

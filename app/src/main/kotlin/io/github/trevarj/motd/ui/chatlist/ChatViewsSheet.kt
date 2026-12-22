@@ -24,7 +24,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DragHandle
@@ -32,8 +31,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MarkChatUnread
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -136,6 +133,7 @@ private val BuiltInChatView.label: Int
             BuiltInChatView.DMS_FIRST -> R.string.chatlist_views_dms_first
             BuiltInChatView.DMS_ONLY -> R.string.chatlist_views_dms_only
             BuiltInChatView.CHANNELS_ONLY -> R.string.chatlist_views_channels_only
+            BuiltInChatView.UNREAD -> R.string.chatlist_views_unread
             BuiltInChatView.NEEDS_ATTENTION -> R.string.chatlist_views_attention
             BuiltInChatView.BOTS -> R.string.chatlist_views_bots
         }
@@ -275,12 +273,7 @@ internal fun ChatViewsSheet(
     folderScope: ChatFolderScope,
     previewRows: PreviewRows,
     onSelectNetwork: (Long?) -> Unit,
-    unreadActive: Boolean,
-    unreadAvailable: Boolean,
-    onToggleUnread: () -> Unit,
-    onOpenSavedMessages: (() -> Unit)?,
     onUpdate: UpdateViews,
-    onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val session = list.views
@@ -358,13 +351,12 @@ internal fun ChatViewsSheet(
                         list.networks,
                         onSelectNetwork,
                         pickerScroll,
-                        unreadActive,
-                        unreadAvailable,
-                        onToggleUnread,
-                        onOpenSavedMessages,
                         onManage = { managing = true },
                         onCreate = { draft = ViewDraft(networkId = session.networkId) },
-                        onSelect = onSelect,
+                        onSelect = { id, networkId ->
+                            if (id != session.activeId) onUpdate { it.select(id, networkId) }
+                            onDismiss()
+                        },
                     )
                 }
             }
@@ -442,13 +434,9 @@ private fun ColumnScope.ViewPicker(
     networks: List<NetworkEntity>,
     onSelectNetwork: (Long?) -> Unit,
     scroll: ScrollState,
-    unreadActive: Boolean,
-    unreadAvailable: Boolean,
-    onToggleUnread: () -> Unit,
-    onOpenSavedMessages: (() -> Unit)?,
     onManage: () -> Unit,
     onCreate: () -> Unit,
-    onSelect: (String) -> Unit,
+    onSelect: (String, Long?) -> Unit,
 ) {
     ViewHeader(R.string.chatlist_views_title) {
         TextButton(onClick = onManage, colors = readableTextButtonColors(), modifier = Modifier.testTag("chatlist_views_manage")) {
@@ -473,42 +461,6 @@ private fun ColumnScope.ViewPicker(
             Icon(Icons.Filled.Add, null)
             Text(stringResource(R.string.chatlist_views_create), modifier = Modifier.padding(start = 12.dp))
         }
-        if (unreadActive || unreadAvailable || onOpenSavedMessages != null) {
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            SectionLabel(R.string.chatlist_views_shortcuts)
-            if (unreadActive || unreadAvailable) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("chatlist_show_unread")
-                        .toggleable(unreadActive, role = Role.Switch) { onToggleUnread() }
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(Icons.Outlined.MarkChatUnread, null, tint = viewAccent())
-                    Text(stringResource(R.string.chatlist_show_unread), modifier = Modifier.weight(1f))
-                    Switch(checked = unreadActive, onCheckedChange = null)
-                }
-            }
-            if (onOpenSavedMessages != null) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("saved_messages_open")
-                        .clickable(role = Role.Button, onClick = onOpenSavedMessages)
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(Icons.Outlined.StarBorder, null, tint = viewAccent())
-                    Text(stringResource(R.string.saved_messages_title), modifier = Modifier.weight(1f))
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
-                }
-            }
-        }
     }
 }
 
@@ -529,10 +481,10 @@ private fun ViewChoice(
     scopes: ViewScopes,
     networks: List<NetworkEntity>,
     numbers: NumberFormat,
-    onSelect: (String) -> Unit,
+    onSelect: (String, Long?) -> Unit,
 ) {
     val active = view.id == session.activeId
-    val networkId = if (active) session.networkId else view.networkId
+    val networkId = if (active || view.id == BuiltInChatView.UNREAD.id) session.networkId else view.networkId
     val rows = scopes[networkId].rows
     val count = rememberMatchCount(rows, view.rules, session.saved.botOverrides)
     val matches = pluralStringResource(R.plurals.chatlist_views_matches, count, count)
@@ -545,7 +497,7 @@ private fun ViewChoice(
                 .clip(MaterialTheme.shapes.medium)
                 .background(if (active) scheme.secondaryContainer else Color.Transparent)
                 .testTag("chatlist_view_${view.id}")
-                .selectable(active, role = Role.RadioButton, onClick = { onSelect(view.id) })
+                .selectable(active, role = Role.RadioButton, onClick = { onSelect(view.id, networkId) })
                 .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

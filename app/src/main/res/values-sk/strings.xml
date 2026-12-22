@@ -2703,8 +2703,8 @@
     <string name="chatlist_views_dms_first">Najprv súkromné konverzácie</string>
     <string name="chatlist_views_dms_only">Len súkromné konverzácie</string>
     <string name="chatlist_views_channels_only">Len kanály</string>
+    <string name="chatlist_views_unread">Neprečítané správy</string>
     <string name="chatlist_views_attention">Vyžadujú pozornosť</string>
-    <string name="chatlist_views_shortcuts">Skratky</string>
     <string name="chatlist_views_built_in">Vstavané zobrazenia</string>
     <string name="chatlist_views_custom">Vlastné zobrazenia</string>
     <string name="chatlist_views_reset_order">Obnoviť poradie</string>
@@ -2739,11 +2739,7 @@
         <item quantity="many">%1$d vyhovujúcej konverzácie</item>
         <item quantity="other">%1$d vyhovujúcich konverzácií</item>
     </plurals>
-    <string name="chatlist_show_unread">Neprečítané konverzácie</string>
     <string name="chatlist_unread">Neprečítané</string>
-    <string name="chatlist_unread_clear">Zrušiť filter neprečítaných konverzácií</string>
-    <string name="chatlist_unread_empty">Nie sú tu žiadne neprečítané konverzácie</string>
-    <string name="chatlist_show_all">Zobraziť všetky konverzácie</string>
     <string name="network_settings_status_ready">Pripravené pod prezývkou %1$s</string>
     <string name="network_settings_status_connecting">Pripája sa…</string>
     <string name="network_settings_status_registering">Prebieha registrácia…</string>

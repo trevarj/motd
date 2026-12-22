@@ -67,15 +67,16 @@ class ChatViewPreferencesTest {
         withViews { views ->
             store.edit {
                 it[CHAT_VIEWS_KEY] =
-                    """{"activeId":"work","builtIns":["all","bots"],"custom":[{"id":"work","name":"Work","rules":{"type":"DMS"}}],"botOverrides":{"2":false}}"""
+                    """{"activeId":"work","builtIns":["all","bots","needs_attention","channels_only","dms_first","dms_only"],"custom":[{"id":"work","name":"Work","rules":{"type":"DMS"}}],"botOverrides":{"2":false}}"""
             }
             val migrated = views.state.first()
             assertEquals("work", migrated.defaultId)
             assertEquals(listOf(SavedChatView("work", "Work", BuiltInChatView.DMS_ONLY.rules)), migrated.custom)
-            assertEquals(BuiltInChatView.BOTS, migrated.builtIns[1])
+            assertEquals(listOf("all", "bots", "unread", "needs_attention", "channels_only", "dms_first", "dms_only"), migrated.builtIns.map { it.id })
             assertEquals(mapOf(2L to false), migrated.botOverrides)
-            views.update { it.copy(defaultId = BuiltInChatView.ALL.id) }
-            assertEquals(migrated.copy(defaultId = "all"), ChatViewPreferences(context).state.first())
+            val reordered = migrated.builtIns - BuiltInChatView.UNREAD + BuiltInChatView.UNREAD
+            views.update { it.copy(defaultId = BuiltInChatView.UNREAD.id, builtIns = reordered) }
+            assertEquals(migrated.copy(defaultId = "unread", builtIns = reordered), ChatViewPreferences(context).state.first())
         }
 
     @Test
@@ -118,7 +119,7 @@ class ChatViewPreferencesTest {
             val state = views.state.first()
             assertEquals("all", state.defaultId)
             assertEquals(ChatViewRules(), state.rulesFor(state.defaultId))
-            assertEquals(listOf("all", "channels_only", "dms_only", "dms_first", "needs_attention", "bots"), state.builtIns.map { it.id })
+            assertEquals(listOf("all", "channels_only", "dms_only", "dms_first", "unread", "needs_attention", "bots"), state.builtIns.map { it.id })
             assertEquals(
                 listOf(
                     SavedChatView("ok", "Triage", ChatViewRules(activity = ChatViewActivity.MENTIONS)),

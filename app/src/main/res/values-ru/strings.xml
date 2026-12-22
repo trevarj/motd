@@ -2704,8 +2704,8 @@
     <string name="chatlist_views_dms_first">Сначала личные чаты</string>
     <string name="chatlist_views_dms_only">Только личные чаты</string>
     <string name="chatlist_views_channels_only">Только каналы</string>
+    <string name="chatlist_views_unread">Непрочитанные сообщения</string>
     <string name="chatlist_views_attention">Требуют внимания</string>
-    <string name="chatlist_views_shortcuts">Быстрый доступ</string>
     <string name="chatlist_views_built_in">Встроенные представления</string>
     <string name="chatlist_views_custom">Пользовательские представления</string>
     <string name="chatlist_views_reset_order">Сбросить порядок</string>
@@ -2740,11 +2740,7 @@
         <item quantity="many">%1$d подходящих чатов</item>
         <item quantity="other">%1$d подходящего чата</item>
     </plurals>
-    <string name="chatlist_show_unread">Непрочитанные чаты</string>
     <string name="chatlist_unread">Непрочитанные</string>
-    <string name="chatlist_unread_clear">Сбросить фильтр непрочитанных чатов</string>
-    <string name="chatlist_unread_empty">Здесь нет непрочитанных чатов</string>
-    <string name="chatlist_show_all">Показать все чаты</string>
     <string name="network_settings_status_ready">В сети под ником %1$s</string>
     <string name="network_settings_status_connecting">Подключение…</string>
     <string name="network_settings_status_registering">Регистрация…</string>

@@ -2562,8 +2562,8 @@
     <string name="chatlist_views_bots_add">ボットビューに追加</string>
     <string name="chatlist_views_bots_remove">ボットビューから削除</string>
     <string name="chatlist_views_bots_hint">ダイレクトメッセージを長押しすると、ボットビューに追加できます。</string>
+    <string name="chatlist_views_unread">未読メッセージ</string>
     <string name="chatlist_views_attention">要確認</string>
-    <string name="chatlist_views_shortcuts">ショートカット</string>
     <string name="chatlist_views_built_in">標準ビュー</string>
     <string name="chatlist_views_custom">カスタムビュー</string>
     <string name="chatlist_views_reset_order">表示順をリセット</string>
@@ -2595,11 +2595,7 @@
     <plurals name="chatlist_views_matches">
         <item quantity="other">条件に一致するチャット：%1$d件</item>
     </plurals>
-    <string name="chatlist_show_unread">未読のチャット</string>
     <string name="chatlist_unread">未読</string>
-    <string name="chatlist_unread_clear">未読の絞り込みを解除</string>
-    <string name="chatlist_unread_empty">未読のチャットはありません</string>
-    <string name="chatlist_show_all">すべてのチャットを表示</string>
     <string name="network_settings_status_ready">%1$s として接続済み</string>
     <string name="network_settings_status_connecting">接続中…</string>
     <string name="network_settings_status_registering">登録中…</string>

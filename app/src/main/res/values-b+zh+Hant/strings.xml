@@ -2562,8 +2562,8 @@
     <string name="chatlist_views_bots_add">加入機器人檢視</string>
     <string name="chatlist_views_bots_remove">從機器人檢視移除</string>
     <string name="chatlist_views_bots_hint">長按私訊即可將它加入機器人檢視。</string>
+    <string name="chatlist_views_unread">未讀訊息</string>
     <string name="chatlist_views_attention">待查看</string>
-    <string name="chatlist_views_shortcuts">捷徑</string>
     <string name="chatlist_views_built_in">內建檢視</string>
     <string name="chatlist_views_custom">自訂檢視</string>
     <string name="chatlist_views_reset_order">重設順序</string>
@@ -2595,11 +2595,7 @@
     <plurals name="chatlist_views_matches">
         <item quantity="other">%1$d 個聊天符合條件</item>
     </plurals>
-    <string name="chatlist_show_unread">未讀聊天</string>
     <string name="chatlist_unread">未讀</string>
-    <string name="chatlist_unread_clear">清除未讀篩選條件</string>
-    <string name="chatlist_unread_empty">這裡沒有未讀聊天</string>
-    <string name="chatlist_show_all">顯示所有聊天</string>
     <string name="network_settings_status_ready">已就緒，暱稱為 %1$s</string>
     <string name="network_settings_status_connecting">連線中…</string>
     <string name="network_settings_status_registering">註冊中…</string>

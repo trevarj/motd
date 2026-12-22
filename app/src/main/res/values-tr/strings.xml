@@ -2610,8 +2610,8 @@
     <string name="chatlist_views_dms_first">Önce doğrudan mesajlar</string>
     <string name="chatlist_views_dms_only">Yalnızca doğrudan mesajlar</string>
     <string name="chatlist_views_channels_only">Yalnızca kanallar</string>
+    <string name="chatlist_views_unread">Okunmamış mesajlar</string>
     <string name="chatlist_views_attention">İlgi bekleyenler</string>
-    <string name="chatlist_views_shortcuts">Kısayollar</string>
     <string name="chatlist_views_built_in">Yerleşik görünümler</string>
     <string name="chatlist_views_custom">Özel görünümler</string>
     <string name="chatlist_views_reset_order">Sıralamayı sıfırla</string>
@@ -2644,11 +2644,7 @@
         <item quantity="one">%1$d eşleşen sohbet</item>
         <item quantity="other">%1$d eşleşen sohbet</item>
     </plurals>
-    <string name="chatlist_show_unread">Okunmamış sohbetler</string>
     <string name="chatlist_unread">Okunmamış</string>
-    <string name="chatlist_unread_clear">Okunmamış filtresini temizle</string>
-    <string name="chatlist_unread_empty">Burada okunmamış sohbet yok</string>
-    <string name="chatlist_show_all">Tüm sohbetleri göster</string>
     <string name="network_settings_status_ready">%1$s olarak hazır</string>
     <string name="network_settings_status_connecting">Bağlanıyor…</string>
     <string name="network_settings_status_registering">Kayıt yapılıyor…</string>

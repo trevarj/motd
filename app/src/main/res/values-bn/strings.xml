@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_bots_add">বট ভিউতে যোগ করুন</string>
     <string name="chatlist_views_bots_remove">বট ভিউ থেকে সরান</string>
     <string name="chatlist_views_bots_hint">বট ভিউতে যোগ করতে কোনো সরাসরি বার্তা চেপে ধরুন।</string>
+    <string name="chatlist_views_unread">অপঠিত বার্তা</string>
     <string name="chatlist_views_attention">নজর দেওয়া দরকার</string>
-    <string name="chatlist_views_shortcuts">শর্টকাট</string>
     <string name="chatlist_views_built_in">আগে থেকে থাকা ভিউ</string>
     <string name="chatlist_views_custom">নিজের তৈরি ভিউ</string>
     <string name="chatlist_views_reset_order">আগের ক্রম ফেরান</string>
@@ -2643,11 +2643,7 @@
         <item quantity="one">শর্ত মেলে এমন %1$dটি চ্যাট</item>
         <item quantity="other">শর্ত মেলে এমন %1$dটি চ্যাট</item>
     </plurals>
-    <string name="chatlist_show_unread">অপঠিত চ্যাট</string>
     <string name="chatlist_unread">অপঠিত</string>
-    <string name="chatlist_unread_clear">অপঠিত চ্যাটের ফিল্টার সরান</string>
-    <string name="chatlist_unread_empty">এখানে কোনো অপঠিত চ্যাট নেই</string>
-    <string name="chatlist_show_all">সব চ্যাট দেখান</string>
     <string name="network_settings_status_ready">%1$s নামে প্রস্তুত</string>
     <string name="network_settings_status_connecting">সংযোগ করা হচ্ছে…</string>
     <string name="network_settings_status_registering">নিবন্ধন করা হচ্ছে…</string>

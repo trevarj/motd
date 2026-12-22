@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_dms_first">Yksityisviestit ensin</string>
     <string name="chatlist_views_dms_only">Vain yksityisviestit</string>
     <string name="chatlist_views_channels_only">Vain kanavat</string>
+    <string name="chatlist_views_unread">Lukemattomat viestit</string>
     <string name="chatlist_views_attention">Huomiota vaativat</string>
-    <string name="chatlist_views_shortcuts">Pikavalinnat</string>
     <string name="chatlist_views_built_in">Valmiit näkymät</string>
     <string name="chatlist_views_custom">Omat näkymät</string>
     <string name="chatlist_views_reset_order">Palauta järjestys</string>
@@ -2643,11 +2643,7 @@
         <item quantity="one">%1$d suodatusta vastaava keskustelu</item>
         <item quantity="other">%1$d suodatusta vastaavaa keskustelua</item>
     </plurals>
-    <string name="chatlist_show_unread">Lukemattomat keskustelut</string>
     <string name="chatlist_unread">Lukemattomat</string>
-    <string name="chatlist_unread_clear">Poista lukemattomien suodatin</string>
-    <string name="chatlist_unread_empty">Ei lukemattomia keskusteluja</string>
-    <string name="chatlist_show_all">Näytä kaikki keskustelut</string>
     <string name="network_settings_status_ready">Valmis nimimerkillä %1$s</string>
     <string name="network_settings_status_connecting">Yhdistetään…</string>
     <string name="network_settings_status_registering">Rekisteröidytään…</string>

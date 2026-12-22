@@ -2798,8 +2798,8 @@
     <string name="chatlist_views_dms_first">الرسائل المباشرة أولًا</string>
     <string name="chatlist_views_dms_only">الرسائل المباشرة فقط</string>
     <string name="chatlist_views_channels_only">القنوات فقط</string>
+    <string name="chatlist_views_unread">الرسائل غير المقروءة</string>
     <string name="chatlist_views_attention">تحتاج إلى انتباه</string>
-    <string name="chatlist_views_shortcuts">الاختصارات</string>
     <string name="chatlist_views_built_in">طرق العرض المضمّنة</string>
     <string name="chatlist_views_custom">طرق العرض المخصّصة</string>
     <string name="chatlist_views_reset_order">إعادة ضبط الترتيب</string>
@@ -2836,11 +2836,7 @@
         <item quantity="many">%1$d محادثة مطابقة</item>
         <item quantity="other">%1$d محادثة مطابقة</item>
     </plurals>
-    <string name="chatlist_show_unread">المحادثات غير المقروءة</string>
     <string name="chatlist_unread">غير مقروءة</string>
-    <string name="chatlist_unread_clear">إلغاء تصفية غير المقروءة</string>
-    <string name="chatlist_unread_empty">لا محادثات غير مقروءة هنا</string>
-    <string name="chatlist_show_all">عرض كل المحادثات</string>
     <string name="network_settings_status_ready">جاهز باسم %1$s</string>
     <string name="network_settings_status_connecting">جارٍ الاتصال…</string>
     <string name="network_settings_status_registering">جارٍ التسجيل…</string>

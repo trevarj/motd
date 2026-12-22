@@ -2610,8 +2610,8 @@
     <string name="chatlist_views_dms_first">Личните чатове първо</string>
     <string name="chatlist_views_dms_only">Само лични чатове</string>
     <string name="chatlist_views_channels_only">Само канали</string>
+    <string name="chatlist_views_unread">Непрочетени съобщения</string>
     <string name="chatlist_views_attention">Изискват внимание</string>
-    <string name="chatlist_views_shortcuts">Бърз достъп</string>
     <string name="chatlist_views_built_in">Вградени изгледи</string>
     <string name="chatlist_views_custom">Персонализирани изгледи</string>
     <string name="chatlist_views_reset_order">Възстановяване на реда</string>
@@ -2644,11 +2644,7 @@
         <item quantity="one">%1$d чат отговаря на условията</item>
         <item quantity="other">%1$d чата отговарят на условията</item>
     </plurals>
-    <string name="chatlist_show_unread">Непрочетени чатове</string>
     <string name="chatlist_unread">Непрочетени</string>
-    <string name="chatlist_unread_clear">Изчистване на филтъра за непрочетени</string>
-    <string name="chatlist_unread_empty">Тук няма непрочетени чатове</string>
-    <string name="chatlist_show_all">Показване на всички чатове</string>
     <string name="network_settings_status_ready">На линия като %1$s</string>
     <string name="network_settings_status_connecting">Свързване…</string>
     <string name="network_settings_status_registering">Регистриране…</string>

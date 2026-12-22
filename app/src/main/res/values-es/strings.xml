@@ -2656,8 +2656,8 @@
     <string name="chatlist_views_dms_first">Mensajes directos primero</string>
     <string name="chatlist_views_dms_only">Solo mensajes directos</string>
     <string name="chatlist_views_channels_only">Solo canales</string>
+    <string name="chatlist_views_unread">Mensajes sin leer</string>
     <string name="chatlist_views_attention">Requieren atención</string>
-    <string name="chatlist_views_shortcuts">Accesos directos</string>
     <string name="chatlist_views_built_in">Vistas predefinidas</string>
     <string name="chatlist_views_custom">Vistas personalizadas</string>
     <string name="chatlist_views_reset_order">Restablecer orden</string>
@@ -2691,11 +2691,7 @@
         <item quantity="many">%1$d de chats coinciden</item>
         <item quantity="other">%1$d chats coinciden</item>
     </plurals>
-    <string name="chatlist_show_unread">Chats sin leer</string>
     <string name="chatlist_unread">Sin leer</string>
-    <string name="chatlist_unread_clear">Quitar el filtro de chats sin leer</string>
-    <string name="chatlist_unread_empty">No hay chats sin leer aquí</string>
-    <string name="chatlist_show_all">Mostrar todos los chats</string>
     <string name="network_settings_status_ready">Conectado como %1$s</string>
     <string name="network_settings_status_connecting">Conectando…</string>
     <string name="network_settings_status_registering">Registrando…</string>

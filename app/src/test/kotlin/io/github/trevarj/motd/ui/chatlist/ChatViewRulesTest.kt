@@ -97,7 +97,7 @@ class ChatViewRulesTest {
                 channel.copy(bufferId = 8, type = BufferType.SERVER, unreadCount = 2, mentionCount = 1),
             )
         assertEquals(listOf(unread, mention), rows.filter(BuiltInChatView.NEEDS_ATTENTION.rules::matches))
-        assertEquals(listOf(plain, unread), rows.filter(ChatViewRules(activity = ChatViewActivity.UNREAD)::matches))
+        assertEquals(listOf(plain, unread), rows.filter(BuiltInChatView.UNREAD.rules::matches))
         assertEquals(listOf(mention, muted), rows.filter(ChatViewRules(activity = ChatViewActivity.MENTIONS)::matches))
         val triage = ChatViewRules(type = ChatViewType.CHANNELS, activity = ChatViewActivity.MENTIONS, mute = ChatViewMute.MUTED)
         assertEquals(listOf(mention), rows.filter(triage::matches))

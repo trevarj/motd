@@ -2702,8 +2702,8 @@
     <string name="chatlist_views_dms_first">Najprej zasebni pogovori</string>
     <string name="chatlist_views_dms_only">Samo zasebni pogovori</string>
     <string name="chatlist_views_channels_only">Samo kanali</string>
+    <string name="chatlist_views_unread">Neprebrana sporočila</string>
     <string name="chatlist_views_attention">Za pregled</string>
-    <string name="chatlist_views_shortcuts">Bližnjice</string>
     <string name="chatlist_views_built_in">Vgrajeni pogledi</string>
     <string name="chatlist_views_custom">Pogledi po meri</string>
     <string name="chatlist_views_reset_order">Obnovi prvotni vrstni red</string>
@@ -2739,11 +2739,7 @@
         <item quantity="few">%1$d ustrezni pogovori</item>
         <item quantity="other">%1$d ustreznih pogovorov</item>
     </plurals>
-    <string name="chatlist_show_unread">Neprebrani pogovori</string>
     <string name="chatlist_unread">Neprebrano</string>
-    <string name="chatlist_unread_clear">Počisti filter neprebranih</string>
-    <string name="chatlist_unread_empty">Tu ni neprebranih pogovorov</string>
-    <string name="chatlist_show_all">Prikaži vse pogovore</string>
     <string name="network_settings_status_ready">Prijavljeni ste kot %1$s</string>
     <string name="network_settings_status_connecting">Vzpostavljanje povezave …</string>
     <string name="network_settings_status_registering">Registracija …</string>

@@ -107,7 +107,6 @@ internal fun ChatKeyboardAction.target(
 internal fun ChatKeyboardAction.target(
     rows: List<ChatListRow>,
     current: Long?,
-    unreadOnly: Boolean = false,
 ): Long? {
     if (rows.isEmpty()) return null
     var index = rows.indexOfFirst { it.bufferId == current }
@@ -115,7 +114,7 @@ internal fun ChatKeyboardAction.target(
     repeat(rows.size) {
         index = Math.floorMod(index + step, rows.size)
         val row = rows[index]
-        if (row.bufferId != current && row.type != BufferType.SERVER && (!(unreadOnly || unread) || isUnreadChat(row))) return row.bufferId
+        if (row.bufferId != current && row.type != BufferType.SERVER && (!unread || isUnreadChat(row))) return row.bufferId
     }
     return null
 }

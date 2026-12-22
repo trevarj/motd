@@ -2703,8 +2703,8 @@
     <string name="chatlist_views_dms_first">Nejdřív soukromé chaty</string>
     <string name="chatlist_views_dms_only">Jen soukromé chaty</string>
     <string name="chatlist_views_channels_only">Jen kanály</string>
+    <string name="chatlist_views_unread">Nepřečtené zprávy</string>
     <string name="chatlist_views_attention">Vyžadují pozornost</string>
-    <string name="chatlist_views_shortcuts">Zkratky</string>
     <string name="chatlist_views_built_in">Vestavěné pohledy</string>
     <string name="chatlist_views_custom">Vlastní pohledy</string>
     <string name="chatlist_views_reset_order">Obnovit pořadí</string>
@@ -2739,11 +2739,7 @@
         <item quantity="many">%1$d odpovídajícího chatu</item>
         <item quantity="other">%1$d odpovídajících chatů</item>
     </plurals>
-    <string name="chatlist_show_unread">Nepřečtené chaty</string>
     <string name="chatlist_unread">Nepřečtené</string>
-    <string name="chatlist_unread_clear">Zrušit filtr nepřečtených</string>
-    <string name="chatlist_unread_empty">Nejsou tu žádné nepřečtené chaty</string>
-    <string name="chatlist_show_all">Zobrazit všechny chaty</string>
     <string name="network_settings_status_ready">Připojeno jako %1$s</string>
     <string name="network_settings_status_connecting">Připojování…</string>
     <string name="network_settings_status_registering">Registrace…</string>

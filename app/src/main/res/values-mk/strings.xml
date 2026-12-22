@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_dms_first">Прво приватните разговори</string>
     <string name="chatlist_views_dms_only">Само приватни разговори</string>
     <string name="chatlist_views_channels_only">Само канали</string>
+    <string name="chatlist_views_unread">Непрочитани пораки</string>
     <string name="chatlist_views_attention">Бара внимание</string>
-    <string name="chatlist_views_shortcuts">Кратенки</string>
     <string name="chatlist_views_built_in">Вградени прикази</string>
     <string name="chatlist_views_custom">Прилагодени прикази</string>
     <string name="chatlist_views_reset_order">Врати го почетниот редослед</string>
@@ -2644,11 +2644,7 @@
         <item quantity="one">%1$d соодветен разговор</item>
         <item quantity="other">%1$d соодветни разговори</item>
     </plurals>
-    <string name="chatlist_show_unread">Непрочитани разговори</string>
     <string name="chatlist_unread">Непрочитано</string>
-    <string name="chatlist_unread_clear">Исчисти го филтерот за непрочитани</string>
-    <string name="chatlist_unread_empty">Тука нема непрочитани разговори</string>
-    <string name="chatlist_show_all">Прикажи ги сите разговори</string>
     <string name="network_settings_status_ready">Подготвено како %1$s</string>
     <string name="network_settings_status_connecting">Се воспоставува врска…</string>
     <string name="network_settings_status_registering">Се регистрира…</string>

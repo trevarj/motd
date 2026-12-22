@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_dms_first">Direkte beskeder først</string>
     <string name="chatlist_views_dms_only">Kun direkte beskeder</string>
     <string name="chatlist_views_channels_only">Kun kanaler</string>
+    <string name="chatlist_views_unread">Ulæste beskeder</string>
     <string name="chatlist_views_attention">Kræver opmærksomhed</string>
-    <string name="chatlist_views_shortcuts">Genveje</string>
     <string name="chatlist_views_built_in">Indbyggede visninger</string>
     <string name="chatlist_views_custom">Egne visninger</string>
     <string name="chatlist_views_reset_order">Nulstil rækkefølgen</string>
@@ -2643,11 +2643,7 @@
         <item quantity="one">%1$d matchende chat</item>
         <item quantity="other">%1$d matchende chats</item>
     </plurals>
-    <string name="chatlist_show_unread">Ulæste chats</string>
     <string name="chatlist_unread">Ulæste</string>
-    <string name="chatlist_unread_clear">Fjern filter for ulæste chats</string>
-    <string name="chatlist_unread_empty">Ingen ulæste chats her</string>
-    <string name="chatlist_show_all">Vis alle chats</string>
     <string name="network_settings_status_ready">Klar som %1$s</string>
     <string name="network_settings_status_connecting">Opretter forbindelse …</string>
     <string name="network_settings_status_registering">Registrerer …</string>

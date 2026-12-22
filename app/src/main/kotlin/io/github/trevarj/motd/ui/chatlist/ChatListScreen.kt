@@ -90,6 +90,7 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.Warning
@@ -102,7 +103,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -235,7 +235,6 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.service.PresenceKey
 import io.github.trevarj.motd.service.PresenceState
-import io.github.trevarj.motd.service.isUnreadChat
 import io.github.trevarj.motd.ui.components.AdvertisedActivityDot
 import io.github.trevarj.motd.ui.components.AudioMiniPlayer
 import io.github.trevarj.motd.ui.components.AudioPlaybackViewModel
@@ -401,7 +400,6 @@ internal fun ChatListScreen(
         state = state,
         onUpdateChatViews = viewModel::updateChatViews,
         onDefaultBufferAvailable = onDefaultBufferAvailable,
-        unreadFilter = viewModel.unreadFilter,
         folderSelection = viewModel.folderSelection,
         foolsExpansion = viewModel.foolsExpansion,
         onKeyboardNavigate = onKeyboardNavigate.takeIf { appContentVisible && !(communityAllowed && community.picker) },
@@ -514,13 +512,6 @@ private fun chatListTopBarMode(
         else -> ChatListTopBarMode.DEFAULT
     }
 
-// null in the saved flow means disabled; null IDs mean All Networks / All chats.
-data class ChatListUnreadScope(
-    val networkId: Long?,
-    val folderId: Long?,
-    val viewId: String = BuiltInChatView.ALL.id,
-) : java.io.Serializable
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatListContent(
@@ -594,7 +585,6 @@ internal fun ChatListContent(
     onConsumeNewConversationJoin: (Long) -> Boolean = { false },
     onOpenScheduledMessages: (() -> Unit)? = null,
     onOpenSavedMessages: (() -> Unit)? = null,
-    unreadFilter: MutableStateFlow<ChatListUnreadScope?> = remember { MutableStateFlow(null) },
     folderSelection: MutableStateFlow<Long?> = remember { MutableStateFlow(null) },
     foolsExpansion: MutableStateFlow<Boolean> = remember { MutableStateFlow(false) },
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
@@ -651,14 +641,9 @@ internal fun ChatListContent(
             folderSelection.compareAndSet(selectedFolderId, effectiveFolderId)
         }
     }
-    val unreadScope by unreadFilter.collectAsStateWithLifecycle()
     val ordinaryList = !archiveMode && !invitationMode
     val viewActive = ordinaryList && chatViews.activeId != BuiltInChatView.ALL.id
     val rules = if (viewActive) chatViews.activeRules else BuiltInChatView.ALL.rules
-    val unreadOnly =
-        !state.loading &&
-            unreadScope?.let { it.networkId == state.selectedNetworkId && it.folderId == effectiveFolderId && it.viewId == chatViews.activeId } == true
-    val filterUnread = unreadOnly && ordinaryList
     val scopedRows =
         when {
             archiveMode -> state.archivedRows
@@ -668,7 +653,7 @@ internal fun ChatListContent(
     val folders = if (state.folderDisplayMode == FolderDisplayMode.INLINE) state.folders else emptyList()
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     val presentation =
-        remember(scopedRows, folders, state.friends, state.fools, selectedBufferId, state.foolAccounts, rules, locale, filterUnread, chatViews.saved.botOverrides) {
+        remember(scopedRows, folders, state.friends, state.fools, selectedBufferId, state.foolAccounts, rules, locale, chatViews.saved.botOverrides) {
             presentChatFolders(
                 scopedRows,
                 folders,
@@ -678,43 +663,19 @@ internal fun ChatListContent(
                 state.foolAccounts,
                 rules,
                 locale,
-                filterUnread,
                 chatViews.saved.botOverrides,
             )
         }
     val displayedRows = presentation.rows
     if (onDefaultBufferAvailable != null && selectedBufferId == null && !state.loading && ordinaryList) {
         LaunchedEffect(presentation, onDefaultBufferAvailable) {
-            val candidates = if (viewActive || filterUnread) presentation.navigationRows(foolsExpansion.value) else state.rows
+            val candidates = if (viewActive) presentation.navigationRows(foolsExpansion.value) else state.rows
             defaultChatBufferId(candidates)?.let(onDefaultBufferAvailable)
         }
     }
     var scrollToTopSignal by rememberSaveable { mutableIntStateOf(0) }
 
-    // A placeholder cannot invalidate a saved scope. A resolved mismatch never filters the new list.
-    SideEffect {
-        val enabledScope = unreadScope
-        if (!state.loading && enabledScope != null && !unreadOnly && unreadFilter.compareAndSet(enabledScope, null)) {
-            scrollToTopSignal++
-        }
-    }
-
-    fun setUnreadFilter(enabled: Boolean) {
-        if (enabled && state.loading) return
-        val scope = if (enabled) ChatListUnreadScope(state.selectedNetworkId, effectiveFolderId, chatViews.activeId) else null
-        if (unreadFilter.value == scope) return
-        unreadFilter.value = scope
-        scrollToTopSignal++
-    }
-
-    fun selectView(id: String) {
-        showViews = false
-        setUnreadFilter(false)
-        onUpdateChatViews { it.select(id) }
-    }
-
     fun selectNetwork(id: Long?) {
-        if (id != state.selectedNetworkId) setUnreadFilter(false)
         onUpdateChatViews { it.selectNetwork(id) }
     }
 
@@ -800,14 +761,12 @@ internal fun ChatListContent(
         if (confirmRemoval && orderedSelectedRows(displayedRows, selectedIds).isEmpty()) confirmRemoval = false
     }
 
-    // Close the drawer and contextual modes before clearing the list filter.
-    BackHandler(enabled = !showActivitySheet && !showViews && (drawerState.isOpen || selectionActive || archiveMode || invitationMode || filterUnread)) {
+    BackHandler(enabled = !showActivitySheet && !showViews && (drawerState.isOpen || selectionActive || archiveMode || invitationMode)) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             selectionActive -> selectedIds = emptyList()
             archiveMode -> archiveMode = false
             invitationMode -> invitationMode = false
-            else -> setUnreadFilter(false)
         }
     }
 
@@ -821,7 +780,7 @@ internal fun ChatListContent(
                     selectedNetworkId = state.selectedNetworkId,
                     allMentions = state.allMentions,
                     allMentionsIncomplete = state.allMentionsIncomplete,
-                    scopedUnreadCount = if (filterUnread) 0 else state.scopedUnreadCount,
+                    scopedUnreadCount = state.scopedUnreadCount,
                     allOffline = state.allOffline,
                     onSelectNetwork = { id ->
                         selectNetwork(id)
@@ -877,26 +836,21 @@ internal fun ChatListContent(
                 )
             },
         ) {
-            val folderTabsVisible = !archiveMode && !invitationMode && (folderScope.tabs.isNotEmpty() || state.dickordEnabled || folderScope.activityAsTab)
-            val pinnedActivityVisible =
-                !archiveMode && !invitationMode && !filterUnread && state.mentionsEnabled && state.mentionsPlacement == MentionsPlacement.CHAT_LIST
+            val folderTabsVisible = ordinaryList && (folderScope.tabs.isNotEmpty() || state.dickordEnabled || folderScope.activityAsTab)
+            val pinnedActivityVisible = ordinaryList && state.mentionsEnabled && state.mentionsPlacement == MentionsPlacement.CHAT_LIST
             val hasInvitationRoute = state.invitations.any(ChatListInvitation::actionable)
             val portalOnly =
                 !archiveMode &&
                     state.dickordEnabled &&
                     (state.dickordUnreadSummary?.visibleCount ?: 0) > 0
             val showViewEmpty =
-                ordinaryList && !filterUnread && !state.loading && displayedRows.isEmpty() &&
+                ordinaryList && !state.loading && displayedRows.isEmpty() &&
                     (networkUnavailable || viewActive && (state.networks.isNotEmpty() || state.rows.isNotEmpty() || state.archivedRows.isNotEmpty()))
             val showEmptyState =
                 !showViewEmpty &&
                     !invitationMode &&
                     !state.loading &&
-                    if (filterUnread) {
-                        displayedRows.isEmpty()
-                    } else {
-                        !shouldRenderChatList(archiveMode, state.rows, state.archivedRows) && !hasInvitationRoute
-                    }
+                    !shouldRenderChatList(archiveMode, state.rows, state.archivedRows) && !hasInvitationRoute
             // The source lives exactly as long as the mounted scrolling list, including archive/no-folder modes.
             val folderBackdrop = pageBackdrop.takeUnless { showEmptyState }
             Scaffold(
@@ -1182,7 +1136,7 @@ internal fun ChatListContent(
                                             if (!chatViews.atDefault) {
                                                 val label = stringResource(R.string.chatlist_views_reset_default, chatViewDisplayName(chatViews.saved, chatViews.saved.defaultId))
                                                 IconButton(
-                                                    onClick = { selectView(chatViews.saved.defaultId) },
+                                                    onClick = { onUpdateChatViews { it.select(it.saved.defaultId) } },
                                                     modifier = Modifier.size(48.dp).testTag("chatlist_views_reset_default").semantics { contentDescription = label },
                                                 ) {
                                                     Box(Modifier.size(24.dp)) {
@@ -1235,6 +1189,17 @@ internal fun ChatListContent(
                                                             showViews = true
                                                         },
                                                     )
+                                                    if (onOpenSavedMessages != null) {
+                                                        DropdownMenuItem(
+                                                            text = { Text(stringResource(R.string.saved_messages_title)) },
+                                                            leadingIcon = { Icon(Icons.Outlined.StarBorder, contentDescription = null) },
+                                                            modifier = Modifier.testTag("saved_messages_open"),
+                                                            onClick = {
+                                                                moreOpen = false
+                                                                onOpenSavedMessages()
+                                                            },
+                                                        )
+                                                    }
                                                     if (onOpenScheduledMessages != null) {
                                                         DropdownMenuItem(
                                                             text = { Text(stringResource(R.string.scheduled_title)) },
@@ -1350,7 +1315,6 @@ internal fun ChatListContent(
                                 title =
                                     stringResource(
                                         when {
-                                            filterUnread -> R.string.chatlist_unread_empty
                                             portalOnly -> R.string.dickord_portal_list_hint
                                             !archiveMode && state.networks.isEmpty() -> R.string.chatlist_no_networks_title
                                             archiveMode -> R.string.chatlist_archived_empty_title
@@ -1360,29 +1324,15 @@ internal fun ChatListContent(
                                     ),
                                 message =
                                     when {
-                                        filterUnread || archiveMode || portalOnly -> null
+                                        archiveMode || portalOnly -> null
                                         state.networks.isEmpty() -> stringResource(R.string.chatlist_no_networks_message)
                                         state.selectedNetworkId != null -> stringResource(R.string.chatlist_scoped_empty_message)
                                         else -> stringResource(R.string.chatlist_empty_message)
                                     },
-                                modifier =
-                                    Modifier
-                                        .padding(top = headerBottom)
-                                        .then(if (filterUnread) Modifier.testTag("chatlist_unread_empty") else Modifier),
-                                actionLabel =
-                                    when {
-                                        filterUnread -> stringResource(R.string.chatlist_show_all)
-                                        !archiveMode && state.networks.isEmpty() -> stringResource(R.string.drawer_add_network)
-                                        else -> null
-                                    },
-                                onAction =
-                                    when {
-                                        filterUnread -> ({ setUnreadFilter(false) })
-                                        !archiveMode && state.networks.isEmpty() -> onOpenAddNetwork
-                                        else -> null
-                                    },
-                                // The list that has no rows is exactly what the ghost rows stand in for.
-                                ghostRows = !filterUnread,
+                                modifier = Modifier.padding(top = headerBottom),
+                                actionLabel = if (!archiveMode && state.networks.isEmpty()) stringResource(R.string.drawer_add_network) else null,
+                                onAction = if (!archiveMode && state.networks.isEmpty()) onOpenAddNetwork else null,
+                                ghostRows = true,
                             )
                         } else {
                             ChatList(
@@ -1391,8 +1341,8 @@ internal fun ChatListContent(
                                 showViewEmpty = showViewEmpty,
                                 networkUnavailable = networkUnavailable,
                                 onChooseView = { showViews = true },
-                                archivedRows = if (!filterUnread && (effectiveFolderId == null || archiveMode || invitationMode)) state.archivedRows else emptyList(),
-                                invitations = if (!filterUnread && (effectiveFolderId == null || archiveMode || invitationMode)) state.invitations else emptyList(),
+                                archivedRows = if (effectiveFolderId == null || !ordinaryList) state.archivedRows else emptyList(),
+                                invitations = if (effectiveFolderId == null || !ordinaryList) state.invitations else emptyList(),
                                 archiveMode = archiveMode,
                                 swipeAction = swipeAction,
                                 invitationMode = invitationMode,
@@ -1411,7 +1361,7 @@ internal fun ChatListContent(
                                 multiNetwork = showNetworkChip,
                                 onOpenBuffer = onOpenBuffer,
                                 onReorderAnchored = onReorderAnchored,
-                                allowAnchorReorder = !filterUnread && !rules.restrictsMembership,
+                                allowAnchorReorder = !rules.restrictsMembership,
                                 onSwipe = { row ->
                                     val ids = listOf(row.bufferId)
                                     when (swipeAction) {
@@ -1459,7 +1409,6 @@ internal fun ChatListContent(
                                     onSelect = { folderId ->
                                         if (folderId != effectiveFolderId || folderId != selectedFolderId) {
                                             selectedIds = emptyList()
-                                            unreadFilter.value = null
                                             folderSelection.value = folderId
                                             scrollToTopSignal++
                                         }
@@ -1486,15 +1435,6 @@ internal fun ChatListContent(
                                 .onSizeChanged { stationaryHeaderHeightPx = it.height },
                     ) {
                         // These headers remain sharp at their original coordinates; only rows scroll behind them.
-                        if (filterUnread) {
-                            FilterChip(
-                                selected = true,
-                                onClick = { setUnreadFilter(false) },
-                                label = { Text(stringResource(R.string.chatlist_unread), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.chatlist_unread_clear)) },
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("chatlist_unread_chip"),
-                            )
-                        }
                         if (!folderTabsVisible && pinnedActivityVisible) {
                             ActivityPinnedRow(state.allMentions, state.allMentionsIncomplete, onOpenActivity)
                         }
@@ -1541,23 +1481,7 @@ internal fun ChatListContent(
                     showViews = false
                     selectNetwork(id)
                 },
-                unreadActive = filterUnread,
-                unreadAvailable = !state.loading && displayedRows.any(::isUnreadChat),
-                onToggleUnread = {
-                    showViews = false
-                    setUnreadFilter(!filterUnread)
-                },
-                onOpenSavedMessages =
-                    onOpenSavedMessages?.let { open ->
-                        {
-                            showViews = false
-                            open()
-                        }
-                    },
                 onUpdate = onUpdateChatViews,
-                onSelect = { id ->
-                    if (id == chatViews.activeId) showViews = false else selectView(id)
-                },
                 onDismiss = { showViews = false },
             )
         }
@@ -1677,7 +1601,7 @@ internal fun ChatListContent(
             }
         }
 
-        if (showMarkAllReadDialog && !filterUnread) {
+        if (showMarkAllReadDialog) {
             val networkName = state.selectedNetworkName
             AlertDialog(
                 onDismissRequest = { showMarkAllReadDialog = false },
@@ -2815,10 +2739,12 @@ private fun ChatList(
                     if (showViewEmpty) {
                         item(key = "view-empty") {
                             val attention = chatViews.activeId == BuiltInChatView.NEEDS_ATTENTION.id
+                            val unread = chatViews.activeId == BuiltInChatView.UNREAD.id
                             val bots = chatViews.activeId == BuiltInChatView.BOTS.id
                             val hint =
                                 when {
                                     networkUnavailable -> R.string.chatlist_views_empty_hint
+                                    unread -> null
                                     attention -> R.string.chatlist_views_empty_attention
                                     bots -> R.string.chatlist_views_bots_hint
                                     else -> R.string.chatlist_views_empty_hint
@@ -2829,11 +2755,11 @@ private fun ChatList(
                                     stringResource(
                                         when {
                                             networkUnavailable -> R.string.chatlist_views_network_unavailable
-                                            attention -> R.string.chatlist_views_caught_up
+                                            unread || attention -> R.string.chatlist_views_caught_up
                                             else -> R.string.chatlist_views_empty
                                         },
                                     ),
-                                message = stringResource(hint),
+                                message = hint?.let { stringResource(it) },
                                 modifier = Modifier.fillParentMaxHeight().testTag("chatlist_view_empty"),
                                 actionLabel = stringResource(R.string.chatlist_views_choose),
                                 onAction = onChooseView,

@@ -2703,8 +2703,8 @@
     <string name="chatlist_views_dms_first">Najpierw rozmowy prywatne</string>
     <string name="chatlist_views_dms_only">Tylko rozmowy prywatne</string>
     <string name="chatlist_views_channels_only">Tylko kanały</string>
+    <string name="chatlist_views_unread">Nieprzeczytane wiadomości</string>
     <string name="chatlist_views_attention">Wymagają uwagi</string>
-    <string name="chatlist_views_shortcuts">Skróty</string>
     <string name="chatlist_views_built_in">Wbudowane widoki</string>
     <string name="chatlist_views_custom">Własne widoki</string>
     <string name="chatlist_views_reset_order">Przywróć kolejność</string>
@@ -2739,11 +2739,7 @@
         <item quantity="many">%1$d pasujących czatów</item>
         <item quantity="other">%1$d pasującego czatu</item>
     </plurals>
-    <string name="chatlist_show_unread">Nieprzeczytane czaty</string>
     <string name="chatlist_unread">Nieprzeczytane</string>
-    <string name="chatlist_unread_clear">Wyczyść filtr nieprzeczytanych</string>
-    <string name="chatlist_unread_empty">Nie ma tu nieprzeczytanych czatów</string>
-    <string name="chatlist_show_all">Pokaż wszystkie czaty</string>
     <string name="network_settings_status_ready">Gotowe do działania jako %1$s</string>
     <string name="network_settings_status_connecting">Łączenie…</string>
     <string name="network_settings_status_registering">Rejestrowanie…</string>

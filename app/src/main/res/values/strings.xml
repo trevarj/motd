@@ -1969,12 +1969,12 @@
     <string name="chatlist_views_dms_first">DMs First</string>
     <string name="chatlist_views_dms_only">DMs Only</string>
     <string name="chatlist_views_channels_only">Channels Only</string>
+    <string name="chatlist_views_unread">Unread Messages</string>
     <string name="chatlist_views_attention">Needs Attention</string>
     <string name="chatlist_views_bots">Bots</string>
     <string name="chatlist_views_bots_add">Add to Bots View</string>
     <string name="chatlist_views_bots_remove">Remove from Bots View</string>
     <string name="chatlist_views_bots_hint">Long-press a direct message to add it to Bots.</string>
-    <string name="chatlist_views_shortcuts">Shortcuts</string>
     <string name="chatlist_views_built_in">Built-In Views</string>
     <string name="chatlist_views_custom">Custom Views</string>
     <string name="chatlist_views_reset_order">Reset order</string>
@@ -2007,11 +2007,7 @@
         <item quantity="one">%1$d matching chat</item>
         <item quantity="other">%1$d matching chats</item>
     </plurals>
-    <string name="chatlist_show_unread">Unread Chats</string>
     <string name="chatlist_unread">Unread</string>
-    <string name="chatlist_unread_clear">Clear unread filter</string>
-    <string name="chatlist_unread_empty">No unread chats here</string>
-    <string name="chatlist_show_all">Show all chats</string>
 
     <!-- Network settings status header + connect controls (WP-V2, §5.3) -->
     <string name="network_settings_status_ready">Ready as %1$s</string>

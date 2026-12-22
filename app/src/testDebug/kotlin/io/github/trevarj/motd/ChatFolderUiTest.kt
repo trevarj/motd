@@ -176,7 +176,7 @@ class ChatFolderUiTest {
     }
 
     @Test
-    fun unread_filter_stays_in_selected_folder_until_cleared_or_switched() {
+    fun unreadViewCountsChatsAndStaysSelectableAcrossReadAndFolderChanges() {
         val readPin = row(1, "#read-pin", pinned = true)
         val lowerBound = row(2, "#partial-unread", incomplete = true).copy(unreadCount = 2)
         val advertisedOnly = row(3, "#advertised-only").copy(advertisedUnread = true)
@@ -198,9 +198,11 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
         openViews()
-        compose.onNodeWithTag("chatlist_show_unread").performClick()
+        val unread = compose.onNodeWithTag("chatlist_view_unread")
+        val reset = compose.onNodeWithTag("chatlist_views_reset_default")
+        unread.assert(hasContentDescription("1 matching chat")).performClick()
 
-        compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
+        reset.assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
         for (id in listOf(1, 3, 4, 5)) {
             compose.onNodeWithTag("chatlist_row_$id").assertDoesNotExist()
@@ -211,32 +213,35 @@ class ChatFolderUiTest {
             state.value = state.value.copy(rows = listOf(readPin, lowerBound.copy(unreadCount = 0), advertisedOnly, incompleteOnly, otherFolderUnread))
         }
         compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
-        compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_unread_empty").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
         val strings = ApplicationProvider.getApplicationContext<Context>().resources
-        compose.onNodeWithText(strings.getString(R.string.chatlist_unread_empty)).assertIsDisplayed()
-        compose.onNodeWithText(strings.getString(R.string.chatlist_show_all)).performClick()
+        compose.onNodeWithText(strings.getString(R.string.chatlist_views_caught_up)).assertIsDisplayed()
+        compose.onNodeWithText(strings.getString(R.string.chatlist_views_empty_attention)).assertDoesNotExist()
+        compose.onNodeWithText(strings.getString(R.string.chatlist_views_choose)).performClick()
+        unread.assertIsSelected().assert(hasContentDescription("0 matching chats")).performClick()
+        reset.performClick()
 
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
+        reset.assertDoesNotExist()
         compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
         compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
 
         openViews()
-        compose.onNodeWithTag("chatlist_show_unread").assertDoesNotExist()
+        unread.assert(hasContentDescription("0 matching chats")).performClick()
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
         compose.runOnIdle {
             state.value = state.value.copy(rows = listOf(readPin, lowerBound, advertisedOnly, incompleteOnly, otherFolderUnread))
         }
-        compose.onNodeWithTag("chatlist_show_unread").assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_show_unread").performClick()
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_folder_tab_8").performClick().assertIsSelected()
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
+        reset.assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_5").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_2").assertDoesNotExist()
     }
 
     @Test
-    fun unread_survives_loading_but_clears_after_automatic_folder_or_network_fallback() {
+    fun unreadViewSurvivesLoadingAndFolderFallbackWithoutLeakingOtherNetworks() {
         val originalNetwork =
             NetworkEntity(
                 id = 1,
@@ -268,8 +273,9 @@ class ChatFolderUiTest {
 
         compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
         openViews()
-        compose.onNodeWithTag("chatlist_show_unread").performClick()
-        compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_view_unread").performClick()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("Test"))
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_1").assertDoesNotExist()
 
         compose.runOnIdle { state.value = ChatListState() }
@@ -282,33 +288,33 @@ class ChatFolderUiTest {
                 )
         }
         compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
-        compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_unread_empty").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("Renamed"))
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
 
         val remainingFolder = scoped.copy(rows = listOf(readOther, unreadOther), folders = scoped.folders.drop(1))
         compose.runOnIdle { state.value = remainingFolder }
         compose.onNodeWithTag("chatlist_folder_tab_8").assertIsSelected()
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
-        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_4").assertIsDisplayed()
 
-        openViews()
-        compose.onNodeWithTag("chatlist_show_unread").performClick()
-        compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
+        val elsewhere = unreadOther.copy(bufferId = 5, networkId = remainingNetwork.id, networkName = remainingNetwork.name)
         compose.runOnIdle {
             state.value =
                 remainingFolder.copy(
-                    rows = listOf(readOther.copy(networkId = remainingNetwork.id, networkName = remainingNetwork.name)),
+                    rows = listOf(elsewhere),
+                    source = ChatListSource(listOf(elsewhere), emptyList()),
                     views = ChatViewSession(),
                     networks = listOf(remainingNetwork),
                 )
         }
+        compose.onNodeWithTag("chatlist_title").assert(hasText("Unavailable Network"))
+        compose.onNodeWithTag("chatlist_row_5").assertDoesNotExist()
+        openViews()
+        compose.onNodeWithTag("chatlist_view_unread").assertIsSelected()
+        compose.onNodeWithTag("chatlist_views_network").performClick()
+        compose.onNodeWithTag("chatlist_views_network_2").performClick()
         compose.onNodeWithTag("chatlist_folder_tab_8").assertIsSelected()
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
-        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
-
-        compose.runOnIdle { state.value = remainingFolder }
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
-        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_5").assertIsDisplayed()
     }
 
     private fun scopedDefault(): ChatListState {
@@ -368,16 +374,41 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_views_network").performClick()
         compose.onNodeWithTag("chatlist_views_network_2").performClick()
         openViews("Views · All Chats · Second")
-        compose.onNodeWithTag("chatlist_show_unread").performClick()
-        compose.onNodeWithTag("chatlist_unread_chip").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_view_unread").assert(hasContentDescription("1 matching chat")).performClick()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("Second"))
+        other.assertIsDisplayed()
         reset.performClick()
-        compose.onNodeWithTag("chatlist_unread_chip").assertDoesNotExist()
         reset.assertDoesNotExist()
         compose.onNodeWithTag("chatlist_title").assert(hasText("First"))
         folder.assertIsSelected()
         first.assertIsDisplayed()
         channel.assertDoesNotExist()
         other.assertDoesNotExist()
+    }
+
+    @Test
+    fun unreadPickerKeepsCurrentNetworkButResetUsesTheDefaultScope() {
+        setContent(mutableStateOf(scopedDefault()))
+        openViews()
+        val unread = compose.onNodeWithTag("chatlist_view_unread")
+        unread.assert(hasContentDescription("0 matching chats")).performClick()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("First"))
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+
+        openViews()
+        unread.assertIsSelected()
+        compose.onNodeWithTag("chatlist_views_manage").performClick()
+        compose.onNodeWithTag("chatlist_views_more_unread").performClick()
+        compose.onNodeWithTag("chatlist_views_set_default").performClick()
+        compose.onNodeWithTag("chatlist_views_default_unread", true).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_back").performClick()
+        unread.performClick()
+        val reset = compose.onNodeWithTag("chatlist_views_reset_default")
+        reset.assert(hasContentDescription("Reset to Unread Messages")).performClick()
+        reset.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_1").assertDoesNotExist()
     }
 
     @Test

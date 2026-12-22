@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_bots_add">बॉट व्यू में जोड़ें</string>
     <string name="chatlist_views_bots_remove">बॉट व्यू से हटाएँ</string>
     <string name="chatlist_views_bots_hint">किसी डायरेक्ट मैसेज को बॉट व्यू में जोड़ने के लिए उसे दबाकर रखें।</string>
+    <string name="chatlist_views_unread">अपठित संदेश</string>
     <string name="chatlist_views_attention">ध्यान देना ज़रूरी</string>
-    <string name="chatlist_views_shortcuts">शॉर्टकट</string>
     <string name="chatlist_views_built_in">पहले से बने व्यू</string>
     <string name="chatlist_views_custom">आपके बनाए व्यू</string>
     <string name="chatlist_views_reset_order">मूल क्रम पर लौटें</string>
@@ -2643,11 +2643,7 @@
         <item quantity="one">मेल खाने वाली %1$d चैट</item>
         <item quantity="other">मेल खाने वाली %1$d चैट</item>
     </plurals>
-    <string name="chatlist_show_unread">अपठित चैट</string>
     <string name="chatlist_unread">अपठित</string>
-    <string name="chatlist_unread_clear">अपठित फ़िल्टर हटाएँ</string>
-    <string name="chatlist_unread_empty">यहाँ कोई अपठित चैट नहीं है</string>
-    <string name="chatlist_show_all">सभी चैट दिखाएँ</string>
     <string name="network_settings_status_ready">%1$s के रूप में तैयार</string>
     <string name="network_settings_status_connecting">कनेक्ट हो रहा है…</string>
     <string name="network_settings_status_registering">रजिस्टर हो रहा है…</string>

@@ -66,6 +66,7 @@ enum class BuiltInChatView(
     DMS_FIRST("dms_first", ChatViewRules(order = ChatViewOrder.DMS_FIRST)),
     DMS_ONLY("dms_only", ChatViewRules(type = ChatViewType.DMS)),
     CHANNELS_ONLY("channels_only", ChatViewRules(type = ChatViewType.CHANNELS)),
+    UNREAD("unread", ChatViewRules(activity = ChatViewActivity.UNREAD)),
     NEEDS_ATTENTION("needs_attention", ChatViewRules(activity = ChatViewActivity.NEEDS_ATTENTION)),
     BOTS("bots", ChatViewRules(type = ChatViewType.BOTS)),
 }
@@ -98,7 +99,10 @@ internal fun isValidChatViewName(name: String): Boolean = name.isNotBlank() && n
 
 private fun ChatViewsState.normalized(): ChatViewsState {
     val order = linkedSetOf(BuiltInChatView.ALL)
-    order.addAll(builtIns)
+    for (view in builtIns) {
+        if (view == BuiltInChatView.NEEDS_ATTENTION && BuiltInChatView.UNREAD !in builtIns) order.add(BuiltInChatView.UNREAD)
+        order.add(view)
+    }
     order.addAll(BuiltInChatView.entries)
     val ids = builtInsById.keys.toHashSet()
     val valid =

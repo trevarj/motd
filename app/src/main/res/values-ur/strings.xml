@@ -2610,8 +2610,8 @@
     <string name="chatlist_views_bots_add">بوٹس ویو میں شامل کریں</string>
     <string name="chatlist_views_bots_remove">بوٹس ویو سے ہٹائیں</string>
     <string name="chatlist_views_bots_hint">کسی براہ راست پیغام کو بوٹس ویو میں شامل کرنے کے لیے اسے دبا کر رکھیں۔</string>
+    <string name="chatlist_views_unread">ان پڑھے پیغامات</string>
     <string name="chatlist_views_attention">توجہ درکار</string>
-    <string name="chatlist_views_shortcuts">شارٹ کٹس</string>
     <string name="chatlist_views_built_in">پہلے سے موجود ویوز</string>
     <string name="chatlist_views_custom">آپ کے بنائے ہوئے ویوز</string>
     <string name="chatlist_views_reset_order">اصل ترتیب بحال کریں</string>
@@ -2644,11 +2644,7 @@
         <item quantity="one">فلٹر سے ملتی %1$d چیٹ</item>
         <item quantity="other">فلٹر سے ملتی %1$d چیٹس</item>
     </plurals>
-    <string name="chatlist_show_unread">ان پڑھی چیٹس</string>
     <string name="chatlist_unread">ان پڑھا</string>
-    <string name="chatlist_unread_clear">ان پڑھی چیٹس کا فلٹر ہٹائیں</string>
-    <string name="chatlist_unread_empty">یہاں کوئی ان پڑھی چیٹ نہیں ہے</string>
-    <string name="chatlist_show_all">تمام چیٹس دکھائیں</string>
     <string name="network_settings_status_ready">%1$s کے نام سے تیار</string>
     <string name="network_settings_status_connecting">جڑ رہا ہے…</string>
     <string name="network_settings_status_registering">رجسٹر ہو رہا ہے…</string>

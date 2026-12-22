@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_dms_first">Privéberichten eerst</string>
     <string name="chatlist_views_dms_only">Alleen privéberichten</string>
     <string name="chatlist_views_channels_only">Alleen kanalen</string>
+    <string name="chatlist_views_unread">Ongelezen berichten</string>
     <string name="chatlist_views_attention">Vraagt aandacht</string>
-    <string name="chatlist_views_shortcuts">Snelkoppelingen</string>
     <string name="chatlist_views_built_in">Ingebouwde weergaven</string>
     <string name="chatlist_views_custom">Eigen weergaven</string>
     <string name="chatlist_views_reset_order">Volgorde herstellen</string>
@@ -2643,11 +2643,7 @@
         <item quantity="one">%1$d overeenkomende chat</item>
         <item quantity="other">%1$d overeenkomende chats</item>
     </plurals>
-    <string name="chatlist_show_unread">Ongelezen chats</string>
     <string name="chatlist_unread">Ongelezen</string>
-    <string name="chatlist_unread_clear">Filter voor ongelezen chats wissen</string>
-    <string name="chatlist_unread_empty">Hier zijn geen ongelezen chats</string>
-    <string name="chatlist_show_all">Alle chats tonen</string>
     <string name="network_settings_status_ready">Gereed als %1$s</string>
     <string name="network_settings_status_connecting">Verbinding maken…</string>
     <string name="network_settings_status_registering">Registreren…</string>

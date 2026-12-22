@@ -2562,8 +2562,8 @@
     <string name="chatlist_views_bots_add">Thêm vào chế độ xem Bot</string>
     <string name="chatlist_views_bots_remove">Gỡ khỏi chế độ xem Bot</string>
     <string name="chatlist_views_bots_hint">Nhấn và giữ một tin nhắn riêng để thêm vào chế độ xem Bot.</string>
+    <string name="chatlist_views_unread">Tin nhắn chưa đọc</string>
     <string name="chatlist_views_attention">Cần chú ý</string>
-    <string name="chatlist_views_shortcuts">Lối tắt</string>
     <string name="chatlist_views_built_in">Chế độ xem có sẵn</string>
     <string name="chatlist_views_custom">Chế độ xem tùy chỉnh</string>
     <string name="chatlist_views_reset_order">Đặt lại thứ tự</string>
@@ -2595,11 +2595,7 @@
     <plurals name="chatlist_views_matches">
         <item quantity="other">%1$d cuộc trò chuyện phù hợp</item>
     </plurals>
-    <string name="chatlist_show_unread">Cuộc trò chuyện chưa đọc</string>
     <string name="chatlist_unread">Chưa đọc</string>
-    <string name="chatlist_unread_clear">Bỏ bộ lọc chưa đọc</string>
-    <string name="chatlist_unread_empty">Không có cuộc trò chuyện chưa đọc ở đây</string>
-    <string name="chatlist_show_all">Hiện mọi cuộc trò chuyện</string>
     <string name="network_settings_status_ready">Sẵn sàng với biệt danh %1$s</string>
     <string name="network_settings_status_connecting">Đang kết nối…</string>
     <string name="network_settings_status_registering">Đang đăng ký…</string>

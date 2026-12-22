@@ -6,6 +6,7 @@ import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.FolderIconKind
 import io.github.trevarj.motd.data.db.IgnoredAutoGroupPatternEntity
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
+import io.github.trevarj.motd.data.prefs.ChatViewActivity
 import io.github.trevarj.motd.data.prefs.ChatViewRules
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.FoolPreferences
@@ -84,7 +85,6 @@ internal fun ChatListViewModel.keyboardTarget(
         action,
         current,
         folderSelection.value,
-        unreadFilter.value,
         foolsExpansion.value,
         chatViewLocale,
     )
@@ -93,13 +93,13 @@ internal fun ChatListState.keyboardTarget(
     action: ChatKeyboardAction,
     current: Long?,
     selectedFolderId: Long?,
-    unreadScope: ChatListUnreadScope?,
     foolsExpanded: Boolean,
     locale: Locale = Locale.getDefault(),
 ): Long? {
     if (loading) return null
     val scope = ChatFolderScope(this, selectedFolderId)
-    val unreadOnly = unreadScope?.let { it.networkId == selectedNetworkId && it.folderId == scope.folderId && it.viewId == views.activeId } == true
+    val rules = views.activeRules
+    val unreadCursor = current.takeIf { rules.activity == ChatViewActivity.UNREAD }
     val presentation =
         presentChatFolders(
             scope.rows,
@@ -108,24 +108,24 @@ internal fun ChatListState.keyboardTarget(
             fools,
             current,
             foolAccounts,
-            views.activeRules,
+            rules,
             locale,
             botOverrides = views.saved.botOverrides,
+            navigationCursor = unreadCursor,
         )
-    return action.target(presentation.navigationRows(foolsExpanded, current, unreadOnly), current, unreadOnly)
+    return action.target(presentation.navigationRows(foolsExpanded, unreadCursor), current)
 }
 
 internal fun FolderChatListPresentation.navigationRows(
     foolsExpanded: Boolean,
-    current: Long? = null,
-    unreadOnly: Boolean = false,
+    unreadCursor: Long? = null,
 ): List<ChatListRow> =
     buildList {
         addAll(anchored)
         addAll(pinned)
         folders.forEach { folder ->
-            if (folder.temporarilyExpanded && unreadOnly) {
-                val anchor = folder.children.first { it.bufferId == current }
+            if (folder.temporarilyExpanded && unreadCursor != null) {
+                val anchor = folder.children.first { it.bufferId == unreadCursor }
                 if (isUnreadChat(anchor)) addAll(folder.children) else add(anchor)
             } else if (folder.expanded) {
                 addAll(folder.children)
@@ -145,15 +145,10 @@ fun presentChatFolders(
     foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
     rules: ChatViewRules = BuiltInChatView.ALL.rules,
     locale: Locale = Locale.getDefault(),
-    unreadOnly: Boolean = false,
     botOverrides: Map<Long, Boolean> = emptyMap(),
+    navigationCursor: Long? = null,
 ): FolderChatListPresentation {
-    val matching =
-        when {
-            unreadOnly -> rows.filter { isUnreadChat(it) && rules.matches(it, botOverrides) }
-            rules.restrictsMembership -> rows.filter { rules.matches(it, botOverrides) }
-            else -> rows
-        }
+    val matching = if (rules.restrictsMembership) rows.filter { it.bufferId == navigationCursor || rules.matches(it, botOverrides) } else rows
     val anchored = matching.filter { it.anchorOrder != null }.sortedWith(compareBy<ChatListRow> { it.anchorOrder }.thenBy { it.bufferId })
     val pinned = matching.filter { it.pinned && it.anchorOrder == null }
     val unpinned = matching.filter { !it.pinned && it.anchorOrder == null }

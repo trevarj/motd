@@ -145,8 +145,10 @@ or **Unfinished replies** without replacing the built-in shortcuts.
 
 The drawer's Networks header shows total mentions, not total unread messages.
 Per-network unread badges and the scoped Mark all as read action remain available.
-The chat-list overflow shows **Unread Chats** only when the current folder or
-network view contains an unmuted chat with unread messages.
+Open **Saved Messages** directly from the chat-list menu. Choose **Views → Unread Messages**
+to see unmuted chats with unread messages in the selected network and folder.
+You can choose this view even when you’re caught up. Use **Manage** to make it
+your default, or tap the view’s **×** in the top bar to return to your default.
 The fallback three-node server badge fills one node when disconnected or failed,
 two while connecting or registering, and all three when connected. It fills left
 to right in every language, with only the last filled node using the theme's

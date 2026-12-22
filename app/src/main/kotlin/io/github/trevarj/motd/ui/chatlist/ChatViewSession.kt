@@ -21,9 +21,11 @@ data class ChatViewSession(
     val activeRules get() = checkNotNull(saved.rulesFor(activeId))
     val atDefault get() = activeId == saved.defaultId && networkId == saved.networkFor(activeId)
 
-    fun select(id: String): ChatViewSession {
+    fun select(
+        id: String,
+        network: Long? = saved.networkFor(id),
+    ): ChatViewSession {
         if (saved.rulesFor(id) == null) return this
-        val network = saved.networkFor(id)
         if (id == activeId && network == networkId) return this
         return copy(activeId = id, networkId = network, revision = revision + 1)
     }

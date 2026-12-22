@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_dms_first">Direktmeddelanden först</string>
     <string name="chatlist_views_dms_only">Bara direktmeddelanden</string>
     <string name="chatlist_views_channels_only">Bara kanaler</string>
+    <string name="chatlist_views_unread">Olästa meddelanden</string>
     <string name="chatlist_views_attention">Kräver uppmärksamhet</string>
-    <string name="chatlist_views_shortcuts">Genvägar</string>
     <string name="chatlist_views_built_in">Inbyggda vyer</string>
     <string name="chatlist_views_custom">Egna vyer</string>
     <string name="chatlist_views_reset_order">Återställ ordningen</string>
@@ -2643,11 +2643,7 @@
         <item quantity="one">%1$d matchande chatt</item>
         <item quantity="other">%1$d matchande chattar</item>
     </plurals>
-    <string name="chatlist_show_unread">Olästa chattar</string>
     <string name="chatlist_unread">Olästa</string>
-    <string name="chatlist_unread_clear">Rensa filtret för olästa</string>
-    <string name="chatlist_unread_empty">Inga olästa chattar här</string>
-    <string name="chatlist_show_all">Visa alla chattar</string>
     <string name="network_settings_status_ready">Redo som %1$s</string>
     <string name="network_settings_status_connecting">Ansluter…</string>
     <string name="network_settings_status_registering">Registrerar…</string>

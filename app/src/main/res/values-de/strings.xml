@@ -2609,8 +2609,8 @@
     <string name="chatlist_views_dms_first">Direktnachrichten zuerst</string>
     <string name="chatlist_views_dms_only">Nur Direktnachrichten</string>
     <string name="chatlist_views_channels_only">Nur Kanäle</string>
+    <string name="chatlist_views_unread">Ungelesene Nachrichten</string>
     <string name="chatlist_views_attention">Erfordert Aufmerksamkeit</string>
-    <string name="chatlist_views_shortcuts">Verknüpfungen</string>
     <string name="chatlist_views_built_in">Vordefinierte Ansichten</string>
     <string name="chatlist_views_custom">Eigene Ansichten</string>
     <string name="chatlist_views_reset_order">Reihenfolge zurücksetzen</string>
@@ -2643,11 +2643,7 @@
         <item quantity="one">%1$d passender Chat</item>
         <item quantity="other">%1$d passende Chats</item>
     </plurals>
-    <string name="chatlist_show_unread">Ungelesene Chats</string>
     <string name="chatlist_unread">Ungelesen</string>
-    <string name="chatlist_unread_clear">Filter für ungelesene Chats zurücksetzen</string>
-    <string name="chatlist_unread_empty">Keine ungelesenen Chats</string>
-    <string name="chatlist_show_all">Alle Chats anzeigen</string>
     <string name="network_settings_status_ready">Bereit als %1$s</string>
     <string name="network_settings_status_connecting">Verbindung wird hergestellt …</string>
     <string name="network_settings_status_registering">Anmeldung läuft …</string>
