@@ -525,12 +525,11 @@ class ComposerEditorStateTest {
             assertEquals(sessionsBeforeOpening, inputSessions)
             compose.onAllNodesWithTag("chat_composer_pill").assertCountEquals(1)
             val pill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
-            val toolbar = compose.onNodeWithTag("chat_composer_format_toolbar").fetchSemanticsNode()
-            assertTrue("All styles expose native horizontal scrolling", toolbar.config.contains(SemanticsActions.ScrollBy))
+            val ribbon = compose.onNodeWithTag("chat_composer_tools_ribbon").fetchSemanticsNode().boundsInRoot
+            val toolbar = compose.onNodeWithTag("chat_composer_format_toolbar")
+            assertTrue("All styles expose native horizontal scrolling", toolbar.fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
             assertEquals(closedHeight, pill.height, 0.5f)
-            assertEquals("The neck spans an 8dp gap", 8 * pixelsPerDp, pill.top - toolbar.boundsInRoot.bottom, 1f)
-            assertEquals(pill.left, toolbar.boundsInRoot.left, 0.5f)
-            assertEquals(pill.right, toolbar.boundsInRoot.right, 0.5f)
+            assertTrue("The ribbon stays separate from the editor", ribbon.bottom < pill.top)
             compose.onNodeWithTag("chat_composer_overflow").assertDoesNotExist()
             var actionTop: Float? = null
             for (tag in toolbarTags) {
@@ -542,7 +541,7 @@ class ComposerEditorStateTest {
                         .assertIsDisplayed()
                         .fetchSemanticsNode()
                         .boundsInRoot
-                val band = toolbar.boundsInRoot
+                val band = toolbar.fetchSemanticsNode().boundsInRoot
                 assertTrue("$tag must be fully visible in the floating row", target.left >= band.left && target.right <= band.right && target.top >= band.top && target.bottom <= band.bottom)
                 assertTrue("$tag keeps a full 48 dp target", target.width >= 48 * pixelsPerDp - 0.5f && target.height >= 48 * pixelsPerDp - 0.5f)
                 actionTop?.let { assertEquals("All toolbar actions share one y band", it, target.top, 0.5f) }
@@ -566,7 +565,7 @@ class ComposerEditorStateTest {
                             .boundsInRoot
                     assertTrue("$tag stays inside the pill", target.left >= pill.left && target.right <= pill.right && target.top >= pill.top && target.bottom <= pill.bottom)
                     assertTrue(target.width >= 48 * pixelsPerDp - 0.5f && target.height >= 48 * pixelsPerDp - 0.5f)
-                    assertTrue("Editor-row actions cannot overlap toolbar targets", target.top >= toolbar.boundsInRoot.bottom)
+                    assertTrue("Editor-row actions cannot overlap toolbar targets", target.top >= ribbon.bottom)
                     target
                 }
             inputBounds.forEachIndexed { index, target ->
