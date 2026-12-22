@@ -1891,6 +1891,9 @@ internal fun ChatContent(
                 }
             }
         val presentationVisit = presentationLease?.presentationVisitIdentity
+        val softLanding = rememberSoftLandingVisit(presentationVisit)
+        val explicitJumpPending by rememberUpdatedState(jumpTarget != null)
+        val latestHasPendingJump by rememberUpdatedState(hasPendingJump)
         var restoringHiddenFools by remember(presentationVisit) { mutableStateOf(false) }
         var restoreDispatched by remember(presentationVisit) { mutableStateOf(false) }
         var restorePolicy by remember(presentationVisit) { mutableStateOf<MessageVisibilitySpec?>(null) }
@@ -1981,12 +1984,13 @@ internal fun ChatContent(
         }
 
         val readerScrollInput =
-            remember(presentationLease) {
+            remember(presentationLease, softLanding) {
                 object : NestedScrollConnection {
                     override fun onPreScroll(
                         available: Offset,
                         source: NestedScrollSource,
                     ): Offset {
+                        if (source == NestedScrollSource.UserInput && available.y != 0f) softLanding.finish()
                         // Reader input can hit the oldest edge without moving the list, or its
                         // entire drag can occur before the scroll-state collector resumes.
                         if (source == NestedScrollSource.UserInput && available.y != 0f &&
@@ -2525,6 +2529,7 @@ internal fun ChatContent(
                     }
                 }
             entryTimedOut = resolved == null
+            if (resolved == null) softLanding.finish()
             entryVeilLifted =
                 shouldLiftEntryVeil(
                     initialPositionSettled = resolved?.first == true,
@@ -3275,6 +3280,31 @@ internal fun ChatContent(
             }
         }
 
+        fun unreadLandingIds(firstUnread: MessageEntity): List<Long> {
+            val marker = latestUnreadEntrySnapshot?.marker ?: return emptyList()
+            val anchor = firstUnread.timelineAnchor()
+            if (marker != anchor.copy(eventId = anchor.eventId - 1L)) return emptyList()
+            val layout = listState.layoutInfo
+            val start = layout.viewportStartOffset + readBottomHostHeightPx()
+            val end = layout.viewportEndOffset - readTopHostHeightPx()
+            val snapshot = items.itemSnapshotList
+            return buildList {
+                for (item in layout.visibleItemsInfo.sortedByDescending { it.offset }) {
+                    val id = item.key as? Long ?: continue
+                    val row = snapshot.getOrNull(item.index) ?: continue
+                    val metrics = rowContentMetrics[id] ?: continue
+                    if (row.id == id && row.timelineAnchor() > marker && visibilityPolicy.visibleUnread(row) &&
+                        timelineMessageBodyVisible(item, metrics, start, end, minimumVisibleTenths = 0)
+                    ) {
+                        add(id)
+                    }
+                }
+            }
+        }
+
+        val latestUnreadLandingIds by rememberUpdatedState(::unreadLandingIds)
+        val latestCompactLanding by rememberUpdatedState(conversationLayout.effective == LayoutDensity.COMPACT)
+
         // Normal entry shares the deep-link paging mechanics but has no highlight. It is separate so
         // a deep link always wins and so a completed normal entry cannot be replayed on recomposition.
         LaunchedEffect(
@@ -3455,12 +3485,23 @@ internal fun ChatContent(
                 }
             if (terminalEmpty) {
                 admitPayload(target)
+                softLanding.finish()
                 initialPositionSettled = true
                 suppressNextAutoFollow = true
                 recordEntryStage("initial_position_settled", target, "terminal_empty")
                 onInitialPositionHandled()
             } else if (targetRow != null && positionTargetMatches(target, targetRow)) {
                 admitPayload(target)
+                if (softLanding.awaiting) {
+                    if (target.placeAtTop && !target.fromSavedPosition && !retainedViewportChosen &&
+                        !initialPositionSettled && !entryVeilLifted && !explicitJumpPending && !latestHasPendingJump() &&
+                        !isServerBuffer && presentationLease?.ownsSlot() != false
+                    ) {
+                        softLanding.freeze(latestUnreadLandingIds(targetRow), latestCompactLanding)
+                    } else {
+                        softLanding.finish()
+                    }
+                }
                 AutoFollowTrace.record("initial_position_settled", traceBufferId, traceSessionId) {
                     "target_index=${target.index} index=${listState.firstVisibleItemIndex} " +
                         "offset=${listState.firstVisibleItemScrollOffset} at_bottom=$currentlyAtBottom " +
@@ -4037,10 +4078,15 @@ internal fun ChatContent(
         // that animation also set isScrollInProgress, the replacement effect believed the user had
         // scrolled away and permanently stopped following a burst. Live arrivals snap to index zero;
         // animation is reserved for explicit send/FAB actions.
-        val explicitJumpPending by rememberUpdatedState(jumpTarget != null)
-        val latestHasPendingJump by rememberUpdatedState(hasPendingJump)
-
         fun liveViewportAvailable(): Boolean = !listState.isScrollInProgress && programmaticScrolls == 0 && !explicitJumpPending && !latestHasPendingJump()
+
+        val timelineLanding =
+            softLandingForTimeline(
+                visit = softLanding,
+                timelineVisible = timelineVisible,
+                pastEntry = initialPositionSettled || entryVeilLifted,
+                blocked = explicitJumpPending || (timelineVisible && !payloadAllowed),
+            )
 
         val mentionVisit = remember(buffer?.id, presentationVisit) { MentionShimmerVisit(shownMentionShimmers ?: mutableSetOf()) }
         val twoLineMentions = buffer != null && !isServerBuffer && conversationLayout.effective == LayoutDensity.TWO_LINE
@@ -5567,6 +5613,7 @@ internal fun ChatContent(
                                     LocalMessageWallpaperBackdrop provides wallpaperBackdrop,
                                     LocalWallpaperNeedsReadableBacking provides wallpaperBacking,
                                     LocalCallCardOptions provides callCardOptions,
+                                    LocalSoftLanding provides timelineLanding,
                                 ) {
                                     Box(
                                         modifier =
@@ -5680,6 +5727,7 @@ internal fun ChatContent(
                                             modifier =
                                                 Modifier
                                                     .fillMaxSize()
+                                                    .observeSoftLandingInput(softLanding)
                                                     .captureSurfaceBackdrop(pageBackdrop)
                                                     .graphicsLayer {
                                                         alpha = if (timelineVisible) 1f else 0f

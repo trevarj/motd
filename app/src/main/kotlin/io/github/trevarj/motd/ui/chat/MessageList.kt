@@ -2502,6 +2502,12 @@ private fun MessageRow(
             null
         }
     val inlineAudioTranscriptionEnabled = !selecting && linksEnabled && !bodyConcealment.concealed
+    val landing =
+        if (msg.isSelf || msg.failed || msg.pendingLabel != null || bodyConcealment.concealed) {
+            Modifier
+        } else {
+            Modifier.softLandingPayload(msg.id)
+        }
     val source: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(
             modifier =
@@ -2509,7 +2515,8 @@ private fun MessageRow(
                     .fillMaxWidth()
                     .then(
                         if (measureBody != null) Modifier.onGloballyPositioned { measureBody.positionSenderBody(it) } else Modifier,
-                    ).then(sendRise),
+                    ).then(sendRise)
+                    .then(landing),
         ) {
             val messageBubble: @Composable () -> Unit = {
                 CompositionLocalProvider(
