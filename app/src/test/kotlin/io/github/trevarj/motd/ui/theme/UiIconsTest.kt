@@ -121,6 +121,7 @@ import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.MarkChatRead
 import androidx.compose.material.icons.outlined.MarkChatUnread
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Mood
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -318,6 +319,7 @@ class UiIconsTest {
             Icons.Outlined.Mail,
             Icons.Outlined.MarkChatRead,
             Icons.Outlined.MarkChatUnread,
+            Icons.Outlined.Memory,
             Icons.Outlined.Mic,
             Icons.Outlined.Mood,
             Icons.Outlined.MoreHoriz,

@@ -529,6 +529,43 @@ internal enum class LucideIcon(
             curveToRelative(1.1f, 0.0f, 2.0f, 0.9f, 2.0f, 2.0f)
         }
     }),
+    CPU({
+        stroke {
+            for (pin in 7..17 step 5) {
+                val position = pin.toFloat()
+                moveTo(position, 2.0f)
+                verticalLineTo(4.0f)
+                moveTo(position, 20.0f)
+                verticalLineTo(22.0f)
+                moveTo(2.0f, position)
+                horizontalLineTo(4.0f)
+                moveTo(20.0f, position)
+                horizontalLineTo(22.0f)
+            }
+        }
+        stroke {
+            moveTo(6.0f, 4.0f)
+            horizontalLineTo(18.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, 2.0f)
+            verticalLineTo(18.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, -2.0f, 2.0f)
+            horizontalLineTo(6.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, -2.0f, -2.0f)
+            verticalLineTo(6.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, -2.0f)
+            close()
+            moveTo(9.0f, 8.0f)
+            horizontalLineTo(15.0f)
+            arcToRelative(1.0f, 1.0f, 0.0f, false, true, 1.0f, 1.0f)
+            verticalLineTo(15.0f)
+            arcToRelative(1.0f, 1.0f, 0.0f, false, true, -1.0f, 1.0f)
+            horizontalLineTo(9.0f)
+            arcToRelative(1.0f, 1.0f, 0.0f, false, true, -1.0f, -1.0f)
+            verticalLineTo(9.0f)
+            arcToRelative(1.0f, 1.0f, 0.0f, false, true, 1.0f, -1.0f)
+            close()
+        }
+    }),
     DOWNLOAD({
         stroke {
             moveTo(12.0f, 15.0f)

@@ -181,6 +181,9 @@ internal fun resolveUiIcon(
             "Outlined.ContentCopy",
             -> LucideIcon.COPY
 
+            "Outlined.Memory",
+            -> LucideIcon.CPU
+
             "Filled.Download",
             "Outlined.Download",
             -> LucideIcon.DOWNLOAD

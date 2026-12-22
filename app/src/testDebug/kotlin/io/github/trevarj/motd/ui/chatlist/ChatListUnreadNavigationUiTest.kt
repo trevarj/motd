@@ -43,6 +43,7 @@ import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
 import io.github.trevarj.motd.data.prefs.OnboardingPrefs
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.data.sync.NoopHistoryGapFiller
 import io.github.trevarj.motd.gesture.FakeBuffers
 import io.github.trevarj.motd.gesture.FakeNetworks
@@ -369,6 +370,22 @@ class ChatListUnreadNavigationUiTest {
         assertEquals(null, classify(AndroidKeyEvent.KEYCODE_TAB, ctrl))
     }
 
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp-nokeys")
+    fun lucideBotsViewShowsEmptyStateAndResetsToDefault() {
+        launchList(iconSet = UiIconSet.LUCIDE)
+
+        compose.onNodeWithTag("chatlist_more").performClick()
+        compose.onNodeWithTag("chatlist_views_open").performClick()
+        compose.onNodeWithTag("chatlist_view_${BuiltInChatView.BOTS.id}").performClick()
+
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
+        val reset = compose.onNodeWithTag("chatlist_views_reset_default")
+        reset.assertIsDisplayed().performClick()
+        reset.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+    }
+
     private fun enableUnread() {
         compose.onNodeWithTag("chatlist_more").performClick()
         compose.onNodeWithTag("chatlist_views_open").performClick()
@@ -395,9 +412,12 @@ class ChatListUnreadNavigationUiTest {
         input.addInputDeviceKeys(keypad.id, keys)
     }
 
-    private fun launchList(trackPresentationOwner: Boolean = false) {
+    private fun launchList(
+        trackPresentationOwner: Boolean = false,
+        iconSet: UiIconSet = UiIconSet.MATERIAL,
+    ) {
         compose.setContent {
-            MotdTheme(dynamicColor = false) {
+            MotdTheme(dynamicColor = false, uiIconSet = iconSet) {
                 inputMode = LocalInputModeManager.current
                 val controller = rememberNavController()
                 nav = controller
