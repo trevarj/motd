@@ -183,9 +183,9 @@ this as differential regression evidence. This is class-verification coverage,
 not a full chat UI journey; updating the official installation requires its
 production signing key.
 
-The hosted Android tier has a 45-minute wall-clock budget for sequential cold
-release packaging, lint, debug/E2E artifact builds, and cleanup; all checks remain
-required.
+Hosted CI runs cold signed release packaging followed by lint in `android`.
+The independent `android-preview` job verifies debug and E2E native artifacts
+in parallel. Both jobs are required for app-tier changes.
 
 Hosted CI retains separate debug/E2E artifact coverage. For explicit local diagnosis:
 

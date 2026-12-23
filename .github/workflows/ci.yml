@@ -161,7 +161,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
-    # Allow sequential cold release packaging, lint, debug/E2E artifacts, and cleanup.
+    # Keep cold signed release packaging ahead of lint in this workspace.
     timeout-minutes: 60
     env:
       GRADLE_OPTS: -Dorg.gradle.daemon=false
@@ -201,6 +201,22 @@ jobs:
             app/build/reports/lint-results-*.html
           if-no-files-found: ignore
           retention-days: 14
+
+  android-preview:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { submodules: recursive }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with: { cache-read-only: true }
+      - uses: ./.github/actions/setup-native-toolchain
       - name: Verify debug and E2E AI native artifacts
         run: bash ./gradlew --no-daemon --no-parallel --max-workers=2 :app:verifyAiNativeArtifacts --stacktrace
 
@@ -259,7 +275,7 @@ jobs:
 
   gate:
     if: always()
-    needs: [changes, irc, app, android, headless]
+    needs: [changes, irc, app, android, android-preview, headless]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -272,6 +288,7 @@ jobs:
           IRC_RESULT: ${{ needs.irc.result }}
           APP_RESULT: ${{ needs.app.result }}
           ANDROID_RESULT: ${{ needs.android.result }}
+          PREVIEW_RESULT: ${{ needs.android-preview.result }}
           HEADLESS_RESULT: ${{ needs.headless.result }}
         run: |
           set -euo pipefail
@@ -286,4 +303,5 @@ jobs:
           require_result "$IRC_REQUIRED" "$IRC_RESULT"
           require_result "$APP_REQUIRED" "$APP_RESULT"
           require_result "$APP_REQUIRED" "$ANDROID_RESULT"
+          require_result "$APP_REQUIRED" "$PREVIEW_RESULT"
           require_result "$DEVICE_REQUIRED" "$HEADLESS_RESULT"

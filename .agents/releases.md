@@ -28,7 +28,7 @@ automation in [release.yml](../.github/workflows/release.yml) is authoritative.
    Do not duplicate hosted release parity or run full local emulator E2E suites.
 5. Push the prepared candidate with the required local hook. Before tagging,
    verify that the exact SHA passed **all** Required CI tiers, including `headless`,
-   `gate`, and the Android job's **Build and verify signed release APK** step.
+   `android-preview`, `gate`, and the Android job's **Build and verify signed release APK** step.
    A path-filtered green gate with a skipped tier is insufficient. If needed,
    dispatch [full Required CI](../.github/workflows/ci.yml) for the branch holding
    the candidate (on main: `nix develop -c gh workflow run ci.yml --ref main`).
