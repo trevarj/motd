@@ -19,13 +19,17 @@ internal class ComposerCaretParticles(
     override val frameCount = atlas.height / height * 2
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val source = android.graphics.Rect()
-    private val poses = Array(Opacity.size) { Matrix() }
-    private val bounds = Array(Opacity.size) { RectF() }
-    private val births = LongArray(Opacity.size)
+    private val poses = Array(MaxWakes) { Matrix() }
+    private val bounds = Array(MaxWakes) { RectF() }
+    private val births = LongArray(MaxWakes)
+    private val spans = LongArray(MaxWakes)
+    private val peaks = FloatArray(MaxWakes)
     private val transform = FloatArray(9).apply { this[8] = 1f }
     private var forward = Offset.Zero
     private var count = 0
     private var next = 0
+    override var endsAt = 0L
+        private set
 
     override fun emit(
         previous: Rect,
@@ -33,7 +37,8 @@ internal class ComposerCaretParticles(
         distance: Float,
         em: Float,
         born: Long,
-        span: Float,
+        span: Long,
+        variation: Float,
     ) {
         val head = target.center
         val axis = (head - previous.center) / distance
@@ -47,29 +52,35 @@ internal class ComposerCaretParticles(
         transform[4] = axis.x * upright
         transform[5] = head.y
         poses[next].setValues(transform)
-        val length = (distance + 0.62f * em).coerceIn(1.05f * em, 2.95f * em)
-        bounds[next].set(-length, -0.75f * em, 0f, 0.75f * em)
+        val length = (distance + 0.62f * em).coerceIn(1.05f * em, 2.72f * em) * (1f + 0.08f * variation)
+        val halfHeight = (0.75f - 0.075f * variation) * em
+        bounds[next].set(-length, -halfHeight, 0f, halfHeight)
         births[next] = born
-        next = (next + 1) % births.size
-        count = minOf(count + 1, births.size)
+        spans[next] = span
+        peaks[next] = 204f + 14f * variation
+        next = (next + 1) % MaxWakes
+        count = minOf(count + 1, MaxWakes)
+        endsAt = born + span
+        for (slot in 0 until count) endsAt = maxOf(endsAt, births[slot] + spans[slot])
     }
 
     override fun clear() {
         count = 0
+        next = 0
         forward = Offset.Zero
     }
 
     override fun draw(
         canvas: Canvas,
         now: Long,
-        span: Float,
         ink: Int,
     ) {
         for (order in count - 1 downTo 0) {
-            val slot = (next + births.size - order - 1) % births.size
-            val age = (now - births[slot]) / span
+            val slot = (next + MaxWakes - order - 1) % MaxWakes
+            val age = ((now - births[slot]) / spans[slot].toFloat()).coerceAtLeast(0f)
             if (age >= 1f) continue
-            val alpha = (Opacity[order] * (1f - age) * (1f - 0.3f * age)).roundToInt()
+            val remaining = 1f - age
+            val alpha = (peaks[slot] * remaining * remaining * (1f + 2f * age)).roundToInt()
             if (alpha == 0) continue
             val frame = (age * frameCount).toInt().coerceAtMost(frameCount - 1)
             val left = frame % 2 * width
@@ -81,10 +92,6 @@ internal class ComposerCaretParticles(
     }
 
     private companion object {
-        val Opacity =
-            FloatArray(4).apply {
-                this[0] = 255f * 0.9f
-                for (i in 1 until size) this[i] = this[i - 1] * 0.68f
-            }
+        const val MaxWakes = 4
     }
 }

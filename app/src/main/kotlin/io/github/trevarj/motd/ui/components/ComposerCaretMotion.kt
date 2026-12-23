@@ -25,7 +25,11 @@ internal class ComposerCaretMotion(
     private var target = Rect.Zero
     private var origin = Offset.Zero
     private var birth = 0L
+    private var duration = 1L
+    private var accent = 0f
     private var moving = false
+    override val endsAt: Long
+        get() = birth + duration
 
     override fun emit(
         previous: Rect,
@@ -33,11 +37,14 @@ internal class ComposerCaretMotion(
         distance: Float,
         em: Float,
         born: Long,
-        span: Float,
+        span: Long,
+        variation: Float,
     ) {
-        origin = if (moving) head(position(born, span)) else previous.center
+        origin = if (moving) head(position(born)) else previous.center
         this.target = target
         birth = born
+        duration = span
+        accent = variation
         moving = true
     }
 
@@ -45,10 +52,7 @@ internal class ComposerCaretMotion(
         moving = false
     }
 
-    private fun position(
-        now: Long,
-        span: Float,
-    ): Float = ((now - birth) / span).coerceIn(0f, 1f) * lastSample
+    private fun position(now: Long): Float = ((now - birth) / duration.toFloat()).coerceIn(0f, 1f) * lastSample
 
     private fun sample(
         position: Float,
@@ -66,13 +70,12 @@ internal class ComposerCaretMotion(
     override fun draw(
         canvas: Canvas,
         now: Long,
-        span: Float,
         ink: Int,
     ) {
-        val position = position(now, span)
-        val alpha = (Color.alpha(ink) * sample(position, 2)).roundToInt()
+        val position = position(now)
+        val alpha = (Color.alpha(ink) * sample(position, 2) * (1f + 0.1f * accent)).roundToInt()
         if (alpha == 0) return
-        val stretch = sample(position, 1)
+        val stretch = sample(position, 1) * (1f + 0.1f * accent)
         val delta = target.center - origin
         val em = target.height
         paint.color = ink
@@ -82,7 +85,7 @@ internal class ComposerCaretMotion(
             val root = if (delta.x < 0f) target.right else target.left
             val y = target.center.y
             val reach = -delta.x.coerceIn(-0.82f * em, 0.82f * em) * (1f - sample(position, 0) + 0.32f * stretch)
-            val height = em * (0.28f + 0.12f * stretch)
+            val height = em * (0.28f + 0.12f * stretch - 0.018f * accent)
             val tip = minOf(abs(reach) * 0.35f, em * 0.09f)
             path.rewind()
             path.moveTo(root, y - height)

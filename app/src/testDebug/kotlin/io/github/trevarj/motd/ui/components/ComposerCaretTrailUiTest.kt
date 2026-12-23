@@ -116,28 +116,28 @@ class ComposerCaretTrailUiTest {
                 assertEquals(0, Color.alpha(burst.getPixel(cursor.left.roundToInt() + 1, cursor.center.y.roundToInt())))
                 advance(140_000_000L)
                 assertFalse("Particles move and fade without another edit", burst.sameAs(paint()))
-                advance(350_000_000L)
+                advance(440_000_000L)
                 assertTrue("An expired burst leaves no paint", idle.sameAs(paint()))
                 assertFalse(clock.hasAwaiters)
 
                 trail.edit("i", selection)
-                advance(360_000_000L)
+                advance(450_000_000L)
                 assertTrue("No movement means no artificial wake", idle.sameAs(paint()))
                 trail.clear()
                 paint(TextRange.Zero)
                 trail.edit("i", selection)
-                advance(370_000_000L)
+                advance(460_000_000L)
                 assertFalse(idle.sameAs(paint()))
                 trail.clear()
                 assertTrue("Clearing the field can cancel painted particles immediately", idle.sameAs(paint()))
                 paint(TextRange.Zero)
                 trail.edit("i", selection)
-                advance(730_000_000L)
+                advance(820_000_000L)
                 assertTrue("A delayed frame cannot restart an expired wake", idle.sameAs(paint()))
 
                 paint(TextRange(7), longLayout)
                 trail.edit("i", selection)
-                advance(746_000_000L)
+                advance(836_000_000L)
                 val deletion = paint(measured = shortLayout)
                 assertTrue(
                     "A deletion paints its wake beyond the shortened editor, within the composer viewport",
@@ -150,11 +150,79 @@ class ComposerCaretTrailUiTest {
                 paint(TextRange.Zero)
                 scale.scaleFactor = 0f
                 trail.edit("i", selection)
-                advance(770_000_000L)
+                advance(860_000_000L)
                 assertTrue("Reduced motion suppresses even a matching edit", idle.sameAs(paint()))
             }
         } finally {
             scope.cancel()
+        }
+    }
+
+    @Test
+    fun torpedoLingersOnLongMovesAndDeliberateEditsWithoutRetimingEarlierWakes() {
+        val text = "iiiiiiiiiiiiiiiiiiii"
+        lateinit var layout: TextLayoutResult
+        compose.setContent {
+            val measured =
+                rememberTextMeasurer().measure(text, style = TextStyle(fontSize = 24.sp), constraints = Constraints.fixedWidth(240))
+            SideEffect { layout = measured }
+        }
+
+        compose.runOnIdle {
+            fun renderSequence(
+                first: Int,
+                second: Int?,
+                gapMs: Long,
+                sampleMs: Long,
+            ): android.graphics.Bitmap {
+                val clock = BroadcastFrameClock()
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + clock)
+                var now = 0L
+                val trail = ComposerCaretTrail(scope) { now }
+
+                fun render(offset: Int): android.graphics.Bitmap {
+                    val image = ImageBitmap(240, 56)
+                    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(240f, 56f)) {
+                        with(trail) { paint(layout, TextRange(offset), 0, Color.WHITE) }
+                    }
+                    return image.asAndroidBitmap()
+                }
+
+                fun advance(ms: Long) {
+                    now = ms * 1_000_000L
+                    clock.sendFrame(now)
+                }
+
+                try {
+                    render(0)
+                    trail.edit(text, TextRange(first))
+                    advance(0)
+                    render(first)
+                    if (second != null) {
+                        now = gapMs * 1_000_000L
+                        trail.edit(text, TextRange(second))
+                        advance(gapMs)
+                        render(second)
+                    }
+                    advance(sampleMs)
+                    val sampled = render(second ?: first)
+                    advance(800)
+                    assertFalse("Expired trails stop requesting frames", clock.hasAwaiters)
+                    return sampled
+                } finally {
+                    scope.cancel()
+                }
+            }
+
+            val blank = renderSequence(1, null, 0, 800)
+            assertTrue("A quick single-character wake settles first", blank.sameAs(renderSequence(1, 2, 60, 410)))
+            assertFalse("A longer move lingers at the same typing cadence", blank.sameAs(renderSequence(1, 14, 60, 410)))
+            assertFalse("A deliberate edit lingers at the same travel distance", blank.sameAs(renderSequence(1, 2, 230, 580)))
+
+            val lone = renderSequence(14, null, 0, 380)
+            val followed = renderSequence(14, 15, 25, 380)
+            assertFalse("The longer first wake is still visible", blank.sameAs(lone))
+            assertTrue("A later, shorter wake does not dim, retime, or retire the first", lone.sameAs(followed))
         }
     }
 
@@ -330,6 +398,16 @@ class ComposerCaretTrailUiTest {
                         render(selection)
                     }
                     assertTrue("$style must sample the same pose at 80 ms regardless of refresh rate", direct.sameAs(render(selection)))
+
+                    now += 650_000_000L
+                    clock.sendFrame(now)
+                    render(TextRange.Zero)
+                    trail.edit(text, selection)
+                    now += 80_000_000L
+                    clock.sendFrame(now)
+                    val repeated = render(selection)
+                    assertFalse("$style gives the same movement a slightly different wake next time", direct.sameAs(repeated))
+                    assertTrue("$style varies the wake, not the repaint", repeated.sameAs(render(selection)))
 
                     val restoredCaret = TextRange(draft.length)
                     trail.installed(draft, restoredCaret)

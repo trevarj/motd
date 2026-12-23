@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
@@ -39,8 +38,11 @@ internal class ComposerCaretTrail(
     private var emitting = false
     private var frame by mutableLongStateOf(0L)
     private var activeAt = 0L
-    private var lastEmission = 0L
+    private var activeCadence = 0.5f
     private var pendingAt = 0L
+    private var lastEditAt = Long.MIN_VALUE
+    private var editIntervalMs = 0f
+    private var wakeSeed = InitialWakeSeed
     private var pendingText: String? = null
     private var pendingOffset = 0
     private var activeText: String? = null
@@ -83,10 +85,18 @@ internal class ComposerCaretTrail(
         pendingText = text
         pendingOffset = selection.start
         pendingAt = nowNanos()
+        editIntervalMs =
+            if (lastEditAt == Long.MIN_VALUE || pendingAt - lastEditAt >= 450_000_000L) {
+                0f
+            } else {
+                val interval = ((pendingAt - lastEditAt) / 1_000_000f).coerceIn(55f, 220f)
+                if (editIntervalMs == 0f) interval else editIntervalMs + (interval - editIntervalMs) * 0.35f
+            }
+        lastEditAt = pendingAt
         if (ticker?.isActive == true) return
         ticker =
             scope.launch {
-                while (pendingText != null || activeText != null) {
+                while (pendingText != null || activeText != null || emitting) {
                     withFrameNanos {
                         val now = nowNanos()
                         pendingText?.let {
@@ -94,12 +104,19 @@ internal class ComposerCaretTrail(
                             activeOffset = pendingOffset
                             pendingText = null
                             activeAt = pendingAt
+                            activeCadence = if (editIntervalMs == 0f) 0.5f else (editIntervalMs - 55f) / 165f
                             painted = false
                         }
-                        val start = if (painted) lastEmission else activeAt
-                        if (durationScale?.scaleFactor == 0f || painted && !emitting || now - start >= lifetime()) {
+                        if (durationScale?.scaleFactor == 0f) {
                             activeText = null
                             clearEffects()
+                            resetCadence()
+                        } else {
+                            if (emitting && now >= effect.endsAt) clearEffects()
+                            if (activeText != null) {
+                                val expired = if (painted) !emitting else now - activeAt >= authoredSpan()
+                                if (expired) activeText = null
+                            }
                         }
                         frame = now
                     }
@@ -113,8 +130,24 @@ internal class ComposerCaretTrail(
         pendingText = null
         activeText = null
         lastCaret = null
+        resetCadence()
+        wakeSeed = InitialWakeSeed
         clearEffects()
         frame = 0L
+    }
+
+    private fun nextWakeVariation(): Float {
+        var seed = wakeSeed
+        seed = seed xor (seed shl 13)
+        seed = seed xor (seed ushr 17)
+        seed = seed xor (seed shl 5)
+        wakeSeed = seed
+        return (seed ushr 24) / 127.5f - 1f
+    }
+
+    private fun resetCadence() {
+        lastEditAt = Long.MIN_VALUE
+        editIntervalMs = 0f
     }
 
     private fun clearEffects() {
@@ -141,6 +174,7 @@ internal class ComposerCaretTrail(
         val scaleChanged = density != previousDensity || fontScale != previousFontScale
         if (viewport != size || scroll != previousScroll || scaleChanged || (!ownedMove && painted && caret != lastCaret)) {
             clearEffects()
+            if (!ownedMove) resetCadence()
             lastCaret =
                 if (ownedMove && !scaleChanged && size.width == viewport.width) {
                     lastCaret?.translate(0f, (previousScroll - scroll).toFloat())
@@ -152,10 +186,7 @@ internal class ComposerCaretTrail(
             previousDensity = density
             previousFontScale = fontScale
         }
-        if (text == null) {
-            if (pendingText == null) lastCaret = caret
-            return
-        }
+        if (text == null && pendingText == null) lastCaret = caret
         if (adopt) {
             val previous = lastCaret
             if (previous != null && followsCaret && (previous.bottom <= caret.top || caret.bottom <= previous.top)) {
@@ -168,8 +199,9 @@ internal class ComposerCaretTrail(
                     val em =
                         maxOf(if (fontSize.isSp) fontSize.toPx() else 0f, previous.height, caret.height)
                             .coerceIn(9.dp.toPx(), 48.dp.toPx())
-                    lastEmission = activeAt
-                    effect.emit(previous, caret, distance, em, lastEmission, lifetime().toFloat())
+                    val travel = (distance / (2f * em)).coerceAtMost(1f)
+                    val span = (authoredSpan() * (1.12f + 0.18f * activeCadence + 0.16f * travel)).toLong().coerceAtLeast(1L)
+                    effect.emit(previous, caret, distance, em, activeAt, span, nextWakeVariation())
                     emitting = true
                 }
             }
@@ -180,7 +212,7 @@ internal class ComposerCaretTrail(
         val canvas = drawContext.canvas.nativeCanvas
         clipRect {
             clipRect(caret.left, caret.top, caret.right, caret.bottom, ClipOp.Difference) {
-                effect.draw(canvas, now, lifetime().toFloat(), ink)
+                effect.draw(canvas, now, ink)
             }
         }
     }
@@ -200,11 +232,16 @@ internal class ComposerCaretTrail(
         return Rect(aligned - halfWidth, raw.top, aligned + halfWidth, raw.bottom)
     }
 
-    private fun lifetime(): Long = (effect.frameCount * (1_000_000_000f / 60) * (durationScale?.scaleFactor ?: 1f)).toLong().coerceAtLeast(1L)
+    private fun authoredSpan() = effect.frameCount * (1_000_000_000f / 60) * (durationScale?.scaleFactor ?: 1f)
+
+    private companion object {
+        const val InitialWakeSeed = 0x6d2b79f5
+    }
 }
 
 internal sealed interface ComposerCaretEffect {
     val frameCount: Int
+    val endsAt: Long
 
     fun emit(
         previous: Rect,
@@ -212,13 +249,13 @@ internal sealed interface ComposerCaretEffect {
         distance: Float,
         em: Float,
         born: Long,
-        span: Float,
+        span: Long,
+        variation: Float,
     )
 
     fun draw(
         canvas: Canvas,
         now: Long,
-        span: Float,
         ink: Int,
     )
 
