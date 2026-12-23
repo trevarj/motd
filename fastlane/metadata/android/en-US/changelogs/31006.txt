@@ -1,0 +1,3 @@
+Messages sent during a reconnect now appear in the conversation with a sending spinner instead of disappearing while history syncs.
+
+Typing trails fade more smoothly and linger a little longer on larger cursor moves. Subtle variation keeps repeated movements from looking identical.
