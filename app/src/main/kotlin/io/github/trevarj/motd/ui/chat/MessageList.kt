@@ -69,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -712,6 +713,13 @@ fun MessageList(
                         fadeOutSpec = null,
                         placementSpec = if (canMove) MotdMotion.rowPlacement else null,
                     ).then(if (finish != null && finish.first == msg.id) finish.second else Modifier)
+                    .then(
+                        if (msg.isSelf && msg.id in LocalStartupOutgoingIds.current) {
+                            Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {}
+                        } else {
+                            Modifier
+                        },
+                    )
             val translation = inlineTranslationFor(msg, externalTranslations)
             val translationContent: (@Composable (Color) -> Unit)? =
                 translation?.let { result -> { color -> InlineMessageTranslation(result, color) { onDismissExternalTranslation(result.eventId) } } }
@@ -1163,6 +1171,8 @@ fun MessageList(
         )
     }
 }
+
+internal val LocalStartupOutgoingIds = compositionLocalOf<Set<Long>> { emptySet() }
 
 @Composable
 internal fun StartupOutgoingMessages(

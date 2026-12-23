@@ -1892,6 +1892,8 @@ internal fun ChatContent(
             }
         val presentationVisit = presentationLease?.presentationVisitIdentity
         val softLanding = rememberSoftLandingVisit(presentationVisit)
+        var sendViewportParked by remember(presentationVisit) { mutableStateOf(false) }
+        var positionedAtUnread by remember(presentationVisit) { mutableStateOf(false) }
         val explicitJumpPending by rememberUpdatedState(jumpTarget != null)
         val latestHasPendingJump by rememberUpdatedState(hasPendingJump)
         var restoringHiddenFools by remember(presentationVisit) { mutableStateOf(false) }
@@ -1990,7 +1992,10 @@ internal fun ChatContent(
                         available: Offset,
                         source: NestedScrollSource,
                     ): Offset {
-                        if (source == NestedScrollSource.UserInput && available.y != 0f) softLanding.finish()
+                        if (source == NestedScrollSource.UserInput && available.y != 0f) {
+                            softLanding.finish()
+                            sendViewportParked = true
+                        }
                         // Reader input can hit the oldest edge without moving the list, or its
                         // entire drag can occur before the scroll-state collector resumes.
                         if (source == NestedScrollSource.UserInput && available.y != 0f &&
@@ -3235,6 +3240,7 @@ internal fun ChatContent(
         // Deep jumps request one resolved placeholder, then validate both of its exact identities.
         LaunchedEffect(jumpTarget, items, presentationLease, presentationRevision, visibleSpec) {
             val j = jumpTarget ?: return@LaunchedEffect
+            sendViewportParked = true
             setLinkPagingOwnership(j.retainedLinkRoomId != null)
             if (j.retainedLinkRoomId != null && presentationLease != null) {
                 if (!retainedLinkPrepared && currentPresentedVisibilitySpec == j.requiredVisibilitySpec) {
@@ -3492,6 +3498,7 @@ internal fun ChatContent(
                 onInitialPositionHandled()
             } else if (targetRow != null && positionTargetMatches(target, targetRow)) {
                 admitPayload(target)
+                if (!initialPositionSettled) positionedAtUnread = target.placeAtTop && !target.fromSavedPosition
                 if (softLanding.awaiting) {
                     if (target.placeAtTop && !target.fromSavedPosition && !retainedViewportChosen &&
                         !initialPositionSettled && !entryVeilLifted && !explicitJumpPending && !latestHasPendingJump() &&
@@ -3947,12 +3954,24 @@ internal fun ChatContent(
         }
 
         fun prepareComposerSend(text: String): Boolean {
-            val atLiveEnd = !entryVeilLifted || (atTimelineLiveEnd.value && (items.itemCount > 0 || listState.firstVisibleItemIndex == 0))
+            val automaticEntry =
+                !sendViewportParked &&
+                    (!timelineVisible || positionedAtUnread || (!initialPositionSettled && initialTarget?.fromSavedPosition != true))
+            val atLiveEnd = automaticEntry || (atTimelineLiveEnd.value && (items.itemCount > 0 || listState.firstVisibleItemIndex == 0))
             val sendsMessage = parseCommand(text) is ChatCommand.Message
             val followNewest =
                 (atLiveEnd && !userScrolling && jumpTarget == null && !hasPendingJump()) ||
                     (buffer?.type == BufferType.SERVER && !buffer.isBouncerConsole) || !sendsMessage
-            if (!followNewest) autoFollow.pauseFollow()
+            AutoFollowTrace.record("composer_position", traceBufferId, traceSessionId) {
+                "follow=$followNewest automatic_entry=$automaticEntry settled=$initialPositionSettled " +
+                    "timeline_visible=$timelineVisible entry_timed_out=$entryTimedOut reader_parked=$sendViewportParked"
+            }
+            if (followNewest) {
+                sendViewportParked = false
+                positionedAtUnread = false
+            } else {
+                autoFollow.pauseFollow()
+            }
             if (!isServerBuffer && sendsMessage && followNewest && terminalEmptyTimeline && initialPositionSettled && payloadAllowed && !userScrolling) {
                 lastLivePresentation.sentFromEmpty = true
             }
@@ -3963,6 +3982,8 @@ internal fun ChatContent(
             animate: Boolean,
             reason: String,
         ) {
+            sendViewportParked = false
+            positionedAtUnread = false
             onViewportRefreshAnchor(if (presentationLease != null) ViewportRefreshAnchor.Newest else null)
             if (suppressNextAutoFollow && initialPositionSettled && payloadAllowed) {
                 val count = items.itemCount
@@ -4049,6 +4070,7 @@ internal fun ChatContent(
                     // scrolls (entry placement, the newest FAB, a send) are excluded here; the actions
                     // that issue them retire the correction themselves.
                     if (scrolling && !programmatic) {
+                        sendViewportParked = true
                         if (linkOwnsOlderPaging && !positioningRetainedLink) setLinkPagingOwnership(false)
                         onTimelineInteraction()
                         onViewportRefreshAnchor(null)
@@ -5602,7 +5624,58 @@ internal fun ChatContent(
                             // Scaffold measures the host before the full-area timeline in this same pass.
                             if (bottomHostPadding !== innerPadding) bottomHostPadding = innerPadding
                             Box(modifier = Modifier.fillMaxSize()) {
-                                val unpagedSends = sendHandoff?.unpagedSends?.collectAsStateWithLifecycle()
+                                val pendingFlow = sendHandoff?.unpagedSends
+                                val pending = pendingFlow?.collectAsStateWithLifecycle()?.value.orEmpty()
+                                val paged = items.itemSnapshotList
+                                val awaitingTimeline = !timelineVisible || !initialPositionSettled
+                                val presentOutgoing =
+                                    pending.isNotEmpty() && buffer != null && !sendViewportParked &&
+                                        !userScrolling && jumpTarget == null && !hasPendingJump()
+                                val snapshot =
+                                    if (presentOutgoing && buffer != null && !awaitingTimeline && payloadAllowed &&
+                                        !suppressNextAutoFollow && autoFollow.following && liveViewportAvailable()
+                                    ) {
+                                        remember(paged, pending, buffer.id, visibilityPolicy) {
+                                            projectPendingSends(paged, pending, buffer.id, visibilityPolicy)
+                                        }
+                                    } else {
+                                        paged
+                                    }
+                                val pendingPrefixSize = snapshot.size - paged.size
+                                val visiblePagedSends =
+                                    if (presentOutgoing && timelineVisible) {
+                                        val layout = listState.layoutInfo
+                                        val start = layout.viewportStartOffset + readBottomHostHeightPx()
+                                        val end = layout.viewportEndOffset - readTopHostHeightPx()
+                                        buildSet {
+                                            for (item in layout.visibleItemsInfo) {
+                                                val id = item.key as? Long ?: continue
+                                                if (pending.none { it.id == id } || paged.getOrNull(item.index - pendingPrefixSize)?.id != id) continue
+                                                val metrics = rowContentMetrics[id] ?: continue
+                                                if (timelineMessageBodyVisible(item, metrics, start, end, minimumVisibleTenths = 0)) add(id)
+                                            }
+                                        }
+                                    } else {
+                                        emptySet()
+                                    }
+                                val startupSends =
+                                    if (presentOutgoing && buffer != null) {
+                                        startupOutgoingSends(paged, pending, buffer.id, visibilityPolicy) { id ->
+                                            id in visiblePagedSends || (0 until pendingPrefixSize).any { snapshot[it]?.id == id }
+                                        }
+                                    } else {
+                                        emptyList()
+                                    }
+                                if (sendHandoff != null && pending.isNotEmpty() && !awaitingTimeline) {
+                                    val adopted =
+                                        pending.filter { send ->
+                                            if (presentOutgoing) send.id in visiblePagedSends else paged.items.any { it.id == send.id }
+                                        }
+                                    if (adopted.isNotEmpty()) {
+                                        LaunchedEffect(adopted) { sendHandoff.onPagedSends(adopted) }
+                                    }
+                                }
+                                val startupOutgoingIds = if (startupSends.isEmpty()) emptySet() else startupSends.mapTo(HashSet()) { it.id }
                                 CompositionLocalProvider(
                                     LocalTransientFeedback provides reportFeedback,
                                     LocalSpacing provides conversationSpacing,
@@ -5614,6 +5687,7 @@ internal fun ChatContent(
                                     LocalWallpaperNeedsReadableBacking provides wallpaperBacking,
                                     LocalCallCardOptions provides callCardOptions,
                                     LocalSoftLanding provides timelineLanding,
+                                    LocalStartupOutgoingIds provides startupOutgoingIds,
                                 ) {
                                     Box(
                                         modifier =
@@ -5693,33 +5767,6 @@ internal fun ChatContent(
                                                             if (id in expandedFools) expandedFools - id else expandedFools + id
                                                     }
                                                 }
-                                            }
-                                        val paged = items.itemSnapshotList
-                                        val pending = unpagedSends?.value.orEmpty()
-                                        val awaitingTimeline = !timelineVisible || !initialPositionSettled
-                                        if (sendHandoff != null && pending.isNotEmpty() && !awaitingTimeline) {
-                                            LaunchedEffect(paged, pending) { sendHandoff.onPagedSends(paged.items) }
-                                        }
-                                        val snapshot =
-                                            if (pending.isNotEmpty() && buffer != null && !awaitingTimeline &&
-                                                payloadAllowed && !suppressNextAutoFollow && autoFollow.following && liveViewportAvailable()
-                                            ) {
-                                                remember(paged, pending, buffer.id, visibilityPolicy) {
-                                                    projectPendingSends(paged, pending, buffer.id, visibilityPolicy)
-                                                }
-                                            } else {
-                                                paged
-                                            }
-                                        val startupSends =
-                                            if (snapshot === paged && pending.isNotEmpty() && buffer != null &&
-                                                (awaitingTimeline || (autoFollow.following && atTimelineLiveEnd.value)) &&
-                                                !userScrolling && jumpTarget == null && !hasPendingJump()
-                                            ) {
-                                                remember(paged, pending, buffer.id, visibilityPolicy, timelineVisible) {
-                                                    startupOutgoingSends(paged, pending, buffer.id, visibilityPolicy, timelineVisible)
-                                                }
-                                            } else {
-                                                emptyList()
                                             }
                                         // Keep positioning hidden, then paint and release input together on
                                         // readiness; a post-placement fade only delays already-available rows.
@@ -5817,7 +5864,7 @@ internal fun ChatContent(
                                             MessageList(
                                                 items = items,
                                                 snapshot = snapshot,
-                                                pendingPrefixSize = snapshot.size - paged.size,
+                                                pendingPrefixSize = pendingPrefixSize,
                                                 listState = listState,
                                                 modifier =
                                                     Modifier
@@ -5967,7 +6014,7 @@ internal fun ChatContent(
                                 // Paging begins with a transient empty refresh before Room delivers its first
                                 // page. Only show the empty state once APPEND proves the buffer is terminally
                                 // empty; otherwise the large placeholder flashes during every chat entry.
-                                if (showEmptyTimeline && unpagedSends?.value.isNullOrEmpty()) {
+                                if (showEmptyTimeline && pending.isEmpty()) {
                                     io.github.trevarj.motd.ui.components.EmptyState(
                                         icon = Icons.Outlined.Forum,
                                         title = stringResource(R.string.chat_empty_title),

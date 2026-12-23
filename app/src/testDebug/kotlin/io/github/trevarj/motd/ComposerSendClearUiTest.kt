@@ -5797,6 +5797,73 @@ class ComposerSendClearUiTest {
             historySyncStatus = HistorySyncStatus.AwaitingConnection,
         )
 
+    @Test
+    @Config(sdk = [35])
+    fun sendingFromAutomaticUnreadShowsTheQueuedRowBeforeHistoryCompletes() {
+        val history = headerHistory()
+        val firstUnread = history[12]
+        val pending =
+            history.first().copy(
+                id = 101,
+                msgid = null,
+                text = "Queued from first unread",
+                sender = "me",
+                isSelf = true,
+                serverTime = 101_000,
+                timelineOrder = 101,
+                pendingLabel = "unread-send",
+                composerDelivery = ComposerDelivery.QUEUED,
+                dedupKey = "pending:unread-send",
+            )
+        val target =
+            ChatPositionTarget(
+                index = 12,
+                offset = 0,
+                expectedEventId = firstUnread.id,
+                expectedMsgid = firstUnread.msgid,
+                serverTime = firstUnread.serverTime,
+                placeAtTop = true,
+                forceScrollOnEntry = true,
+            )
+        var settled by mutableStateOf(false)
+        val pages = MutableStateFlow(PagingData.from(history))
+        val committed = MutableStateFlow<List<MessageEntity>>(emptyList())
+        val follows = mutableListOf<Boolean>()
+        val handoff =
+            ChatSendHandoff(
+                submitWithTravel = { _, _ -> follows += true },
+                unpagedSends = committed,
+                onPagedSends = { adopted -> committed.value = committed.value.filterNot { send -> adopted.any { it.id == send.id } } },
+            )
+        setContent(
+            liveConnection = { IrcClientState.Registering },
+            draft = { ComposerDraftState(pending.text, hydrated = true, revision = 1) },
+            pages = pages,
+            historySyncStatus = HistorySyncStatus.AwaitingConnection,
+            initialTarget = { target.takeUnless { settled } },
+            entryState = { if (settled) EntryPositionState.Settled else EntryPositionState.Pending },
+            onInitialPositionHandled = { settled = true },
+            collapseTitleBar = { false },
+            sendHandoff = handoff,
+            onSubmit = { _, followNewest -> follows += followNewest },
+        )
+        compose.onNodeWithText(firstUnread.text, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(true), follows)
+            committed.value = listOf(pending)
+        }
+        compose.onAllNodesWithText(pending.text, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithContentDescription("Sending…").assertIsDisplayed()
+
+        val confirmed = pending.copy(msgid = "unread-send-echo", pendingLabel = null, composerDelivery = null)
+        compose.runOnIdle { pages.value = PagingData.from(listOf(confirmed) + history) }
+        compose.onNodeWithTag(timelineMessageTag(confirmed.msgid, confirmed.id), useUnmergedTree = true).assertIsDisplayed()
+        compose.onAllNodesWithText(pending.text, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithContentDescription("Sending…").assertDoesNotExist()
+        compose.runOnIdle { assertTrue(committed.value.isEmpty()) }
+    }
+
     private fun assertStartupSend(
         initialConnection: IrcClientState,
         initialEntry: EntryPositionState,

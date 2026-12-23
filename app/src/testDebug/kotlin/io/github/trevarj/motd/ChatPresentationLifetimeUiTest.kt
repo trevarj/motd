@@ -22,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -32,6 +34,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -56,6 +59,7 @@ import androidx.paging.PagingState
 import androidx.paging.RemoteMediator
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.data.db.BufferEntity
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.ReactionEntity
@@ -93,6 +97,7 @@ import io.github.trevarj.motd.irc.client.HistoryAvailability
 import io.github.trevarj.motd.irc.client.HistoryReferenceType
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.AppVisibility
+import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.ui.chat.CHAT_ENTRY_VEIL_TAG
 import io.github.trevarj.motd.ui.chat.ChatContent
 import io.github.trevarj.motd.ui.chat.ChatForegroundLifecycleGate
@@ -102,9 +107,11 @@ import io.github.trevarj.motd.ui.chat.ChatPresentation
 import io.github.trevarj.motd.ui.chat.ChatPresentationHost
 import io.github.trevarj.motd.ui.chat.ChatPresentationRegistry
 import io.github.trevarj.motd.ui.chat.ChatScrollPositionStore
+import io.github.trevarj.motd.ui.chat.ChatSendHandoff
 import io.github.trevarj.motd.ui.chat.ChatState
 import io.github.trevarj.motd.ui.chat.ChatViewModel
 import io.github.trevarj.motd.ui.chat.ChatViewModelTest
+import io.github.trevarj.motd.ui.chat.ComposerDraftState
 import io.github.trevarj.motd.ui.chat.EntryPositionState
 import io.github.trevarj.motd.ui.chat.TimelineSeamState
 import io.github.trevarj.motd.ui.components.CHAT_GAP_DIVIDER_TAG
@@ -978,6 +985,68 @@ class ChatPresentationLifetimeUiTest {
             compose.onAllNodesWithText(replacementText).assertCountEquals(1)
         }
 
+    @Test
+    fun queuedSendAppearsAfterEntryTimeoutWhileRetainedRefreshAndReconnectAreStillBlocked() =
+        withFixture { fixture ->
+            val room = fixture.rooms.first().id
+            fixture.open(room)
+            val original = fixture.awaitReady()
+            val oldSnapshot = original.presentation.items.itemSnapshotList
+            fixture.back()
+            val pending =
+                MessageEntity(
+                    id = 100_000,
+                    bufferId = room,
+                    serverTime = 100_000,
+                    sender = "me",
+                    kind = MessageKind.PRIVMSG,
+                    text = "Queued during resume",
+                    isSelf = true,
+                    pendingLabel = "resume-send",
+                    composerDelivery = ComposerDelivery.QUEUED,
+                    dedupKey = "pending:resume-send",
+                    timelineOrder = 100_000,
+                )
+            fixture.returnDraft = pending.text
+            fixture.db.openHelper.writableDatabase.execSQL(
+                "UPDATE messages SET text = ? WHERE id = ?",
+                arrayOf<Any>("Updated while backgrounded", checkNotNull(original.expectedId)),
+            )
+            fixture.prepareHeldReturn(room, holdNativeRefresh = true)
+            compose.mainClock.autoAdvance = false
+            fixture.open(room)
+            val returning = fixture.awaitVisit()
+            compose.waitUntil(10_000) {
+                compose.mainClock.advanceTimeByFrame()
+                compose.waitForIdle()
+                fixture.nativeLoads.blocked.isCompleted
+            }
+            compose.mainClock.advanceTimeBy(1_600)
+            compose.waitForIdle()
+            assertSame(oldSnapshot, returning.presentation.items.itemSnapshotList)
+            assertFalse(returning.ready)
+            compose.onNodeWithTag(CHAT_ENTRY_VEIL_TAG).assertIsDisplayed()
+
+            compose.onNodeWithTag("chat_composer_send").performClick()
+            compose.runOnIdle {
+                assertEquals(true, fixture.returnSendFollowsNewest)
+                fixture.returnOutgoing.value = listOf(pending)
+            }
+            compose.waitUntil(10_000) {
+                compose.mainClock.advanceTimeByFrame()
+                compose.waitForIdle()
+                compose.onAllNodesWithTag("chat_message_${pending.id}", useUnmergedTree = true).fetchSemanticsNodes().size == 1
+            }
+            compose.onAllNodesWithText(pending.text, useUnmergedTree = true).assertCountEquals(1)
+            compose
+                .onNodeWithContentDescription("Sending…")
+                .assertIsDisplayed()
+                .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            assertSame(oldSnapshot, returning.presentation.items.itemSnapshotList)
+            assertFalse(checkNotNull(returning.owner).entryPreparationReady.value)
+            assertEquals(0, returning.reads)
+        }
+
     private fun body(msgid: String): String = "$msgid\nsecond line\nthird line\nfourth line"
 
     private fun withFixture(
@@ -1135,6 +1204,9 @@ class ChatPresentationLifetimeUiTest {
         val cacheReads = HoldingDispatcher()
         var holdRevealAdmission = false
         var holdNextNativeRefresh = false
+        var returnDraft: String? = null
+        var returnSendFollowsNewest: Boolean? = null
+        val returnOutgoing = MutableStateFlow<List<MessageEntity>>(emptyList())
         val heldMessages: HeldEntryMessages
         val foolSettings = DataStoreSettingsRepository(ApplicationProvider.getApplicationContext<Context>())
         var readCallbacks = 0
@@ -1488,7 +1560,8 @@ class ChatPresentationLifetimeUiTest {
                             scope = scope,
                             savedStateHandle = entry.savedStateHandle,
                             buffers = ChatViewModelTest.roomBuffers(db),
-                            connectionStates = mapOf(room.networkId to IrcClientState.Ready("me", emptySet(), emptyMap())),
+                            connectionStates =
+                                mapOf(room.networkId to if (returnDraft == null) IrcClientState.Ready("me", emptySet(), emptyMap()) else IrcClientState.Registering),
                             messages = heldMessages,
                             scrollPositions = scrollPositions,
                             settings = foolSettings,
@@ -1577,14 +1650,20 @@ class ChatPresentationLifetimeUiTest {
                         }
                     }
                 },
-                composerEnabled = false,
+                composerEnabled = returnDraft != null,
+                composerDraft = returnDraft?.let { ComposerDraftState(it, hydrated = true, revision = 1) } ?: ComposerDraftState(),
+                historySyncStatus = if (returnDraft != null) HistorySyncStatus.AwaitingConnection else HistorySyncStatus.Idle,
+                sendHandoff = returnDraft?.let { ChatSendHandoff(submitWithTravel = { _, _ -> }, unpagedSends = returnOutgoing) },
                 onBack = { nav.popBackStack() },
                 onOpenChannelInfo = {},
                 onOpenSearch = {},
                 onOpenMedia = { _, _ -> },
                 nickNormalizer = owner.nickNormalizer(),
                 identityRules = identity,
-                onSubmit = { _, _ -> },
+                onSubmit = { _, followNewest ->
+                    returnSendFollowsNewest = followNewest
+                    if (followNewest) owner.jumpToNewest()
+                },
                 onTyping = {},
                 onSetReply = {},
                 onReact = { _, _ -> },

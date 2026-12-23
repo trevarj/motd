@@ -3109,9 +3109,14 @@ class ChatViewModel
                                             },
                                     )
                                 if (acceptance is SendAcceptance.Accepted) {
-                                    if (followNewest && roomId == operationalBufferId.value && acceptance.committedRows.isNotEmpty()) {
+                                    val handoff = followNewest && roomId == operationalBufferId.value && acceptance.committedRows.isNotEmpty()
+                                    if (handoff) {
                                         _unpagedSends.update { it + acceptance.committedRows }
                                         if (composerRoom != null) acceptance.committedRows.forEach(::trackUnpagedSend)
+                                    }
+                                    AutoFollowTrace.record("composer_locally_accepted", roomId) {
+                                        "row=${acceptance.eventIds.firstOrNull()} count=${acceptance.eventIds.size} " +
+                                            "handoff=$handoff delivery=${acceptance.committedRows.firstOrNull()?.composerDelivery}"
                                     }
                                     // Composer admission consumed the exact persisted version in the
                                     // insert transaction. Never issue another delete against a retyped draft.

@@ -828,13 +828,12 @@ internal fun startupOutgoingSends(
     committed: List<MessageEntity>,
     roomId: Long,
     policy: MessageVisibilityPolicy,
-    timelineVisible: Boolean,
+    inTimeline: (Long) -> Boolean,
 ): List<MessageEntity> =
     committed
         .mapNotNull { send ->
-            if (send.bufferId != roomId || !isLocalOutgoingRow(send)) return@mapNotNull null
+            if (send.bufferId != roomId || !isLocalOutgoingRow(send) || inTimeline(send.id)) return@mapNotNull null
             val paged = snapshot.items.firstOrNull { it.id == send.id }
-            if (timelineVisible && paged != null) return@mapNotNull null
             (paged ?: send).takeIf { it.bufferId == roomId && policy.timeline(it) }
         }.sortedWith(newestMessageFirst)
 
