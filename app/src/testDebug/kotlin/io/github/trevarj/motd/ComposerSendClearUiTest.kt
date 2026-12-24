@@ -5864,6 +5864,56 @@ class ComposerSendClearUiTest {
         compose.runOnIdle { assertTrue(committed.value.isEmpty()) }
     }
 
+    @Test
+    @Config(sdk = [35])
+    fun confirmedSendScrollsOutWhenPagingAdoptsItBehindNewerMessages() {
+        val history = headerHistory()
+        val pending =
+            history.first().copy(
+                id = 101,
+                msgid = null,
+                text = "Outgoing before the burst",
+                sender = "me",
+                isSelf = true,
+                serverTime = 101_000,
+                timelineOrder = 101,
+                pendingLabel = "before-burst",
+                composerDelivery = ComposerDelivery.QUEUED,
+                dedupKey = "pending:before-burst",
+            )
+        val pages = MutableStateFlow(PagingData.from(history))
+        val committed = MutableStateFlow<List<MessageEntity>>(emptyList())
+        setContent(
+            draft = { ComposerDraftState(hydrated = true) },
+            pages = pages,
+            collapseTitleBar = { false },
+            sendHandoff =
+                ChatSendHandoff(
+                    submitWithTravel = { _, _ -> },
+                    unpagedSends = committed,
+                    onPagedSends = { adopted -> committed.value = committed.value.filterNot { send -> adopted.any { it.id == send.id } } },
+                ),
+            onSubmit = { _, _ -> error("The fixture injects accepted sends directly") },
+        )
+        compose.onNodeWithText(history.first().text).assertIsDisplayed()
+        compose.runOnIdle { committed.value = listOf(pending) }
+        compose.onNodeWithText(pending.text).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Sending…").assertIsDisplayed()
+
+        val confirmed = pending.copy(msgid = "burst-echo", pendingLabel = null, composerDelivery = null)
+        val newer =
+            (142L downTo 102L).map { id ->
+                history.first().copy(id = id, msgid = "burst-$id", serverTime = id * 1_000, text = "Incoming $id", dedupKey = "burst-$id", timelineOrder = id)
+            }
+        compose.runOnIdle {
+            committed.value = listOf(confirmed)
+            pages.value = PagingData.from(newer + confirmed + history)
+        }
+        compose.onNodeWithText(newer.first().text).assertIsDisplayed()
+        compose.onNodeWithTag(timelineMessageTag(confirmed.msgid, confirmed.id), useUnmergedTree = true).assertIsNotDisplayed()
+        compose.runOnIdle { assertTrue(committed.value.isEmpty()) }
+    }
+
     private fun assertStartupSend(
         initialConnection: IrcClientState,
         initialEntry: EntryPositionState,

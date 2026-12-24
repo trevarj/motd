@@ -147,6 +147,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -5642,26 +5643,48 @@ internal fun ChatContent(
                                         paged
                                     }
                                 val pendingPrefixSize = snapshot.size - paged.size
-                                val visiblePagedSends =
+                                val adoptedPagedSends =
                                     if (presentOutgoing && timelineVisible) {
-                                        val layout = listState.layoutInfo
-                                        val start = layout.viewportStartOffset + readBottomHostHeightPx()
-                                        val end = layout.viewportEndOffset - readTopHostHeightPx()
-                                        buildSet {
-                                            for (item in layout.visibleItemsInfo) {
-                                                val id = item.key as? Long ?: continue
-                                                if (pending.none { it.id == id } || paged.getOrNull(item.index - pendingPrefixSize)?.id != id) continue
-                                                val metrics = rowContentMetrics[id] ?: continue
-                                                if (timelineMessageBodyVisible(item, metrics, start, end, minimumVisibleTenths = 0)) add(id)
+                                        val canRetireOlder =
+                                            !awaitingTimeline && payloadAllowed && !suppressNextAutoFollow &&
+                                                autoFollow.following && atBottom && liveViewportAvailable()
+                                        remember(listState, rowContentMetrics, paged, pending, pendingPrefixSize, canRetireOlder) {
+                                            derivedStateOf(structuralEqualityPolicy()) {
+                                                val layout = listState.layoutInfo
+                                                val start = layout.viewportStartOffset + readBottomHostHeightPx()
+                                                val end = layout.viewportEndOffset - readTopHostHeightPx()
+                                                var oldestPagedIndex = -1
+                                                var hasVisibleBody = false
+                                                buildSet {
+                                                    for (item in layout.visibleItemsInfo) {
+                                                        val id = item.key as? Long ?: continue
+                                                        val index = item.index - pendingPrefixSize
+                                                        if (paged.getOrNull(index)?.id != id) continue
+                                                        if (canRetireOlder) oldestPagedIndex = maxOf(oldestPagedIndex, index)
+                                                        val matchesSend = pending.any { it.id == id }
+                                                        if (!canRetireOlder && !matchesSend) continue
+                                                        val metrics = rowContentMetrics[id] ?: continue
+                                                        if (timelineMessageBodyVisible(item, metrics, start, end, minimumVisibleTenths = 0)) {
+                                                            hasVisibleBody = true
+                                                            if (matchesSend) add(id)
+                                                        }
+                                                    }
+                                                    if (canRetireOlder && hasVisibleBody) {
+                                                        for (send in pending) {
+                                                            val index = paged.items.indexOfFirst { it.id == send.id }
+                                                            if (index >= 0 && paged.placeholdersBefore + index > oldestPagedIndex) add(send.id)
+                                                        }
+                                                    }
+                                                }
                                             }
-                                        }
+                                        }.value
                                     } else {
                                         emptySet()
                                     }
                                 val startupSends =
                                     if (presentOutgoing && buffer != null) {
                                         startupOutgoingSends(paged, pending, buffer.id, visibilityPolicy) { id ->
-                                            id in visiblePagedSends || (0 until pendingPrefixSize).any { snapshot[it]?.id == id }
+                                            id in adoptedPagedSends || (0 until pendingPrefixSize).any { snapshot[it]?.id == id }
                                         }
                                     } else {
                                         emptyList()
@@ -5669,7 +5692,7 @@ internal fun ChatContent(
                                 if (sendHandoff != null && pending.isNotEmpty() && !awaitingTimeline) {
                                     val adopted =
                                         pending.filter { send ->
-                                            if (presentOutgoing) send.id in visiblePagedSends else paged.items.any { it.id == send.id }
+                                            if (presentOutgoing) send.id in adoptedPagedSends else paged.items.any { it.id == send.id }
                                         }
                                     if (adopted.isNotEmpty()) {
                                         LaunchedEffect(adopted) { sendHandoff.onPagedSends(adopted) }
