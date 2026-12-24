@@ -44,7 +44,13 @@ are recreated deterministically.
 
 ## Intentional pins
 
-The Ergo container tag and soju source tag/Dockerfile are deliberately pinned in
-this directory. Change them only with a stack boot, provisioning, seed, TLS, and
-CHATHISTORY validation. The Android workflow definitions remain authoritative
-for emulator API, architecture, and Gradle task selection.
+Soju normally builds from its cached Go module archive, verified by SHA-256.
+If the download fails, the build tries the upstream tag and checks its commit.
+A checksum mismatch stops the build rather than switching sources.
+
+When bumping Soju, update the version, commit, and archive checksum together in
+[`soju/Dockerfile`](soju/Dockerfile). The Go module proxy's `.info` record
+identifies the archive's upstream commit; compute the SHA-256 from the `.zip`.
+Validate pin changes with a stack boot, provisioning, seed, TLS, and CHATHISTORY.
+The Ergo container tag is also pinned here. Android workflow definitions remain
+authoritative for emulator API, architecture, and Gradle task selection.

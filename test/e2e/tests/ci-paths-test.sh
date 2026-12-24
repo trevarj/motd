@@ -37,6 +37,10 @@ assert_paths "$app_test" benchmark/build.gradle.kts benchmark/src/main/kotlin/St
 assert_paths "$production_irc" irc/src/main/kotlin/IrcClient.kt
 assert_paths "$production_app" app/src/main/kotlin/MainActivity.kt
 assert_paths "$device_only" app/src/androidTest/kotlin/RequiredHeadlessE2eTest.kt
+assert_paths "$device_only" test/e2e/hermetic/soju/Dockerfile
+assert_paths "$device_only" test/e2e/hermetic/docker-compose.yml
+assert_paths "$device_only" test/e2e/hermetic-stack.sh
+assert_paths "$none" test/e2e/hermetic/README.md
 assert_paths "$production_app" app/src/main/AndroidManifest.xml app/src/main/res/values/strings.xml
 assert_paths "$harness" .github/workflows/fuzz.yml
 assert_paths "$harness" test/e2e/fast-suite.sh

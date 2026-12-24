@@ -40,7 +40,7 @@ for path in "${paths[@]}"; do
     app/src/test/*|app/src/testDebug/*)
       runtime=true; app=true
       ;;
-    app/src/androidTest/*|app/src/e2e/*)
+    app/src/androidTest/*|app/src/e2e/*|test/e2e/hermetic/*|test/e2e/hermetic-stack.sh)
       runtime=true; device=true; harness=true
       ;;
     app/src/main/kotlin/*|app/src/main/res/*|app/src/main/AndroidManifest.xml|app/src/release/*|app/libs/*|third_party/sing-box/source.lock)
