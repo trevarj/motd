@@ -1537,6 +1537,13 @@
     <string name="cert_trust_accept">Доверяване</string>
     <string name="cert_trust_cancel">Отказ</string>
     <string name="about_title">За приложението</string>
+    <string name="about_update_check">Проверка за актуализации</string>
+    <string name="about_update_check_summary">Проверете в GitHub за по-нова стабилна версия.</string>
+    <string name="about_update_checking">Проверява се за актуализации…</string>
+    <string name="about_update_available">Има налична актуализация</string>
+    <string name="about_update_current">Използвате най-новата версия.</string>
+    <string name="about_update_failed">Неуспешна проверка за актуализации. Опитайте отново.</string>
+    <string name="about_update_view_release">Бележки за версията</string>
     <string name="about_license">Лиценз</string>
     <string name="about_license_gpl">GNU GPL v3 или по-нова версия</string>
     <string name="about_emoji_notices">Авторство и лицензи на емоджитата</string>

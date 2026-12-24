@@ -1536,6 +1536,13 @@
     <string name="cert_trust_accept">Vertrauen</string>
     <string name="cert_trust_cancel">Abbrechen</string>
     <string name="about_title">Über die App</string>
+    <string name="about_update_check">Nach Updates suchen</string>
+    <string name="about_update_check_summary">Auf GitHub nach einer neueren stabilen Version suchen.</string>
+    <string name="about_update_checking">Suche nach Updates…</string>
+    <string name="about_update_available">Update verfügbar</string>
+    <string name="about_update_current">Du hast die neueste Version.</string>
+    <string name="about_update_failed">Die Suche nach Updates ist fehlgeschlagen. Versuch es erneut.</string>
+    <string name="about_update_view_release">Release anzeigen</string>
     <string name="about_license">Lizenz</string>
     <string name="about_license_gpl">GNU GPL v3 oder neuer</string>
     <string name="about_emoji_notices">Emoji-Quellen und -Lizenzen</string>

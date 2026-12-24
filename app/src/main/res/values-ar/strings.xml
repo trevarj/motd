@@ -1669,6 +1669,13 @@
     <string name="cert_trust_accept">الوثوق بهذه الشهادة</string>
     <string name="cert_trust_cancel">إلغاء</string>
     <string name="about_title">لمحة عن التطبيق</string>
+    <string name="about_update_check">التحقق من وجود تحديثات</string>
+    <string name="about_update_check_summary">ابحث في GitHub عن إصدار مستقر أحدث.</string>
+    <string name="about_update_checking">جارٍ التحقق من وجود تحديثات…</string>
+    <string name="about_update_available">يتوفر تحديث</string>
+    <string name="about_update_current">لديك أحدث إصدار.</string>
+    <string name="about_update_failed">تعذّر التحقق من وجود تحديثات. حاول مرة أخرى.</string>
+    <string name="about_update_view_release">عرض ملاحظات الإصدار</string>
     <string name="about_license">الترخيص</string>
     <string name="about_license_gpl">GNU GPL v3 أو أحدث</string>
     <string name="about_emoji_notices">حقوق الرموز التعبيرية وتراخيصها</string>

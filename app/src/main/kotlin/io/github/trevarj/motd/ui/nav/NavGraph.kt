@@ -43,6 +43,7 @@ import io.github.trevarj.motd.dickord.DickordPortalScreen
 import io.github.trevarj.motd.dickord.DickordPortalViewModel
 import io.github.trevarj.motd.profile.ProfileTarget
 import io.github.trevarj.motd.ui.about.AboutScreen
+import io.github.trevarj.motd.ui.about.ReleaseUpdateViewModel
 import io.github.trevarj.motd.ui.channelinfo.ChannelInfoScreen
 import io.github.trevarj.motd.ui.channellist.ChannelListScreen
 import io.github.trevarj.motd.ui.chat.ChatForegroundLifecycleGate
@@ -865,6 +866,7 @@ internal fun MotdNavGraph(
                     }
                 val chatListViewModel: ChatListViewModel = hiltViewModel(chatListEntry)
                 AboutScreen(
+                    releaseUpdates = hiltViewModel(chatListEntry),
                     target = entry.toRoute<AboutRoute>().target,
                     onBack = { navController.popBackStack() },
                     onOpenCommunity = {
@@ -1165,6 +1167,9 @@ private fun ChatListPane(
 ) {
     val owner = LocalLifecycleOwner.current
     val currentEntry by navController.currentBackStackEntryAsState()
+    val chatListEntry = remember(owner, navController) { navController.getBackStackEntry<ChatListRoute>() }
+    val releaseUpdates: ReleaseUpdateViewModel = hiltViewModel(chatListEntry)
+    val update by releaseUpdates.state.collectAsStateWithLifecycle()
 
     ChatListScreen(
         viewModel = viewModel,
@@ -1187,6 +1192,8 @@ private fun ChatListPane(
             onChatOpened()
         },
         onOpenSettings = { navController.navigate(SettingsRoute()) },
+        availableUpdateVersion = update.availableVersion,
+        onOpenUpdate = { navController.navigate(AboutRoute()) { launchSingleTop = true } },
         onOpenScheduledMessages = { navController.navigate(ScheduledMessagesRoute()) { launchSingleTop = true } },
         onOpenSavedMessages = { navController.navigate(SavedMessagesRoute) { launchSingleTop = true } },
         onOpenSearch = { navController.navigate(SearchRoute()) },

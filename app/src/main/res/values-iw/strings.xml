@@ -1570,6 +1570,13 @@
     <string name="cert_trust_accept">מתן אמון</string>
     <string name="cert_trust_cancel">ביטול</string>
     <string name="about_title">מידע על האפליקציה</string>
+    <string name="about_update_check">בדיקת עדכונים</string>
+    <string name="about_update_check_summary">חיפוש גרסה יציבה חדשה יותר ב־GitHub.</string>
+    <string name="about_update_checking">מתבצעת בדיקת עדכונים…</string>
+    <string name="about_update_available">יש עדכון זמין</string>
+    <string name="about_update_current">כבר מותקנת אצלך הגרסה העדכנית ביותר.</string>
+    <string name="about_update_failed">לא ניתן היה לבדוק אם יש עדכונים. כדאי לנסות שוב.</string>
+    <string name="about_update_view_release">הצגת הערות הגרסה</string>
     <string name="about_license">רישיון</string>
     <string name="about_license_gpl">GNU GPL גרסה 3 ואילך</string>
     <string name="about_emoji_notices">קרדיטים ורישיונות לאימוג׳י</string>

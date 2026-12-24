@@ -1602,6 +1602,13 @@
     <string name="cert_trust_accept">Důvěřovat</string>
     <string name="cert_trust_cancel">Zrušit</string>
     <string name="about_title">O aplikaci</string>
+    <string name="about_update_check">Zkontrolovat aktualizace</string>
+    <string name="about_update_check_summary">Zkontrolujte, zda je na GitHubu novější stabilní verze.</string>
+    <string name="about_update_checking">Kontrola aktualizací…</string>
+    <string name="about_update_available">Je k dispozici aktualizace</string>
+    <string name="about_update_current">Máte nejnovější verzi.</string>
+    <string name="about_update_failed">Aktualizace se nepodařilo zkontrolovat. Zkuste to znovu.</string>
+    <string name="about_update_view_release">Zobrazit vydání</string>
     <string name="about_license">Licence</string>
     <string name="about_license_gpl">GNU GPL v3 nebo novější</string>
     <string name="about_emoji_notices">Autoři a licence emoji</string>

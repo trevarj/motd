@@ -1570,6 +1570,13 @@
     <string name="cert_trust_accept">Прихвати сертификат</string>
     <string name="cert_trust_cancel">Откажи</string>
     <string name="about_title">О апликацији</string>
+    <string name="about_update_check">Провери ажурирања</string>
+    <string name="about_update_check_summary">Провери да ли на GitHub-у има новије стабилне верзије.</string>
+    <string name="about_update_checking">Провера ажурирања…</string>
+    <string name="about_update_available">Доступно је ажурирање</string>
+    <string name="about_update_current">Имаш најновију верзију.</string>
+    <string name="about_update_failed">Провера ажурирања није успела. Покушај поново.</string>
+    <string name="about_update_view_release">Напомене о издању</string>
     <string name="about_license">Лиценца</string>
     <string name="about_license_gpl">GNU GPL v3 или новија</string>
     <string name="about_emoji_notices">Аутори и лиценце емоџија</string>

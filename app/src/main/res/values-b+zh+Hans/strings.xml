@@ -1503,6 +1503,13 @@
     <string name="cert_trust_accept">信任</string>
     <string name="cert_trust_cancel">取消</string>
     <string name="about_title">关于</string>
+    <string name="about_update_check">检查更新</string>
+    <string name="about_update_check_summary">在 GitHub 上检查是否有更新的稳定版。</string>
+    <string name="about_update_checking">正在检查更新…</string>
+    <string name="about_update_available">有可用更新</string>
+    <string name="about_update_current">已是最新版本。</string>
+    <string name="about_update_failed">无法检查更新。请重试。</string>
+    <string name="about_update_view_release">查看发布说明</string>
     <string name="about_license">许可证</string>
     <string name="about_license_gpl">GNU GPL v3 或更高版本</string>
     <string name="about_emoji_notices">表情符号致谢与许可证</string>

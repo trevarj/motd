@@ -44,6 +44,54 @@ class AboutScreenUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun updateCheckKeepsProgressAndResultsInAbout() {
+        var update by mutableStateOf(ReleaseUpdateUiState())
+        var checks = 0
+        var opened: String? = null
+        compose.setContent {
+            MotdTheme {
+                AboutContent(
+                    state = AboutDiagnosticsUiState(),
+                    onBack = {},
+                    onDiagnosticLoggingChanged = {},
+                    onExportDiagnostics = {},
+                    update = update,
+                    onCheckForUpdates = {
+                        checks++
+                        update = update.copy(checking = true)
+                    },
+                    onViewRelease = { opened = it },
+                )
+            }
+        }
+
+        val check = compose.onNodeWithTag("about_update_check")
+        val release = compose.onNodeWithTag("about_update_view_release")
+        release.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, checks) }
+        check.assertIsDisplayed().performClick()
+        check.assertIsNotEnabled()
+        compose.onNodeWithText("Checking for updates…").assertIsDisplayed()
+
+        compose.runOnIdle { update = ReleaseUpdateUiState(failed = true) }
+        compose.onNodeWithText("Couldn’t check for updates. Try again.").assertIsDisplayed()
+        check.assertIsEnabled().performClick()
+        compose.runOnIdle { update = ReleaseUpdateUiState(hasChecked = true) }
+        compose.onNodeWithText("You’re up to date.").assertIsDisplayed()
+        release.assertDoesNotExist()
+
+        check.performClick()
+        compose.runOnIdle { update = ReleaseUpdateUiState(hasChecked = true, availableVersion = "0.31.7") }
+        compose.onNodeWithText("0.31.7").assertIsDisplayed()
+        release.assertIsDisplayed().performClick()
+        compose.onNodeWithTag("about_update_refresh").performClick()
+        compose.runOnIdle {
+            assertEquals("0.31.7", opened)
+            assertEquals(4, checks)
+        }
+    }
+
+    @Test
     fun diagnosticExportShowsProgressAndLeavesTheFailureVisibleForRetry() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         var state by mutableStateOf(AboutDiagnosticsUiState())

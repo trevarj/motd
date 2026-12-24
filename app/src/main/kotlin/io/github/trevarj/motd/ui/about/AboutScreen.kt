@@ -10,6 +10,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,11 +28,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -59,8 +64,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
@@ -92,13 +99,16 @@ import io.github.trevarj.motd.ui.settings.SettingsTarget as SettingsTargetAnchor
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
 @Composable
-fun AboutScreen(
+internal fun AboutScreen(
+    releaseUpdates: ReleaseUpdateViewModel,
     onBack: () -> Unit = {},
     target: SettingsTarget? = null,
     onOpenCommunity: () -> Unit = {},
     viewModel: AboutViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val update by releaseUpdates.state.collectAsStateWithLifecycle()
     val createDiagnosticDocument =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
             uri?.let(viewModel::export)
@@ -113,6 +123,11 @@ fun AboutScreen(
         onPrepareDiagnosticUpload = viewModel::prepareDiagnosticUpload,
         onConfirmDiagnosticUpload = viewModel::confirmDiagnosticUpload,
         onCancelDiagnosticUpload = viewModel::cancelDiagnosticUpload,
+        update = update,
+        onCheckForUpdates = releaseUpdates::checkForUpdates,
+        onViewRelease = { version ->
+            context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/trevarj/motd/releases/tag/v$version".toUri()))
+        },
     )
 }
 
@@ -127,6 +142,9 @@ internal fun AboutContent(
     onPrepareDiagnosticUpload: () -> Unit = {},
     onConfirmDiagnosticUpload: (Long?) -> Unit = {},
     onCancelDiagnosticUpload: () -> Unit = {},
+    update: ReleaseUpdateUiState = ReleaseUpdateUiState(),
+    onCheckForUpdates: () -> Unit = {},
+    onViewRelease: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val buildLabel = remember(context) { aboutBuildLabel(appVersion(context), BuildConfig.MOTD_SOURCE_COMMIT) }
@@ -167,6 +185,8 @@ internal fun AboutContent(
                 }
                 AboutDetail(stringResource(R.string.about_blurb))
             }
+            SettingsDivider(afterLeadingIcon = true)
+            AboutReleaseRow(update, onCheckForUpdates, onViewRelease)
         }
         SettingsGroup(title = stringResource(R.string.about_support_section)) {
             SettingsNavigationRow(
@@ -320,6 +340,84 @@ internal fun AboutContent(
     if (upload is DiagnosticUploadState.Review) {
         DiagnosticUploadReviewDialog(upload, onConfirmDiagnosticUpload, onCancelDiagnosticUpload)
     }
+}
+
+@Composable
+private fun AboutReleaseRow(
+    update: ReleaseUpdateUiState,
+    onCheck: () -> Unit,
+    onViewRelease: (String) -> Unit,
+) {
+    val version = update.availableVersion
+    val status =
+        when {
+            update.checking -> R.string.about_update_checking
+            update.failed -> R.string.about_update_failed
+            version != null -> null
+            update.hasChecked -> R.string.about_update_current
+            else -> R.string.about_update_check_summary
+        }
+    val scheme = MaterialTheme.colorScheme
+    ListItem(
+        headlineContent = {
+            Text(
+                stringResource(if (version == null) R.string.about_update_check else R.string.about_update_available),
+                fontWeight = FontWeight.Medium,
+            )
+        },
+        supportingContent = {
+            Column {
+                version?.let { AboutDetail(it) }
+                status?.let {
+                    AboutDetail(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                if (version != null) {
+                    TextButton(
+                        onClick = { onViewRelease(version) },
+                        colors = readableTextButtonColors(),
+                        contentPadding = PaddingValues(horizontal = 0.dp),
+                        modifier = Modifier.testTag("about_update_view_release"),
+                    ) { Text(stringResource(R.string.about_update_view_release)) }
+                }
+            }
+        },
+        leadingContent = {
+            Icon(
+                if (version == null) Icons.Outlined.Refresh else Icons.Outlined.ArrowUpward,
+                contentDescription = null,
+                tint = scheme.readableForeground(scheme.primary, minimumContrast = 3.0),
+            )
+        },
+        trailingContent =
+            when {
+                update.checking -> {
+                    {
+                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    }
+                }
+
+                version != null -> {
+                    {
+                        IconButton(onClick = onCheck, modifier = Modifier.testTag("about_update_refresh")) {
+                            Icon(Icons.Outlined.Refresh, stringResource(R.string.about_update_check))
+                        }
+                    }
+                }
+
+                else -> {
+                    null
+                }
+            },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier =
+            if (version == null) {
+                Modifier.testTag("about_update_check").clickable(enabled = !update.checking, role = Role.Button, onClick = onCheck)
+            } else {
+                Modifier.testTag("about_update_result")
+            },
+    )
 }
 
 @Composable

@@ -1537,6 +1537,13 @@
     <string name="cert_trust_accept">Megbízom benne</string>
     <string name="cert_trust_cancel">Mégse</string>
     <string name="about_title">Névjegy</string>
+    <string name="about_update_check">Frissítések keresése</string>
+    <string name="about_update_check_summary">Újabb stabil verzió keresése a GitHubon.</string>
+    <string name="about_update_checking">Frissítések keresése…</string>
+    <string name="about_update_available">Frissítés érhető el</string>
+    <string name="about_update_current">A legújabb verziót használod.</string>
+    <string name="about_update_failed">Nem sikerült ellenőrizni a frissítéseket. Próbáld újra.</string>
+    <string name="about_update_view_release">Kiadás megtekintése</string>
     <string name="about_license">Licenc</string>
     <string name="about_license_gpl">GNU GPL v3 vagy újabb</string>
     <string name="about_emoji_notices">Emodzsik forrásai és licencei</string>

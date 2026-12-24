@@ -74,6 +74,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Anchor
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
@@ -330,6 +331,8 @@ internal fun ChatListScreen(
     onOpenSavedMessages: (() -> Unit)? = null,
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
+    availableUpdateVersion: String? = null,
+    onOpenUpdate: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.loading) return
@@ -436,6 +439,8 @@ internal fun ChatListScreen(
         onOpenAudioOrigin = onOpenAudioOrigin,
         onOpenBuffer = onOpenBuffer,
         onOpenSettings = onOpenSettings,
+        availableUpdateVersion = availableUpdateVersion,
+        onOpenUpdate = onOpenUpdate,
         onOpenScheduledMessages = onOpenScheduledMessages,
         onOpenSavedMessages = onOpenSavedMessages,
         onOpenSearch = onOpenSearch,
@@ -593,6 +598,8 @@ internal fun ChatListContent(
     presenceStates: StateFlow<Map<PresenceKey, PresenceState>>? = null,
     onUpdateChatViews: UpdateViews = {},
     onDefaultBufferAvailable: ((Long) -> Unit)? = null,
+    availableUpdateVersion: String? = null,
+    onOpenUpdate: (() -> Unit)? = null,
 ) {
     val chatViews = state.views
     var archiveMode by rememberSaveable { mutableStateOf(false) }
@@ -1253,6 +1260,24 @@ internal fun ChatListContent(
                                                             onClick = {
                                                                 moreOpen = false
                                                                 showShortcuts = true
+                                                            },
+                                                        )
+                                                    }
+                                                    if (availableUpdateVersion != null && onOpenUpdate != null) {
+                                                        DropdownMenuItem(
+                                                            text = { Text(stringResource(R.string.about_update_available)) },
+                                                            leadingIcon = { Icon(Icons.Outlined.ArrowUpward, contentDescription = null) },
+                                                            trailingIcon = {
+                                                                Text(
+                                                                    availableUpdateVersion,
+                                                                    style = MaterialTheme.typography.bodySmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                )
+                                                            },
+                                                            modifier = Modifier.testTag("chatlist_update_available"),
+                                                            onClick = {
+                                                                moreOpen = false
+                                                                onOpenUpdate()
                                                             },
                                                         )
                                                     }

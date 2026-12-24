@@ -1536,6 +1536,13 @@
     <string name="cert_trust_accept">Stol på</string>
     <string name="cert_trust_cancel">Avbryt</string>
     <string name="about_title">Om</string>
+    <string name="about_update_check">Se etter oppdateringer</string>
+    <string name="about_update_check_summary">Se om det finnes en nyere stabil versjon på GitHub.</string>
+    <string name="about_update_checking">Ser etter oppdateringer…</string>
+    <string name="about_update_available">Oppdatering tilgjengelig</string>
+    <string name="about_update_current">Du har den nyeste versjonen.</string>
+    <string name="about_update_failed">Kunne ikke se etter oppdateringer. Prøv igjen.</string>
+    <string name="about_update_view_release">Vis utgivelsen</string>
     <string name="about_license">Lisens</string>
     <string name="about_license_gpl">GNU GPL v3 eller nyere</string>
     <string name="about_emoji_notices">Kreditering og lisenser for emojier</string>

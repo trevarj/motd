@@ -877,6 +877,13 @@
 
     <!-- About (WP-R3) -->
     <string name="about_title">About</string>
+    <string name="about_update_check">Check for Updates</string>
+    <string name="about_update_check_summary">Check GitHub for a newer stable release.</string>
+    <string name="about_update_checking">Checking for updates…</string>
+    <string name="about_update_available">Update Available</string>
+    <string name="about_update_current">You’re up to date.</string>
+    <string name="about_update_failed">Couldn’t check for updates. Try again.</string>
+    <string name="about_update_view_release">View Release</string>
     <string name="about_license">License</string>
     <string name="about_license_gpl">GNU GPL v3 or later</string>
     <string name="about_emoji_notices">Emoji Credits and Licenses</string>

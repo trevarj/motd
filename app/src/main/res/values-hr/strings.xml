@@ -1569,6 +1569,13 @@
     <string name="cert_trust_accept">Vjeruj</string>
     <string name="cert_trust_cancel">Odustani</string>
     <string name="about_title">O aplikaciji</string>
+    <string name="about_update_check">Provjeri ima li ažuriranja</string>
+    <string name="about_update_check_summary">Provjeri ima li novije stabilne verzije na GitHubu.</string>
+    <string name="about_update_checking">Provjera ažuriranja…</string>
+    <string name="about_update_available">Dostupno je ažuriranje</string>
+    <string name="about_update_current">Imate najnoviju verziju.</string>
+    <string name="about_update_failed">Provjera ažuriranja nije uspjela. Pokušajte ponovno.</string>
+    <string name="about_update_view_release">Prikaži izdanje</string>
     <string name="about_license">Licenca</string>
     <string name="about_license_gpl">GNU GPL v3 ili novija verzija</string>
     <string name="about_emoji_notices">Zasluge i licence za emojije</string>

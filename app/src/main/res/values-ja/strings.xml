@@ -1503,6 +1503,13 @@
     <string name="cert_trust_accept">信頼する</string>
     <string name="cert_trust_cancel">キャンセル</string>
     <string name="about_title">このアプリについて</string>
+    <string name="about_update_check">アップデートを確認</string>
+    <string name="about_update_check_summary">GitHub で新しい安定版があるか確認します。</string>
+    <string name="about_update_checking">アップデートを確認中…</string>
+    <string name="about_update_available">アップデートがあります</string>
+    <string name="about_update_current">最新バージョンを使用しています。</string>
+    <string name="about_update_failed">アップデートを確認できませんでした。もう一度お試しください。</string>
+    <string name="about_update_view_release">リリースノートを表示</string>
     <string name="about_license">ライセンス</string>
     <string name="about_license_gpl">GNU GPL v3 以降</string>
     <string name="about_emoji_notices">絵文字のクレジットとライセンス</string>

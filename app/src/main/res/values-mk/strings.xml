@@ -1537,6 +1537,13 @@
     <string name="cert_trust_accept">Верувај</string>
     <string name="cert_trust_cancel">Откажи</string>
     <string name="about_title">За апликацијата</string>
+    <string name="about_update_check">Провери за ажурирања</string>
+    <string name="about_update_check_summary">Провери на GitHub дали има понова стабилна верзија.</string>
+    <string name="about_update_checking">Се проверува дали има ажурирања…</string>
+    <string name="about_update_available">Достапно е ажурирање</string>
+    <string name="about_update_current">Ја имаш најновата верзија.</string>
+    <string name="about_update_failed">Не успеа проверката за ажурирања. Обиди се повторно.</string>
+    <string name="about_update_view_release">Белешки за верзијата</string>
     <string name="about_license">Лиценца</string>
     <string name="about_license_gpl">GNU GPL v3 или понова</string>
     <string name="about_emoji_notices">Заслуги и лиценци за емоџи</string>

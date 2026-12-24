@@ -1536,6 +1536,13 @@
     <string name="cert_trust_accept">भरोसा करें</string>
     <string name="cert_trust_cancel">रद्द करें</string>
     <string name="about_title">ऐप के बारे में</string>
+    <string name="about_update_check">अपडेट देखें</string>
+    <string name="about_update_check_summary">GitHub पर देखें कि कोई नया स्थिर वर्शन उपलब्ध है या नहीं।</string>
+    <string name="about_update_checking">अपडेट की जाँच हो रही है…</string>
+    <string name="about_update_available">अपडेट उपलब्ध है</string>
+    <string name="about_update_current">आप सबसे नया वर्शन इस्तेमाल कर रहे हैं।</string>
+    <string name="about_update_failed">अपडेट की जाँच नहीं हो सकी। फिर से कोशिश करें।</string>
+    <string name="about_update_view_release">रिलीज़ नोट देखें</string>
     <string name="about_license">लाइसेंस</string>
     <string name="about_license_gpl">GNU GPL v3 या उसके बाद का वर्शन</string>
     <string name="about_emoji_notices">इमोजी के क्रेडिट और लाइसेंस</string>

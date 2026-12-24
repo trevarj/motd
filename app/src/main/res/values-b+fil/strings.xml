@@ -1536,6 +1536,13 @@
     <string name="cert_trust_accept">Pagkatiwalaan</string>
     <string name="cert_trust_cancel">Kanselahin</string>
     <string name="about_title">Tungkol sa app</string>
+    <string name="about_update_check">Tingnan kung may update</string>
+    <string name="about_update_check_summary">Tingnan sa GitHub kung may mas bagong stable na release.</string>
+    <string name="about_update_checking">Tinitingnan kung may update…</string>
+    <string name="about_update_available">May bagong update</string>
+    <string name="about_update_current">Nasa pinakabagong bersyon ka na.</string>
+    <string name="about_update_failed">Hindi matingnan kung may update. Subukan ulit.</string>
+    <string name="about_update_view_release">Tingnan ang mga tala ng release</string>
     <string name="about_license">Lisensya</string>
     <string name="about_license_gpl">GNU GPL v3 o mas bago</string>
     <string name="about_emoji_notices">Mga credit at lisensya ng emoji</string>

@@ -1537,6 +1537,13 @@
     <string name="cert_trust_accept">بھروسا کریں</string>
     <string name="cert_trust_cancel">منسوخ کریں</string>
     <string name="about_title">ایپ کے بارے میں</string>
+    <string name="about_update_check">اپ ڈیٹس چیک کریں</string>
+    <string name="about_update_check_summary">GitHub پر چیک کریں کہ کوئی نیا مستحکم ورژن دستیاب ہے یا نہیں۔</string>
+    <string name="about_update_checking">اپ ڈیٹس چیک ہو رہی ہیں…</string>
+    <string name="about_update_available">اپ ڈیٹ دستیاب ہے</string>
+    <string name="about_update_current">آپ تازہ ترین ورژن استعمال کر رہے ہیں۔</string>
+    <string name="about_update_failed">اپ ڈیٹس چیک نہیں ہو سکیں۔ دوبارہ کوشش کریں۔</string>
+    <string name="about_update_view_release">ریلیز نوٹس دیکھیں</string>
     <string name="about_license">لائسنس</string>
     <string name="about_license_gpl">GNU GPL v3 یا بعد کا ورژن</string>
     <string name="about_emoji_notices">ایموجی کے کریڈٹس اور لائسنس</string>

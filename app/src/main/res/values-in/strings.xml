@@ -1503,6 +1503,13 @@
     <string name="cert_trust_accept">Percayai</string>
     <string name="cert_trust_cancel">Batal</string>
     <string name="about_title">Tentang</string>
+    <string name="about_update_check">Periksa pembaruan</string>
+    <string name="about_update_check_summary">Cari rilis stabil yang lebih baru di GitHub.</string>
+    <string name="about_update_checking">Memeriksa pembaruan…</string>
+    <string name="about_update_available">Pembaruan tersedia</string>
+    <string name="about_update_current">Anda sudah menggunakan versi terbaru.</string>
+    <string name="about_update_failed">Tidak dapat memeriksa pembaruan. Coba lagi.</string>
+    <string name="about_update_view_release">Lihat catatan rilis</string>
     <string name="about_license">Lisensi</string>
     <string name="about_license_gpl">GNU GPL v3 atau versi yang lebih baru</string>
     <string name="about_emoji_notices">Kredit dan lisensi emoji</string>

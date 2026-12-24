@@ -1569,6 +1569,13 @@
     <string name="cert_trust_accept">Faire confiance</string>
     <string name="cert_trust_cancel">Annuler</string>
     <string name="about_title">À propos</string>
+    <string name="about_update_check">Rechercher des mises à jour</string>
+    <string name="about_update_check_summary">Vérifier si une version stable plus récente est disponible sur GitHub.</string>
+    <string name="about_update_checking">Recherche de mises à jour…</string>
+    <string name="about_update_available">Mise à jour disponible</string>
+    <string name="about_update_current">Vous avez la dernière version.</string>
+    <string name="about_update_failed">Impossible de rechercher des mises à jour. Réessayez.</string>
+    <string name="about_update_view_release">Voir les notes de version</string>
     <string name="about_license">Licence</string>
     <string name="about_license_gpl">GNU GPL v3 ou ultérieure</string>
     <string name="about_emoji_notices">Crédits et licences des emojis</string>

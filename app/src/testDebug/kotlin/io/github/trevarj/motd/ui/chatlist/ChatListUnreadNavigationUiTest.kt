@@ -7,6 +7,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
@@ -57,6 +58,7 @@ import io.github.trevarj.motd.service.HistoryResyncState
 import io.github.trevarj.motd.testing.NoopConnectionManager
 import io.github.trevarj.motd.testing.ReadAloudHarness
 import io.github.trevarj.motd.ui.components.AudioPlaybackViewModel
+import io.github.trevarj.motd.ui.nav.AboutRoute
 import io.github.trevarj.motd.ui.nav.CHAT_LIST_INITIAL_DP
 import io.github.trevarj.motd.ui.nav.ChatKeyboardAction
 import io.github.trevarj.motd.ui.nav.ChatKeyboardNavigate
@@ -199,6 +201,33 @@ class ChatListUnreadNavigationUiTest {
 
         compose.onNodeWithTag("chatlist_more").performClick()
         compose.onNodeWithTag("chatlist_keyboard_shortcuts").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp-nokeys")
+    fun overflowShowsAnAvailableUpdateLastAndOpensAbout() {
+        attachKeypad(AndroidKeyEvent.KEYCODE_CTRL_RIGHT, AndroidKeyEvent.KEYCODE_F8)
+        val availableVersion = mutableStateOf<String?>(null)
+        launchList(availableUpdateVersion = { availableVersion.value })
+
+        val more = compose.onNodeWithTag("chatlist_more")
+        val item = compose.onNodeWithTag("chatlist_update_available")
+        more.performClick()
+        item.assertDoesNotExist()
+        compose.runOnIdle { availableVersion.value = "0.31.7" }
+        item.assertIsDisplayed()
+        compose.onNodeWithText("0.31.7").assertIsDisplayed()
+        val shortcuts = compose.onNodeWithTag("chatlist_keyboard_shortcuts").assertIsDisplayed()
+        assertTrue(item.getUnclippedBoundsInRoot().top >= shortcuts.getUnclippedBoundsInRoot().bottom)
+        item.performClick()
+        compose.onNodeWithText("About overlay").assertIsDisplayed()
+
+        compose.runOnIdle {
+            availableVersion.value = null
+            nav.popBackStack()
+        }
+        more.performClick()
+        item.assertDoesNotExist()
     }
 
     @Test
@@ -429,6 +458,7 @@ class ChatListUnreadNavigationUiTest {
     private fun launchList(
         trackPresentationOwner: Boolean = false,
         iconSet: UiIconSet = UiIconSet.MATERIAL,
+        availableUpdateVersion: () -> String? = { null },
     ) {
         compose.setContent {
             MotdTheme(dynamicColor = false, uiIconSet = iconSet) {
@@ -448,6 +478,8 @@ class ChatListUnreadNavigationUiTest {
                                     viewModel = model,
                                     audioViewModel = audio,
                                     onOpenSettings = { controller.navigate(SettingsRoute()) },
+                                    onOpenUpdate = { controller.navigate(AboutRoute()) },
+                                    availableUpdateVersion = availableUpdateVersion(),
                                     onOpenSavedMessages = { controller.navigate(SavedMessagesRoute) },
                                     onOpenScheduledMessages = { controller.navigate(ScheduledMessagesRoute()) },
                                     onOpenBuffer = { controller.openChat(ChatRoute(it), replaceCurrentChat = false) },
@@ -490,6 +522,7 @@ class ChatListUnreadNavigationUiTest {
                     }
                     composable<SavedMessagesRoute> { Text("Saved Messages", Modifier.testTag("saved_messages")) }
                     composable<ScheduledMessagesRoute> { Text("Scheduled Messages") }
+                    composable<AboutRoute> { Text("About overlay") }
                     composable<SettingsRoute> { entry ->
                         settingsBack = { controller.popFrom(entry) }
                         Text("Settings overlay")

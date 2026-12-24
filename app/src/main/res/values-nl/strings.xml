@@ -1536,6 +1536,13 @@
     <string name="cert_trust_accept">Vertrouwen</string>
     <string name="cert_trust_cancel">Annuleren</string>
     <string name="about_title">Over</string>
+    <string name="about_update_check">Controleren op updates</string>
+    <string name="about_update_check_summary">Controleer op GitHub of er een nieuwere stabiele versie is.</string>
+    <string name="about_update_checking">Controleren op updates…</string>
+    <string name="about_update_available">Update beschikbaar</string>
+    <string name="about_update_current">Je hebt de nieuwste versie.</string>
+    <string name="about_update_failed">Controleren op updates is niet gelukt. Probeer het opnieuw.</string>
+    <string name="about_update_view_release">Release bekijken</string>
     <string name="about_license">Licentie</string>
     <string name="about_license_gpl">GNU GPL v3 of hoger</string>
     <string name="about_emoji_notices">Bronvermeldingen en licenties voor emoji</string>

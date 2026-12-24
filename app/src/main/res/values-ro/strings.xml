@@ -1569,6 +1569,13 @@
     <string name="cert_trust_accept">Marchează ca fiind de încredere</string>
     <string name="cert_trust_cancel">Anulează</string>
     <string name="about_title">Despre</string>
+    <string name="about_update_check">Verifică dacă există actualizări</string>
+    <string name="about_update_check_summary">Verifică pe GitHub dacă există o versiune stabilă mai nouă.</string>
+    <string name="about_update_checking">Se caută actualizări…</string>
+    <string name="about_update_available">Actualizare disponibilă</string>
+    <string name="about_update_current">Ai cea mai recentă versiune.</string>
+    <string name="about_update_failed">Nu s-a putut verifica dacă există actualizări. Încearcă din nou.</string>
+    <string name="about_update_view_release">Note de lansare</string>
     <string name="about_license">Licență</string>
     <string name="about_license_gpl">GNU GPL v3 sau o versiune ulterioară</string>
     <string name="about_emoji_notices">Credite și licențe pentru emoji</string>

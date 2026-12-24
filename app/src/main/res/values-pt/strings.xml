@@ -1569,6 +1569,13 @@
     <string name="cert_trust_accept">Confiar</string>
     <string name="cert_trust_cancel">Cancelar</string>
     <string name="about_title">Sobre</string>
+    <string name="about_update_check">Verificar atualizações</string>
+    <string name="about_update_check_summary">Verifique se há uma versão estável mais recente no GitHub.</string>
+    <string name="about_update_checking">Verificando atualizações…</string>
+    <string name="about_update_available">Atualização disponível</string>
+    <string name="about_update_current">Você está usando a versão mais recente.</string>
+    <string name="about_update_failed">Não foi possível verificar se há atualizações. Tente novamente.</string>
+    <string name="about_update_view_release">Ver notas da versão</string>
     <string name="about_license">Licença</string>
     <string name="about_license_gpl">GNU GPL v3 ou posterior</string>
     <string name="about_emoji_notices">Créditos e licenças de emojis</string>

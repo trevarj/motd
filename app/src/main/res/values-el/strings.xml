@@ -1537,6 +1537,13 @@
     <string name="cert_trust_accept">Αποδοχή ως αξιόπιστου</string>
     <string name="cert_trust_cancel">Ακύρωση</string>
     <string name="about_title">Σχετικά</string>
+    <string name="about_update_check">Έλεγχος για ενημερώσεις</string>
+    <string name="about_update_check_summary">Ελέγξτε στο GitHub αν υπάρχει νεότερη σταθερή έκδοση.</string>
+    <string name="about_update_checking">Έλεγχος για ενημερώσεις…</string>
+    <string name="about_update_available">Διαθέσιμη ενημέρωση</string>
+    <string name="about_update_current">Έχετε την πιο πρόσφατη έκδοση.</string>
+    <string name="about_update_failed">Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις. Δοκιμάστε ξανά.</string>
+    <string name="about_update_view_release">Σημειώσεις έκδοσης</string>
     <string name="about_license">Άδεια χρήσης</string>
     <string name="about_license_gpl">GNU GPL v3 ή νεότερη</string>
     <string name="about_emoji_notices">Δημιουργοί και άδειες χρήσης emoji</string>

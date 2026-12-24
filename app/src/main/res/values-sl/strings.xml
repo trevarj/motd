@@ -1602,6 +1602,13 @@
     <string name="cert_trust_accept">Zaupaj</string>
     <string name="cert_trust_cancel">Prekliči</string>
     <string name="about_title">Vizitka</string>
+    <string name="about_update_check">Preveri posodobitve</string>
+    <string name="about_update_check_summary">Na GitHubu preveri, ali je na voljo novejša stabilna različica.</string>
+    <string name="about_update_checking">Preverjanje posodobitev…</string>
+    <string name="about_update_available">Na voljo je posodobitev</string>
+    <string name="about_update_current">Uporabljaš najnovejšo različico.</string>
+    <string name="about_update_failed">Posodobitev ni bilo mogoče preveriti. Poskusi znova.</string>
+    <string name="about_update_view_release">Opombe ob izdaji</string>
     <string name="about_license">Licenca</string>
     <string name="about_license_gpl">GNU GPL v3 ali novejša</string>
     <string name="about_emoji_notices">Avtorstvo in licence čustvenčkov</string>

@@ -1602,6 +1602,13 @@
     <string name="cert_trust_accept">Zaufaj</string>
     <string name="cert_trust_cancel">Anuluj</string>
     <string name="about_title">O aplikacji</string>
+    <string name="about_update_check">Sprawdź aktualizacje</string>
+    <string name="about_update_check_summary">Sprawdź, czy w serwisie GitHub jest nowsza stabilna wersja.</string>
+    <string name="about_update_checking">Sprawdzanie aktualizacji…</string>
+    <string name="about_update_available">Dostępna aktualizacja</string>
+    <string name="about_update_current">Masz najnowszą wersję.</string>
+    <string name="about_update_failed">Nie udało się sprawdzić aktualizacji. Spróbuj ponownie.</string>
+    <string name="about_update_view_release">Zobacz wydanie</string>
     <string name="about_license">Licencja</string>
     <string name="about_license_gpl">GNU GPL v3 lub nowsza</string>
     <string name="about_emoji_notices">Autorzy i licencje emoji</string>

@@ -1503,6 +1503,13 @@
     <string name="cert_trust_accept">เชื่อถือ</string>
     <string name="cert_trust_cancel">ยกเลิก</string>
     <string name="about_title">เกี่ยวกับ</string>
+    <string name="about_update_check">ตรวจสอบการอัปเดต</string>
+    <string name="about_update_check_summary">ตรวจสอบว่ามีเวอร์ชันเสถียรใหม่กว่าบน GitHub หรือไม่</string>
+    <string name="about_update_checking">กำลังตรวจสอบการอัปเดต…</string>
+    <string name="about_update_available">มีอัปเดต</string>
+    <string name="about_update_current">คุณใช้เวอร์ชันล่าสุดอยู่แล้ว</string>
+    <string name="about_update_failed">ตรวจสอบการอัปเดตไม่ได้ ลองอีกครั้ง</string>
+    <string name="about_update_view_release">ดูบันทึกประจำรุ่น</string>
     <string name="about_license">สัญญาอนุญาต</string>
     <string name="about_license_gpl">GNU GPL v3 หรือใหม่กว่า</string>
     <string name="about_emoji_notices">เครดิตและสัญญาอนุญาตของอีโมจิ</string>

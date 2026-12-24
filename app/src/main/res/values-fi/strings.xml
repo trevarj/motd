@@ -1536,6 +1536,13 @@
     <string name="cert_trust_accept">Luota</string>
     <string name="cert_trust_cancel">Peruuta</string>
     <string name="about_title">Tietoja sovelluksesta</string>
+    <string name="about_update_check">Tarkista päivitykset</string>
+    <string name="about_update_check_summary">Tarkista, onko GitHubissa uudempaa vakaata versiota.</string>
+    <string name="about_update_checking">Tarkistetaan päivityksiä…</string>
+    <string name="about_update_available">Päivitys saatavilla</string>
+    <string name="about_update_current">Käytössäsi on uusin versio.</string>
+    <string name="about_update_failed">Päivitysten tarkistus epäonnistui. Yritä uudelleen.</string>
+    <string name="about_update_view_release">Näytä julkaisu</string>
     <string name="about_license">Lisenssi</string>
     <string name="about_license_gpl">GNU GPL v3 tai uudempi</string>
     <string name="about_emoji_notices">Emojien tekijät ja lisenssit</string>

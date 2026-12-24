@@ -1537,6 +1537,13 @@
     <string name="cert_trust_accept">اعتماد</string>
     <string name="cert_trust_cancel">لغو</string>
     <string name="about_title">درباره</string>
+    <string name="about_update_check">بررسی به‌روزرسانی‌ها</string>
+    <string name="about_update_check_summary">در GitHub به‌دنبال نسخهٔ پایدار جدیدتر بگردید.</string>
+    <string name="about_update_checking">در حال بررسی به‌روزرسانی‌ها…</string>
+    <string name="about_update_available">به‌روزرسانی موجود است</string>
+    <string name="about_update_current">از آخرین نسخه استفاده می‌کنید.</string>
+    <string name="about_update_failed">بررسی به‌روزرسانی‌ها انجام نشد. دوباره تلاش کنید.</string>
+    <string name="about_update_view_release">مشاهدهٔ یادداشت‌های انتشار</string>
     <string name="about_license">مجوز</string>
     <string name="about_license_gpl">GNU GPL نسخهٔ ۳ یا بالاتر</string>
     <string name="about_emoji_notices">پدیدآورندگان و مجوزهای ایموجی</string>

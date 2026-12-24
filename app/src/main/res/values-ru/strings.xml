@@ -1603,6 +1603,13 @@
     <string name="cert_trust_accept">Доверять</string>
     <string name="cert_trust_cancel">Отмена</string>
     <string name="about_title">О приложении</string>
+    <string name="about_update_check">Проверить обновления</string>
+    <string name="about_update_check_summary">Проверьте, есть ли на GitHub более новая стабильная версия.</string>
+    <string name="about_update_checking">Проверка обновлений…</string>
+    <string name="about_update_available">Доступно обновление</string>
+    <string name="about_update_current">У вас последняя версия.</string>
+    <string name="about_update_failed">Не удалось проверить наличие обновлений. Попробуйте ещё раз.</string>
+    <string name="about_update_view_release">Примечания к выпуску</string>
     <string name="about_license">Лицензия</string>
     <string name="about_license_gpl">GNU GPL версии 3 или более поздней</string>
     <string name="about_emoji_notices">Авторы и лицензии эмодзи</string>

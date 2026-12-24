@@ -1536,6 +1536,13 @@
     <string name="cert_trust_accept">বিশ্বাস করুন</string>
     <string name="cert_trust_cancel">বাতিল করুন</string>
     <string name="about_title">অ্যাপ সম্পর্কে</string>
+    <string name="about_update_check">আপডেট আছে কি না দেখুন</string>
+    <string name="about_update_check_summary">নতুন কোনো স্থিতিশীল সংস্করণ আছে কি না GitHub-এ দেখুন।</string>
+    <string name="about_update_checking">আপডেট খোঁজা হচ্ছে…</string>
+    <string name="about_update_available">আপডেট আছে</string>
+    <string name="about_update_current">আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন।</string>
+    <string name="about_update_failed">আপডেট আছে কি না দেখা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="about_update_view_release">সংস্করণ নোট দেখুন</string>
     <string name="about_license">লাইসেন্স</string>
     <string name="about_license_gpl">GNU GPL v3 বা পরবর্তী সংস্করণ</string>
     <string name="about_emoji_notices">ইমোজির কৃতিত্ব ও লাইসেন্স</string>

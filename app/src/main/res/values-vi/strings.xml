@@ -1503,6 +1503,13 @@
     <string name="cert_trust_accept">Tin cậy</string>
     <string name="cert_trust_cancel">Hủy</string>
     <string name="about_title">Giới thiệu</string>
+    <string name="about_update_check">Kiểm tra bản cập nhật</string>
+    <string name="about_update_check_summary">Kiểm tra xem GitHub có bản phát hành ổn định mới hơn không.</string>
+    <string name="about_update_checking">Đang kiểm tra bản cập nhật…</string>
+    <string name="about_update_available">Có bản cập nhật</string>
+    <string name="about_update_current">Bạn đang dùng phiên bản mới nhất.</string>
+    <string name="about_update_failed">Không thể kiểm tra bản cập nhật. Hãy thử lại.</string>
+    <string name="about_update_view_release">Xem ghi chú phát hành</string>
     <string name="about_license">Giấy phép</string>
     <string name="about_license_gpl">GNU GPL phiên bản 3 trở lên</string>
     <string name="about_emoji_notices">Nguồn và giấy phép emoji</string>

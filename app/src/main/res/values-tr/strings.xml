@@ -1537,6 +1537,13 @@
     <string name="cert_trust_accept">Güven</string>
     <string name="cert_trust_cancel">İptal</string>
     <string name="about_title">Hakkında</string>
+    <string name="about_update_check">Güncellemeleri kontrol et</string>
+    <string name="about_update_check_summary">GitHub\'da daha yeni bir kararlı sürüm olup olmadığını kontrol et.</string>
+    <string name="about_update_checking">Güncellemeler kontrol ediliyor…</string>
+    <string name="about_update_available">Güncelleme var</string>
+    <string name="about_update_current">En son sürümü kullanıyorsun.</string>
+    <string name="about_update_failed">Güncellemeler kontrol edilemedi. Tekrar dene.</string>
+    <string name="about_update_view_release">Sürüm notlarını görüntüle</string>
     <string name="about_license">Lisans</string>
     <string name="about_license_gpl">GNU GPL v3 veya sonrası</string>
     <string name="about_emoji_notices">Emoji katkıları ve lisansları</string>
