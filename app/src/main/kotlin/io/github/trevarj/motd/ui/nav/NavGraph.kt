@@ -217,6 +217,7 @@ internal fun MotdNavGraph(
                     listPane = { twoPane ->
                         ChatListPane(
                             navController = navController,
+                            chatListEntry = entry,
                             viewModel = chatListViewModel,
                             appContentVisible = chatListVisible,
                             suppressOnboarding = incomingActive,
@@ -372,6 +373,7 @@ internal fun MotdNavGraph(
                         } else {
                             ChatListPane(
                                 navController = navController,
+                                chatListEntry = chatListEntry,
                                 viewModel = chatListViewModel,
                                 selectedBufferId = current,
                                 onKeyboardNavigate = keyboardNavigate.takeUnless { detailBlocksKeyboard },
@@ -1155,6 +1157,7 @@ private fun DickordPortalPane(
 @Composable
 private fun ChatListPane(
     navController: NavHostController,
+    chatListEntry: NavBackStackEntry,
     viewModel: ChatListViewModel,
     selectedBufferId: Long? = null,
     replaceCurrentChat: Boolean = false,
@@ -1167,7 +1170,6 @@ private fun ChatListPane(
 ) {
     val owner = LocalLifecycleOwner.current
     val currentEntry by navController.currentBackStackEntryAsState()
-    val chatListEntry = remember(owner, navController) { navController.getBackStackEntry<ChatListRoute>() }
     val releaseUpdates: ReleaseUpdateViewModel = hiltViewModel(chatListEntry)
     val update by releaseUpdates.state.collectAsStateWithLifecycle()
 
