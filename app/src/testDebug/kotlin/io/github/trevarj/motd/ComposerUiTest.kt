@@ -204,11 +204,12 @@ class ComposerUiTest {
     }
 
     @Test
-    fun lucideSendInkIsCenteredInTheCircleInBothDirections() {
+    fun sendInkIsCenteredForBothIconSetsInBothDirections() {
+        val iconSet = mutableStateOf(UiIconSet.MATERIAL)
         val direction = mutableStateOf(LayoutDirection.Ltr)
         var inkColor = 0
         compose.setContent {
-            MotdTheme(dynamicColor = false, uiIconSet = UiIconSet.LUCIDE) {
+            MotdTheme(dynamicColor = false, uiIconSet = iconSet.value) {
                 inkColor = MaterialTheme.colorScheme.onPrimary.toArgb()
                 CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
                     Composer(value = TextFieldValue("Draft"), onValueChange = {}, onSend = {}, enabled = true)
@@ -217,24 +218,32 @@ class ComposerUiTest {
         }
         val send = compose.onNodeWithTag("chat_composer_send")
         val tolerance = with(compose.density) { 1.dp.toPx() }
-        for (layout in LayoutDirection.entries) {
-            compose.runOnIdle { direction.value = layout }
-            val image = send.captureToImage().asAndroidBitmap()
-            val centerX = (image.width - 1) / 2f
-            val centerY = (image.height - 1) / 2f
-            var count = 0
-            var xSum = 0
-            var ySum = 0
-            for (y in image.height / 4 until image.height * 3 / 4) {
-                for (x in image.width / 4 until image.width * 3 / 4) {
-                    if (image.getPixel(x, y) != inkColor) continue
-                    count++
-                    xSum += x
-                    ySum += y
+        for (set in UiIconSet.entries) {
+            for (layout in LayoutDirection.entries) {
+                compose.runOnIdle {
+                    iconSet.value = set
+                    direction.value = layout
                 }
+                val image = send.captureToImage().asAndroidBitmap()
+                val centerX = (image.width - 1) / 2f
+                val centerY = (image.height - 1) / 2f
+                val radius = minOf(image.width, image.height) / 3f
+                var count = 0
+                var xSum = 0
+                var ySum = 0
+                for (y in image.height / 6 until image.height * 5 / 6) {
+                    for (x in image.width / 6 until image.width * 5 / 6) {
+                        val dx = x - centerX
+                        val dy = y - centerY
+                        if (dx * dx + dy * dy >= radius * radius || image.getPixel(x, y) != inkColor) continue
+                        count++
+                        xSum += x
+                        ySum += y
+                    }
+                }
+                assertTrue("$set $layout send ink is off-center horizontally", abs(xSum.toFloat() / count - centerX) <= tolerance)
+                assertTrue("$set $layout send ink is off-center vertically", abs(ySum.toFloat() / count - centerY) <= tolerance)
             }
-            assertTrue("$layout send ink is off-center horizontally", abs(xSum.toFloat() / count - centerX) <= tolerance)
-            assertTrue("$layout send ink is off-center vertically", abs(ySum.toFloat() / count - centerY) <= tolerance)
         }
     }
 

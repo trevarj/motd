@@ -1662,15 +1662,21 @@ fun Composer(
             if (dictation != null && !paintSend) {
                 ComposerMicGlyph(mode, null, tint, badgeBackground = if (besideSend) editorBackground else fill)
             } else {
-                val opticalInset = if (paintSend && LocalUiIconSet.current == UiIconSet.LUCIDE) 2.dp else 0.dp
+                val lucideSend = paintSend && LocalUiIconSet.current == UiIconSet.LUCIDE
+                val opticalX =
+                    when {
+                        !paintSend -> 0.dp
+                        lucideSend -> (-2).dp
+                        else -> 2.5.dp
+                    }
+                val opticalY = if (lucideSend) 2.dp else 0.dp
                 Icon(
                     if (paintSend) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic,
                     contentDescription = null,
                     modifier =
                         Modifier.size(ComposerGlyphSize).graphicsLayer {
-                            val inset = opticalInset.toPx()
-                            translationX = -inset * turnDirection
-                            translationY = inset
+                            translationX = opticalX.toPx() * turnDirection
+                            translationY = opticalY.toPx()
                             if (motionEnabled) {
                                 val fraction = face.value
                                 val turn = if (fraction < 0.5f) 2f * fraction else 2f * (fraction - 1f)
