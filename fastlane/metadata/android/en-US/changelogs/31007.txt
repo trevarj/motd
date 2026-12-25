@@ -1,0 +1,5 @@
+Fixed crashes with the Lucide icon set in Networks, Notifications, Message Delivery, photo albums, call invites, and queued message actions.
+
+Centered the send icon in the composer for both Material and Lucide.
+
+Check for new versions in About. If an update is found, the chat-list menu offers a shortcut to it.
