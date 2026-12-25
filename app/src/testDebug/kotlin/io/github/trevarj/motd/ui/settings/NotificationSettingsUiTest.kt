@@ -34,6 +34,7 @@ import androidx.lifecycle.ViewModelStore
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.NotificationChannelRow
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.data.repo.BufferRepository
 import io.github.trevarj.motd.di.AppClock
 import io.github.trevarj.motd.gesture.FakeBuffers
@@ -179,7 +180,7 @@ class NotificationSettingsUiTest {
     @Config(qualifiers = "w640dp-h360dp-land")
     fun awaySwitchIsIndependentOfQuietHours() {
         loadGate = CompletableDeferred()
-        openScreen(target = SettingsTarget.NOTIFICATION_MUTE_WHILE_AWAY)
+        openScreen(target = SettingsTarget.NOTIFICATION_MUTE_WHILE_AWAY, iconSet = UiIconSet.LUCIDE)
         compose.onNodeWithTag("notification_settings_loading").assertIsDisplayed()
         compose.onNodeWithTag("settings_target_highlight_NOTIFICATION_MUTE_WHILE_AWAY").assertDoesNotExist()
         compose.runOnIdle { loadGate?.complete(Unit) }
@@ -197,7 +198,7 @@ class NotificationSettingsUiTest {
 
     @Test
     fun hierarchyEditsOneScopeAndKeepsSiblingState() {
-        openScreen(target = SettingsTarget.NOTIFICATIONS)
+        openScreen(target = SettingsTarget.NOTIFICATIONS, iconSet = UiIconSet.LUCIDE)
         compose.onNodeWithTag("screen_notification_settings").assertIsDisplayed()
         compose.onNodeWithTag("settings_target_highlight_NOTIFICATIONS").assertIsDisplayed()
         row("notification_global").assertTextContains("Mentions and direct messages")
@@ -373,6 +374,7 @@ class NotificationSettingsUiTest {
         target: SettingsTarget? = null,
         restoration: StateRestorationTester? = null,
         moreChannels: List<NotificationChannelRow> = emptyList(),
+        iconSet: UiIconSet = UiIconSet.MATERIAL,
     ) {
         val ownerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = ownerScope
@@ -413,7 +415,7 @@ class NotificationSettingsUiTest {
             )
         viewModels.put("notifications", model)
         val content: @Composable () -> Unit = {
-            MotdTheme(dynamicColor = false) {
+            MotdTheme(dynamicColor = false, uiIconSet = iconSet) {
                 NotificationSettingsScreen(viewModel = model, target = target)
             }
         }

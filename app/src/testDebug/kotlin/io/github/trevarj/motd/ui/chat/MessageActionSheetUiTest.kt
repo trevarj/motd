@@ -58,6 +58,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.ui.components.ReactionChip
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.launch
@@ -106,6 +107,14 @@ class MessageActionSheetUiTest {
             R.string.chat_action_quote,
             R.string.chat_action_delete_message,
         )
+
+    @Test
+    fun queuedMessageCanBeEditedAsDraftWithLucide() {
+        val actions = mutableListOf<Boolean>()
+        render(iconSet = UiIconSet.LUCIDE, onWithdraw = { actions += it })
+        compose.onNodeWithTag("message_action_edit_draft").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf(true), actions) }
+    }
 
     @Test
     fun selectTextInvokesTimelineSelectionCallback() {
@@ -447,9 +456,11 @@ class MessageActionSheetUiTest {
         canSelectText: () -> Boolean = { false },
         onSelectText: () -> Unit = {},
         initialReactionsTab: () -> Boolean = { false },
+        iconSet: UiIconSet = UiIconSet.MATERIAL,
+        onWithdraw: ((Boolean) -> Unit)? = null,
     ) {
         compose.setContent {
-            MotdTheme(themePreset = themePreset) {
+            MotdTheme(themePreset = themePreset, uiIconSet = iconSet) {
                 pixelsPerDp = LocalDensity.current.density
                 pickerSurface = MaterialTheme.colorScheme.surface
                 val scope = rememberCoroutineScope()
@@ -494,6 +505,7 @@ class MessageActionSheetUiTest {
                         isServerBuffer = isServerBuffer,
                         onTranslate = onTranslate,
                         onForward = onForward,
+                        onWithdraw = onWithdraw,
                         canSelectText = canSelectText(),
                         onSelectText = onSelectText,
                         initialReactionsTab = initialReactionsTab(),

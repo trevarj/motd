@@ -64,7 +64,6 @@ import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
-import io.github.trevarj.motd.ui.theme.uiIcon
 import android.provider.Settings as AndroidSettings
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
@@ -151,7 +150,7 @@ internal fun DeliverySettingsContent(
             SettingsTarget(target?.name, SettingsTarget.TEST_ALERT.name) { targetModifier ->
                 SettingsNavigationRow(
                     title = stringResource(R.string.settings_test_alert),
-                    icon = uiIcon(Icons.Outlined.Science),
+                    icon = Icons.Outlined.Science,
                     modifier = targetModifier.testTag("settings_test_alert"),
                     onClick = { showTestAlert = true },
                 )
@@ -166,14 +165,14 @@ internal fun DeliverySettingsContent(
                     onCheckedChange = onStartOnBoot,
                     switchTag = "settings_start_on_boot",
                     modifier = targetModifier,
-                    icon = uiIcon(Icons.Outlined.PowerSettingsNew),
+                    icon = Icons.Outlined.PowerSettingsNew,
                 )
             }
             SettingsDivider(afterLeadingIcon = true)
             SettingsTarget(target?.name, SettingsTarget.BATTERY.name) { targetModifier ->
                 SettingsNavigationRow(
                     title = stringResource(R.string.settings_battery),
-                    icon = uiIcon(Icons.Outlined.Bolt),
+                    icon = Icons.Outlined.Bolt,
                     summary =
                         stringResource(
                             when {

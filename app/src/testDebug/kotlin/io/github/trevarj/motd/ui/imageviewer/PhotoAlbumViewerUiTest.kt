@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
 import io.github.trevarj.motd.ui.components.RoutedInlineMediaFixture
@@ -61,7 +62,7 @@ class PhotoAlbumViewerUiTest {
             lateinit var navController: NavHostController
             restoration.setContent {
                 navController = rememberNavController()
-                MotdTheme(dynamicColor = false) {
+                MotdTheme(dynamicColor = false, uiIconSet = UiIconSet.LUCIDE) {
                     CompositionLocalProvider(
                         LocalAutomaticRemoteMedia provides automaticRemoteMedia.value,
                         LocalNetworkMediaHttp provides fixture.http,
@@ -99,6 +100,8 @@ class PhotoAlbumViewerUiTest {
             assertEquals("/album-test-2.png", request.requestUrl?.encodedPath)
             assertEquals("signature=b%2B%252F+q&tag=second", request.requestUrl?.encodedQuery)
             assertEquals(listOf(fixture.networkId), fixture.selectedNetworks.toList())
+            compose.onNodeWithTag("photo-album-viewer-previous").performClick()
+            compose.onNodeWithTag("photo-album-viewer-position").assertTextEquals("1 of 3")
             compose.onNodeWithContentDescription("Back").performClick()
             compose.onNodeWithTag("photo-album-overview-photo-0").assertIsDisplayed()
         }

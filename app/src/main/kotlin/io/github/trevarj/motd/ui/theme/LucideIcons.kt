@@ -361,6 +361,13 @@ internal enum class LucideIcon(
             lineToRelative(6.0f, -6.0f)
         }
     }),
+    CHEVRON_LEFT({
+        stroke {
+            moveToRelative(15.0f, 18.0f)
+            lineToRelative(-6.0f, -6.0f)
+            lineToRelative(6.0f, -6.0f)
+        }
+    }),
     CHEVRON_RIGHT({
         stroke {
             moveToRelative(9.0f, 18.0f)
@@ -1557,6 +1564,27 @@ internal enum class LucideIcon(
         stroke {
             moveToRelative(15.0f, 5.0f)
             lineToRelative(4.0f, 4.0f)
+        }
+    }),
+    PHONE({
+        stroke {
+            moveTo(13.832f, 16.568f)
+            arcToRelative(1.0f, 1.0f, 0.0f, false, false, 1.213f, -0.303f)
+            lineToRelative(0.355f, -0.465f)
+            arcTo(2.0f, 2.0f, 0.0f, false, true, 17.0f, 15.0f)
+            horizontalLineToRelative(3.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, 2.0f)
+            verticalLineToRelative(3.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, -2.0f, 2.0f)
+            arcTo(18.0f, 18.0f, 0.0f, false, true, 2.0f, 4.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, -2.0f)
+            horizontalLineToRelative(3.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, 2.0f)
+            verticalLineToRelative(3.0f)
+            arcToRelative(2.0f, 2.0f, 0.0f, false, true, -0.8f, 1.6f)
+            lineToRelative(-0.468f, 0.351f)
+            arcToRelative(1.0f, 1.0f, 0.0f, false, false, -0.292f, 1.233f)
+            arcToRelative(14.0f, 14.0f, 0.0f, false, false, 6.392f, 6.384f)
         }
     }),
     PIN({

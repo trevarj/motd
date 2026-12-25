@@ -64,7 +64,6 @@ import io.github.trevarj.motd.ui.components.summary
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.UiIcon
 import io.github.trevarj.motd.ui.theme.readableForeground
-import io.github.trevarj.motd.ui.theme.uiIcon
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
@@ -211,7 +210,7 @@ fun NotificationSettingsContent(
                                         checked = state.suppressAlertsWhileAway,
                                         onCheckedChange = onMuteWhileAway,
                                         enabled = available,
-                                        icon = uiIcon(Icons.Outlined.NotificationsOff),
+                                        icon = Icons.Outlined.NotificationsOff,
                                         modifier = Modifier.testTag("notification_mute_while_away"),
                                     )
                                 }
@@ -323,7 +322,7 @@ private fun GlobalNotificationsCard(
     SettingsGroup(modifier = modifier) {
         SettingsNavigationRow(
             title = stringResource(R.string.notification_preview_title),
-            icon = uiIcon(Icons.Outlined.Visibility),
+            icon = Icons.Outlined.Visibility,
             summary = state.preview.label(),
             enabled = enabled,
             modifier = Modifier.testTag("notification_preview"),
@@ -334,7 +333,7 @@ private fun GlobalNotificationsCard(
             Box(targetModifier) {
                 SettingsNavigationRow(
                     title = stringResource(R.string.notification_global_default),
-                    icon = uiIcon(if (enabled && state.global == NotificationMode.OFF) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications),
+                    icon = if (enabled && state.global == NotificationMode.OFF) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications,
                     summary =
                         when {
                             state.loading -> stringResource(R.string.notification_settings_loading)
@@ -376,7 +375,7 @@ private fun QuietHoursCard(
                     checked = state.quietHoursEnabled,
                     onCheckedChange = onQuietHours,
                     enabled = enabled,
-                    icon = uiIcon(Icons.Filled.Schedule),
+                    icon = Icons.Filled.Schedule,
                     modifier = Modifier.testTag("notification_quiet_hours"),
                 )
             }
@@ -431,13 +430,11 @@ private fun LazyListScope.notificationNetworkDirectory(
                     SettingsNavigationRow(
                         title = stringResource(R.string.notification_server_default),
                         icon =
-                            uiIcon(
-                                if (enabled && network.effectiveMode == NotificationMode.OFF) {
-                                    Icons.Outlined.NotificationsOff
-                                } else {
-                                    Icons.Outlined.Notifications
-                                },
-                            ),
+                            if (enabled && network.effectiveMode == NotificationMode.OFF) {
+                                Icons.Outlined.NotificationsOff
+                            } else {
+                                Icons.Outlined.Notifications
+                            },
                         summary = network.serverOverride?.label() ?: stringResource(R.string.notification_use_global, global.label()),
                         enabled = enabled,
                         modifier = Modifier.padding(start = 16.dp).testTag("notification_server_default_${network.networkId}"),
@@ -462,7 +459,7 @@ private fun LazyListScope.notificationNetworkDirectory(
                 NotificationDirectoryRow(last = lastNetwork && lastChannel, showDivider = !lastNetwork && lastChannel) {
                     SettingsNavigationRow(
                         title = channel.name,
-                        icon = uiIcon(channel.notification.notificationIcon()),
+                        icon = channel.notification.notificationIcon(),
                         summary = channel.notification.summary(),
                         enabled = enabled,
                         modifier = Modifier.padding(start = 32.dp).testTag("notification_channel_${channel.bufferId}"),

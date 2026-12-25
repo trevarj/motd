@@ -214,6 +214,7 @@ import io.github.trevarj.motd.data.emoji.EmojiSequenceCatalog
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.EffectSurface
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.irc.format.IrcColor
 import io.github.trevarj.motd.irc.format.IrcEditorDocument
 import io.github.trevarj.motd.irc.format.IrcTextStyle
@@ -238,6 +239,7 @@ import io.github.trevarj.motd.ui.theme.LocalEmojiSequenceCatalog
 import io.github.trevarj.motd.ui.theme.LocalInputCornerStyle
 import io.github.trevarj.motd.ui.theme.LocalNickColors
 import io.github.trevarj.motd.ui.theme.LocalSurfaceEffects
+import io.github.trevarj.motd.ui.theme.LocalUiIconSet
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -1660,17 +1662,21 @@ fun Composer(
             if (dictation != null && !paintSend) {
                 ComposerMicGlyph(mode, null, tint, badgeBackground = if (besideSend) editorBackground else fill)
             } else {
+                val opticalInset = if (paintSend && LocalUiIconSet.current == UiIconSet.LUCIDE) 2.dp else 0.dp
                 Icon(
                     if (paintSend) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic,
                     contentDescription = null,
                     modifier =
                         Modifier.size(ComposerGlyphSize).graphicsLayer {
+                            val inset = opticalInset.toPx()
+                            translationX = -inset * turnDirection
+                            translationY = inset
                             if (motionEnabled) {
                                 val fraction = face.value
                                 val turn = if (fraction < 0.5f) 2f * fraction else 2f * (fraction - 1f)
                                 rotationY = 84f * turn * turnDirection
                                 val tuck = kotlin.math.abs(turn)
-                                translationY = size.height * 0.1f * tuck
+                                translationY += size.height * 0.1f * tuck
                                 scaleY = 1f - 0.2f * tuck
                             }
                         },

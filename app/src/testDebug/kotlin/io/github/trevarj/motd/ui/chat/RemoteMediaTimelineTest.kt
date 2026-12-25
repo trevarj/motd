@@ -51,6 +51,7 @@ import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.TimeFormat
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.data.repo.CachedLinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreviewKind
@@ -104,6 +105,7 @@ class RemoteMediaTimelineTest {
             text = "Call link: $url",
             layoutDensity = { density.value },
             showCallCards = { showCards.value },
+            iconSet = UiIconSet.LUCIDE,
             loadPreview = { _, _ ->
                 metadataRequests++
                 null
@@ -1140,6 +1142,7 @@ class RemoteMediaTimelineTest {
         onVoiceTranscribe: ((AudioPlaybackRequest, Boolean) -> Unit)? = null,
         timestampConfig: () -> TimestampConfig = { TimestampConfig() },
         layoutDirection: (() -> LayoutDirection)? = null,
+        iconSet: UiIconSet = UiIconSet.MATERIAL,
     ) {
         val initialMessage = message(text).copy(replyToMsgid = replyToMsgid, serverTime = serverTime)
         compose.setContent {
@@ -1158,7 +1161,7 @@ class RemoteMediaTimelineTest {
                         }
                     flowOf(PagingData.from(messages))
                 }
-            MotdTheme(dynamicColor = false, layoutDensity = layoutDensity(), timestampConfig = timestampConfig()) {
+            MotdTheme(dynamicColor = false, layoutDensity = layoutDensity(), timestampConfig = timestampConfig(), uiIconSet = iconSet) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides (layoutDirection?.invoke() ?: LocalLayoutDirection.current),
                     LocalAutomaticRemoteMedia provides automatic,

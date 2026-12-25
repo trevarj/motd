@@ -140,6 +140,9 @@ internal fun resolveUiIcon(
             "Filled.KeyboardArrowDown",
             -> LucideIcon.CHEVRON_DOWN
 
+            "AutoMirrored.Filled.KeyboardArrowLeft",
+            -> LucideIcon.CHEVRON_LEFT
+
             "AutoMirrored.Filled.ArrowForwardIos",
             "AutoMirrored.Filled.KeyboardArrowRight",
             "Outlined.ChevronRight",
@@ -233,6 +236,7 @@ internal fun resolveUiIcon(
             "Filled.Gavel",
             -> LucideIcon.GAVEL
 
+            "Outlined.Language",
             "Outlined.Public",
             -> LucideIcon.GLOBE
 
@@ -336,8 +340,12 @@ internal fun resolveUiIcon(
             "Filled.Pause",
             -> LucideIcon.PAUSE
 
+            "Filled.Edit",
             "Outlined.Edit",
             -> LucideIcon.PENCIL
+
+            "Filled.Call",
+            -> LucideIcon.PHONE
 
             "Filled.PushPin",
             "Outlined.PushPin",

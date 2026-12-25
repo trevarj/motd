@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.settings.NetworksSettingsContent
@@ -118,12 +119,12 @@ class NetworksDirectoryUiTest {
     }
 
     @Test
-    fun directoryActionsAppearOnceAndAddSearchTargetFollowsTheLayout() {
+    fun directoryActionsAppearOnceAndAddSearchTargetFollowsTheLayoutWithLucide() {
         val saved = network(3, "Direct IRC", NetworkRole.DIRECT).copy(wsUrl = "wss://sample-user:credential@irc.example.org:443/other")
         var networks by mutableStateOf(emptyList<NetworkEntity>())
         val actions = mutableListOf<String>()
         compose.setContent {
-            MotdTheme {
+            MotdTheme(uiIconSet = UiIconSet.LUCIDE) {
                 NetworksSettingsContent(
                     networks = networks,
                     target = SettingsTarget.NETWORKS,

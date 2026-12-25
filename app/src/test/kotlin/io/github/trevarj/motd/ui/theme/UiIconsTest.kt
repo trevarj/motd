@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FlashOff
@@ -114,6 +117,7 @@ import androidx.compose.material.icons.outlined.ImportExport
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InsertLink
 import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
@@ -203,6 +207,7 @@ class UiIconsTest {
             Icons.AutoMirrored.Filled.ArrowBack,
             Icons.AutoMirrored.Filled.ArrowForward,
             Icons.AutoMirrored.Filled.ArrowForwardIos,
+            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
             Icons.AutoMirrored.Filled.Login,
             Icons.AutoMirrored.Filled.Reply,
@@ -222,6 +227,7 @@ class UiIconsTest {
             Icons.Filled.ArrowUpward,
             Icons.Filled.AutoFixHigh,
             Icons.Filled.Block,
+            Icons.Filled.Call,
             Icons.Filled.Check,
             Icons.Filled.Clear,
             Icons.Filled.Close,
@@ -232,6 +238,7 @@ class UiIconsTest {
             Icons.Filled.Done,
             Icons.Filled.Download,
             Icons.Filled.DragHandle,
+            Icons.Filled.Edit,
             Icons.Filled.ExpandLess,
             Icons.Filled.ExpandMore,
             Icons.Filled.FlashOff,
@@ -312,6 +319,7 @@ class UiIconsTest {
             Icons.Outlined.Info,
             Icons.Outlined.InsertLink,
             Icons.Outlined.Lan,
+            Icons.Outlined.Language,
             Icons.Outlined.LightMode,
             Icons.Outlined.Link,
             Icons.Outlined.Lock,

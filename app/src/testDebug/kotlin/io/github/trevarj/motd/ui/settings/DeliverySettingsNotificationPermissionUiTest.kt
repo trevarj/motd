@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.service.DeliveryMode
 import io.github.trevarj.motd.service.TestAlertCategory
 import io.github.trevarj.motd.service.TestAlertResult
@@ -40,7 +41,7 @@ class DeliverySettingsNotificationPermissionUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun persistent_socket_shows_notification_remediation_without_push_status() {
-        setContent(notificationsGranted = false) { error("Unexpected test alert") }
+        setContent(notificationsGranted = false, iconSet = UiIconSet.LUCIDE) { error("Unexpected test alert") }
 
         compose.onNodeWithTag("settings_notification_permission_warning").performScrollTo().assertIsDisplayed()
         compose
@@ -173,10 +174,11 @@ class DeliverySettingsNotificationPermissionUiTest {
 
     private fun setContent(
         notificationsGranted: Boolean = true,
+        iconSet: UiIconSet = UiIconSet.MATERIAL,
         onPostTestAlert: (TestAlertCategory) -> TestAlertResult,
     ) {
         compose.setContent {
-            MotdTheme(dynamicColor = false) {
+            MotdTheme(dynamicColor = false, uiIconSet = iconSet) {
                 DeliverySettingsContent(
                     deliveryMode = DeliveryMode.PERSISTENT_SOCKET,
                     pushAvailability = PushAvailability(notificationsGranted = notificationsGranted),

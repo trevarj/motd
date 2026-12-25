@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.ViewRootForTest
@@ -80,6 +81,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.graphics.Insets
@@ -199,6 +201,41 @@ class ComposerUiTest {
         }
         assertTrue(materialSend.sameAs(send.captureToImage().asAndroidBitmap()))
         assertTrue(materialTools.sameAs(tools.captureToImage().asAndroidBitmap()))
+    }
+
+    @Test
+    fun lucideSendInkIsCenteredInTheCircleInBothDirections() {
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        var inkColor = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false, uiIconSet = UiIconSet.LUCIDE) {
+                inkColor = MaterialTheme.colorScheme.onPrimary.toArgb()
+                CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
+                    Composer(value = TextFieldValue("Draft"), onValueChange = {}, onSend = {}, enabled = true)
+                }
+            }
+        }
+        val send = compose.onNodeWithTag("chat_composer_send")
+        val tolerance = with(compose.density) { 1.dp.toPx() }
+        for (layout in LayoutDirection.entries) {
+            compose.runOnIdle { direction.value = layout }
+            val image = send.captureToImage().asAndroidBitmap()
+            val centerX = (image.width - 1) / 2f
+            val centerY = (image.height - 1) / 2f
+            var count = 0
+            var xSum = 0
+            var ySum = 0
+            for (y in image.height / 4 until image.height * 3 / 4) {
+                for (x in image.width / 4 until image.width * 3 / 4) {
+                    if (image.getPixel(x, y) != inkColor) continue
+                    count++
+                    xSum += x
+                    ySum += y
+                }
+            }
+            assertTrue("$layout send ink is off-center horizontally", abs(xSum.toFloat() / count - centerX) <= tolerance)
+            assertTrue("$layout send ink is off-center vertically", abs(ySum.toFloat() / count - centerY) <= tolerance)
+        }
     }
 
     @Test
