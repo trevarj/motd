@@ -2286,7 +2286,14 @@ internal fun ChatContent(
                 sharedFile = null
             }
         }
-        LaunchedEffect(traceBufferId, attachmentSheetOpen, attachmentBatch?.id, composerRequests.sharedAttachmentRevision) {
+        // A new room can resolve before resume replaces the inactive consumer, still at revision zero.
+        LaunchedEffect(
+            traceBufferId,
+            attachmentSheetOpen,
+            attachmentBatch?.id,
+            composerRequests.sharedAttachmentRevision,
+            composerRequests.consumeSharedAttachment,
+        ) {
             if (traceBufferId == null || attachmentSheetOpen || attachmentBatch != null) return@LaunchedEffect
             val assigned = composerRequests.consumeSharedAttachment()
             when (val shared = assigned?.share) {

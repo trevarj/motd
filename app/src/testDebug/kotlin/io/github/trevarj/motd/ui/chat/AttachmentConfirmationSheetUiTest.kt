@@ -68,6 +68,8 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
@@ -92,6 +94,9 @@ import io.github.trevarj.motd.attachment.UploadRecord
 import io.github.trevarj.motd.attachment.advertisedSojuFileHostUrl
 import io.github.trevarj.motd.audio.AudioWaveform
 import io.github.trevarj.motd.audio.MediaRouteResolver
+import io.github.trevarj.motd.data.db.BufferEntity
+import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.testing.NoopConnectionManager
 import io.github.trevarj.motd.ui.components.Composer
@@ -102,6 +107,7 @@ import io.github.trevarj.motd.ui.imageviewer.ImageViewerTransformKey
 import io.github.trevarj.motd.ui.settings.AttachmentSettingsViewModel
 import io.github.trevarj.motd.ui.settings.UploadsSettingsContent
 import io.github.trevarj.motd.ui.share.PendingShare
+import io.github.trevarj.motd.ui.share.PendingShareStore
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -1399,6 +1405,59 @@ class AttachmentConfirmationSheetUiTest {
         assertFalse(review.exists())
         assertTrue(file.exists())
         file.delete()
+    }
+
+    @Test
+    fun sharedBatchOpensWhenResolvedChatResumesWithoutARevisionChange() {
+        val room = BufferEntity(id = 42, networkId = 1, name = "#one", displayName = "#one", type = BufferType.CHANNEL, joined = true)
+        val pages = flowOf(PagingData.empty<MessageEntity>())
+        val shares = PendingShareStore()
+        var requests by mutableStateOf(ChatComposerRequests())
+        val viewModel = AttachmentViewModel(AttachmentPrefsImpl(context), batchUploader { _, _, _ -> error("Review must not upload") })
+        val files = listOf(batchFixture("resume-first.txt"), batchFixture("resume-second.txt"))
+        try {
+            compose.setContent {
+                MotdTheme {
+                    ChatContent(
+                        state = ChatState(buffer = room, connState = IrcClientState.Ready("me", emptySet(), emptyMap())),
+                        items = pages.collectAsLazyPagingItems(),
+                        composerEnabled = true,
+                        onBack = {},
+                        onOpenChannelInfo = {},
+                        onOpenSearch = {},
+                        onOpenMedia = { _, _ -> },
+                        onOpenPalette = { _, _ -> },
+                        nickNormalizer = String::lowercase,
+                        onSubmit = { _, _ -> error("Review must not send") },
+                        onTyping = {},
+                        onSetReply = {},
+                        onReact = { _, _ -> },
+                        onRetry = {},
+                        loadPreview = { _, _ -> null },
+                        composerRequests = requests,
+                        attachmentViewModel = viewModel,
+                        entryState = EntryPositionState.Settled,
+                    )
+                }
+            }
+            compose.onNodeWithTag("chat_composer_field").assertIsDisplayed()
+            val batch = PendingShare.Files(files.map { PendingShare.File(Uri.fromFile(it), "text/plain") })
+            check(shares.assignAttachment(room.id, batch))
+            val review = compose.onNodeWithTag("attachment-batch-review")
+            review.assertDoesNotExist()
+
+            compose.runOnIdle {
+                requests = ChatComposerRequests(consumeSharedAttachment = { shares.consumeAttachment(room.id) })
+            }
+            awaitBatch(viewModel)
+            review.assertIsDisplayed()
+            files.forEachIndexed { index, file ->
+                compose.onNodeWithText(context.getString(R.string.upload_batch_item, index + 1, file.name)).assertExists()
+            }
+        } finally {
+            viewModel.viewModelScope.cancel()
+            files.forEach { it.delete() }
+        }
     }
 
     @Test
