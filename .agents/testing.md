@@ -183,11 +183,13 @@ this as differential regression evidence. This is class-verification coverage,
 not a full chat UI journey; updating the official installation requires its
 production signing key.
 
-Hosted CI runs cold signed release packaging followed by lint in `android`.
-The independent `android-preview` job verifies debug and E2E native artifacts
-in parallel. Both jobs are required for app-tier changes.
+For app-tier changes, hosted CI requires three Android jobs in parallel:
+`android` builds and verifies the cold signed release APK, `android-lint` checks
+release and, when `debug_lint=true`, debug, and `android-preview` verifies debug
+and E2E native artifacts. Separate workspaces keep lint and preview builds from
+warming the signed build.
 
-Hosted CI retains separate debug/E2E artifact coverage. For explicit local diagnosis:
+For explicit local diagnosis of debug and E2E native artifacts:
 
 ```sh
 nix develop -c bash ./gradlew --no-daemon --no-parallel --max-workers=2 \
