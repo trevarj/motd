@@ -167,7 +167,10 @@ existing signing environment. Its APK is test-signed, not for distribution.
 Without `--ci-key`, all four production signing variables are required. The helper
 builds only the release variant, verifies its native contents and cryptographic
 signature, and rejects forbidden signing-block metadata. Hosted CI runs it for
-app-tier changes; the light pre-push hook does not.
+app-tier changes; the light pre-push hook does not. On GitHub-hosted runners,
+both CI and publication give the packaging Gradle JVM a 6 GiB heap for APK
+compression, while the Kotlin daemon stays capped at 4 GiB. Local limits
+are unchanged.
 
 Packaging and debuggable E2E journeys do not prove that ART accepts release DEX.
 On an authorized connected device, check the actual non-debug APK without

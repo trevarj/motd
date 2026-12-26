@@ -4,6 +4,9 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 signing_vars=(MOTD_KEYSTORE_PATH MOTD_KEYSTORE_PASSWORD MOTD_KEY_ALIAS MOTD_KEY_PASSWORD)
 gradle_args=(--no-daemon --no-parallel --max-workers=2)
+if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+  gradle_args+=("-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8" "-Pkotlin.daemon.jvmargs=-Xmx4g")
+fi
 usage() { echo "Usage: $0 [--ci-key | --clean]" >&2; exit 1; }
 [ "$#" -le 1 ] || usage
 case "${1:-}" in
