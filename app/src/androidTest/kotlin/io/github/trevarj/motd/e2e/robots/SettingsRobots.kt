@@ -592,7 +592,7 @@ internal class SettingsRobot(
         }
     }
 
-    private fun dismissChoiceSheet(tag: String) {
+    fun dismissChoiceSheet(tag: String) {
         val sheet = hasTestTag(tag)
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and (sheet or hasAnyAncestor(sheet)), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.Dismiss)
         awaitTagGone(tag)
