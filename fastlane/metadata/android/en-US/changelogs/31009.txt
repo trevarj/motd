@@ -1,0 +1,7 @@
+Edit images before uploading: crop, rotate, draw, add shapes or blur, and cover private details.
+
+Peek at chats without marking them read, quote selected text, and jump back to your place. Composer and reply bars reclaim their width when scrolling.
+
+Filter search by media type, Saved Messages by source, and chats by drafts or failed sends.
+
+Link previews stay put while loading. Manage recent uploads, history retention, and automatic media downloads more easily.
