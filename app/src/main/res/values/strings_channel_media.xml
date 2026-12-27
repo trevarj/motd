@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_channel_media_over_limit">Over the channel auto-load limit</string>
+    <string name="chat_channel_media_manual">Channel auto-load is off for this media</string>
+    <string name="chat_channel_media_load">Tap to load</string>
+</resources>

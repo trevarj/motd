@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upload_source_new">New</string>
+    <string name="upload_source_photo">Camera or gallery</string>
+    <string name="upload_source_file">Choose a file</string>
+    <string name="upload_source_empty_draft">No draft to upload</string>
+    <string name="upload_source_direct_warning">Unencrypted DCC SEND · exposes your IP address</string>
+    <string name="upload_library_video">Video</string>
+    <string name="upload_library_metadata">%1$s · %2$s · %3$s</string>
+</resources>

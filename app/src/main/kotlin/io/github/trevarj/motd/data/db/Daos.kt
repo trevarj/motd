@@ -21,6 +21,7 @@ import io.github.trevarj.motd.data.prefs.PresenceMode
 import io.github.trevarj.motd.data.repo.SUPPRESS_NOTIFICATIONS
 import io.github.trevarj.motd.data.repo.SUPPRESS_UNREAD
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
+import io.github.trevarj.motd.search.SearchContentKind
 import kotlinx.coroutines.flow.Flow
 
 internal const val PENDING_CHAT_PLACEMENT_PREFIX = "pending-chat-placement:"
@@ -69,13 +70,15 @@ data class WallpaperUseRow(
 
 internal const val LOCAL_MESSAGE_SEARCH_LIMIT = 200
 
-private const val SEARCH_PROJECTION =
+private const val SEARCH_COLUMNS =
     """SELECT m.*, b.displayName AS bufferDisplayName, n.name AS networkName,
               b.type AS bufferType, b.networkId AS networkId, b.avatarOverrideModel AS avatarOverrideModel,
               ni.caseMapping AS caseMapping, ni.chanTypes AS chanTypes,
               NULL AS activity_reaction_id, NULL AS activity_reaction_at, NULL AS activity_reaction_sender,
-              NULL AS activity_reaction_account, NULL AS activity_reaction_emoji
-       FROM messages m"""
+              NULL AS activity_reaction_account, NULL AS activity_reaction_emoji"""
+private const val SEARCH_PROJECTION = "$SEARCH_COLUMNS FROM messages m"
+private const val SEARCH_DCC_NAME =
+    "CASE WHEN m.kind = 'DCC_TRANSFER' THEN (SELECT t.displayFilename FROM dcc_transfers t WHERE t.timelineEventId = m.id ORDER BY t.id LIMIT 1) END"
 private const val SEARCH_FTS_JOIN = "JOIN messages_fts f ON m.id = f.rowid"
 private const val SEARCH_ROOMS =
     """JOIN buffers b ON b.id = m.bufferId
@@ -94,6 +97,8 @@ internal fun filteredMessageSearchQuery(
     senders: List<String>,
     startInclusive: Long? = null,
     endExclusive: Long? = null,
+    contentKind: SearchContentKind? = null,
+    before: MessageEntity? = null,
 ): SupportSQLiteQuery {
     val args = ArrayList<Any>()
 
@@ -103,17 +108,37 @@ internal fun filteredMessageSearchQuery(
     }
     val sql =
         buildString {
-            appendLine(SEARCH_PROJECTION)
+            val files = contentKind == SearchContentKind.FILES
+            if (contentKind == null) {
+                appendLine(SEARCH_PROJECTION)
+            } else {
+                val name = if (files) SEARCH_DCC_NAME else "NULL"
+                appendLine("$SEARCH_COLUMNS, $name AS displayFilename FROM messages m")
+            }
             if (match.isNotEmpty()) appendLine(SEARCH_FTS_JOIN)
             appendLine(SEARCH_ROOMS)
-            append("WHERE $SEARCH_KINDS")
+            if (contentKind == null) {
+                append("WHERE $SEARCH_KINDS")
+            } else {
+                // Cheap necessary condition only. The gallery parser checks actual visible URLs.
+                append("WHERE (($SEARCH_KINDS AND instr(COALESCE(m.ircFormattedText, m.text), ':') > 0)")
+                if (files) append(" OR displayFilename IS NOT NULL")
+                append(") AND b.type IN ('CHANNEL','QUERY') AND b.redirectToRoomId IS NULL AND b.pendingCloseAt IS NULL")
+                append(" AND NOT EXISTS (SELECT 1 FROM event_redirects WHERE losingEventId = m.id)")
+                if (before != null) {
+                    if (bufferId == null) {
+                        append(" AND (m.serverTime, m.id) < (${bind(before.serverTime)}, ${bind(before.id)})")
+                    } else {
+                        append(" AND (m.serverTime, m.timelineOrder, m.id) < (${bind(before.serverTime)}, ${bind(before.timelineOrder)}, ${bind(before.id)})")
+                    }
+                }
+            }
             if (match.isNotEmpty()) append(" AND f.messages_fts MATCH ${bind(match)}")
             if (bufferId != null) {
                 val scope = bind(bufferId)
                 append(" AND m.bufferId = COALESCE($SEARCH_CANONICAL_BUFFER$scope), $scope)")
-            } else {
-                append(" AND n.hiddenLocally = 0")
             }
+            if (bufferId == null || contentKind != null) append(" AND n.hiddenLocally = 0")
             if (startInclusive != null) append(" AND m.serverTime >= ${bind(startInclusive)}")
             if (endExclusive != null) append(" AND m.serverTime < ${bind(endExclusive)}")
             val networkKeys = networkNames?.let { bind(packSearchKeys(it)) }
@@ -632,6 +657,11 @@ interface BufferDao {
         roomId: Long? = null,
         messagesOnly: Boolean = false,
     ): List<ChatListRow>
+
+    // The draft writer runs on edits, including replies with no text. Keep its invalidations
+    // separate from the expensive preview and unread queries; only membership matters here.
+    @Query("SELECT roomId FROM composer_drafts ORDER BY roomId")
+    fun observeDraftRoomIds(): Flow<List<Long>>
 
     // QUERY-only materialization keeps channel traffic from invalidating this always-on projection.
     @Query(
@@ -1535,6 +1565,15 @@ data class NotificationChannelRow(
     val muted: Boolean,
 )
 
+/** No payload or destination text. The owning chat row supplies the canonical room. */
+data class ChatListSend(
+    val eventId: Long,
+    val serverTime: Long,
+    val delivery: ComposerDelivery?,
+) {
+    val needsAttention: Boolean get() = delivery != ComposerDelivery.QUEUED
+}
+
 /** Projection for the chat list screen. */
 data class ChatListRow(
     val bufferId: Long,
@@ -1571,6 +1610,9 @@ data class ChatListRow(
     val previewTime: Long? = lastMessageTime,
     /** Verified account alias for this query room, not inferred from its displayed nick. */
     val peerAccount: String? = null,
+    @Embedded(prefix = "send_") val pendingSend: ChatListSend? = null,
+    /** Enriched by the repository after resolving visible previews. */
+    val hasDraft: Boolean = false,
 )
 
 /** Batched fool-aware replacement for chat-list preview and badge fields. */
@@ -1700,6 +1742,18 @@ interface MessageDao {
 
     @RawQuery
     suspend fun rawMessages(query: SupportSQLiteQuery): List<MessageEntity>
+
+    @RawQuery(
+        observedEntities = [
+            RoomEntity::class,
+            NetworkEntity::class,
+            NetworkIdentityEntity::class,
+            TimelineEventEntity::class,
+            EventRedirectEntity::class,
+            HistoryGapEntity::class,
+        ],
+    )
+    fun observeChatPeek(query: SupportSQLiteQuery): Flow<List<ChatPeekRow>>
 
     @RawQuery
     suspend fun retainedGalleryRows(query: SupportSQLiteQuery): List<RetainedGalleryRow>
@@ -2344,6 +2398,9 @@ interface MessageDao {
     @RawQuery
     suspend fun searchFiltered(query: SupportSQLiteQuery): List<SearchHit>
 
+    @RawQuery
+    suspend fun searchContentCandidates(query: SupportSQLiteQuery): List<SearchContentCandidate>
+
     @Query(
         """SELECT m.id, m.sender, m.text, m.serverTime, m.isSelf,
                   EXISTS (SELECT 1 FROM event_observations o WHERE o.timelineEventId = m.id
@@ -2361,6 +2418,11 @@ interface MessageDao {
  */
 data class RetainedGalleryRow(
     @Embedded val message: MessageEntity,
+    val displayFilename: String?,
+)
+
+data class SearchContentCandidate(
+    @Embedded val hit: SearchHit,
     val displayFilename: String?,
 )
 
@@ -3972,6 +4034,10 @@ internal const val CHAT_LIST_SQL =
         b.avatarOverrideModel AS avatarOverrideModel,
         b.folderId AS folderId,
         b.dickordChannelJson AS dickordChannelJson,
+        0 AS hasDraft,
+        outgoing.id AS send_eventId,
+        outgoing.serverTime AS send_serverTime,
+        outgoing.composerDelivery AS send_delivery,
         CASE WHEN NOT :messagesOnly OR lm.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
              THEN lm.text ELSE preview.text END AS lastMessageText,
         CASE WHEN NOT :messagesOnly OR lm.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
@@ -4052,6 +4118,16 @@ internal const val CHAT_LIST_SQL =
     FROM visible_buffers b
     JOIN networks n ON n.id = b.networkId AND n.hiddenLocally = 0
     LEFT JOIN network_identity ni ON ni.networkId = b.networkId
+    -- Failed attempts keep their label until confirmation. Seek only this room's non-null
+    -- labels, never its timeline. Prioritize duplicate risk, then the oldest failed attempt.
+    LEFT JOIN messages outgoing ON outgoing.id = (
+        SELECT m.id FROM messages m INDEXED BY index_messages_bufferId_pendingLabel
+        WHERE m.bufferId = b.id AND m.pendingLabel IS NOT NULL AND m.msgid IS NULL AND m.isSelf = 1
+          AND (m.failed = 1 OR m.composerDelivery IN ('UNCERTAIN', 'QUEUED'))
+        ORDER BY CASE WHEN m.composerDelivery = 'UNCERTAIN' THEN 0 WHEN m.failed = 1 THEN 1 ELSE 2 END,
+                 m.id
+        LIMIT 1
+    )
     LEFT JOIN messages lm ON lm.id = (
         SELECT m.id FROM messages m
         WHERE m.bufferId = b.id

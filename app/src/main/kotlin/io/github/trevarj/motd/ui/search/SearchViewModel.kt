@@ -8,15 +8,19 @@ import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.SearchHit
+import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.repo.BufferRepository
 import io.github.trevarj.motd.data.repo.LocalSearchFilters
 import io.github.trevarj.motd.data.repo.SearchCoverage
 import io.github.trevarj.motd.data.repo.SearchRepository
+import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.irc.client.IrcCommandException
 import io.github.trevarj.motd.irc.ext.SOJU_SEARCH_MAX_LIMIT
 import io.github.trevarj.motd.irc.ext.SearchRequest
 import io.github.trevarj.motd.irc.ext.SearchResultKind
 import io.github.trevarj.motd.irc.ext.SearchResultMessage
+import io.github.trevarj.motd.search.SearchContentKind
+import io.github.trevarj.motd.search.SearchContentMatch
 import io.github.trevarj.motd.service.ConnectionManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -118,10 +122,10 @@ data class SearchUiState(
     /** True when this buffer's network can run a server-side SEARCH right now. */
     val serverSearchAvailable: Boolean = false,
     val server: ServerSearchState = ServerSearchState.Idle,
-    val visibility: io.github.trevarj.motd.data.visibility.MessageVisibilitySpec =
-        io.github.trevarj.motd.data.visibility
-            .MessageVisibilitySpec(),
+    val visibility: MessageVisibilitySpec = MessageVisibilitySpec(),
     val dates: CalendarDays = CalendarDays(),
+    val contentKind: SearchContentKind? = null,
+    val content: Map<Long, SearchContentMatch> = emptyMap(),
 )
 
 /** Free text and exact structured filters, parsed before querying either corpus. */
@@ -133,12 +137,36 @@ data class ParsedQuery(
 
     // The wire targets only the current IRC conversation and supports at most one sender.
     val requiresLocalSearch: Boolean
-        get() = filters.room != null || filters.network != null || filters.senders.size > 1
+        get() = filters.contentKind != null || filters.room != null || filters.network != null || filters.senders.size > 1
 
     val matchesBufferNames: Boolean get() = filters.isEmpty && text.isNotBlank()
 }
 
-fun parseSearchQuery(raw: String): ParsedQuery {
+private fun quotedFilterValue(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+/** Put edited filters first so a trailing unfinished quote can't swallow the new qualifiers. */
+internal fun ParsedQuery.withQualifiers(
+    raw: String,
+    updated: LocalSearchFilters,
+): String {
+    if (updated == filters) return raw
+    // A second in: or on: is literal text. Clearing the first must not silently activate it.
+    val removed = (filters.room != null && updated.room == null) || (filters.network != null && updated.network == null)
+    val terms = if (removed) parseSearchQuery(raw, quoteRepeats = true).text else text
+    return buildString {
+        updated.room?.let { append("in:").append(quotedFilterValue(it)).append(' ') }
+        updated.network?.let { append("on:").append(quotedFilterValue(it)).append(' ') }
+        updated.senders.forEach { append("from:").append(it).append(' ') }
+        append(terms)
+    }.trimEnd()
+}
+
+fun parseSearchQuery(raw: String): ParsedQuery = parseSearchQuery(raw, quoteRepeats = false)
+
+private fun parseSearchQuery(
+    raw: String,
+    quoteRepeats: Boolean,
+): ParsedQuery {
     var room: String? = null
     var network: String? = null
     val senders = mutableListOf<String>()
@@ -205,7 +233,11 @@ fun parseSearchQuery(raw: String): ParsedQuery {
             }
         }
         if (text.isNotEmpty()) text.append(' ')
-        text.append(raw, start, end)
+        if (quoteRepeats && !argument.isNullOrBlank() && (qualifier == "in" || qualifier == "on")) {
+            text.append(quotedFilterValue(raw.substring(start, end)))
+        } else {
+            text.append(raw, start, end)
+        }
     }
     return ParsedQuery(text.toString(), LocalSearchFilters(room, network, senders))
 }
@@ -217,13 +249,14 @@ private data class SearchKey(
     val bufferId: Long? = null,
     val dates: CalendarDays = CalendarDays(),
     val zone: ZoneId = ZoneId.systemDefault(),
+    val contentKind: SearchContentKind? = null,
 ) {
     val parsed =
         parseSearchQuery(rawQuery).let {
-            if (dates.isEmpty) {
+            if (dates.isEmpty && contentKind == null) {
                 it
             } else {
-                it.copy(filters = it.filters.copy(startInclusive = dates.startInclusive(zone), endExclusive = dates.endExclusive(zone)))
+                it.copy(filters = it.filters.copy(startInclusive = dates.startInclusive(zone), endExclusive = dates.endExclusive(zone), contentKind = contentKind))
             }
         }
     val usesServer: Boolean get() = scope == SearchScope.SERVER && !parsed.requiresLocalSearch
@@ -232,6 +265,7 @@ private data class SearchKey(
     fun emptyState() =
         SearchUiState(
             dates = dates,
+            contentKind = contentKind,
             rawQuery = rawQuery,
             scope = scope,
             hasBufferScope = bufferId != null,
@@ -276,8 +310,10 @@ class SearchViewModel
         private val searchRepository: SearchRepository,
         private val bufferRepository: BufferRepository,
         private val connectionManager: ConnectionManager,
+        contentPreviewPrefs: ContentPreviewPrefs,
     ) : ViewModel() {
         internal val bookmarks = SearchBookmarks()
+        internal val showImages = contentPreviewPrefs.config.map { it.showImages }.distinctUntilChanged()
 
         /**
          * State changes atomically by logical query and scope. This clears old results before any
@@ -452,11 +488,14 @@ class SearchViewModel
                     searchRepository.coverage(scopeId),
                 ) { result, coverage -> result to coverage }.collect { (result, coverage) ->
                     if (searchInput.value.key == key) {
+                        val page = key.emptyState()
                         emit(
-                            key.emptyState().copy(
+                            page.copy(
                                 groups = groupHits(result.hits),
                                 coverage = coverage,
                                 truncated = result.truncated,
+                                content = result.content,
+                                visibility = result.contentVisibility ?: page.visibility,
                             ),
                         )
                     }
@@ -484,7 +523,7 @@ class SearchViewModel
             combine(localState, serverSection, bufferMatches, searchInput, searchRepository.visibility) { keyed, server, match, input, visibility ->
                 val current = input.key
                 val local =
-                    if (keyed.key == current) {
+                    if (keyed.key == current && (keyed.state.content.isEmpty() || keyed.state.visibility == visibility)) {
                         keyed.state
                     } else {
                         current.pendingState()
@@ -532,8 +571,13 @@ class SearchViewModel
             cancelServerSearch()
         }
 
-        fun onDatesChange(dates: CalendarDays) {
-            updateSearchKey { it.copy(dates = dates, zone = ZoneId.systemDefault()) }
+        fun onFiltersChange(
+            query: String,
+            dates: CalendarDays,
+            contentKind: SearchContentKind?,
+        ) {
+            if (contentKind != null && searchInput.value.key.scope == SearchScope.SERVER) return
+            updateSearchKey { it.copy(rawQuery = query, dates = dates, zone = ZoneId.systemDefault(), contentKind = contentKind) }
             cancelServerSearch()
         }
 
@@ -544,6 +588,7 @@ class SearchViewModel
 
         fun onScopeChange(scope: SearchScope) {
             if (scope != SearchScope.ALL && searchInput.value.key.bufferId == null) return
+            if (scope == SearchScope.SERVER && searchInput.value.key.contentKind != null) return
             updateSearchKey { it.copy(scope = scope) }
             cancelServerSearch()
         }

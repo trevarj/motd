@@ -208,6 +208,14 @@ private const val CTCP_DELIMITER = "\u0001"
 private const val MAX_REPLY_PREVIEW_CACHE = 128
 private const val MAX_REACTION_WINDOW_MSGIDS = 500
 private const val CONVERSATION_LINK_PAGE_SIZE = 64
+private const val MAX_JUMP_RETURNS = 8
+
+/** Reading geometry is relative to the measured event, never its transient Paging rank. */
+internal data class ChatReturnAnchor(
+    val roomId: Long,
+    val eventId: Long,
+    val offset: Int,
+)
 
 /**
  * Single UI state for the chat screen. `pagingFlow` is the cached message stream;
@@ -3912,6 +3920,21 @@ class ChatViewModel
                 true
             }
 
+        internal fun saveQuote(
+            roomId: Long,
+            previous: String,
+            quoted: String,
+        ): Boolean =
+            synchronized(draftStateLock) {
+                if (!canAppendSharedLinksLocked(roomId) || currentDraftText != previous ||
+                    _composerDraft.value.submittingMessage || _composerDraft.value.submittingReply
+                ) {
+                    return@synchronized false
+                }
+                saveDraft(quoted)
+                true
+            }
+
         fun saveDraft(text: String) {
             synchronized(draftStateLock) {
                 if (!canEditDraftLocked()) return
@@ -4259,8 +4282,9 @@ class ChatViewModel
             val roomId: Long,
             val occurrence: ConversationLinkOccurrence? = null,
             val day: LongRange? = null,
+            val returning: ChatReturnAnchor? = null,
         ) {
-            var eventId: Long? = occurrence?.eventId
+            var eventId: Long? = occurrence?.eventId ?: returning?.eventId
         }
 
         private class JumpRequest(
@@ -4270,8 +4294,62 @@ class ChatViewModel
             val eventId: Long?,
             val settlesEntryPosition: Boolean,
             val retained: RetainedJump? = null,
+            var origin: ChatReturnAnchor? = null,
         ) {
             var reresolveUsed: Boolean = false
+        }
+
+        private val returns = ArrayDeque<ChatReturnAnchor>()
+        private val returnHead = MutableStateFlow<ChatReturnAnchor?>(null)
+
+        private fun popReturn() {
+            returns.removeLast()
+            returnHead.value = returns.lastOrNull()
+        }
+
+        // Observe only the exposed crumb while the chat is visible. The event-only query follows
+        // canonical coalescence but never falls back to another line at the same timestamp.
+        internal val returnAnchor: Flow<ChatReturnAnchor?> =
+            returnHead
+                .flatMapLatest { anchor ->
+                    if (anchor == null) return@flatMapLatest flowOf(null)
+                    combine(
+                        conversationLinkContext(),
+                        messageRepository.observeReplyTarget(anchor.roomId, anchor.eventId, null).distinctUntilChanged(),
+                    ) { context, row ->
+                        if (returnHead.value != anchor) return@combine null
+                        if (context.roomId != anchor.roomId) {
+                            returns.clear()
+                            returnHead.value = null
+                            return@combine null
+                        }
+                        if (row == null || row.bufferId != anchor.roomId || row.kind == MessageKind.REDACTED ||
+                            !MessageVisibilityPolicy(context.spec, context.rules, context.networkId).anchor(row)
+                        ) {
+                            popReturn()
+                            return@combine null
+                        }
+                        if (row.id != anchor.eventId) {
+                            val canonical = anchor.copy(eventId = row.id)
+                            returns[returns.lastIndex] = canonical
+                            returnHead.value = canonical
+                            return@combine canonical
+                        }
+                        anchor
+                    }
+                }.distinctUntilChanged()
+
+        internal fun returnToPosition(anchor: ChatReturnAnchor) {
+            if (activeJumpRequest != null || returnHead.value != anchor || buffer.value?.conversationLinkRoom() != anchor.roomId) return
+            popReturn()
+            startRetainedJump(RetainedJump(anchor.roomId, returning = anchor))
+        }
+
+        internal fun attachSearchOrigin(origin: ChatReturnAnchor) {
+            val request = activeJumpRequest ?: return
+            if (request.settlesEntryPosition && jumpEventId != null && request.eventId == jumpEventId && origin.roomId == bufferId) {
+                request.origin = origin
+            }
         }
 
         private var nextJumpToken = 0L
@@ -4901,9 +4979,22 @@ class ChatViewModel
             }
         }
 
-        /** Screen calls this after it has scrolled to (or given up on) the current target. */
-        fun onJumpHandled(token: Long) {
+        /** Commit an origin only after the current request actually landed on an exact target. */
+        internal fun onJumpHandled(
+            token: Long,
+            landed: ChatReturnAnchor? = null,
+        ) {
             val request = activeJumpRequest?.takeIf { it.token == token } ?: return
+            val origin = request.origin
+            val target = _jumpTarget.value
+            if (origin != null && origin != landed && origin.roomId == buffer.value?.conversationLinkRoom() &&
+                target?.expectedEventId != null && (origin.eventId != target.expectedEventId || origin.offset != target.offset) &&
+                returns.lastOrNull() != origin
+            ) {
+                if (returns.size == MAX_JUMP_RETURNS) returns.removeFirst()
+                returns.addLast(origin)
+                returnHead.value = origin
+            }
             val settlesEntryPosition = request.settlesEntryPosition
             jumpResolveJob?.cancel()
             jumpResolveJob = null
@@ -4928,6 +5019,8 @@ class ChatViewModel
          */
         fun jumpToNewest() {
             onTimelineInteraction()
+            returns.clear()
+            returnHead.value = null
             jumpResolveJob?.cancel()
             jumpResolveJob = null
             activeJumpRequest = null
@@ -5032,7 +5125,10 @@ class ChatViewModel
          * after their target has resolved from Room, so this normally remains a local index lookup; the
          * shared jump pipeline still supplies bounded paging, index-shift recovery, and highlighting.
          */
-        fun jumpToRepliedMessage(target: ReplyTarget) {
+        internal fun jumpToRepliedMessage(
+            target: ReplyTarget,
+            origin: ChatReturnAnchor? = null,
+        ) {
             timelineInteracted = true
             _entryPositionIntent.update { it + 1 }
             val settlesEntryPosition = _entryState.value is EntryPositionState.Pending
@@ -5043,6 +5139,7 @@ class ChatViewModel
                     time = 0,
                     eventId = target.eventId,
                     settlesEntryPosition = settlesEntryPosition,
+                    origin = origin,
                 )
             jumpResolveJob?.cancel()
             if (settlesEntryPosition) _initialTarget.value = null
@@ -5054,7 +5151,10 @@ class ChatViewModel
                 }
         }
 
-        fun jumpToConversationLink(occurrence: ConversationLinkOccurrence) {
+        internal fun jumpToConversationLink(
+            occurrence: ConversationLinkOccurrence,
+            origin: ChatReturnAnchor? = null,
+        ) {
             val roomId = conversationLinkRoomId ?: return
             val selected = _conversationLinks.value?.occurrences?.contains(occurrence) == true
             closeConversationLinks()
@@ -5062,10 +5162,13 @@ class ChatViewModel
                 uiEventQueue.enqueue(ChatUiEvent.ConversationLinkUnavailable)
                 return
             }
-            startRetainedJump(RetainedJump(roomId, occurrence))
+            startRetainedJump(RetainedJump(roomId, occurrence), origin)
         }
 
-        fun jumpToDate(date: java.time.LocalDate) {
+        internal fun jumpToDate(
+            date: java.time.LocalDate,
+            origin: ChatReturnAnchor? = null,
+        ) {
             val roomId = buffer.value?.conversationLinkRoom() ?: return
             val zone = java.time.ZoneId.systemDefault()
             val day =
@@ -5073,10 +5176,13 @@ class ChatViewModel
                     .CalendarDays(date, date)
             val start = checkNotNull(day.startInclusive(zone))
             val end = checkNotNull(day.endExclusive(zone))
-            startRetainedJump(RetainedJump(roomId, day = start until end))
+            startRetainedJump(RetainedJump(roomId, day = start until end), origin)
         }
 
-        private fun startRetainedJump(link: RetainedJump) {
+        private fun startRetainedJump(
+            link: RetainedJump,
+            origin: ChatReturnAnchor? = null,
+        ) {
             onTimelineInteraction()
             val request =
                 JumpRequest(
@@ -5086,6 +5192,7 @@ class ChatViewModel
                     eventId = link.eventId,
                     settlesEntryPosition = _entryState.value is EntryPositionState.Pending,
                     retained = link,
+                    origin = origin,
                 )
             jumpResolveJob?.cancel()
             activeJumpRequest = request
@@ -5160,7 +5267,23 @@ class ChatViewModel
             context: ConversationLinkContext,
             row: MessageEntity?,
         ): ChatPositionTarget? {
-            if (context.roomId != link.roomId || row == null || row.id != link.eventId || row.bufferId != link.roomId) return null
+            if (context.roomId != link.roomId || row == null || row.bufferId != link.roomId) return null
+            val returning = link.returning
+            if (row.id != link.eventId && (returning == null || visibilityReader.resolveCanonicalEventId(returning.eventId) != row.id)) return null
+            if (returning != null) {
+                if (row.kind == MessageKind.REDACTED || !MessageVisibilityPolicy(context.spec, context.rules, context.networkId).anchor(row)) return null
+                if (bufferRepository.buffer(bufferId)?.conversationLinkRoom() != link.roomId) return null
+                return ChatPositionTarget(
+                    index = visibilityReader.countTimelineNewer(link.roomId, TimelineAnchor(row.serverTime, row.id, row.timelineOrder), context.spec),
+                    offset = returning.offset,
+                    expectedEventId = row.id,
+                    serverTime = row.serverTime,
+                    fromSavedPosition = true,
+                    requiredVisibilitySpec = context.spec,
+                    retainedLinkRoomId = link.roomId,
+                    retainedSourceKind = row.kind,
+                )
+            }
             val body = row.conversationLinkBody()
             val matches =
                 withContext(Dispatchers.Default) {
@@ -5185,15 +5308,18 @@ class ChatViewModel
             )
         }
 
-        fun retryReplyJump(target: ReplyTarget) {
-            jumpToRepliedMessage(target)
+        internal fun retryReplyJump(
+            target: ReplyTarget,
+            origin: ChatReturnAnchor? = null,
+        ) {
+            jumpToRepliedMessage(target, origin)
         }
 
         private fun failActiveJump(request: JumpRequest) {
             if (activeJumpRequest?.token != request.token) return
             if (request.retained != null) {
                 clearRetainedJump(request)
-                uiEventQueue.enqueue(ChatUiEvent.ConversationLinkUnavailable)
+                if (request.retained.returning == null) uiEventQueue.enqueue(ChatUiEvent.ConversationLinkUnavailable)
                 return
             }
             jumpResolveJob = null

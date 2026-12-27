@@ -117,7 +117,12 @@ internal fun AttachmentSource.isHostedImage(): Boolean =
         is AttachmentSource.Text -> false
     }
 
-internal fun PasteBackendConfig.stripsHostedUploadMetadata(source: AttachmentSource): Boolean = if (source.isHostedImage()) stripHostedImageMetadata == true else stripMetadata
+internal fun PasteBackendConfig.stripsHostedUploadMetadata(source: AttachmentSource): Boolean =
+    when {
+        source is AttachmentSource.LocalFile && source.reviewedImage?.edited == true -> true
+        source.isHostedImage() -> stripHostedImageMetadata == true
+        else -> stripMetadata
+    }
 
 data class UploadRecord(
     val url: String,

@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -34,11 +36,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
+import coil.EventListener
+import coil.request.ImageRequest
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.audio.AudioMetadata
@@ -63,12 +68,19 @@ import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
 import io.github.trevarj.motd.ui.components.LocalOpenIrcChannelLink
 import io.github.trevarj.motd.ui.components.RoutedInlineMediaFixture
+import io.github.trevarj.motd.ui.components.solidMediaResponse
 import io.github.trevarj.motd.ui.imageviewer.LocalOpenPhotoAlbum
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.TimestampConfig
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -83,6 +95,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
 
 @RunWith(RobolectricTestRunner::class)
 class RemoteMediaTimelineTest {
@@ -412,9 +426,10 @@ class RemoteMediaTimelineTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun mimeConfirmedImageWithVideoSuffixOpensAsAnImageInsteadOfInBrowser() {
         RoutedInlineMediaFixture().use { fixture ->
-            fixture.server.enqueue(imageResponse())
+            fixture.server.enqueue(solidMediaResponse())
             val original = "http://media.invalid/${UUID.randomUUID()}"
             val resolved = "$original/photo.mp4"
             val openedMedia = mutableListOf<Pair<String, Boolean>>()
@@ -495,6 +510,188 @@ class RemoteMediaTimelineTest {
         assertNull(card.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
         card.performClick()
         compose.runOnIdle { assertEquals(listOf(original), openedLinks) }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun delayedPreviewKeepsHistoryAnchoredDuringScrollAndPromotesOnReentry() {
+        val state = LazyListState()
+        val ready = mutableStateOf(false)
+        val url = "$LINK/${UUID.randomUUID()}"
+        val neighbor = "Earlier message above the preview"
+        val excerpt = "This article has a distinct excerpt that would move the previous message."
+        val response = CompletableDeferred<LinkPreview>()
+        val result = PREVIEW.copy(url = url, description = excerpt)
+        var cached: CachedLinkPreview? = null
+        var requests = 0
+        render(
+            automatic = true,
+            listState = state,
+            richContentReady = { ready.value },
+            rows =
+                history { index ->
+                    when (index) {
+                        11 -> url
+                        12 -> neighbor
+                        else -> "Message $index"
+                    }
+                },
+            cachedPreview = { _, _ -> cached },
+            loadPreview = { _, _ ->
+                requests++
+                response.await().also { cached = CachedLinkPreview(it) }
+            },
+        )
+        compose.onNodeWithText("Message 0", useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnIdle {
+            runBlocking { state.scrollToItem(10) }
+            ready.value = true
+        }
+        awaitTag("link_preview_loading")
+        val before = compose.onNodeWithTag("link_preview_loading", true).fetchSemanticsNode().boundsInRoot
+        val previous = compose.onNodeWithText(neighbor, useUnmergedTree = true)
+        val position = previous.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val finish = CompletableDeferred<Unit>()
+        val scroll =
+            compose.runOnIdle {
+                assertTrue(state.firstVisibleItemIndex > 0)
+                CoroutineScope(Dispatchers.Main.immediate).launch { state.scroll { finish.await() } }
+            }
+        try {
+            compose.waitUntil { state.isScrollInProgress }
+            compose.runOnIdle { response.complete(result) }
+            awaitTag("link_preview_expand")
+            compose.onNodeWithText(result.title!!).assertIsDisplayed()
+            compose.onNodeWithText(excerpt).assertDoesNotExist()
+            compose.onNodeWithTag("link_preview_glint", true).assertDoesNotExist()
+            assertEquals(before, compose.onNodeWithTag("link_preview_strip", true).fetchSemanticsNode().boundsInRoot)
+            assertEquals(position, previous.fetchSemanticsNode().boundsInRoot)
+            compose.runOnIdle { finish.complete(Unit) }
+            compose.waitUntil { !state.isScrollInProgress }
+            assertEquals(position, previous.fetchSemanticsNode().boundsInRoot)
+        } finally {
+            scroll.cancel()
+        }
+        compose.runOnIdle { runBlocking { state.scrollToItem(44) } }
+        previous.assertDoesNotExist()
+        compose.runOnIdle { runBlocking { state.scrollToItem(10) } }
+        compose.onNodeWithText(excerpt, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("link_preview_expand", true).assertDoesNotExist()
+        compose.onNodeWithTag("link_preview_thumbnail", true).assertDoesNotExist()
+        assertEquals(1, requests)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun lookaheadWarmsOnlyThreeOlderLinksAndNeverRequestsOccludedOrScrollingRows() {
+        val state = LazyListState()
+        val ready = mutableStateOf(false)
+        val prefix = "$LINK/${UUID.randomUUID()}"
+        val rows = history { index -> "$prefix/$index" }
+        val lookups = ConcurrentLinkedQueue<Pair<String, Long?>>()
+        val downloads = mutableListOf<String>()
+        val probes = mutableListOf<String>()
+        val top = 144.dp
+        render(
+            automatic = true,
+            listState = state,
+            rows = rows,
+            topContentPadding = top,
+            richContentReady = { ready.value },
+            cachedPreview = { url, network ->
+                lookups.add(url to network)
+                null
+            },
+            loadPreview = { url, _ ->
+                downloads.add(url)
+                null
+            },
+            loadAudioMetadata = { url, _ ->
+                probes.add(url)
+                null
+            },
+        )
+        awaitTag("link_preview_pending")
+        val visible =
+            compose.runOnIdle {
+                val layout = state.layoutInfo
+                val end = layout.viewportEndOffset - with(compose.density) { top.roundToPx() }
+                val readable = layout.visibleItemsInfo.filter { it.offset < end }
+                assertTrue(readable.size >= 3 && readable.size < layout.visibleItemsInfo.size)
+                readable.map { rows[it.index].text }
+            }
+        val older = rows.drop(visible.size).take(4).map { it.text }
+        val finish = CompletableDeferred<Unit>()
+        val scroll =
+            compose.runOnIdle {
+                CoroutineScope(Dispatchers.Main.immediate).launch { state.scroll { finish.await() } }
+            }
+        try {
+            compose.waitUntil { state.isScrollInProgress }
+            compose.runOnIdle {
+                lookups.clear()
+                ready.value = true
+            }
+            compose.waitUntil(10_000) {
+                compose.waitForIdle()
+                lookups.contains(older[2] to 1L)
+            }
+            compose.runOnIdle {
+                assertEquals(older.take(3), lookups.map { it.first })
+                assertTrue(lookups.all { it.second == 1L })
+                assertEquals(older[2], MessageUrlCache.get(older[2])?.linkUrl)
+                assertTrue(downloads.isEmpty() && probes.isEmpty())
+                finish.complete(Unit)
+            }
+            compose.waitUntil(10_000) {
+                compose.waitForIdle()
+                downloads.size >= visible.size && probes.size >= visible.size
+            }
+            compose.runOnIdle {
+                assertEquals(visible.sorted(), downloads.sorted())
+                assertEquals(visible.sorted(), probes.sorted())
+            }
+        } finally {
+            scroll.cancel()
+        }
+    }
+
+    @Test
+    fun automaticPreviewWaitsForSelectionAndConcealmentToEnd() {
+        val selected = mutableStateOf<Long?>(null)
+        val blurred = mutableStateOf(setOf("alice"))
+        val downloads = mutableListOf<String>()
+        val probes = mutableListOf<String>()
+        render(
+            automatic = true,
+            selectionMessageId = { selected.value },
+            blurredFools = { blurred.value },
+            loadPreview = { url, _ ->
+                downloads += url
+                PREVIEW
+            },
+            loadAudioMetadata = { url, _ ->
+                probes += url
+                null
+            },
+        )
+        compose.runOnIdle {
+            assertTrue(downloads.isEmpty() && probes.isEmpty())
+            selected.value = 1L
+            blurred.value = emptySet()
+        }
+        compose.runOnIdle {
+            assertTrue(downloads.isEmpty() && probes.isEmpty())
+            selected.value = null
+        }
+        awaitTag("link_preview_strip")
+        compose.runOnIdle {
+            assertEquals(listOf(LINK), downloads)
+            assertEquals(listOf(LINK), probes)
+        }
+        compose.onNodeWithText("Example preview").assertIsDisplayed()
+        compose.onNodeWithTag("link_preview_expand", true).assertDoesNotExist()
+        compose.onNodeWithTag("link_preview_thumbnail", true).assertDoesNotExist()
     }
 
     @Test
@@ -859,15 +1056,112 @@ class RemoteMediaTimelineTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w411dp-h891dp")
+    fun cachedThumbnailUnderTheToolbarDoesNotStartUntilTheRowIsReadable() {
+        val image = "http://media.invalid/${UUID.randomUUID()}.png"
+        val starts = mutableListOf<Any>()
+        val listener =
+            object : EventListener {
+                override fun onStart(request: ImageRequest) {
+                    if (request.data == image) starts += request.data
+                }
+            }
+        RoutedInlineMediaFixture(listener).use { fixture ->
+            fixture.server.enqueue(solidMediaResponse())
+            val state = LazyListState()
+            val toolbar = 560.dp
+            val preview = PREVIEW.copy(imageUrl = image)
+            render(
+                automatic = true,
+                listState = state,
+                networkId = fixture.networkId,
+                networkMediaHttp = fixture.http,
+                topContentPadding = toolbar,
+                rows =
+                    history { index ->
+                        when (index) {
+                            0 -> List(20) { "A long message" }.joinToString("\n")
+                            1 -> LINK
+                            else -> "Message $index"
+                        }
+                    },
+                cachedPreview = { _, _ -> CachedLinkPreview(preview) },
+                loadPreview = { _, _ -> error("Cached metadata must not be requested") },
+            )
+            compose.onNodeWithTag("link_preview_strip", true).assertExists()
+            compose.runOnIdle {
+                val layout = state.layoutInfo
+                val row = layout.visibleItemsInfo.single { it.index == 1 }
+                assertTrue(row.offset >= layout.viewportEndOffset - with(compose.density) { toolbar.roundToPx() })
+                assertTrue(starts.isEmpty())
+                assertEquals(0, fixture.server.requestCount)
+                runBlocking { state.scrollToItem(1) }
+            }
+            awaitTag("link_preview_thumbnail")
+            compose.runOnIdle {
+                assertEquals(listOf(image), starts)
+                assertEquals(1, fixture.server.requestCount)
+            }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w411dp-h891dp")
+    fun cachedExcerptKeepsItsHeightWhenTheThumbnailFinishes() {
+        RoutedInlineMediaFixture().use { fixture ->
+            val release = CountDownLatch(1)
+            val response = solidMediaResponse()
+            fixture.server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        release.await()
+                        return response
+                    }
+                }
+            val excerpt = "A real excerpt that wraps differently when a photo arrives beside the text."
+            val preview = PREVIEW.copy(description = excerpt, imageUrl = "http://media.invalid/${UUID.randomUUID()}.png")
+            render(
+                automatic = true,
+                networkId = fixture.networkId,
+                networkMediaHttp = fixture.http,
+                previousSameSenderMessage = true,
+                cachedPreview = { _, _ -> CachedLinkPreview(preview) },
+                loadPreview = { _, _ -> error("Warm metadata must not be fetched again") },
+            )
+            val card = compose.onNodeWithTag("link_preview_full", true)
+            val body = compose.onNodeWithText(excerpt, useUnmergedTree = true)
+            val previous = compose.onNodeWithText("Previous message", useUnmergedTree = true)
+            val before =
+                try {
+                    compose.waitUntil(10_000) { fixture.server.requestCount == 1 }
+                    compose.onNodeWithTag("link_preview_thumbnail", true).assertDoesNotExist()
+                    Triple(card.fetchSemanticsNode().boundsInRoot, previous.fetchSemanticsNode().boundsInRoot, body.fetchSemanticsNode().boundsInRoot.left)
+                } finally {
+                    release.countDown()
+                }
+            awaitTag("link_preview_thumbnail")
+            assertEquals(before.first, card.fetchSemanticsNode().boundsInRoot)
+            assertEquals(before.second, previous.fetchSemanticsNode().boundsInRoot)
+            assertTrue(before.third < body.fetchSemanticsNode().boundsInRoot.left)
+            compose.onNodeWithTag("link_preview_expand", true).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun linkThumbnailWaitsForConsentThenUsesTheSelectedRoute() {
         RoutedInlineMediaFixture().use { fixture ->
-            fixture.server.enqueue(imageResponse())
+            fixture.server.enqueue(solidMediaResponse())
             val thumbnail = "http://media.invalid/${UUID.randomUUID()}.png"
             var linkLoads = 0
+            val opened = mutableListOf<String>()
             render(
                 automatic = false,
                 networkId = fixture.networkId,
                 networkMediaHttp = fixture.http,
+                onOpenLink = opened::add,
                 loadPreview = { _, networkId ->
                     assertEquals(fixture.networkId, networkId)
                     linkLoads++
@@ -878,8 +1172,19 @@ class RemoteMediaTimelineTest {
             awaitTag("link_preview_awaiting")
             assertEquals(0, linkLoads)
             assertEquals(0, fixture.server.requestCount)
-            compose.onNodeWithTag("link_preview_awaiting", useUnmergedTree = true).performTouchInput { click() }
+            val awaiting = compose.onNodeWithTag("link_preview_awaiting", useUnmergedTree = true)
+            val bounds = awaiting.fetchSemanticsNode().boundsInRoot
+            awaiting.performTouchInput { click() }
             awaitTag("link_preview_thumbnail")
+            val image = compose.onNodeWithTag("link_preview_thumbnail", true)
+            val small = image.fetchSemanticsNode().boundsInRoot
+            assertEquals(bounds, compose.onNodeWithTag("link_preview_strip", true).fetchSemanticsNode().boundsInRoot)
+            compose.onNodeWithTag("link_preview_expand", true).assertHeightIsAtLeast(48.dp).performClick()
+            compose.onNodeWithTag("link_preview_full", true).assertIsDisplayed()
+            assertTrue(image.fetchSemanticsNode().boundsInRoot.height > small.height)
+            assertTrue(opened.isEmpty())
+            compose.onNodeWithText("Example preview").performClick()
+            compose.runOnIdle { assertEquals(listOf(LINK), opened) }
             compose.waitUntil(10_000) { fixture.server.requestCount == 1 }
             assertEquals(1, linkLoads)
             assertEquals(listOf(fixture.networkId), fixture.selectedNetworks.toList())
@@ -888,21 +1193,22 @@ class RemoteMediaTimelineTest {
 
     @Test
     fun extensionlessAudioProbeWaitsForAutomaticPolicyOrLinkTap() {
-        var probes = 0
+        val probes = mutableListOf<String>()
         render(
             automatic = false,
+            text = "$LINK $LINK/sibling",
             loadPreview = { _, _ -> null },
             loadAudioMetadata = { url, _ ->
-                probes++
+                probes += url
                 AudioMetadata(url, "audio/ogg", 12)
             },
         )
 
         awaitTag("link_preview_awaiting")
-        assertEquals(0, probes)
+        assertTrue(probes.isEmpty())
         compose.onNodeWithTag("link_preview_awaiting", useUnmergedTree = true).performTouchInput { click() }
-        compose.waitUntil(10_000) { probes == 1 }
-        assertEquals(1, probes)
+        awaitTag("audio_player")
+        compose.runOnIdle { assertEquals(listOf(LINK), probes) }
     }
 
     @Test
@@ -1114,8 +1420,17 @@ class RemoteMediaTimelineTest {
         assertTrue(send.bottom <= rail.bottom)
     }
 
+    private fun history(text: (Int) -> String) =
+        List(64) { index ->
+            message(text(index)).copy(id = index + 1L, msgid = "m$index", dedupKey = "history-$index", timelineOrder = 64L - index)
+        }
+
     private fun render(
         automatic: Boolean,
+        listState: LazyListState? = null,
+        rows: List<MessageEntity>? = null,
+        richContentReady: () -> Boolean = { true },
+        topContentPadding: Dp = 0.dp,
         networkId: Long = 1L,
         networkMediaHttp: NetworkMediaHttp? = null,
         cachedPreview: (String, Long?) -> CachedLinkPreview? = { _, _ -> null },
@@ -1159,7 +1474,7 @@ class RemoteMediaTimelineTest {
                         } else {
                             listOf(current)
                         }
-                    flowOf(PagingData.from(messages))
+                    flowOf(PagingData.from(rows ?: messages))
                 }
             MotdTheme(dynamicColor = false, layoutDensity = layoutDensity(), timestampConfig = timestampConfig(), uiIconSet = iconSet) {
                 CompositionLocalProvider(
@@ -1175,7 +1490,8 @@ class RemoteMediaTimelineTest {
                     MessageList(
                         onOpenPalette = { _, _ -> },
                         items = pages.collectAsLazyPagingItems(),
-                        listState = rememberLazyListState(),
+                        listState = listState ?: rememberLazyListState(),
+                        topContentPadding = topContentPadding,
                         selectionMessageId = selectionMessageId(),
                         foolPolicy =
                             remember(fools, networkId) {
@@ -1196,7 +1512,7 @@ class RemoteMediaTimelineTest {
                         onOpenMedia = onOpenMedia,
                         onRetry = {},
                         loadPreview = loadPreview,
-                        richContentReady = true,
+                        richContentReady = richContentReady(),
                         showImages = showImages(),
                         showLinkPreviews = true,
                         onOpenLink = onOpenLink,

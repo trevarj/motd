@@ -4,14 +4,14 @@ import io.github.trevarj.motd.audio.MediaRouteResolver
 import io.github.trevarj.motd.audio.NetworkMediaRoute
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
-import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
-import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
+import io.github.trevarj.motd.data.prefs.FakeContentPreviewPrefs
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,6 +28,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 
@@ -222,6 +224,142 @@ class LinkPreviewRequestGateTest {
             assertNull(repository.preview(url, NETWORK_ID))
             assertNotNull(repository.cachedPreview(url, NETWORK_ID))
             assertNull(repository.preview(url, NETWORK_ID))
+            assertEquals(1, server.requestCount)
+        }
+
+    @Test
+    fun queuedRequestsOnlyAcquireARouteWhileStillWanted() =
+        runTest {
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            var routes = 0
+            val repository =
+                LinkPreviewRepositoryImpl(
+                    prefs,
+                    { id ->
+                        routes++
+                        entered.complete(Unit)
+                        release.await()
+                        directResolver.routeForNetwork(id)
+                    },
+                    LinkPreviewFetchPolicy(enforceDestinationPolicy = false, maxConcurrentFetches = 1),
+                    this,
+                    StandardTestDispatcher(testScheduler),
+                )
+            server.enqueue(htmlResponse("Foreground"))
+            server.enqueue(htmlResponse("Still visible"))
+            server.enqueue(htmlResponse("Unwanted"))
+            val first = async { repository.preview(server.url("/foreground").toString(), NETWORK_ID) }
+            entered.await()
+            val offscreen = launch { repository.preview(server.url("/offscreen").toString(), NETWORK_ID) }
+            val shared = server.url("/shared").toString()
+            val leaving = launch { repository.preview(shared, NETWORK_ID) }
+            val visible = async { repository.preview(shared, NETWORK_ID) }
+            testScheduler.runCurrent()
+            offscreen.cancelAndJoin()
+            leaving.cancelAndJoin()
+            release.complete(Unit)
+            assertEquals("Foreground", first.await()?.title)
+            assertEquals("Still visible", visible.await()?.title)
+            assertEquals(2, routes)
+            assertEquals(2, server.requestCount)
+            assertNull(repository.cachedPreview(server.url("/offscreen").toString(), NETWORK_ID))
+        }
+
+    @Test
+    fun weakAndNegativeEntriesAgeOnDemandWhileRichResultsRemainCached() =
+        runTest {
+            val repository = repository(this, StandardTestDispatcher(testScheduler))
+            val weak = server.url("/article").toString()
+            val missing = server.url("/missing").toString()
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/html").setBody("<head></head>"))
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(
+                MockResponse()
+                    .setHeader("Content-Type", "text/html")
+                    .setBody("<head><title>Published</title><meta name=description content=Excerpt></head>"),
+            )
+            server.enqueue(htmlResponse("Found"))
+            assertEquals("article", repository.preview(weak, NETWORK_ID)?.title)
+            assertNull(repository.preview(missing, NETWORK_ID))
+
+            ShadowSystemClock.advanceBy(Duration.ofMinutes(14))
+            assertEquals("article", repository.preview(weak, NETWORK_ID)?.title)
+            ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
+            assertNull(repository.cachedPreview(weak, NETWORK_ID))
+            assertNotNull(repository.cachedPreview(missing, NETWORK_ID))
+            assertEquals(2, server.requestCount)
+            val first = async { repository.preview(weak, NETWORK_ID) }
+            val joined = async { repository.preview(weak, NETWORK_ID) }
+            assertEquals("Excerpt", first.await()?.description)
+            assertEquals("Published", joined.await()?.title)
+            assertEquals(3, server.requestCount)
+
+            ShadowSystemClock.advanceBy(Duration.ofMinutes(45))
+            assertNull(repository.cachedPreview(missing, NETWORK_ID))
+            assertEquals("Published", repository.preview(weak, NETWORK_ID)?.title)
+            assertEquals(3, server.requestCount)
+            assertEquals("Found", repository.preview(missing, NETWORK_ID)?.title)
+            assertEquals(4, server.requestCount)
+        }
+
+    @Test
+    fun titleSurvivesATransientRefreshFailureWithoutRepeatedRequests() =
+        runTest {
+            val repository = repository(this, StandardTestDispatcher(testScheduler))
+            val url = server.url("/post").toString()
+            server.enqueue(htmlResponse("A title"))
+            server.enqueue(MockResponse().setResponseCode(503))
+            server.enqueue(htmlResponse("Revised title"))
+
+            assertEquals("A title", repository.preview(url, NETWORK_ID)?.title)
+            ShadowSystemClock.advanceBy(Duration.ofMinutes(15))
+            assertNull(repository.cachedPreview(url, NETWORK_ID))
+            assertEquals("A title", repository.preview(url, NETWORK_ID)?.title)
+            assertEquals("A title", repository.preview(url, NETWORK_ID)?.title)
+            assertEquals(2, server.requestCount)
+            ShadowSystemClock.advanceBy(Duration.ofMinutes(15))
+            assertEquals("Revised title", repository.preview(url, NETWORK_ID)?.title)
+        }
+
+    @Test
+    fun retryAfterDelaysOnlyTheOriginalNetworkAndNeverBecomesANegative() =
+        runTest {
+            val repository = repository(this, StandardTestDispatcher(testScheduler))
+            val url = server.url("/busy").toString()
+            server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "60"))
+            server.enqueue(htmlResponse("Other network"))
+            server.enqueue(htmlResponse("Recovered"))
+
+            assertRetryable { repository.preview(url, NETWORK_ID) }
+            assertNull(repository.cachedPreview(url, NETWORK_ID))
+            assertRetryable { repository.preview(url, NETWORK_ID) }
+            assertEquals(1, server.requestCount)
+            assertEquals("Other network", repository.preview(url, NETWORK_ID + 1)?.title)
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(60))
+            assertEquals(2, server.requestCount)
+            assertEquals("Recovered", repository.preview(url, NETWORK_ID)?.title)
+            assertEquals(3, server.requestCount)
+        }
+
+    @Test
+    fun compressedHeadCompletesWithoutReadingAnUnavailableBody() =
+        runTest {
+            val repository = repository(this, StandardTestDispatcher(testScheduler))
+            val compressed = Buffer()
+            val head =
+                GZIPOutputStream(compressed.outputStream(), true).use {
+                    it.write("<html><head><title>Ready</title></head>".toByteArray())
+                    it.flush()
+                    Buffer().write(compressed.readByteArray())
+                }
+            server.enqueue(
+                MockResponse()
+                    .setHeader("Content-Type", "text/html")
+                    .setHeader("Content-Encoding", "gzip")
+                    .setBody(head),
+            )
+            assertEquals("Ready", repository.preview(server.url("/stream").toString(), NETWORK_ID)?.title)
             assertEquals(1, server.requestCount)
         }
 
@@ -432,24 +570,5 @@ class LinkPreviewRequestGateTest {
                 username = "user",
                 realname = "real",
             )
-    }
-
-    private class FakeContentPreviewPrefs : ContentPreviewPrefs {
-        private val state = MutableStateFlow(ContentPreviewConfig())
-        override val config: Flow<ContentPreviewConfig> = state
-
-        override suspend fun setShowImages(show: Boolean) {
-            state.value = state.value.copy(showImages = show)
-        }
-
-        override suspend fun setShowLinkPreviews(show: Boolean) {
-            state.value = state.value.copy(showLinkPreviews = show)
-        }
-
-        override suspend fun setShowCallCards(show: Boolean) = Unit
-
-        override suspend fun setAutoLoadOnUnmetered(enabled: Boolean) = Unit
-
-        override suspend fun setAutoLoadOnMetered(enabled: Boolean) = Unit
     }
 }

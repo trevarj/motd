@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -33,6 +35,7 @@ import io.github.trevarj.motd.audio.NetworkMediaHttp
 import io.github.trevarj.motd.audio.NetworkMediaRoute
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.repo.LinkPreviewFetchPolicy
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import okhttp3.mockwebserver.MockResponse
@@ -104,6 +107,122 @@ class InlineMediaPreviewTest {
                 assertEquals(1, opens)
                 assertEquals(1, fixture.server.requestCount)
                 assertEquals(listOf(fixture.networkId), fixture.selectedNetworks.toList())
+            }
+        }
+    }
+
+    @Test
+    fun overLimitChannelImageWaitsForOneTapThenDisplaysCachedBytesWithAutomaticLoadingOff() {
+        RoutedInlineMediaFixture().use { fixture ->
+            val url = "http://media.invalid/${UUID.randomUUID()}.png"
+            fixture.server.enqueue(MockResponse().setHeader("Content-Type", "image/png").setChunkedBody(Buffer().write(PNG).write(ByteArray(1_000_000)), 8192))
+            fixture.server.enqueue(imageResponse().setHeader("Cache-Control", "max-age=3600"))
+            val rule = mutableStateOf(ChannelAutoLoad(enabled = true, limitMb = 1))
+            val generation = mutableStateOf(0)
+            compose.setContent {
+                MotdTheme(dynamicColor = false) {
+                    CompositionLocalProvider(
+                        LocalAutomaticRemoteMedia provides (generation.value == 0),
+                        LocalChannelAutoLoad provides rule.value,
+                        LocalNetworkMediaHttp provides fixture.http,
+                    ) {
+                        key(generation.value) {
+                            InlineMediaPreview(url, fixture.networkId, Modifier.size(160.dp), onOpenMedia = { _, _ -> }, onLongPress = {})
+                        }
+                    }
+                }
+            }
+
+            awaitTag("inline_media_restricted")
+            compose.onNodeWithText("Over the channel auto-load limit").assertExists()
+            assertEquals(1, fixture.server.requestCount)
+            compose.onNodeWithTag("inline_media_restricted").performClick()
+            awaitTag("inline_media_loaded")
+            assertEquals(listOf(fixture.networkId, fixture.networkId), fixture.selectedNetworks.toList())
+            compose.runOnIdle {
+                generation.value++
+                rule.value = rule.value.copy(images = false)
+            }
+            awaitTag("inline_media_loaded")
+            assertEquals(2, fixture.server.requestCount)
+        }
+    }
+
+    @Test
+    fun disabledChannelImageSkipsTheRouteUntilTapEvenWhenGlobalAutomaticLoadingIsAllowed() {
+        RoutedInlineMediaFixture().use { fixture ->
+            val url = "http://media.invalid/${UUID.randomUUID()}.png"
+            fixture.server.enqueue(imageResponse())
+            compose.setContent {
+                MotdTheme(dynamicColor = false) {
+                    CompositionLocalProvider(
+                        LocalAutomaticRemoteMedia provides true,
+                        LocalChannelAutoLoad provides ChannelAutoLoad(enabled = true, images = false),
+                    ) {
+                        InlineMediaPreview(url, fixture.networkId, Modifier.size(160.dp), onOpenMedia = { _, _ -> }, onLongPress = {})
+                    }
+                }
+            }
+            awaitTag("inline_media_restricted")
+            compose.onNodeWithText("Channel auto-load is off for this media").assertExists()
+            assertTrue(fixture.selectedNetworks.isEmpty())
+            compose.onNodeWithTag("inline_media_restricted").performClick()
+            awaitTag("inline_media_loaded")
+            assertEquals(listOf(fixture.networkId), fixture.selectedNetworks.toList())
+            assertEquals(1, fixture.server.requestCount)
+        }
+    }
+
+    @Test
+    fun disablingImagesWhileAChannelDownloadIsInFlightLeavesTheItemReadyForManualLoad() {
+        RoutedInlineMediaFixture().use { fixture ->
+            val url = "http://media.invalid/${UUID.randomUUID()}.png"
+            fixture.server.enqueue(imageResponse().setBodyDelay(1, TimeUnit.DAYS))
+            fixture.server.enqueue(imageResponse())
+            val rule = mutableStateOf(ChannelAutoLoad(enabled = true, images = true))
+            compose.setContent {
+                MotdTheme(dynamicColor = false) {
+                    CompositionLocalProvider(
+                        LocalAutomaticRemoteMedia provides true,
+                        LocalChannelAutoLoad provides rule.value,
+                    ) {
+                        InlineMediaPreview(url, fixture.networkId, Modifier.size(160.dp), onOpenMedia = { _, _ -> }, onLongPress = {})
+                    }
+                }
+            }
+
+            compose.waitUntil(10_000) { fixture.server.requestCount == 1 }
+            compose.runOnIdle { rule.value = rule.value.copy(images = false) }
+            awaitTag("inline_media_restricted")
+            assertEquals(1, fixture.server.requestCount)
+            compose.onNodeWithTag("inline_media_restricted").performClick()
+            awaitTag("inline_media_loaded")
+            assertEquals(2, fixture.server.requestCount)
+        }
+    }
+
+    @Test
+    fun channelVideoPolicyExplainsTheMissingFrameAndStillOpensTheExactVideoOnTap() {
+        RoutedInlineMediaFixture().use { fixture ->
+            val url = "http://media.invalid/${UUID.randomUUID()}.mp4"
+            val opened = mutableListOf<Pair<String, Boolean>>()
+            compose.setContent {
+                MotdTheme(dynamicColor = false) {
+                    CompositionLocalProvider(
+                        LocalAutomaticRemoteMedia provides true,
+                        LocalChannelAutoLoad provides ChannelAutoLoad(enabled = true, videos = false),
+                    ) {
+                        InlineMediaPreview(url, fixture.networkId, Modifier.size(160.dp), onOpenMedia = { link, video -> opened.add(link to video) }, onLongPress = {})
+                    }
+                }
+            }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("Channel auto-load is off for this media", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("inline_video_preview").performClick()
+            compose.runOnIdle {
+                assertEquals(listOf(url to true), opened)
+                assertTrue(fixture.selectedNetworks.isEmpty())
             }
         }
     }

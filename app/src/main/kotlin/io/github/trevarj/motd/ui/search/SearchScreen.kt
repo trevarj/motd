@@ -4,8 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.icu.text.DateFormat
-import android.icu.util.TimeZone
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -13,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +21,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -36,7 +36,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Info
@@ -44,7 +43,6 @@ import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -56,6 +54,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -72,7 +71,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -81,6 +79,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -95,24 +94,30 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.data.CalendarDays
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.SearchHit
+import io.github.trevarj.motd.data.repo.LocalSearchFilters
 import io.github.trevarj.motd.data.repo.SearchCoverage
 import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.dickord.dickordChannelLabel
 import io.github.trevarj.motd.dickord.dickordNickLabel
+import io.github.trevarj.motd.search.SearchContentKind
+import io.github.trevarj.motd.search.SearchContentMatch
 import io.github.trevarj.motd.ui.ai.AiTextSheet
 import io.github.trevarj.motd.ui.ai.AiTextSource
 import io.github.trevarj.motd.ui.ai.AiTextViewModel
 import io.github.trevarj.motd.ui.ai.source
+import io.github.trevarj.motd.ui.chat.ConversationLinkThumbnail
+import io.github.trevarj.motd.ui.chat.GalleryKind
 import io.github.trevarj.motd.ui.chatlist.rememberRelativeChatTimeFormatter
 import io.github.trevarj.motd.ui.components.Avatar
-import io.github.trevarj.motd.ui.components.CalendarDayPicker
 import io.github.trevarj.motd.ui.components.EmptyState
+import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.NetworkChip
 import io.github.trevarj.motd.ui.settings.revealUtilityPane
@@ -128,7 +133,6 @@ import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.readingInk
 import java.time.ZoneId
-import java.util.Date
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.components.EmojiTextField as TextField
@@ -218,10 +222,11 @@ fun SearchScreen(
             aiTextViewModel.close()
             viewModel.onScopeChange(it)
         },
-        onDatesChange = {
+        onFiltersChange = { query, dates, kind ->
             aiTextViewModel.close()
-            viewModel.onDatesChange(it)
+            viewModel.onFiltersChange(query, dates, kind)
         },
+        showImages = state.contentKind == SearchContentKind.IMAGES && viewModel.showImages.collectAsStateWithLifecycle(initialValue = false).value,
         onServerSearchSubmit = {
             aiTextViewModel.close()
             viewModel.onServerSearchSubmit()
@@ -273,7 +278,8 @@ fun SearchContent(
     onTranslateLocalHit: ((SearchHit) -> Unit)? = null,
     onTranslateServerHit: ((ServerHitUi, Long, Int) -> Unit)? = null,
     onBufferMatchesExpandedChange: (Boolean) -> Unit = {},
-    onDatesChange: (CalendarDays) -> Unit = {},
+    onFiltersChange: (String, CalendarDays, SearchContentKind?) -> Unit = { _, _, _ -> },
+    showImages: Boolean = false,
 ) {
     val bookmarks = LocalSearchBookmarks.current
     DisposableEffect(bookmarks) { onDispose { bookmarks?.dismiss() } }
@@ -311,6 +317,18 @@ fun SearchContent(
         onScopeChange(scope)
     }
 
+    fun applyFilters(
+        query: String,
+        dates: CalendarDays,
+        kind: SearchContentKind?,
+    ) {
+        bookmarks?.dismiss()
+        closeMatchesSheet()
+        keyboard?.hide()
+        if (query != text.text) text = TextFieldValue(query, selection = TextRange(query.length))
+        onFiltersChange(query, dates, kind)
+    }
+
     // The ViewModel publishes a new key immediately, but Compose may render this local edit one
     // frame before the collected state advances. Never let that frame show old rows or highlights.
     val parsed = remember(text.text) { parseSearchQuery(text.text) }
@@ -326,7 +344,8 @@ fun SearchContent(
                 bufferMatchesExpanded = false,
                 groups = emptyList(),
                 truncated = false,
-                searching = !parsed.isEmpty,
+                content = emptyMap(),
+                searching = !parsed.isEmpty || state.contentKind != null || !state.dates.isEmpty,
                 server = ServerSearchState.Idle,
             )
         }
@@ -425,75 +444,16 @@ fun SearchContent(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (visibleState.hasBufferScope) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = visibleState.scope == SearchScope.ALL,
-                        onClick = { changeScope(SearchScope.ALL) },
-                        label = { Text(stringResource(R.string.search_chip_all)) },
-                        leadingIcon = if (visibleState.scope == SearchScope.ALL) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
-                    )
-                    FilterChip(
-                        selected = visibleState.scope == SearchScope.CURRENT,
-                        onClick = { changeScope(SearchScope.CURRENT) },
-                        label = { Text(stringResource(R.string.search_chip_current)) },
-                        leadingIcon = if (visibleState.scope == SearchScope.CURRENT) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
-                    )
-                    if (visibleState.serverSearchAvailable) {
-                        FilterChip(
-                            selected = visibleState.scope == SearchScope.SERVER,
-                            onClick = { changeScope(SearchScope.SERVER) },
-                            label = { Text(stringResource(R.string.search_chip_server)) },
-                            leadingIcon = if (visibleState.scope == SearchScope.SERVER) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
-                            modifier = Modifier.testTag("search_scope_server"),
-                        )
-                    }
-                }
-            }
-
-            var pickingFrom by rememberSaveable { mutableStateOf<Boolean?>(null) }
-            val locale = LocalConfiguration.current.locales[0]
-            // These are picked calendar dates, not instants in the display time zone.
-            val formatter =
-                remember(locale) {
-                    DateFormat.getDateInstance(DateFormat.SHORT, locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
-                }
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (from in listOf(true, false)) {
-                    val date = if (from) state.dates.from else state.dates.through
-                    val label = stringResource(if (from) R.string.search_from_date else R.string.search_through_date)
-                    FilterChip(
-                        selected = date != null,
-                        label = {
-                            Text(
-                                if (date == null) {
-                                    label
-                                } else {
-                                    val displayDate = remember(date, formatter) { formatter.format(Date(date.toEpochDay() * 86_400_000L)) }
-                                    stringResource(R.string.search_date_value, label, displayDate)
-                                },
-                            )
-                        },
-                        onClick = {
-                            bookmarks?.dismiss()
-                            keyboard?.hide()
-                            closeMatchesSheet()
-                            pickingFrom = from
-                        },
-                        modifier = Modifier.testTag(if (from) "search_from_date" else "search_through_date"),
-                    )
-                }
-            }
+            SearchFilterRail(
+                state = visibleState,
+                parsed = parsed,
+                onScopeChange = ::changeScope,
+                onOpen = {
+                    bookmarks?.dismiss()
+                    closeMatchesSheet()
+                },
+                onApply = ::applyFilters,
+            )
             if (showsServer) {
                 TextButton(
                     onClick = {
@@ -504,15 +464,6 @@ fun SearchContent(
                     colors = readableTextButtonColors(),
                     modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp).testTag("search_server_submit"),
                 ) { Text(stringResource(R.string.search_run_server)) }
-            }
-            pickingFrom?.let { from ->
-                val date = if (from) state.dates.from else state.dates.through
-
-                fun change(value: java.time.LocalDate?) {
-                    onDatesChange(if (from) state.dates.copy(from = value) else state.dates.copy(through = value))
-                    pickingFrom = null
-                }
-                CalendarDayPicker(date, onDismiss = { pickingFrom = null }, onSelect = ::change, onClear = if (date != null) ({ change(null) }) else null)
             }
             val returned = bookmarks?.returned
             val bookmark = returned?.takeIf { it.matches(visibleState) }
@@ -575,6 +526,8 @@ fun SearchContent(
                             icon = Icons.Outlined.SearchOff,
                             title = stringResource(R.string.search_empty_title),
                             message = stringResource(emptyMessage(visibleState)),
+                            actionLabel = if (visibleState.contentKind != null) stringResource(R.string.search_filter_clear) else null,
+                            onAction = { applyFilters(parsed.withQualifiers(text.text, LocalSearchFilters()), CalendarDays(), null) },
                             ghostRows = true,
                         )
                     }
@@ -584,6 +537,9 @@ fun SearchContent(
                             bufferMatches = visibleState.bufferMatches,
                             visibility = visibleState.visibility,
                             groups = visibleState.groups,
+                            contentKind = visibleState.contentKind,
+                            content = visibleState.content,
+                            showImages = showImages,
                             query = parsed.text,
                             truncated = visibleState.truncated,
                             bookmark = bookmark,
@@ -672,7 +628,7 @@ private fun searchPane(
 ): SearchPane =
     when {
         showsServer -> SearchPane.SERVER
-        state.rawQuery.isBlank() && state.dates.isEmpty -> SearchPane.PROMPT
+        state.rawQuery.isBlank() && state.dates.isEmpty && state.contentKind == null -> SearchPane.PROMPT
         state.searching -> SearchPane.SEARCHING
         state.groups.isEmpty() && state.bufferMatches.isEmpty() -> SearchPane.NO_RESULTS
         else -> SearchPane.RESULTS
@@ -712,6 +668,9 @@ private fun SearchResults(
     bufferMatches: List<ChatListRow>,
     visibility: io.github.trevarj.motd.data.visibility.MessageVisibilitySpec,
     groups: List<SearchGroup>,
+    contentKind: SearchContentKind?,
+    content: Map<Long, SearchContentMatch>,
+    showImages: Boolean,
     query: String,
     truncated: Boolean,
     bookmark: SearchBookmark?,
@@ -722,6 +681,7 @@ private fun SearchResults(
 ) {
     val dickordEnabled = LocalDickordLabsEnabled.current
     val formatTimestamp = rememberRelativeChatTimeFormatter()
+    val automaticMedia = contentKind == null && LocalAutomaticRemoteMedia.current
     SearchHitList(bookmark) { marked ->
         if (bufferMatches.isNotEmpty()) {
             item(key = "buffer_matches_header") {
@@ -776,13 +736,15 @@ private fun SearchResults(
                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
                             .padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
                 ) {
-                    Avatar(
-                        name = group.bufferDisplayName,
-                        isChannel = group.bufferType == BufferType.CHANNEL,
-                        networkId = group.networkId,
-                        conversationModel = group.avatarOverrideModel,
-                        size = 20.dp,
-                    )
+                    CompositionLocalProvider(LocalAutomaticRemoteMedia provides automaticMedia) {
+                        Avatar(
+                            name = group.bufferDisplayName,
+                            isChannel = group.bufferType == BufferType.CHANNEL,
+                            networkId = group.networkId,
+                            conversationModel = group.avatarOverrideModel,
+                            size = 20.dp,
+                        )
+                    }
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = dickordChannelLabel(group.bufferDisplayName, dickordEnabled),
@@ -799,6 +761,18 @@ private fun SearchResults(
             }
             items(group.hits, key = { it.message.id }) { hit ->
                 SearchBookmarkRow(marked is SearchHitKey.Local && marked.eventId == hit.message.id) {
+                    if (contentKind != null) {
+                        ContentSearchRow(
+                            hit = hit,
+                            kind = contentKind,
+                            match = content.getValue(hit.message.id),
+                            showImages = showImages,
+                            query = query,
+                            formatTimestamp = formatTimestamp,
+                            onClick = { onOpenHit(hit) },
+                        )
+                        return@SearchBookmarkRow
+                    }
                     SearchHitRow(
                         hit = hit,
                         blurred =
@@ -939,6 +913,89 @@ private fun BufferMatchChip(
             dimmed = true,
             modifier = Modifier.padding(top = 2.dp),
         )
+    }
+}
+
+@Composable
+private fun ContentSearchRow(
+    hit: SearchHit,
+    kind: SearchContentKind,
+    match: SearchContentMatch,
+    showImages: Boolean,
+    query: String,
+    formatTimestamp: (Long) -> String,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val row = hit.message
+    val title =
+        if (kind == SearchContentKind.VOICE) {
+            val label = stringResource(R.string.chatlist_voice_message)
+            match.durationMs?.let { "$label · ${formatAudioDuration(it)}" } ?: label
+        } else {
+            match.title ?: stringResource(kind.label)
+        }
+    val highlight = LocalMotdSemanticColors.current.warningContainer
+    val ink = scheme.readableForeground(readingInk(scheme), scheme.surfaceContainerLow)
+    val highlightedInk = scheme.readableForeground(ink, highlight.compositeOver(scheme.surfaceContainerLow))
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .clip(MotdShapes.card)
+                .background(scheme.surfaceContainerLow)
+                .testTag("search_result_${row.msgid ?: row.id}")
+                .clickable(onClick = onClick, onClickLabel = stringResource(R.string.chat_links_jump))
+                .heightIn(min = 84.dp)
+                .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (kind == SearchContentKind.IMAGES) {
+            ConversationLinkThumbnail(match.imageUrl.takeIf { showImages }, hit.networkId, GalleryKind.MEDIA)
+        } else {
+            Box(
+                Modifier.size(48.dp).clip(MaterialTheme.shapes.small).background(scheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(kind.icon, stringResource(kind.label), tint = scheme.onSurfaceVariant)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = dickordNickLabel(row.sender, LocalDickordLabsEnabled.current),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LocalNickColors.current.nick(row.sender, scheme.onSurfaceVariant),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = formatTimestamp(row.serverTime),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.widthIn(max = 112.dp),
+                )
+            }
+            Text(
+                text = highlightSnippet(title, query, highlight, highlightedInk),
+                style = MaterialTheme.typography.titleMedium,
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            match.caption?.let {
+                Text(
+                    text = highlightSnippet(it, query, highlight, highlightedInk),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

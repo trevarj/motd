@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -149,7 +148,7 @@ private fun ReactionOverflowChip(
             Modifier
                 .testTag("chat_reaction_overflow")
                 .reactionChipSurface(elevation, MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clickable(role = Role.Button, onClick = onClick)
+                .pressClickable(role = Role.Button, onClick = onClick)
                 .clearAndSetSemantics { contentDescription = description }
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
@@ -230,7 +229,7 @@ private fun ReactionChipView(
                         } else {
                             Modifier
                         },
-                    ).clickable { onClick() }
+                    ).pressClickable(onClick = onClick)
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,

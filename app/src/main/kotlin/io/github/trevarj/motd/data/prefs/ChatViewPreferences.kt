@@ -29,7 +29,7 @@ import javax.inject.Singleton
 enum class ChatViewType { ALL, DMS, CHANNELS, BOTS }
 
 @Serializable
-enum class ChatViewActivity { ANY, UNREAD, MENTIONS, NEEDS_ATTENTION }
+enum class ChatViewActivity { ANY, UNREAD, MENTIONS, NEEDS_ATTENTION, NEEDS_SENDING_ATTENTION, DRAFTS }
 
 @Serializable
 enum class ChatViewOrder { RECENT, DMS_FIRST, CHANNELS_FIRST, UNREAD_FIRST, MENTIONS_FIRST, NAME }
@@ -69,6 +69,8 @@ enum class BuiltInChatView(
     UNREAD("unread", ChatViewRules(activity = ChatViewActivity.UNREAD)),
     NEEDS_ATTENTION("needs_attention", ChatViewRules(activity = ChatViewActivity.NEEDS_ATTENTION)),
     BOTS("bots", ChatViewRules(type = ChatViewType.BOTS)),
+    NEEDS_SENDING_ATTENTION("needs_sending_attention", ChatViewRules(activity = ChatViewActivity.NEEDS_SENDING_ATTENTION)),
+    DRAFTS("drafts", ChatViewRules(activity = ChatViewActivity.DRAFTS)),
 }
 
 @Serializable

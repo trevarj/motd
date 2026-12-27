@@ -140,6 +140,10 @@ internal class InlineImageLoad(
 
     fun allowNetwork() {
         consent.value = true
+        if (failure?.channelRestriction == true) {
+            failure = null
+            state = RemoteMediaLoadState.LOADING
+        }
     }
 
     fun retry() {
@@ -165,7 +169,7 @@ internal fun rememberInlineImageLoad(
     networkId: Long?,
 ): InlineImageLoad {
     val consent = rememberSaveable(url, networkId) { mutableStateOf(false) }
-    return remember(consent) { InlineImageLoad(consent) }
+    return remember(consent, LocalChannelAutoLoad.current) { InlineImageLoad(consent) }
 }
 
 @Composable
@@ -181,6 +185,18 @@ internal fun InlineImagePreview(
     val networkAllowed = LocalAutomaticRemoteMedia.current || load.networkConsent
     if (load.compact) {
         Box(modifier = if (photoDescription != null) modifier else Modifier) {
+            val restriction = load.failure?.takeIf { it.channelRestriction }
+            if (restriction != null) {
+                ChannelMediaSourceCard(
+                    url = url,
+                    title = restriction.label(),
+                    icon = Icons.Outlined.Image,
+                    modifier = Modifier.testTag("inline_media_restricted"),
+                    onLongPress = onLongPress,
+                    onLoad = load::allowNetwork,
+                )
+                return@Box
+            }
             RemoteMediaSourceCard(
                 url = url,
                 icon = Icons.Outlined.Image,
@@ -196,6 +212,7 @@ internal fun InlineImagePreview(
                     networkId = networkId,
                     videoFrame = false,
                     networkAllowed = networkAllowed,
+                    manual = true,
                     retry = load.attempt,
                     state = load.state,
                     onState = load::update,
@@ -213,6 +230,7 @@ internal fun InlineImagePreview(
         networkId = networkId,
         videoFrame = false,
         networkAllowed = networkAllowed,
+        manual = load.networkConsent,
         retry = load.attempt,
         state = load.state,
         onState = load::update,
@@ -239,13 +257,16 @@ private fun InlineVideoPreview(
     onLongPress: () -> Unit,
     originColor: Color?,
 ) {
-    var state by remember(url, networkId) { mutableStateOf(RemoteMediaLoadState.AWAITING) }
+    val rule = LocalChannelAutoLoad.current
+    var state by remember(url, networkId, rule) { mutableStateOf(RemoteMediaLoadState.AWAITING) }
+    var restriction by remember(url, networkId, rule) { mutableStateOf<RemoteMediaFailureReason?>(null) }
     if (state == RemoteMediaLoadState.FAILED) {
         RemoteVideoSourceCard(
             url = url,
             modifier = Modifier.testTag("inline_video_preview"),
             onLongPress = onLongPress,
             onPlay = onVideoClick,
+            restriction = restriction?.label(),
         )
         return
     }
@@ -267,9 +288,13 @@ private fun InlineVideoPreview(
             networkId = networkId,
             videoFrame = true,
             networkAllowed = networkAllowed,
+            manual = false,
             retry = 0,
             state = state,
-            onState = { next, _ -> state = next },
+            onState = { next, failure ->
+                state = next
+                restriction = failure?.takeIf { it.channelRestriction }
+            },
             modifier = Modifier.fillMaxSize(),
         )
         Icon(
@@ -288,6 +313,7 @@ private fun RemoteMediaImage(
     networkId: Long?,
     videoFrame: Boolean,
     networkAllowed: Boolean,
+    manual: Boolean,
     retry: Int,
     state: RemoteMediaLoadState,
     onState: (RemoteMediaLoadState, RemoteMediaFailureReason?) -> Unit,
@@ -296,13 +322,18 @@ private fun RemoteMediaImage(
     showStatus: Boolean = true,
 ) {
     val context = LocalContext.current
+    val rule = if (manual) null else LocalChannelAutoLoad.current
+    val typeBlocked = if (videoFrame) rule?.videos == false else rule?.images == false
+    val canFetch = networkAllowed && !typeBlocked
+    val automatic = if (canFetch && !manual) rememberAutomaticMediaRequest(url, networkId, rule) else null
     val request =
-        remember(context, url, networkId, videoFrame, networkAllowed, retry) {
+        remember(context, url, networkId, videoFrame, canFetch, typeBlocked, retry, automatic) {
             ImageRequest
                 .Builder(context)
-                .routedRemoteMediaData(url, networkId, networkAllowed, retry)
+                .routedRemoteMediaData(url, networkId, canFetch, retry, automatic)
                 .apply {
                     if (videoFrame) videoFrameMillis(0)
+                    if (typeBlocked) setParameter("channel-type-blocked", true, memoryCacheKey = null)
                 }.build()
         }
     val stateTag = if (showStatus) Modifier.testTag("inline_media_${state.name.lowercase()}") else Modifier
@@ -313,7 +344,7 @@ private fun RemoteMediaImage(
             contentScale = if (thumbnail || videoFrame) ContentScale.Crop else ContentScale.FillWidth,
             onLoading = {
                 onState(
-                    if (networkAllowed) {
+                    if (canFetch) {
                         RemoteMediaLoadState.LOADING
                     } else {
                         RemoteMediaLoadState.AWAITING
@@ -323,10 +354,10 @@ private fun RemoteMediaImage(
             },
             onSuccess = { onState(RemoteMediaLoadState.LOADED, null) },
             onError = {
-                if (networkAllowed) {
-                    onState(RemoteMediaLoadState.FAILED, if (videoFrame) null else remoteMediaFailureReason(it.result.throwable))
-                } else {
-                    onState(RemoteMediaLoadState.AWAITING, null)
+                when {
+                    canFetch -> onState(RemoteMediaLoadState.FAILED, remoteMediaFailureReason(it.result.throwable))
+                    typeBlocked -> onState(RemoteMediaLoadState.FAILED, RemoteMediaFailureReason(R.string.chat_channel_media_manual))
+                    else -> onState(RemoteMediaLoadState.AWAITING, null)
                 }
             },
             modifier = Modifier.fillMaxSize().then(if (thumbnail) stateTag else Modifier),

@@ -12,17 +12,20 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.attachment.PasteBackendConfig
 import io.github.trevarj.motd.call.CallProvider
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -67,6 +70,7 @@ class SecuritySettingsScreenTest {
                     onSetCallProviderBase = { _, _ -> },
                     onAutoLoadOnUnmetered = {},
                     onAutoLoadOnMetered = {},
+                    onUpdateChannelAutoLoad = {},
                     onShowSharedAvatars = {},
                     onVoiceEncryptionDefault = {},
                     onUpdateUploads = {},
@@ -124,6 +128,7 @@ class SecuritySettingsScreenTest {
                     onSetCallProviderBase = { _, _ -> },
                     onAutoLoadOnUnmetered = {},
                     onAutoLoadOnMetered = {},
+                    onUpdateChannelAutoLoad = {},
                     onShowSharedAvatars = {},
                     onVoiceEncryptionDefault = {},
                     onUpdateUploads = { uploads = it(uploads) },
@@ -197,6 +202,7 @@ class SecuritySettingsScreenTest {
                     onSetCallProviderBase = { _, _ -> },
                     onAutoLoadOnUnmetered = {},
                     onAutoLoadOnMetered = {},
+                    onUpdateChannelAutoLoad = {},
                     onShowSharedAvatars = {},
                     onVoiceEncryptionDefault = {},
                     onUpdateUploads = {},
@@ -250,6 +256,66 @@ class SecuritySettingsScreenTest {
     }
 
     @Test
+    fun channelSearchTargetEditsOnlyChannelDownloadsAndRetainsDisabledChoices() {
+        val resources = RuntimeEnvironment.getApplication().resources
+        val initial = ContentPreviewConfig(autoLoadOnMetered = false, showLinkPreviews = false)
+        var previews by mutableStateOf(initial)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                SecuritySettingsContent(
+                    state = SecuritySettingsUiState(contentPreviews = previews),
+                    target = SettingsTarget.CHANNEL_AUTO_LOAD,
+                    onBack = {},
+                    onOpenDirectConnections = {},
+                    onOpenUploads = {},
+                    onHideRecentsPreviews = {},
+                    onSendTypingIndicators = {},
+                    onShowTypingIndicators = {},
+                    onShowImages = { previews = previews.copy(showImages = it) },
+                    onShowLinkPreviews = {},
+                    onShowCallCards = {},
+                    onSetCallProviderBase = { _, _ -> },
+                    onAutoLoadOnUnmetered = {},
+                    onAutoLoadOnMetered = {},
+                    onUpdateChannelAutoLoad = { previews = previews.copy(channelAutoLoad = it(previews.channelAutoLoad)) },
+                    onShowSharedAvatars = {},
+                    onVoiceEncryptionDefault = {},
+                    onUpdateUploads = {},
+                )
+            }
+        }
+
+        val master = compose.onNodeWithTag("settings_target_highlight_CHANNEL_AUTO_LOAD", useUnmergedTree = true)
+        val images = compose.onNodeWithText(resources.getString(R.string.settings_channel_images))
+        val videos = compose.onNodeWithText(resources.getString(R.string.settings_channel_videos))
+        val limit = compose.onNodeWithTag("settings_channel_limit")
+        master.assertIsDisplayed()
+        images.assertIsOn().assertIsNotEnabled()
+        videos.assertIsOff().assertIsNotEnabled()
+        limit.assertIsNotEnabled().assertTextContains(resources.getString(R.string.settings_channel_limit_mb, 5))
+        master.assertIsOff().performClick()
+        images.performScrollTo().performClick().assertIsOff()
+        videos.performScrollTo().performClick().assertIsOn()
+        limit.performScrollTo().performClick()
+        val options = compose.onNodeWithTag("settings_channel_limit_sheet_options")
+        options.performScrollToNode(hasTestTag("settings_channel_limit_5"))
+        compose.onNodeWithTag("settings_channel_limit_5").assertIsSelected()
+        options.performScrollToNode(hasTestTag("settings_channel_limit_25"))
+        compose.onNodeWithTag("settings_channel_limit_25").performClick()
+        master.performScrollTo().performClick().assertIsOff()
+        limit.assertIsNotEnabled().assertTextContains(resources.getString(R.string.settings_channel_limit_mb, 25))
+        val saved = ChannelAutoLoad(images = false, videos = true, limitMb = 25)
+        compose.runOnIdle { assertEquals(initial.copy(channelAutoLoad = saved), previews) }
+        master.performClick()
+        val show = compose.onNodeWithTag("settings_switch_show_images_row")
+        show.performScrollTo().performClick()
+        master.assertIsNotEnabled()
+        videos.assertIsNotEnabled().assertIsOn()
+        show.performClick()
+        compose.runOnIdle { assertEquals(initial.copy(channelAutoLoad = saved.copy(enabled = true)), previews) }
+    }
+
+    @Test
     fun providerSearchTargetRevealsOnlyGatedControlsAndPreservesValidatedEditing() {
         val resources = RuntimeEnvironment.getApplication().resources
         var voiceInvitesEnabled by mutableStateOf(false)
@@ -275,6 +341,7 @@ class SecuritySettingsScreenTest {
                     },
                     onAutoLoadOnUnmetered = {},
                     onAutoLoadOnMetered = {},
+                    onUpdateChannelAutoLoad = {},
                     onShowSharedAvatars = {},
                     onVoiceEncryptionDefault = {},
                     onUpdateUploads = {},
@@ -342,6 +409,7 @@ class SecuritySettingsScreenTest {
                     onSetCallProviderBase = { _, _ -> },
                     onAutoLoadOnUnmetered = {},
                     onAutoLoadOnMetered = {},
+                    onUpdateChannelAutoLoad = {},
                     onShowSharedAvatars = {},
                     onVoiceEncryptionDefault = {},
                     onUpdateUploads = {},

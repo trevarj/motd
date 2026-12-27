@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.ui.chat
 
 import io.github.trevarj.motd.audio.AudioAttachment
+import io.github.trevarj.motd.audio.extensionlessAudioCandidates
 import io.github.trevarj.motd.audio.isImmediateAudioUrl
 import io.github.trevarj.motd.audio.parseAudioAttachments
 import io.github.trevarj.motd.call.CALL_LINK_PREFIX
@@ -9,6 +10,7 @@ import io.github.trevarj.motd.call.CallProvider
 import io.github.trevarj.motd.call.recognizeCallLink
 import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreviewKind
+import io.github.trevarj.motd.data.repo.paletteLinkTarget
 import io.github.trevarj.motd.irc.format.containsIrcFormatting
 import io.github.trevarj.motd.irc.format.plainIrcText
 import java.net.URI
@@ -40,20 +42,41 @@ data class MessageUrls(
  */
 internal object MessageUrlCache {
     private const val MAX_ENTRIES = 512
+
+    class Classification(
+        val providerBases: Map<CallProvider, String>,
+        val calls: Map<String, CallLink>,
+        val urls: MessageUrls,
+        val headCandidates: List<String>,
+    )
+
     private val entries =
-        object : LinkedHashMap<String, MessageUrls>(MAX_ENTRIES, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MessageUrls>?): Boolean = size > MAX_ENTRIES
+        object : LinkedHashMap<String, Classification>(MAX_ENTRIES, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Classification>?): Boolean = size > MAX_ENTRIES
         }
 
-    @Synchronized
-    fun get(text: String): MessageUrls? = entries[text]
+    fun resolve(
+        text: String,
+        providerBases: Map<CallProvider, String>,
+    ): Classification {
+        synchronized(this) { entries[text] }?.let { if (it.providerBases == providerBases) return it }
+        val calls = detectedCallLinks(text, providerBases)
+        return put(text, messageUrls(text, calls), providerBases, calls)
+    }
 
     @Synchronized
+    fun get(text: String): MessageUrls? = entries[text]?.urls
+
     fun put(
         text: String,
         urls: MessageUrls,
-    ) {
-        entries[text] = urls
+        providerBases: Map<CallProvider, String> = emptyMap(),
+        calls: Map<String, CallLink> = emptyMap(),
+    ): Classification {
+        val candidates = extensionlessAudioCandidates(text).filterNot { it in calls || paletteLinkTarget(it) != null }
+        val entry = Classification(providerBases, calls, urls, candidates)
+        synchronized(this) { entries[text] = entry }
+        return entry
     }
 
     @Synchronized
@@ -259,10 +282,7 @@ internal fun galleryKind(
 /** First non-inline-media URL in [text], or null (used for the link preview card). */
 fun firstLinkUrl(text: String): String? = messageUrls(text).linkUrl
 
-/**
- * Resolve rich-content URLs in one pass. Chat rows call this off the UI thread once scrolling
- * is idle, avoiding separate regex walks for every row first composed during a fling.
- */
+/** Resolve rich-content URLs in one pass. */
 fun messageUrls(text: String): MessageUrls = messageUrls(text, emptyMap())
 
 internal fun messageUrls(

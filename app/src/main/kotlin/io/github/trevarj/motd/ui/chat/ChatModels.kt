@@ -1383,6 +1383,9 @@ fun positionTargetMatches(
     if (target.expectedEventId != null && actual.id != target.expectedEventId) return false
     if (target.expectedMsgid != null && actual.msgid != target.expectedMsgid) return false
     val retainedLinkRoomId = target.retainedLinkRoomId
+    if (retainedLinkRoomId != null && target.fromSavedPosition) {
+        return actual.bufferId == retainedLinkRoomId && actual.kind == target.retainedSourceKind && actual.serverTime == target.serverTime
+    }
     if (
         retainedLinkRoomId != null &&
         (

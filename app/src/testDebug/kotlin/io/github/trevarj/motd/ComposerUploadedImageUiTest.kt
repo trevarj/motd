@@ -334,6 +334,20 @@ class ComposerUploadedImageUiTest {
             card.assertDoesNotExist()
             field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
 
+            field.performTextReplacement("See  here")
+            field.performSemanticsAction(SemanticsActions.SetSelection) { it(4, 4, false) }
+            compose.onNodeWithTag("chat_composer_attachment").performScrollTo().performClick()
+            compose.onNodeWithTag("attachment_upload_library").performClick()
+            compose.onNodeWithTag("attachment_upload_search").performTextReplacement(first.url)
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("attachment_recent_row").fetchSemanticsNodes().size == 1 }
+            compose.onNodeWithTag("attachment_recent_row").performScrollTo().performClick()
+            field.assertTextEquals("See ${first.url} here")
+            compose.runOnIdle {
+                assertEquals("See ${first.url} here", homeOwner.composerDraft.value.text)
+                assertEquals(listOf(outgoing, outgoing), submissions)
+                assertEquals(records.size, uploadIndex)
+            }
+
             val paste = fourth.copy(url = "https://files.example/draft.txt", mimeType = "text/plain")
             compose.runOnIdle {
                 val reviewed = "Reviewed text"

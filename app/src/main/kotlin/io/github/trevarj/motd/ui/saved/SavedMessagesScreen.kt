@@ -1,7 +1,12 @@
 package io.github.trevarj.motd.ui.saved
 
 import android.content.ClipData
+import android.content.res.Resources
+import android.icu.lang.UCharacter
+import android.text.BidiFormatter
+import android.view.View
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,6 +28,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -32,20 +39,27 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,14 +76,21 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -101,6 +122,7 @@ import io.github.trevarj.motd.ui.components.EmptyState
 import io.github.trevarj.motd.ui.components.LocalRevealSameColorIrcText
 import io.github.trevarj.motd.ui.components.MetadataPill
 import io.github.trevarj.motd.ui.components.mircFormattedText
+import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.Job
@@ -166,8 +188,17 @@ internal fun SavedMessagesScreen(
     )
 }
 
+private const val ALL_SOURCES = "all"
+private const val MY_NOTES = "notes"
+
+private fun SavedMessage.sourceLabel(resources: Resources): String {
+    val bidi = BidiFormatter.getInstance(resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+    return resources.getString(R.string.saved_messages_conversation, bidi.unicodeWrap(networkName), bidi.unicodeWrap(conversationName))
+}
+
 private sealed interface SavedEntry {
     val key: String
+    val sourceKey get() = MY_NOTES
 
     class Note(
         val value: SavedNote,
@@ -185,6 +216,7 @@ private sealed interface SavedEntry {
         val value: SavedMessage,
     ) : SavedEntry {
         override val key get() = "message_${value.id}"
+        override val sourceKey get() = "room_${value.networkId}_${value.roomId}"
     }
 }
 
@@ -261,17 +293,47 @@ internal fun SavedMessagesContent(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboard = LocalClipboard.current
-    val list = rememberLazyListState()
+    var showSources by rememberSaveable { mutableStateOf(false) }
+    var source by rememberSaveable { mutableStateOf(ALL_SOURCES) }
+    val allList = rememberLazyListState()
+    val list = if (source == ALL_SOURCES) allList else key(source) { rememberLazyListState() }
     var headerHeight by remember { mutableIntStateOf(0) }
     var field by remember { mutableStateOf(TextFieldValue()) }
-    val entries =
+    val allEntries =
         remember(notes, voices, messages) {
             val loaded = notes
             if (loaded == null || voices == null || messages == null) null else savedEntries(loaded, voices, messages)
         }
+    val entries =
+        remember(allEntries, source) {
+            if (source == ALL_SOURCES) allEntries else allEntries?.filter { it.sourceKey == source }
+        }
+    val filteringRoom = source != ALL_SOURCES && source != MY_NOTES
+    val room = if (filteringRoom) (entries?.firstOrNull() as? SavedEntry.Message)?.value else null
+    if (filteringRoom) {
+        // Follow a redirect or rejoin by saved item identity; removing the last item clears the filter.
+        var anchor by rememberSaveable(source) { mutableStateOf<Long?>(null) }
+        LaunchedEffect(source, room?.id, allEntries != null) {
+            if (room != null) {
+                anchor = room.id
+            } else if (allEntries != null) {
+                source = allEntries.firstOrNull { it is SavedEntry.Message && it.value.id == anchor }?.sourceKey ?: ALL_SOURCES
+            }
+        }
+    }
+    val sourceLabel =
+        when {
+            room != null -> room.sourceLabel(LocalResources.current)
+            source == MY_NOTES -> stringResource(R.string.saved_messages_my_notes)
+            else -> stringResource(R.string.activity_filter_all)
+        }
     LaunchedEffect(voiceViewModel) { voiceViewModel?.savedId?.collect { scrollToVoice = it } }
-    LaunchedEffect(scrollToVoice, entries) {
+    LaunchedEffect(scrollToVoice, entries, source) {
         val id = scrollToVoice ?: return@LaunchedEffect
+        if (filteringRoom) {
+            source = MY_NOTES
+            return@LaunchedEffect
+        }
         val index = entries?.indexOfFirst { it is SavedEntry.Voice && it.value.id == id } ?: return@LaunchedEffect
         if (index >= 0) {
             list.scrollToItem(index)
@@ -286,7 +348,11 @@ internal fun SavedMessagesContent(
     }
     when (val pending = action) {
         is SavedNoteAction.Added -> {
-            LaunchedEffect(pending, entries) {
+            LaunchedEffect(pending, entries, source) {
+                if (filteringRoom) {
+                    source = MY_NOTES
+                    return@LaunchedEffect
+                }
                 val index = entries?.indexOfFirst { it is SavedEntry.Note && it.value.id == pending.id } ?: return@LaunchedEffect
                 if (index >= 0) {
                     list.scrollToItem(index)
@@ -316,13 +382,32 @@ internal fun SavedMessagesContent(
             TopAppBar(
                 modifier = Modifier.onSizeChanged { headerHeight = it.height },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = scheme.surfaceContainerLowest),
-                title = { Text(stringResource(R.string.saved_messages_title)) },
+                title = {
+                    Text(
+                        if (source == ALL_SOURCES) stringResource(R.string.saved_messages_title) else sourceLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content),
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },
                 actions = {
+                    if (source != ALL_SOURCES || !messages.isNullOrEmpty()) {
+                        IconButton(
+                            onClick = {
+                                opening?.cancel()
+                                showSources = true
+                            },
+                            enabled = voice?.recording == null && !writing,
+                            modifier = Modifier.testTag("saved_messages_filter").semantics { stateDescription = sourceLabel },
+                        ) {
+                            Icon(Icons.Outlined.Tune, stringResource(R.string.saved_messages_filter_source))
+                        }
+                    }
                     IconButton(
                         onClick = {
                             keyboard?.hide()
@@ -507,9 +592,9 @@ internal fun SavedMessagesContent(
                                     opening?.cancel()
                                     opening =
                                         scope.launch {
-                                            val source = resolveSource(message.id)
+                                            val target = resolveSource(message.id)
                                             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
-                                            if (source == null) snackbar.showSnackbar(unavailable) else openSource(source)
+                                            if (target == null) snackbar.showSnackbar(unavailable) else openSource(target)
                                         }
                                 },
                                 onRemove = { onRemove(message.id) },
@@ -521,6 +606,17 @@ internal fun SavedMessagesContent(
         }
     }
 
+    if (showSources) {
+        SavedSourceSheet(
+            entries = allEntries.orEmpty(),
+            selected = source,
+            onSelect = {
+                source = it
+                showSources = false
+            },
+            onDismiss = { showSources = false },
+        )
+    }
     SavedNoteSchedules(
         draft = scheduleDraft,
         showScheduled = showScheduled,
@@ -558,6 +654,105 @@ internal fun SavedMessagesContent(
                 ) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+}
+
+private data class SavedSourceOption(
+    val id: String,
+    val label: String,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SavedSourceSheet(
+    entries: List<SavedEntry>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val resources = LocalResources.current
+    val title = stringResource(R.string.saved_messages_filter_source)
+    var query by rememberSaveable { mutableStateOf("") }
+    // Entries are newest first. Only the displayed source names are searchable, never snapshot text.
+    val sources =
+        remember(entries, LocalConfiguration.current) {
+            buildList {
+                add(SavedSourceOption(ALL_SOURCES, resources.getString(R.string.activity_filter_all)))
+                add(SavedSourceOption(MY_NOTES, resources.getString(R.string.saved_messages_my_notes)))
+                val seen = mutableSetOf<String>()
+                for (entry in entries) {
+                    if (entry !is SavedEntry.Message) continue
+                    val id = entry.sourceKey
+                    if (seen.add(id)) add(SavedSourceOption(id, entry.value.sourceLabel(resources)))
+                }
+            }
+        }
+    val visible =
+        remember(sources, query) {
+            val term = UCharacter.foldCase(query.trim(), true)
+            if (term.isEmpty()) sources else sources.filter { UCharacter.foldCase(it.label, true).contains(term) }
+        }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = scheme.surfaceContainerLow,
+        contentColor = scheme.onSurface,
+        modifier =
+            Modifier
+                .semantics {
+                    testTagsAsResourceId = true
+                    paneTitle = title
+                }.testTag("saved_sources"),
+    ) {
+        SheetSystemBars()
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().imePadding().selectableGroup(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+        ) {
+            item {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("saved_sources_search"),
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    label = { Text(stringResource(R.string.saved_messages_search_sources)) },
+                    singleLine = true,
+                )
+            }
+            if (visible.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.saved_messages_no_sources),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
+            items(visible, key = { it.id }) { (id, label) ->
+                val active = selected == id
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .background(if (active) scheme.secondaryContainer else scheme.surfaceContainerLow)
+                            .selectable(active, role = Role.RadioButton) { onSelect(id) }
+                            .testTag("saved_source_$id")
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    RadioButton(selected = active, onClick = null)
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                        color = if (active) scheme.onSecondaryContainer else scheme.onSurface,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -667,7 +862,7 @@ private fun SavedMessageRow(
                 Column(Modifier.weight(1f)) {
                     Text(message.sender, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        stringResource(R.string.saved_messages_conversation, message.networkName, message.conversationName),
+                        message.sourceLabel(LocalResources.current),
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )

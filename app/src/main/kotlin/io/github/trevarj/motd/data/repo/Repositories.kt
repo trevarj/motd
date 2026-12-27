@@ -27,6 +27,8 @@ import io.github.trevarj.motd.data.prefs.PresenceMode
 import io.github.trevarj.motd.data.visibility.ActivityFilter
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
+import io.github.trevarj.motd.search.SearchContentKind
+import io.github.trevarj.motd.search.SearchContentMatch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.firstOrNull
@@ -423,8 +425,10 @@ fun interface ChatHistoryMediatorFactory {
 /** Local FTS results plus the honesty metadata the screen must disclose. */
 data class LocalSearchResult(
     val hits: List<SearchHit>,
-    /** True when the SQL page hit its 200-row cap, measured before visibility filtering. */
+    /** The ordinary SQL page, or the classified content matches, reached the 200-row cap. */
     val truncated: Boolean,
+    val content: Map<Long, SearchContentMatch> = emptyMap(),
+    val contentVisibility: MessageVisibilitySpec? = null,
 )
 
 /** What the searched corpus actually covers, per scope. */
@@ -448,9 +452,10 @@ data class LocalSearchFilters(
     val senders: List<String> = emptyList(),
     val startInclusive: Long? = null,
     val endExclusive: Long? = null,
+    val contentKind: SearchContentKind? = null,
 ) {
     val isEmpty: Boolean
-        get() = room == null && network == null && senders.isEmpty() && startInclusive == null && endExclusive == null
+        get() = room == null && network == null && senders.isEmpty() && startInclusive == null && endExclusive == null && contentKind == null
 }
 
 interface SearchRepository {

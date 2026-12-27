@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.horizontalScroll
@@ -46,7 +45,6 @@ import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -174,7 +172,7 @@ internal class ComposerDockEditorState {
 
 internal class ComposerJumpDock(
     val editor: ComposerDockEditorState,
-    val reserveLane: Boolean,
+    val reveal: State<Float>,
     val control: (@Composable () -> Unit)?,
 )
 
@@ -182,6 +180,19 @@ internal val LocalComposerJumpDock = compositionLocalOf<ComposerJumpDock?> { nul
 
 private val JumpDockGap = 8.dp
 private val JumpDockWidth = 48.dp + JumpDockGap
+
+internal fun Modifier.reserveComposerJumpLane(reveal: State<Float>?): Modifier =
+    if (reveal == null) {
+        this
+    } else {
+        layout { measurable, constraints ->
+            val laneWidth = (JumpDockWidth.roundToPx() * reveal.value).roundToInt()
+            val input = measurable.measure(constraints.offset(horizontal = -laneWidth))
+            layout(constraints.constrainWidth(input.width + laneWidth), input.height) {
+                input.placeRelative(0, 0)
+            }
+        }
+    }
 
 @Composable
 internal fun ComposerInputBand(
@@ -193,24 +204,9 @@ internal fun ComposerInputBand(
     if (jumpDock == null) {
         Box(modifier, content = content)
     } else {
-        val reveal =
-            animateFloatAsState(
-                targetValue = if (jumpDock.reserveLane) 1f else 0f,
-                animationSpec = MotdMotion.microFadeIn,
-                label = "composer jump lane",
-            )
+        val reveal = jumpDock.reveal
         Box {
-            Box(
-                Modifier
-                    .layout { measurable, constraints ->
-                        val laneWidth = (JumpDockWidth.roundToPx() * reveal.value).roundToInt()
-                        val input = measurable.measure(constraints.offset(horizontal = -laneWidth))
-                        layout(constraints.constrainWidth(input.width + laneWidth), input.height) {
-                            input.placeRelative(0, 0)
-                        }
-                    }.then(modifier),
-                content = content,
-            )
+            Box(Modifier.reserveComposerJumpLane(reveal).then(modifier), content = content)
             jumpDock.control?.let { control ->
                 Box(
                     Modifier
@@ -353,7 +349,7 @@ private fun ToolRibbonArrow(
     val revealed by remember(reveal) { derivedStateOf { reveal.value >= 1f } }
     if (available && revealed) {
         val scope = rememberCoroutineScope()
-        IconButton(
+        PressIconButton(
             modifier = modifier.testTag(if (later) "chat_composer_tools_later" else "chat_composer_tools_earlier"),
             onClick = {
                 scope.launch {
@@ -368,11 +364,11 @@ private fun ToolRibbonArrow(
                     scroll.animateScrollTo((slot * step).coerceIn(0, scroll.maxValue))
                 }
             },
-        ) {
+        ) { face ->
             UiIcon(
                 icon,
                 stringResource(if (later) R.string.chat_composer_tools_later else R.string.chat_composer_tools_earlier),
-                modifier = facing,
+                modifier = face.then(facing),
                 tint = tint,
             )
         }
@@ -549,7 +545,7 @@ internal fun ComposerToolsToolbar(
                         .widthIn(min = 48.dp)
                         .testTag(tag)
                         .clip(CircleShape)
-                        .clickable(enabled = active, role = Role.Button) {
+                        .pressClickable(enabled = active, role = Role.Button) {
                             if (active) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onClick()
@@ -565,12 +561,12 @@ internal fun ComposerToolsToolbar(
 
         if (showAi && aiTools != null) {
             ToolGroup(first = true) {
-                IconButton(
+                PressIconButton(
                     onClick = { if (active) onBack() },
                     enabled = active,
                     modifier = Modifier.size(48.dp).testTag("chat_composer_ai_back"),
-                ) {
-                    UiIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back), tint = contentColor)
+                ) { face ->
+                    UiIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back), modifier = face, tint = contentColor)
                 }
             }
             ToolGroup(first = false, tint = accentWash) {
@@ -610,7 +606,7 @@ internal fun ComposerToolsToolbar(
                 val primary = MaterialTheme.colorScheme.primary
                 val fill = if (isSelected) primary else Color.Transparent
                 val ink = if (isSelected) MaterialTheme.colorScheme.onPrimary else contentColor
-                IconButton(
+                PressIconButton(
                     onClick = {
                         if (active && enabled) {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -630,8 +626,8 @@ internal fun ComposerToolsToolbar(
                             disabledContainerColor = fill,
                             disabledContentColor = if (enabled) ink else contentColor.copy(alpha = 0.38f),
                         ),
-                ) {
-                    UiIcon(icon, contentDescription = label)
+                ) { face ->
+                    UiIcon(icon, contentDescription = label, modifier = face)
                 }
             }
         }
@@ -670,15 +666,15 @@ internal fun ComposerToolsToolbar(
         }
         if (aiTools != null) {
             ToolGroup(first = !leading, tint = accentWash) {
-                IconButton(
+                PressIconButton(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onShowAi()
                     },
                     enabled = active,
                     modifier = Modifier.size(48.dp).testTag("chat_composer_toolbar_ai"),
-                ) {
-                    UiIcon(rememberVectorPainter(CircuitAi), stringResource(R.string.chat_composer_ai_tools), Modifier.size(24.dp), tint = if (ribbon) accent else contentColor)
+                ) { face ->
+                    UiIcon(rememberVectorPainter(CircuitAi), stringResource(R.string.chat_composer_ai_tools), face.size(24.dp), tint = if (ribbon) accent else contentColor)
                 }
             }
         }

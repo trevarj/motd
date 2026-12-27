@@ -11,10 +11,12 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.repo.LinkPreviewFetchPolicy
 import io.github.trevarj.motd.service.PinningTrustManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -27,6 +29,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -188,6 +191,111 @@ class NetworkMediaHttpTest {
         }
         assertEquals(2, server.requestCount)
         assertEquals(1, releases.get())
+    }
+
+    @Test
+    fun `routed channel cap checks the final response and a manual tap bypasses rejection backoff`() {
+        val http = NetworkMediaHttp({ id -> route(id, proxy = httpProxy()) }, relaxed)
+        val original = Request.Builder().url("http://unresolvable.invalid/album.png?size=full").build()
+        val automatic = original.newBuilder().tag(AutomaticMediaRequest::class.java, AutomaticMediaRequest(Job(), ChannelAutoLoad(true, limitMb = 1))).build()
+        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "http://cdn.invalid/file"))
+        server.enqueue(MockResponse().setBody("oversized").setHeader("Content-Length", "1000001"))
+        server.enqueue(pngResponse())
+        repeat(2) {
+            val blocked =
+                assertThrows(MediaAutoLoadBlocked::class.java) {
+                    http
+                        .callFactory(7)
+                        .newCall(automatic)
+                        .execute()
+                        .close()
+                }
+            assertTrue(blocked.overLimit)
+        }
+        assertEquals(2, server.requestCount)
+        assertEquals(1, releases.get())
+        http
+            .callFactory(7)
+            .newCall(original)
+            .execute()
+            .use { assertArrayEquals(PNG, it.body.bytes()) }
+        assertEquals(3, server.requestCount)
+        assertEquals(2, releases.get())
+        for (path in listOf("/album.png?size=full", "/file", "/album.png?size=full")) {
+            val request = server.takeRequest(5, TimeUnit.SECONDS)!!
+            assertEquals("GET", request.method)
+            assertTrue(request.requestLine.contains(path))
+        }
+    }
+
+    @Test
+    fun `unknown length reads stop at the byte cap and truncated bodies do not poison a later retry`() {
+        val http = NetworkMediaHttp({ id -> route(id, proxy = httpProxy()) }, relaxed)
+        val rule = ChannelAutoLoad(enabled = true, limitMb = 1)
+        val request =
+            Request
+                .Builder()
+                .url("http://media.invalid/image.png")
+                .tag(AutomaticMediaRequest::class.java, AutomaticMediaRequest(Job(), rule))
+                .build()
+        val bytes = ByteArray(rule.limitBytes.toInt() + 1)
+        server.enqueue(MockResponse().setChunkedBody(Buffer().write(bytes), 8192))
+        http.callFactory(7).newCall(request).execute().use { response ->
+            val source = response.body.source()
+            source.skip(rule.limitBytes)
+            assertTrue(assertThrows(MediaAutoLoadBlocked::class.java) { source.exhausted() }.overLimit)
+        }
+        assertEquals(1, releases.get())
+
+        // A different owning IRC network must not inherit the previous route's rejection.
+        server.enqueue(MockResponse().setBody("short").setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))
+        assertThrows(IOException::class.java) {
+            http
+                .callFactory(8)
+                .newCall(request)
+                .execute()
+                .use { it.body.bytes() }
+        }
+        server.enqueue(MockResponse().setChunkedBody(Buffer().write(bytes, 0, rule.limitBytes.toInt()), 8192))
+        http.callFactory(8).newCall(request).execute().use { response ->
+            response.body.source().skip(rule.limitBytes)
+            assertTrue(response.body.source().exhausted())
+        }
+        assertEquals(3, releases.get())
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun `response media type cannot bypass disabled videos and revoking a rule cancels an open stream`() {
+        val http = NetworkMediaHttp({ id -> route(id, proxy = httpProxy()) }, relaxed)
+        val owner = Job()
+        val request =
+            Request
+                .Builder()
+                .url("http://media.invalid/preview.png")
+                .tag(AutomaticMediaRequest::class.java, AutomaticMediaRequest(owner, ChannelAutoLoad(enabled = true, videos = false)))
+                .build()
+        server.enqueue(MockResponse().setHeader("Content-Type", "video/mp4").setBody("not an image"))
+        val blocked =
+            assertThrows(MediaAutoLoadBlocked::class.java) {
+                http
+                    .callFactory(7)
+                    .newCall(request)
+                    .execute()
+                    .close()
+            }
+        assertEquals(false, blocked.overLimit)
+        assertEquals(1, releases.get())
+
+        val call = http.callFactory(7).newCall(request.newBuilder().url("http://media.invalid/other.png").build())
+        server.enqueue(MockResponse().setBody("in flight").setBodyDelay(1, TimeUnit.DAYS))
+        call.execute().use { response ->
+            owner.cancel()
+            assertTrue(call.isCanceled())
+            assertEquals(2, releases.get())
+            assertThrows(IOException::class.java) { response.body.source().readByte() }
+        }
+        assertEquals(2, releases.get())
     }
 
     @Test

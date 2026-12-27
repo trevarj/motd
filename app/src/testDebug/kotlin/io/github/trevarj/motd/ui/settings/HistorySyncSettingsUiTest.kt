@@ -3,14 +3,16 @@ package io.github.trevarj.motd.ui.settings
 import android.content.Context
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
@@ -37,18 +41,33 @@ import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.PrunableRoom
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
+import io.github.trevarj.motd.data.prefs.HistoryPolicy
 import io.github.trevarj.motd.data.prefs.HistoryRetention
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
+import io.github.trevarj.motd.data.prefs.historyPolicy
 import io.github.trevarj.motd.data.sync.DatabaseProfile
-import io.github.trevarj.motd.data.sync.HistoryPruner
+import io.github.trevarj.motd.data.sync.HistoryAction
+import io.github.trevarj.motd.data.sync.HistoryMaintenance
+import io.github.trevarj.motd.data.sync.HistoryMeasurement
+import io.github.trevarj.motd.data.sync.HistoryPhase
+import io.github.trevarj.motd.data.sync.HistoryProgress
+import io.github.trevarj.motd.data.sync.HistoryPrunerImpl
+import io.github.trevarj.motd.data.sync.HistoryResult
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.nav.SettingsTarget
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -73,36 +92,49 @@ class HistorySyncSettingsUiTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val persisted = DataStoreSettingsRepository(context)
     private var db: MotdDatabase? = null
+    private var restorePolicy: HistoryPolicy? = null
 
     private val viewModels = ViewModelStore()
+    private val job = SupervisorJob()
+    private val appScope = CoroutineScope(job + Dispatchers.Default)
+
+    private fun coordinator(settings: SettingsRepository): HistoryPrunerImpl {
+        val database = Room.inMemoryDatabaseBuilder(context, MotdDatabase::class.java).allowMainThreadQueries().build()
+        db = database
+        return HistoryPrunerImpl(database, settings, appScope)
+    }
+
+    private fun awaitTag(tag: String) {
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun selectDraft(retention: HistoryRetention) {
+        compose.onNodeWithTag("settings_history_retention_picker").performScrollTo().performClick()
+        compose.onNodeWithTag("settings_history_retention_${retention.name.lowercase()}").performScrollTo().performClick()
+    }
 
     @After
     fun tearDown() {
         viewModels.clear()
+        runBlocking {
+            job.cancelAndJoin()
+            restorePolicy?.let { persisted.setHistoryRetention(it) }
+        }
         db?.close()
     }
 
     @Test
     fun globalEditorUsesPersistedStateAndTargetsTheControl() {
         runBlocking { persisted.setHistorySyncMode(HistorySyncMode.BALANCED) }
+        val model = HistorySettingsViewModel(persisted, coordinator(persisted))
+        viewModels.put("history-sync", model)
         compose.setContent {
-            val saved by persisted.settings.collectAsStateWithLifecycle(initialValue = Settings())
-            val scope = rememberCoroutineScope()
             MotdTheme(dynamicColor = false) {
-                HistorySettingsContent(
-                    settings = saved,
-                    databaseSizeBytes = 0,
-                    databaseProfile = null,
-                    onBack = {},
-                    onHistoryRetention = {},
-                    onHistorySyncMode = { mode -> scope.launch { persisted.setHistorySyncMode(mode) } },
-                    onHistoryRetentionCustomRows = {},
-                    onCompactDatabase = {},
-                    target = SettingsTarget.HISTORY_SYNC_MODE,
-                )
+                HistorySettingsScreen(viewModel = model, target = SettingsTarget.HISTORY_SYNC_MODE)
             }
         }
 
+        awaitTag("settings_target_highlight_HISTORY_SYNC_MODE")
         compose.onNodeWithTag("settings_target_highlight_HISTORY_SYNC_MODE").assertIsDisplayed()
         compose.onNodeWithTag("settings_history_sync_mode").assertTextContains("Balanced").performClick()
         compose.onNodeWithTag("settings_history_sync_sheet").assertIsDisplayed()
@@ -123,7 +155,7 @@ class HistorySyncSettingsUiTest {
                 persisted,
                 Settings(historySyncMode = HistorySyncMode.AGGRESSIVE),
             ).apply { failWrites = true }
-        val model = HistorySettingsViewModel(settings, HistoryPruner.Noop)
+        val model = HistorySettingsViewModel(settings, coordinator(settings))
         viewModels.put("history-failure", model)
         compose.setContent {
             MotdTheme(dynamicColor = false) {
@@ -131,7 +163,12 @@ class HistorySyncSettingsUiTest {
             }
         }
 
-        compose.onNodeWithTag("settings_history_sync_mode").assertTextContains("Aggressive").performClick()
+        awaitTag("settings_history_sync_mode")
+        compose
+            .onNodeWithTag("settings_history_sync_mode")
+            .performScrollTo()
+            .assertTextContains("Aggressive")
+            .performClick()
         compose.onNodeWithTag("settings_history_sync_lazy").performClick()
         compose.onNodeWithText("Could not save history sync setting.").assertIsDisplayed()
         compose.onNodeWithTag("settings_history_sync_mode").assertTextContains("Aggressive")
@@ -146,25 +183,32 @@ class HistorySyncSettingsUiTest {
                 totalRows = 12_345,
                 rooms = listOf(PrunableRoom(type = BufferType.CHANNEL, rowCount = 12_345, presenceRowCount = 0)),
             )
-        var profile by mutableStateOf<DatabaseProfile?>(null)
-        var compacting by mutableStateOf(false)
-        var settings by mutableStateOf(Settings(historyRetention = HistoryRetention.OFF))
-        val applied = mutableListOf<Int>()
+        var measurement by mutableStateOf<HistoryMeasurement?>(null)
+        var maintenance by mutableStateOf(HistoryMaintenance())
+        var settings by mutableStateOf(Settings(historyRetention = HistoryRetention.OFF, historyRetentionCustomRows = 50))
+        val applied = mutableListOf<HistoryPolicy>()
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 HistorySettingsContent(
                     settings = settings,
-                    databaseSizeBytes = 12_345_000,
-                    databaseProfile = profile,
+                    measurement = measurement,
+                    maintenance = maintenance,
                     onBack = {},
-                    onHistoryRetention = {},
-                    onHistorySyncMode = {},
-                    onHistoryRetentionCustomRows = { rows ->
-                        applied += rows
-                        settings = settings.copy(historyRetention = HistoryRetention.CUSTOM, historyRetentionCustomRows = rows)
+                    onApply = { policy ->
+                        applied += policy
+                        settings = settings.copy(historyRetention = policy.retention, historyRetentionCustomRows = policy.customRows)
+                        true
                     },
-                    onCompactDatabase = { compacting = true },
-                    compacting = compacting,
+                    onHistorySyncMode = {},
+                    onAutoCompactMb = {},
+                    onCompactDatabase = {
+                        maintenance = HistoryMaintenance(progress = HistoryProgress(HistoryAction.COMPACT, HistoryPhase.REWRITING))
+                        true
+                    },
+                    onRetry = { false },
+                    onDismissResult = {},
+                    onRefresh = {},
+                    target = SettingsTarget.HISTORY_RETENTION,
                 )
             }
         }
@@ -173,33 +217,120 @@ class HistorySyncSettingsUiTest {
         val size = compose.onNodeWithTag("settings_retention_size_field")
         val apply = compose.onNodeWithTag("settings_retention_apply")
         val stored = compose.onNodeWithTag("settings_history_messages")
-        val projected = compose.onNodeWithTag("settings_history_projected")
         val compact = compose.onNodeWithTag("settings_compact_database")
+        val review = compose.onNodeWithTag("settings_history_retention")
+        compose.onNodeWithTag("settings_target_highlight_HISTORY_RETENTION").assertIsDisplayed()
         stored.assertTextContains("Measuring the database…")
-        projected.assertTextContains("Never pruned")
-        rows.assertIsNotEnabled()
-        size.assertIsNotEnabled()
+        compose.onNodeWithTag("settings_history_db_size").assertTextContains("Measuring the database…")
+        review.performClick()
+        selectDraft(HistoryRetention.COMPACT)
         apply.assertIsNotEnabled()
-
-        compose.runOnIdle { profile = measured }
-        stored.assertTextContains("12,345")
-        size.performScrollTo().performTextReplacement("2,5")
+        compose.runOnIdle { measurement = HistoryMeasurement(12_345_000, measured) }
         apply.assertIsEnabled()
-        compose.runOnIdle { assertEquals(emptyList<Int>(), applied) }
+        compose.onNodeWithTag("settings_retention_draft_limits").assertTextContains("2,000", substring = true)
+        compose.onNodeWithTag("settings_retention_cancel").performClick()
+        review.assertTextContains("Everything")
+        stored.assertTextContains("12,345")
 
+        review.performScrollTo().performClick()
+        selectDraft(HistoryRetention.CUSTOM)
+        rows.performScrollTo().performTextReplacement("49")
+        apply.assertIsNotEnabled()
+        rows.performTextReplacement("429496730")
+        apply.assertIsNotEnabled()
+        size.performScrollTo().performTextReplacement("0.01")
+        compose.onNodeWithTag("settings_retention_size_error").assertTextContains("0.05", substring = true)
+        apply.assertIsNotEnabled()
+        size.performTextReplacement("٢,٥")
+        apply.assertIsEnabled()
+        rows.assertTextContains("2500")
+        compose.onNodeWithTag("settings_retention_over_limit").assertTextContains("9,845", substring = true)
+        compose.runOnIdle {
+            assertEquals(emptyList<HistoryPolicy>(), applied)
+            maintenance = HistoryMaintenance(progress = HistoryProgress(HistoryAction.AUTOMATIC, HistoryPhase.REWRITING))
+        }
+        apply.assertIsNotEnabled()
+        compose.runOnIdle {
+            maintenance = HistoryMaintenance()
+            measurement = null
+        }
+        apply.assertIsNotEnabled()
+        compose.runOnIdle { measurement = HistoryMeasurement(12_345_000, measured) }
+        size.assertTextContains("٢,٥")
+        apply.assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(listOf(HistoryPolicy(HistoryRetention.CUSTOM, 2_500)), applied) }
         compact.performScrollTo().performClick()
         compact.assertIsNotEnabled().assertTextContains("Compacting database…")
-        compose.runOnIdle { profile = null }
-        apply.assertIsNotEnabled()
-
+        review.assertIsNotEnabled()
+        compose.onNodeWithTag("settings_auto_compact").assertIsNotEnabled()
+        compose.onNodeWithTag("settings_history_sync_mode").assertIsEnabled()
         compose.runOnIdle {
-            compacting = false
-            profile = measured
+            maintenance =
+                HistoryMaintenance(
+                    result = HistoryResult(HistoryAction.COMPACT, 0, 12_345_000, 12_350_000, true, null, null),
+                )
         }
+        compose.onNodeWithText("No reduction measured").assertIsDisplayed()
         compact.assertIsEnabled()
-        apply.performScrollTo().assertIsEnabled().performClick()
-        compose.runOnIdle { assertEquals(listOf(2_500), applied) }
-        projected.assert(hasText("Never pruned").not())
+    }
+
+    @Test
+    fun failedApplyRestoresTheDraftAcrossNavigationAndRetriesTheSamePolicy() {
+        val releaseSave = CompletableDeferred<Unit>()
+        val settings =
+            FailableSettingsRepository(persisted).apply {
+                failWrites = true
+                beforeRetentionWrite = releaseSave
+            }
+        val saved = HistoryPolicy(HistoryRetention.OFF, 50)
+        runBlocking {
+            restorePolicy = persisted.settings.first().historyPolicy
+            persisted.setHistoryRetention(saved)
+        }
+        val pruner = coordinator(settings)
+        var model by mutableStateOf<HistorySettingsViewModel?>(HistorySettingsViewModel(settings, pruner))
+        viewModels.put("history", requireNotNull(model))
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(
+                    LocalLottieMotionEnabled provides false,
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.6f),
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                ) {
+                    model?.let { HistorySettingsScreen(viewModel = it) }
+                }
+            }
+        }
+
+        awaitTag("settings_history_retention")
+        compose.onNodeWithTag("settings_history_retention").performScrollTo().performClick()
+        selectDraft(HistoryRetention.CUSTOM)
+        compose.onNodeWithTag("settings_retention_rows_field").performScrollTo().performTextReplacement("550")
+        awaitTag("settings_retention_over_limit")
+        compose.onNodeWithTag("settings_retention_apply").performClick()
+        awaitTag("settings_history_running")
+        compose.runOnIdle { model = null }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            model = HistorySettingsViewModel(settings, pruner)
+            viewModels.put("history", requireNotNull(model))
+        }
+        awaitTag("settings_history_retention")
+        compose.onNodeWithTag("settings_history_running").assertIsDisplayed()
+        compose.onNodeWithTag("settings_history_retention").assertIsNotEnabled()
+        compose.onNodeWithTag("settings_compact_database").assertIsNotEnabled()
+        releaseSave.complete(Unit)
+        awaitTag("settings_history_retry")
+        assertEquals(saved, runBlocking { persisted.settings.first().historyPolicy })
+        settings.failWrites = false
+        compose.onNodeWithTag("settings_history_retry").performScrollTo().performClick()
+        compose.onNodeWithTag("settings_retention_rows_field").assertTextContains("550")
+        awaitTag("settings_retention_over_limit")
+        compose.onNodeWithTag("settings_retention_apply").performClick()
+        compose.waitUntil(5_000) { pruner.maintenance.value.revision == 2L }
+        assertEquals(HistoryPolicy(HistoryRetention.CUSTOM, 550), runBlocking { persisted.settings.first().historyPolicy })
+        compose.onNodeWithTag("settings_history_retry").assertDoesNotExist()
+        compose.onNodeWithTag("settings_history_result").assertIsDisplayed()
     }
 
     @Test
@@ -278,6 +409,7 @@ class HistorySyncSettingsUiTest {
     ) : SettingsRepository by delegate {
         override val settings: Flow<Settings> = initialSettings?.let(::MutableStateFlow) ?: delegate.settings
         var failWrites = false
+        var beforeRetentionWrite: CompletableDeferred<Unit>? = null
 
         override suspend fun setFoolPreferences(
             nick: String,
@@ -286,6 +418,12 @@ class HistorySyncSettingsUiTest {
         ) {
             if (failWrites) throw IOException("failed")
             delegate.setFoolPreferences(nick, preferences, identityRules)
+        }
+
+        override suspend fun setHistoryRetention(policy: HistoryPolicy) {
+            beforeRetentionWrite?.await()
+            if (failWrites) throw IOException("failed")
+            delegate.setHistoryRetention(policy)
         }
 
         override suspend fun setHistorySyncMode(mode: HistorySyncMode) {

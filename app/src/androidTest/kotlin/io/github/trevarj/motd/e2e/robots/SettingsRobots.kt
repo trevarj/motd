@@ -31,8 +31,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
+import io.github.trevarj.motd.data.prefs.HistoryRetention
 import io.github.trevarj.motd.data.prefs.LayoutDensity
+import io.github.trevarj.motd.data.prefs.historyPolicy
 import io.github.trevarj.motd.e2e.E2eArtifactSink
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -55,6 +60,34 @@ internal class SettingsRobot(
         assertDisplayed("settings_history_sync_sheet")
         click("settings_history_sync_balanced")
         awaitTagGone("settings_history_sync_sheet")
+    }
+
+    fun reviewHistoryRetention() {
+        val repository = DataStoreSettingsRepository(InstrumentationRegistry.getInstrumentation().targetContext)
+        val saved = runBlocking { repository.settings.first().historyPolicy }
+
+        fun select(retention: HistoryRetention) {
+            scrollToAndClick("settings_history_retention")
+            scrollToAndClick("settings_history_retention_picker")
+            scrollToAndClick("settings_history_retention_${retention.name.lowercase()}")
+        }
+
+        try {
+            select(HistoryRetention.COMPACT)
+            click("settings_retention_cancel")
+            awaitTagGone("settings_history_retention_sheet")
+            check(runBlocking { repository.settings.first().historyPolicy } == saved)
+            val next = if (saved.retention == HistoryRetention.GENEROUS) HistoryRetention.OFF else HistoryRetention.GENEROUS
+            select(next)
+            click("settings_retention_apply")
+            awaitTagGone("settings_history_retention_sheet")
+            assertDisplayed("settings_history_result")
+            compose.onNodeWithTag("settings_history_retry").assertDoesNotExist()
+            check(runBlocking { repository.settings.first().historyPolicy } == saved.copy(retention = next))
+            click("settings_history_dismiss")
+        } finally {
+            runBlocking { repository.setHistoryRetention(saved) }
+        }
     }
 
     fun appearance() = scrollToAndClick("settings_category_appearance")

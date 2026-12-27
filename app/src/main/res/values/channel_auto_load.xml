@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_channel_auto_load">Channel Auto-Load</string>
+    <string name="settings_channel_auto_load_desc">Limit automatic image and video downloads in channels. Tap an item to load it anyway.</string>
+    <string name="settings_channel_images">Images</string>
+    <string name="settings_channel_videos">Videos</string>
+    <string name="settings_channel_limit">Limit per item</string>
+    <string name="settings_channel_limit_mb">%1$d MB</string>
+    <string name="settings_search_keywords_channel_auto_load">automatic downloads autoload media budget size cap limit per item images videos %1$s</string>
+</resources>

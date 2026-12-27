@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -40,6 +41,8 @@ import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatFolderEntity
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.db.ChatListSend
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
@@ -428,6 +431,39 @@ class ChatListUnreadNavigationUiTest {
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
     }
 
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun reviewOpensTheBuriedSendButDraftAndOrdinaryRowsOpenNormally() {
+        val affected = row(1, 0).copy(hasDraft = true, pendingSend = ChatListSend(71, 420, ComposerDelivery.UNCERTAIN), previewTime = 900)
+        buffers.chats.value = listOf(affected, row(2, 0).copy(pendingSend = ChatListSend(72, 500, ComposerDelivery.QUEUED)))
+        launchList()
+
+        fun choose(view: BuiltInChatView) {
+            compose.onNodeWithTag("chatlist_more").performClick()
+            compose.onNodeWithTag("chatlist_views_open").performClick()
+            compose.onNodeWithTag("chatlist_view_${view.id}").performScrollTo().performClick()
+        }
+
+        compose.onNodeWithTag("chatlist_row_draft", true).assertIsDisplayed()
+        for (view in listOf(BuiltInChatView.ALL, BuiltInChatView.DRAFTS, BuiltInChatView.NEEDS_SENDING_ATTENTION)) {
+            if (view != BuiltInChatView.ALL) {
+                choose(view)
+                compose.onNodeWithTag("chatlist_row_2").assertDoesNotExist()
+            }
+            compose.onNodeWithTag("chatlist_row_1").performClick()
+            compose.runOnIdle {
+                val route = nav.currentBackStackEntry!!.toRoute<ChatRoute>()
+                assertEquals(1L, route.bufferId)
+                val review = view == BuiltInChatView.NEEDS_SENDING_ATTENTION
+                assertEquals(if (review) 71L else null, route.jumpToEventId)
+                assertEquals(if (review) 420L else 0L, route.jumpToTime)
+                nav.popBackStack()
+            }
+        }
+        compose.runOnIdle { buffers.chats.value = listOf(affected.copy(pendingSend = null)) }
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
+    }
+
     private fun enableUnread() {
         compose.onNodeWithTag("chatlist_more").performClick()
         compose.onNodeWithTag("chatlist_views_open").performClick()
@@ -483,6 +519,9 @@ class ChatListUnreadNavigationUiTest {
                                     onOpenSavedMessages = { controller.navigate(SavedMessagesRoute) },
                                     onOpenScheduledMessages = { controller.navigate(ScheduledMessagesRoute()) },
                                     onOpenBuffer = { controller.openChat(ChatRoute(it), replaceCurrentChat = false) },
+                                    onOpenMessage = { id, event, time ->
+                                        controller.openChat(ChatRoute(id, jumpToEventId = event, jumpToTime = time), replaceCurrentChat = false)
+                                    },
                                     onKeyboardNavigate = { action, hardware ->
                                         controller.openKeyboardChat(entry, false, hardware) { model.keyboardTarget(action, null) }
                                     },
@@ -506,6 +545,9 @@ class ChatListUnreadNavigationUiTest {
                                     audioViewModel = audio,
                                     selectedBufferId = route.bufferId,
                                     onOpenBuffer = { controller.openChat(ChatRoute(it), replaceCurrentChat = true) },
+                                    onOpenMessage = { id, event, time ->
+                                        controller.openChat(ChatRoute(id, jumpToEventId = event, jumpToTime = time), replaceCurrentChat = true)
+                                    },
                                     onKeyboardNavigate = navigate,
                                 )
                             },

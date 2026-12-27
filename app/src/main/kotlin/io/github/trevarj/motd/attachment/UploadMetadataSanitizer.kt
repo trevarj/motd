@@ -42,7 +42,10 @@ class UploadMetadataSanitizer
             stripMetadata: Boolean = true,
             stagingDirectory: File? = null,
         ): PreparedUpload {
-            val reviewed = (source as? AttachmentSource.LocalFile)?.takeIf { stagingDirectory == null && it.reviewedImage != null }
+            val reviewed =
+                (source as? AttachmentSource.LocalFile)?.takeIf {
+                    it.reviewedImage != null && (stagingDirectory == null || it.reviewedImage.edited)
+                }
             val lease = reviewed?.let { it.reviewedImage?.retain() ?: throw IOException("Image review is no longer available") }
             var prepared: PreparedUpload? = null
             try {
@@ -78,6 +81,17 @@ class UploadMetadataSanitizer
                     copyInput(source, input, limitBytes)
                 } else if (!input.isFile || input.length() != reviewed.size || input.length() > limitBytes) {
                     throw UploadException("Reviewed image is unavailable or exceeds the configured upload limit")
+                }
+                // Freeze the verified bytes before any network call. The reviewed path might be
+                // replaced during a retry; neither the request nor its Recent may reopen it.
+                val snapshot = reviewed?.reviewedImage
+                if (snapshot != null && snapshot.edited) {
+                    val frozen = File.createTempFile("upload-edited-", ".tmp", directory)
+                    output = frozen
+                    frozen.outputStream().use { snapshot.verify(it) }
+                    currentCoroutineContext().ensureActive()
+                    retained = frozen
+                    return PreparedUpload(AttachmentSource.LocalFile(frozen, reviewed.name, reviewed.mimeType), frozen, lease)
                 }
                 currentCoroutineContext().ensureActive()
                 val media =

@@ -26,6 +26,8 @@ import io.github.trevarj.motd.attachment.compressUploadVideo
 import io.github.trevarj.motd.attachment.isHostedImage
 import io.github.trevarj.motd.attachment.sizeOrNull
 import io.github.trevarj.motd.attachment.stripsHostedUploadMetadata
+import io.github.trevarj.motd.ui.imageviewer.ImageEditorSession
+import io.github.trevarj.motd.ui.imageviewer.supportsEditing
 import io.github.trevarj.motd.ui.share.PendingShare
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -84,6 +86,7 @@ class AttachmentViewModel
         private var job: Job? = null
         private var uploadingReview: HostedImageSnapshot? = null
         private val reviews = mutableMapOf<String, HostedImageSnapshot>()
+        private val editors = mutableMapOf<String, ImageEditorSession>()
         private val _batchRequest = MutableStateFlow<AttachmentBatchRequest?>(null)
         internal val batchRequest = _batchRequest.asStateFlow()
         private val _batchReview = MutableStateFlow<AttachmentBatchReview?>(null)
@@ -503,7 +506,7 @@ class AttachmentViewModel
                 val captured = lease.use { HostedImageSnapshot.captureBatch(context, current, destination.config.sizeLimitBytes) }
                 snapshot = captured
                 val actual = current.copy(mimeType = captured.source.mimeType, size = captured.source.size)
-                val digest = checkNotNull(captured.contentDigest)
+                val digest = captured.contentDigest
                 if (compressed == null) reviewedRow = inspected.copy(source = actual, reviewedDigest = digest)
                 val changed =
                     (compressed?.name ?: source.name) != actual.name ||
@@ -607,12 +610,35 @@ class AttachmentViewModel
 
         internal fun reviewedImage(session: String): HostedImageSnapshot? = reviews[session]
 
+        internal fun imageEditor(session: String): ImageEditorSession? = editors[session]
+
+        internal fun editImage(
+            session: String,
+            snapshot: HostedImageSnapshot,
+        ): ImageEditorSession? {
+            if (reviews[session] !== snapshot || !snapshot.supportsEditing || job != null) return null
+            return editors.getOrPut(session) { ImageEditorSession(snapshot, viewModelScope) }
+        }
+
+        internal fun finishImageEdit(
+            session: String,
+            editor: ImageEditorSession,
+            accept: Boolean,
+        ): HostedImageSnapshot? {
+            if (editors[session] !== editor || reviews[session] !== editor.source) return null
+            val chosen = if (accept) editor.takeResult() ?: return null else editor.source
+            editors.remove(session)?.close()
+            replaceReviewedImage(session, chosen)
+            return chosen
+        }
+
         internal fun replaceReviewedImage(
             session: String,
             snapshot: HostedImageSnapshot? = null,
         ) {
             val old = reviews[session]
             if (old === snapshot) return
+            editors.remove(session)?.close()
             if (old != null && uploadingReview === old) {
                 cancel()
                 clearError()
@@ -622,6 +648,8 @@ class AttachmentViewModel
         }
 
         override fun onCleared() {
+            editors.values.forEach { it.close() }
+            editors.clear()
             reviews.values.forEach { it.close() }
             reviews.clear()
             _batchReview.value?.rows?.forEach(AttachmentBatchRow::closeCompression)
@@ -669,7 +697,8 @@ class AttachmentViewModel
                                 override.copy(stripMetadata = stripMetadata)
                             }
                         _attempt.value = AttachmentAttempt(source, destination, context.copy(allowOriginalMetadata = false), replaceDraft)
-                        uploader.upload(source, destination, context).collect { update ->
+                        val consent = if (review?.edited == true) context.copy(allowOriginalMetadata = false) else context
+                        uploader.upload(source, destination, consent).collect { update ->
                             _progress.value = update
                             if (update is UploadProgress.Complete) {
                                 _attempt.value = null
@@ -680,11 +709,12 @@ class AttachmentViewModel
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Throwable) {
+                        val edited = review?.edited == true
                         _error.value =
                             AttachmentError(
-                                failure.message,
+                                failure.message.takeUnless { edited && failure is MetadataNotSupportedException },
                                 (failure as? OffHostUploadException)?.networkId,
-                                failure is MetadataNotSupportedException,
+                                failure is MetadataNotSupportedException && !edited,
                             )
                     } finally {
                         if (job === coroutineContext[Job]) {

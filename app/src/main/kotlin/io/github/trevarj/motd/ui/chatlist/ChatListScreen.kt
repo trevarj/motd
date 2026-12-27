@@ -5,9 +5,7 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -21,7 +19,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -50,7 +47,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -94,6 +90,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Unarchive
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -162,6 +159,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -228,6 +226,7 @@ import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.ChatListSwipeAction
+import io.github.trevarj.motd.data.prefs.ChatViewActivity
 import io.github.trevarj.motd.data.prefs.ChatViewOrder
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.MentionsPlacement
@@ -262,7 +261,9 @@ import io.github.trevarj.motd.ui.theme.LocalSpacing
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import io.github.trevarj.motd.ui.theme.contrastRatio
 import io.github.trevarj.motd.ui.theme.cornerRadius
+import io.github.trevarj.motd.ui.theme.ensureContrast
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.Job
@@ -274,6 +275,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.components.EffectDropdownMenu as DropdownMenu
@@ -304,6 +306,7 @@ private val ViewsWindow by lazy(LazyThreadSafetyMode.NONE) {
 @Composable
 internal fun ChatListScreen(
     onOpenBuffer: (Long) -> Unit = {},
+    onOpenMessage: (bufferId: Long, eventId: Long, serverTime: Long) -> Unit,
     onOpenAudioOrigin: (AudioPlaybackOrigin) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
@@ -438,6 +441,8 @@ internal fun ChatListScreen(
         onAudioSpeed = audioViewModel::setSpeed,
         onOpenAudioOrigin = onOpenAudioOrigin,
         onOpenBuffer = onOpenBuffer,
+        onOpenMessage = onOpenMessage,
+        appContentVisible = appContentVisible,
         onOpenSettings = onOpenSettings,
         availableUpdateVersion = availableUpdateVersion,
         onOpenUpdate = onOpenUpdate,
@@ -497,10 +502,6 @@ internal fun defaultChatBufferId(rows: List<ChatListRow>): Long? =
                 .thenBy(ChatListRow::bufferId),
         )?.bufferId
 
-/**
- * The top bar's transition key: title/actions cross-fade only when the mode itself changes, so a
- * count tick or scoped-name change within a mode updates its text without re-animating.
- */
 private enum class ChatListTopBarMode { SELECTION, INVITATIONS, ARCHIVE, SCOPED, DEFAULT }
 
 private fun chatListTopBarMode(
@@ -598,6 +599,8 @@ internal fun ChatListContent(
     presenceStates: StateFlow<Map<PresenceKey, PresenceState>>? = null,
     onUpdateChatViews: UpdateViews = {},
     onDefaultBufferAvailable: ((Long) -> Unit)? = null,
+    onOpenMessage: ((bufferId: Long, eventId: Long, serverTime: Long) -> Unit)? = null,
+    appContentVisible: Boolean = true,
     availableUpdateVersion: String? = null,
     onOpenUpdate: (() -> Unit)? = null,
 ) {
@@ -674,8 +677,13 @@ internal fun ChatListContent(
             )
         }
     val displayedRows = presentation.rows
+    // A preview belongs to this route and scope, never to a restored task or a replacement pane.
+    val previewAllowed = ordinaryList && appContentVisible && newConversationSheetActive()
+    var previewId by remember(previewAllowed, chatViews.activeId, state.selectedNetworkId, effectiveFolderId, selectedBufferId) { mutableStateOf<Long?>(null) }
+    val previewRoom = previewId?.takeIf { id -> previewAllowed && displayedRows.any { it.bufferId == id } }
     if (onDefaultBufferAvailable != null && selectedBufferId == null && !state.loading && ordinaryList) {
         LaunchedEffect(presentation, onDefaultBufferAvailable) {
+            if (previewId != null) return@LaunchedEffect
             val candidates = if (viewActive) presentation.navigationRows(foolsExpansion.value) else state.rows
             defaultChatBufferId(candidates)?.let(onDefaultBufferAvailable)
         }
@@ -705,14 +713,8 @@ internal fun ChatListContent(
     val showTitleStatus = titleIssueCount > 0 || titleConnecting || titleSyncing != null
     val titleActivityVisibility = remember { MutableTransitionState(showTitleStatus) }
     val compactDefaultTitle = showTitleStatus || titleActivityVisibility.currentState || !titleActivityVisibility.isIdle
-    // Exit latches: the selection empties and the scope name nulls on the same frame their mode
-    // leaves, so the outgoing top-bar content holds the last real value while it fades.
-    var lastSelectedRows by remember { mutableStateOf(listOf<ChatListRow>()) }
-    if (selectedRows.isNotEmpty()) lastSelectedRows = selectedRows
-    var lastScopeName by remember { mutableStateOf("") }
     val networkName = state.selectedNetworkName
     val networkUnavailable = state.selectedNetworkId != null && networkName == null
-    if (state.selectedNetworkId != null) lastScopeName = networkName ?: stringResource(R.string.chatlist_views_network_unavailable)
     var confirmRemoval by remember { mutableStateOf(false) }
     var swipeRemoval by remember { mutableStateOf<ChatListRow?>(null) }
     var archiveRevealSignal by rememberSaveable(state.selectedNetworkId) { mutableIntStateOf(0) }
@@ -722,7 +724,7 @@ internal fun ChatListContent(
     val keyboardBlocked =
         archiveMode || invitationMode || selectionActive || drawerState.currentValue != DrawerValue.Closed ||
             drawerState.targetValue != DrawerValue.Closed || showSheet || showMarkAllReadDialog || showFolderAssignment ||
-            showViews || showActivitySheet || confirmRemoval || swipeRemoval != null
+            showViews || showActivitySheet || confirmRemoval || swipeRemoval != null || previewRoom != null
     val blocksDetailKeyboard = keyboardBlocked || moreOpen || showShortcuts
     DisposableEffect(blocksDetailKeyboard) {
         if (blocksDetailKeyboard) onKeyboardBlockedChange(true)
@@ -765,10 +767,11 @@ internal fun ChatListContent(
 
     LaunchedEffect(displayedRows) {
         selectedIds = pruneSelectedIds(selectedIds, displayedRows)
+        if (previewId != null && displayedRows.none { it.bufferId == previewId }) previewId = null
         if (confirmRemoval && orderedSelectedRows(displayedRows, selectedIds).isEmpty()) confirmRemoval = false
     }
 
-    BackHandler(enabled = !showActivitySheet && !showViews && (drawerState.isOpen || selectionActive || archiveMode || invitationMode)) {
+    BackHandler(enabled = !showActivitySheet && !showViews && previewRoom == null && (drawerState.isOpen || selectionActive || archiveMode || invitationMode)) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             selectionActive -> selectedIds = emptyList()
@@ -881,51 +884,48 @@ internal fun ChatListContent(
                         backdrop = folderBackdrop,
                         snowPlayback = seasonalPlayback.takeIf { season?.kind == SeasonalWordmarkKind.CHRISTMAS },
                         title = {
-                            Box(Modifier.fillMaxWidth().testTag("chatlist_header")) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = if (selectionActive) 4.dp else 8.dp)
+                                    .testTag("chatlist_header"),
+                            ) {
                                 Column {
-                                    AnimatedContent(
-                                        targetState = topBarMode,
-                                        transitionSpec = {
-                                            // Only contextual mode changes cross-fade; title hosts retain their geometry.
-                                            (fadeIn(MotdMotion.microFadeIn) togetherWith fadeOut(MotdMotion.microFadeOut)).using(null)
-                                        },
-                                        label = "chatlist_top_bar_title",
-                                    ) { mode ->
-                                        when (mode) {
-                                            ChatListTopBarMode.SELECTION -> {
-                                                // Keep the count on one line even when the action row grows.
-                                                Text(
-                                                    pluralStringResource(R.plurals.chatlist_selected_count, lastSelectedRows.size, lastSelectedRows.size),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp),
-                                                    modifier = Modifier.testTag("chatlist_selection_title"),
-                                                )
-                                            }
+                                    when (topBarMode) {
+                                        ChatListTopBarMode.SELECTION -> {
+                                            Spacer(Modifier.height(ChatListStatusCueSize))
+                                            Text(
+                                                pluralStringResource(R.plurals.chatlist_selected_count, selectedRows.size, selectedRows.size),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp),
+                                                modifier = Modifier.testTag("chatlist_selection_title"),
+                                            )
+                                        }
 
-                                            ChatListTopBarMode.INVITATIONS -> {
-                                                Text(text = stringResource(R.string.chatlist_invitations), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            }
+                                        ChatListTopBarMode.INVITATIONS -> {
+                                            Text(text = stringResource(R.string.chatlist_invitations), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
 
-                                            ChatListTopBarMode.ARCHIVE -> {
-                                                Text(text = stringResource(R.string.chatlist_archived_chats), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            }
+                                        ChatListTopBarMode.ARCHIVE -> {
+                                            Text(text = stringResource(R.string.chatlist_archived_chats), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
 
-                                            ChatListTopBarMode.SCOPED -> {
-                                                Text(text = lastScopeName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("chatlist_title"))
-                                            }
+                                        ChatListTopBarMode.SCOPED -> {
+                                            val title = networkName ?: stringResource(R.string.chatlist_views_network_unavailable)
+                                            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("chatlist_title"))
+                                        }
 
-                                            ChatListTopBarMode.DEFAULT -> {
-                                                // ponytail: measure the full title even while its visible glyphs move/compact.
-                                                Text(
-                                                    text = stringResource(R.string.app_name),
-                                                    style = MaterialTheme.typography.titleLarge,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.alpha(0f).clearAndSetSemantics {},
-                                                )
-                                            }
+                                        ChatListTopBarMode.DEFAULT -> {
+                                            // ponytail: measure the full title even while its visible glyphs move/compact.
+                                            Text(
+                                                text = stringResource(R.string.app_name),
+                                                style = MaterialTheme.typography.titleLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+                                            )
                                         }
                                     }
                                     ChatListTitleActivityStatus(
@@ -964,46 +964,28 @@ internal fun ChatListContent(
                                 },
                                 modifier = Modifier.testTag("chatlist_selection_close"),
                             ) {
-                                // One IconButton across every mode (it owns the close/back/menu tag);
-                                // only the glyph cross-fades when the mode changes what it means.
-                                Crossfade(
-                                    targetState = if (selectionActive || archiveMode || invitationMode) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Menu,
-                                    animationSpec = MotdMotion.microFadeIn,
-                                    label = "chatlist_nav_icon",
-                                ) { icon ->
-                                    Icon(
-                                        icon,
-                                        contentDescription =
-                                            stringResource(
-                                                if (selectionActive) {
-                                                    R.string.chatlist_selection_close
-                                                } else if (archiveMode || invitationMode) {
-                                                    R.string.action_back
-                                                } else {
-                                                    R.string.drawer_open
-                                                },
-                                            ),
-                                    )
-                                }
+                                Icon(
+                                    if (selectionActive || archiveMode || invitationMode) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Menu,
+                                    contentDescription =
+                                        stringResource(
+                                            if (selectionActive) {
+                                                R.string.chatlist_selection_close
+                                            } else if (archiveMode || invitationMode) {
+                                                R.string.action_back
+                                            } else {
+                                                R.string.drawer_open
+                                            },
+                                        ),
+                                )
                             }
                         },
                         actions = {
-                            AnimatedContent(
-                                targetState = topBarMode,
-                                transitionSpec = {
-                                    // Cross-fade only; using(null) drops the default SizeTransform so
-                                    // the bar never pumps when the action set changes width.
-                                    (fadeIn(MotdMotion.microFadeIn) togetherWith fadeOut(MotdMotion.microFadeOut)).using(null)
-                                },
-                                label = "chatlist_top_bar_actions",
-                            ) { mode ->
+                            key(topBarMode) {
                                 Row {
-                                    when (mode) {
+                                    when (topBarMode) {
                                         ChatListTopBarMode.SELECTION -> {
-                                            // Glyph targets read the exit latch; the actions themselves
-                                            // still apply to the live selection.
-                                            val pinTarget = aggregateToggleTarget(lastSelectedRows) { it.pinned }
-                                            val muteTarget = aggregateToggleTarget(lastSelectedRows) { it.muted }
+                                            val pinTarget = aggregateToggleTarget(selectedRows) { it.pinned }
+                                            val muteTarget = aggregateToggleTarget(selectedRows) { it.muted }
                                             var overflowOpen by remember { mutableStateOf(false) }
                                             // Only the three most-reached-for actions stay inline; pin and
                                             // archive move behind "more" so a growing action set never
@@ -1054,6 +1036,19 @@ internal fun ChatListContent(
                                                         }
                                                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                                                     }
+                                                    val preview = selectedRows.singleOrNull()
+                                                    if (previewAllowed && preview != null && preview.type != BufferType.SERVER) {
+                                                        DropdownMenuItem(
+                                                            text = { Text(stringResource(R.string.chat_peek)) },
+                                                            leadingIcon = { Icon(Icons.Outlined.Visibility, contentDescription = null) },
+                                                            modifier = Modifier.testTag("chatlist_selection_preview"),
+                                                            onClick = {
+                                                                overflowOpen = false
+                                                                selectedIds = emptyList()
+                                                                previewId = preview.bufferId
+                                                            },
+                                                        )
+                                                    }
                                                     if (dottedSelectedRows.isNotEmpty()) {
                                                         DropdownMenuItem(
                                                             text = {
@@ -1098,7 +1093,7 @@ internal fun ChatListContent(
                                                             },
                                                         )
                                                     }
-                                                    val anchorTarget = aggregateToggleTarget(lastSelectedRows) { it.anchorOrder != null }
+                                                    val anchorTarget = aggregateToggleTarget(selectedRows) { it.anchorOrder != null }
                                                     DropdownMenuItem(
                                                         text = { Text(stringResource(if (anchorTarget) R.string.anchor_chat else R.string.unanchor_chat)) },
                                                         leadingIcon = { Icon(Icons.Outlined.Anchor, contentDescription = null) },
@@ -1385,6 +1380,8 @@ internal fun ChatListContent(
                                 foolsExpansion = foolsExpansion,
                                 multiNetwork = showNetworkChip,
                                 onOpenBuffer = onOpenBuffer,
+                                onPreview = if (previewAllowed && !selectionActive) ({ id -> previewId = id }) else null,
+                                onReviewSend = onOpenMessage.takeIf { rules.activity == ChatViewActivity.NEEDS_SENDING_ATTENTION },
                                 onReorderAnchored = onReorderAnchored,
                                 allowAnchorReorder = !rules.restrictsMembership,
                                 onSwipe = { row ->
@@ -1481,6 +1478,19 @@ internal fun ChatListContent(
                     }
                 }
             }
+        }
+
+        if (previewRoom != null) {
+            ChatPeekSheet(
+                bufferId = previewRoom,
+                onDismiss = { previewId = null },
+                onOpenBuffer = { canonicalId ->
+                    if (previewId == previewRoom && newConversationSheetActive()) {
+                        previewId = null
+                        onOpenBuffer(canonicalId)
+                    }
+                },
+            )
         }
 
         if (showViews) {
@@ -2110,6 +2120,8 @@ private fun ChatList(
     friends: Set<String>,
     multiNetwork: Boolean,
     onOpenBuffer: (Long) -> Unit,
+    onPreview: ((Long) -> Unit)?,
+    onReviewSend: ((Long, Long, Long) -> Unit)?,
     onSwipe: (ChatListRow) -> Unit,
     onReorderAnchored: (List<Long>) -> Unit,
     allowAnchorReorder: Boolean,
@@ -2576,6 +2588,8 @@ private fun ChatList(
                                     syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                     activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
                                     observeTyping = observeRowTyping,
+                                    onPreview = onPreview,
+                                    onReviewSend = onReviewSend,
                                 )
                             }
                         }
@@ -2618,6 +2632,8 @@ private fun ChatList(
                             syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                             activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
                             observeTyping = observeRowTyping,
+                            onPreview = onPreview,
+                            onReviewSend = onReviewSend,
                             modifier =
                                 Modifier.animateItem(
                                     fadeInSpec = ChatListItemMotion.fadeInSpec,
@@ -2662,6 +2678,8 @@ private fun ChatList(
                                     syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                     activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
                                     observeTyping = observeRowTyping,
+                                    onPreview = onPreview,
+                                    onReviewSend = onReviewSend,
                                     modifier =
                                         Modifier.animateItem(
                                             fadeInSpec = ChatListItemMotion.fadeInSpec,
@@ -2703,6 +2721,8 @@ private fun ChatList(
                                 syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                 activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
                                 observeTyping = observeRowTyping,
+                                onPreview = onPreview,
+                                onReviewSend = onReviewSend,
                                 modifier =
                                     Modifier.animateItem(
                                         fadeInSpec = ChatListItemMotion.fadeInSpec,
@@ -2752,6 +2772,8 @@ private fun ChatList(
                                 syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                 activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
                                 observeTyping = observeRowTyping,
+                                onPreview = onPreview,
+                                onReviewSend = onReviewSend,
                                 modifier =
                                     Modifier.animateItem(
                                         fadeInSpec = ChatListItemMotion.fadeInSpec,
@@ -2839,6 +2861,8 @@ private fun ChatList(
                                         syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                         activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
                                         observeTyping = observeRowTyping,
+                                        onPreview = onPreview,
+                                        onReviewSend = onReviewSend,
                                     )
                                 }
                             }
@@ -3422,6 +3446,18 @@ private fun FoolsSectionHeader(
     }
 }
 
+private class ChatListSwipeReveal(
+    private val durationScale: MotionDurationScale?,
+) {
+    var distancePx by mutableFloatStateOf(0f)
+    var thresholdPx by mutableFloatStateOf(0f)
+    var armed by mutableStateOf(false)
+    var accent by mutableFloatStateOf(0f)
+
+    val motionEnabled get() = durationScale?.scaleFactor != 0f
+    val progress get() = if (distancePx > 0f) (distancePx / thresholdPx).coerceAtMost(1f) else 0f
+}
+
 @Composable
 internal fun SelectableChatListRow(
     row: ChatListRow,
@@ -3441,14 +3477,16 @@ internal fun SelectableChatListRow(
     syncIndicator: ChatListSyncIndicator = ChatListSyncIndicator.NONE,
     activityRecoveryInProgress: Boolean = false,
     observeTyping: ((ChatListRow) -> StateFlow<List<String>>?)? = null,
+    onPreview: ((Long) -> Unit)? = null,
+    onReviewSend: ((Long, Long, Long) -> Unit)? = null,
 ) {
     val typingNicks = remember(observeTyping, row.bufferId, row.networkId, row.type) { observeTyping?.invoke(row) }
     val currentSwipe by rememberUpdatedState(onSwipe)
     val swipeEnabled = !selectionActive && swipeAction != ChatListSwipeAction.NONE
     val layoutDirection = LocalLayoutDirection.current
     val haptics by rememberUpdatedState(LocalHapticFeedback.current)
-    var distancePx by remember(row.bufferId, archiveMode, swipeAction, swipeEnabled, layoutDirection) { mutableFloatStateOf(0f) }
-    var armed by remember(row.bufferId, archiveMode, swipeAction, swipeEnabled, layoutDirection) { mutableStateOf(false) }
+    val durationScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
+    val reveal = remember(row.bufferId, archiveMode, swipeAction, swipeEnabled, layoutDirection) { ChatListSwipeReveal(durationScale) }
     Box(
         modifier =
             modifier
@@ -3458,8 +3496,17 @@ internal fun SelectableChatListRow(
                     if (!swipeEnabled) return@pointerInput
                     coroutineScope {
                         val animationScope = this
+                        val motionContext = durationScale ?: EmptyCoroutineContext
                         var settleJob: Job? = null
+                        var accentJob: Job? = null
                         var committing = false
+
+                        fun stopAccent() {
+                            accentJob?.cancel()
+                            accentJob = null
+                            reveal.accent = 0f
+                        }
+
                         try {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -3483,66 +3530,90 @@ internal fun SelectableChatListRow(
                                         // Keep the enclosing drawer from taking a horizontal drag on a card.
                                         change.consume()
                                         settleJob?.cancel()
-                                        distancePx = (distancePx + overSlop * direction).coerceIn(0f, width)
+                                        reveal.thresholdPx = threshold
+                                        reveal.distancePx = (reveal.distancePx + overSlop * direction).coerceIn(0f, width)
                                     } ?: return@awaitEachGesture
 
                                 fun updateArmed() {
-                                    armed = distancePx >= (if (armed) disarmThreshold else threshold)
-                                    if (armed && !hapticSent) {
+                                    val wasArmed = reveal.armed
+                                    reveal.armed = reveal.distancePx >= (if (wasArmed) disarmThreshold else threshold)
+                                    if (wasArmed && !reveal.armed) stopAccent()
+                                    if (reveal.armed && !hapticSent) {
                                         hapticSent = true
                                         haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                        if (reveal.motionEnabled) {
+                                            accentJob =
+                                                animationScope.launch(motionContext) {
+                                                    animate(0f, 1f, animationSpec = MotdMotion.microFadeIn) { t, _ ->
+                                                        reveal.accent = 4f * t * (1f - t)
+                                                    }
+                                                }
+                                        }
                                     }
                                 }
 
                                 updateArmed()
                                 val completed =
                                     horizontalDrag(drag.id) { change ->
-                                        distancePx = (distancePx + change.positionChange().x * direction).coerceIn(0f, width)
+                                        reveal.distancePx = (reveal.distancePx + change.positionChange().x * direction).coerceIn(0f, width)
                                         change.consume()
                                         updateArmed()
                                     }
-                                committing = completed && armed
-                                armed = committing
-                                val releasedDistance = distancePx
+                                committing = completed && reveal.armed
+                                reveal.armed = committing
+                                if (!committing) stopAccent()
+                                val releasedDistance = reveal.distancePx
                                 val targetDistance = if (committing && swipeAction == ChatListSwipeAction.ARCHIVE) width else 0f
                                 settleJob =
-                                    animationScope.launch {
-                                        if (releasedDistance != targetDistance) {
+                                    animationScope.launch(motionContext) {
+                                        if (releasedDistance != targetDistance && reveal.motionEnabled) {
                                             animate(
                                                 releasedDistance,
                                                 targetDistance,
                                                 animationSpec = MotdMotion.archiveSettleSpec(abs(targetDistance - releasedDistance) / width),
-                                            ) { value, _ -> distancePx = value }
+                                            ) { value, _ -> reveal.distancePx = value }
                                         }
-                                        distancePx = 0f
-                                        armed = false
+                                        stopAccent()
+                                        reveal.distancePx = 0f
+                                        reveal.armed = false
                                         if (committing) currentSwipe()
                                         committing = false
                                     }
                             }
                         } finally {
-                            distancePx = 0f
-                            armed = false
+                            stopAccent()
+                            reveal.distancePx = 0f
+                            reveal.armed = false
                         }
                     }
                 }.testTag("chatlist_swipe_${row.bufferId}"),
     ) {
         Box(Modifier.matchParentSize()) {
-            ChatListSwipeBackground(row, swipeAction, archiveMode) { armed }
+            ChatListSwipeBackground(row, swipeAction, archiveMode, reveal)
         }
         // Keep the normal foreground opaque so the action affordance appears only during drag.
         Box(
             modifier =
                 Modifier
-                    .offset { IntOffset(-distancePx.roundToInt(), 0) }
+                    .offset { IntOffset(-reveal.distancePx.roundToInt(), 0) }
                     .background(MaterialTheme.colorScheme.surface)
                     .testTag("chatlist_row_surface_${row.bufferId}"),
         ) {
             ChatListRowItem(
                 row = row,
                 showNetworkChip = multiNetwork,
-                onClick = { if (selectionActive) onToggleSelection(row.bufferId) else onOpenBuffer(row.bufferId) },
+                onClick = {
+                    val send = row.pendingSend
+                    when {
+                        selectionActive -> onToggleSelection(row.bufferId)
+                        onReviewSend != null && send?.needsAttention == true -> onReviewSend(row.bufferId, send.eventId, send.serverTime)
+                        else -> onOpenBuffer(row.bufferId)
+                    }
+                },
                 onLongClick = { onStartSelection(row.bufferId) },
+                onPreview = onPreview,
+                showComposerSignals = true,
+                showSendStatus = onReviewSend != null,
                 isFriend = isFriend,
                 presence = presence,
                 selected = selected,
@@ -3560,6 +3631,8 @@ const val CHAT_LIST_TITLE_ACTIVITY_TAG = "chatlist_title_activity"
 const val CHAT_LIST_TITLE_PROGRESS_TAG = "chatlist_title_progress"
 const val CHAT_LIST_TITLE_STATUS_TEXT_TAG = "chatlist_title_status_text"
 const val CHAT_LIST_TITLE_ATTENTION_TAG = "chatlist_title_attention"
+
+private val ChatListStatusCueSize = 12.dp
 
 @Composable
 internal fun ChatListDefaultTitle(
@@ -3638,15 +3711,12 @@ internal fun ChatListTitleActivityStatus(
     val displayedWarningOnly = if (label != null) warningOnly else lastWarningOnly
     val displayedAttention = if (label != null) attention else lastAttention
     val textStyle = MaterialTheme.typography.bodySmall
-    val cueTopInset = maxOf(0.dp, (with(LocalDensity.current) { textStyle.lineHeight.toDp() } - 12.dp) / 2f)
+    val cueTopInset = if (compact) 0.dp else maxOf(0.dp, (with(LocalDensity.current) { textStyle.lineHeight.toDp() } - ChatListStatusCueSize) / 2f)
     val placeholderModifier = Modifier.alpha(0f).clearAndSetSemantics {}
     Box(Modifier.fillMaxWidth()) {
         // ponytail: native maximum-headline measurement, not activity, owns subtitle height.
-        Spacer(Modifier.size(12.dp).clearAndSetSemantics {})
-        if (compact) {
-            // Selection keeps all four actions and a readable native cue, not squeezed text.
-            Text(" ", style = textStyle, maxLines = 1, modifier = placeholderModifier)
-        } else {
+        Spacer(Modifier.size(ChatListStatusCueSize).clearAndSetSemantics {})
+        if (!compact) {
             Box(Modifier.fillMaxWidth().padding(start = 16.dp)) {
                 // Wrapping is intentional at accessible font scales; never cap/shrink the font/count.
                 // Reserve the native count envelope, not the currently displayed digit count.
@@ -3677,7 +3747,7 @@ internal fun ChatListTitleActivityStatus(
         ) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) {
                 // Keep the cue beside the first text line, even when the reserved subtitle wraps.
-                val cueModifier = Modifier.padding(top = cueTopInset).size(12.dp)
+                val cueModifier = Modifier.padding(top = cueTopInset).size(ChatListStatusCueSize)
                 val cueColor = if (displayedAttention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, minimumContrast = 3.0)
                 if (displayedWarningOnly) {
                     Icon(
@@ -3731,9 +3801,7 @@ private fun ChatListTopBar(
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent,
         )
-    var titleHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val expandedHeight = maxOf(TopAppBarDefaults.TopAppBarExpandedHeight, with(density) { titleHeightPx.toDp() } + 16.dp)
     val backing = modifier.folderCapsuleBackdrop(backdrop, RectangleShape)
     val decorated =
         if (snowPlayback != null) {
@@ -3743,15 +3811,9 @@ private fun ChatListTopBar(
         }
     TopAppBar(
         modifier = decorated,
-        title = {
-            // Measure natural font/wrapping height independently of the app bar's current height.
-            Box(Modifier.wrapContentHeight(unbounded = true).onSizeChanged { titleHeightPx = it.height }) {
-                title()
-            }
-        },
+        title = title,
         navigationIcon = navigationIcon,
         actions = actions,
-        expandedHeight = expandedHeight,
         colors = colors,
     )
 }
@@ -3761,7 +3823,14 @@ internal fun ChatListSwipeBackground(
     row: ChatListRow,
     action: ChatListSwipeAction,
     archiveMode: Boolean,
-    isArmed: () -> Boolean = { true },
+) = ChatListSwipeBackground(row, action, archiveMode, reveal = null)
+
+@Composable
+private fun ChatListSwipeBackground(
+    row: ChatListRow,
+    action: ChatListSwipeAction,
+    archiveMode: Boolean,
+    reveal: ChatListSwipeReveal?,
 ) {
     if (action == ChatListSwipeAction.NONE) return
     val icon =
@@ -3785,26 +3854,57 @@ internal fun ChatListSwipeBackground(
             },
         )
     val destructive = action == ChatListSwipeAction.DELETE
-    val armed = isArmed()
     val colors = MaterialTheme.colorScheme
-    val fill = if (destructive) colors.errorContainer else colors.secondaryContainer
+    val fill = (if (destructive) colors.errorContainer else colors.secondaryContainer).compositeOver(colors.surface)
     val restingFill = lerp(colors.surface, fill, 0.45f)
     val foreground = if (destructive) colors.onErrorContainer else colors.onSecondaryContainer
-    val iconTint = if (armed) foreground else colors.readableForeground(foreground, restingFill, minimumContrast = 3.0)
-    Row(
+    val iconTint = remember(foreground, restingFill, fill) { ensureContrast(foreground.copy(alpha = 1f), listOf(restingFill, fill), minimum = 3.0) }
+    val restingAlpha =
+        remember(iconTint, restingFill, fill) {
+            val subdued = iconTint.copy(alpha = .8f)
+            if (contrastRatio(subdued.compositeOver(restingFill), restingFill) >= 3.0 && contrastRatio(subdued.compositeOver(fill), fill) >= 3.0) .8f else 1f
+        }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(if (armed) fill else restingFill)
-                .padding(horizontal = 24.dp)
-                .testTag("chatlist_swipe_action_${row.bufferId}"),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
+                .drawWithContent {
+                    if (reveal != null && reveal.distancePx <= 0f) return@drawWithContent
+                    val background =
+                        when {
+                            reveal == null || reveal.armed -> fill
+                            !reveal.motionEnabled -> restingFill
+                            else -> lerp(restingFill, fill, .75f * reveal.progress)
+                        }
+                    drawRect(background)
+                    drawContent()
+                }.testTag("chatlist_swipe_action_${row.bufferId}"),
+        contentAlignment = Alignment.CenterEnd,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = iconTint,
+            modifier =
+                Modifier
+                    .size(24.dp)
+                    .graphicsLayer {
+                        val moving = reveal?.takeIf { it.motionEnabled }
+                        val progress = moving?.progress ?: 1f
+                        val inset =
+                            when {
+                                reveal == null -> 36.dp.toPx()
+                                moving == null -> minOf(16.dp.toPx(), reveal.thresholdPx * .5f)
+                                else -> minOf(36.dp.toPx(), reveal.thresholdPx * .5f) * progress * (2f - progress)
+                            }
+                        val shift = inset - size.width * .5f
+                        translationX = if (rtl) shift else -shift
+                        val scale = .8f + progress * (.2f + .1f * (moving?.accent ?: 0f))
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = restingAlpha + (1f - restingAlpha) * progress
+                    },
         )
     }
 }

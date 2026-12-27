@@ -24,6 +24,8 @@ internal data class SavedMessage(
     val serverTime: Long,
     val networkName: String,
     val conversationName: String,
+    val networkId: Long,
+    val roomId: Long,
 )
 
 internal data class SavedMessageSource(
@@ -140,11 +142,26 @@ private const val SAVED_IDS_FOR_EVENT =
        WHERE m.id = $CANONICAL_EVENT_ID
        AND (s.bufferId = m.bufferId OR NOT EXISTS (SELECT 1 FROM buffers WHERE id = s.bufferId))"""
 
+// Only a retired channel can be recovered by name. A matching nick never identifies a new query.
+private const val SAVED_SOURCE_ROOM =
+    """buffers b ON b.networkId = s.networkId AND b.type IN ('CHANNEL', 'QUERY') AND b.id = COALESCE(
+           (SELECT COALESCE(redirectToRoomId, id) FROM buffers WHERE id = s.bufferId),
+           (SELECT COALESCE(channel.redirectToRoomId, channel.id)
+            FROM room_aliases a JOIN buffers channel ON channel.id = a.roomId
+            WHERE a.networkId = s.networkId AND a.namespace = 'CHANNEL'
+              AND a.value = s.channelName AND a.verified = 1 AND channel.type = 'CHANNEL'),
+           (SELECT id FROM buffers WHERE networkId = s.networkId AND name = s.channelName
+            AND type = 'CHANNEL' AND redirectToRoomId IS NULL)
+       )"""
+
 @Dao
 internal interface SavedMessagesDao {
     @Query(
-        """SELECT s.id, s.sender, s.text, s.savedAt, s.serverTime, s.networkName, s.conversationName
+        """SELECT s.id, s.sender, s.text, s.savedAt, s.serverTime, n.name AS networkName,
+                  COALESCE(b.displayName, s.conversationName) AS conversationName,
+                  s.networkId, COALESCE(b.id, s.bufferId) AS roomId
            FROM saved_messages s JOIN networks n ON n.id = s.networkId
+           LEFT JOIN $SAVED_SOURCE_ROOM
            WHERE n.hiddenLocally = 0 ORDER BY s.savedAt DESC, s.id DESC""",
     )
     fun observe(): Flow<List<SavedMessage>>
@@ -179,23 +196,14 @@ internal interface SavedMessagesDao {
                   COALESCE(m.serverTime, s.serverTime) AS serverTime
            FROM saved_messages s
            JOIN networks n ON n.id = s.networkId AND n.hiddenLocally = 0
-           JOIN buffers b ON b.id = COALESCE(
-               (SELECT COALESCE(redirectToRoomId, id) FROM buffers WHERE id = s.bufferId),
-               (SELECT COALESCE(channel.redirectToRoomId, channel.id)
-                FROM room_aliases a JOIN buffers channel ON channel.id = a.roomId
-                WHERE a.networkId = s.networkId AND a.namespace = 'CHANNEL'
-                  AND a.value = s.channelName AND a.verified = 1 AND channel.type = 'CHANNEL'),
-               (SELECT id FROM buffers WHERE networkId = s.networkId AND name = s.channelName
-                AND type = 'CHANNEL' AND redirectToRoomId IS NULL)
-           )
+           JOIN $SAVED_SOURCE_ROOM
            LEFT JOIN messages m ON m.bufferId = b.id AND m.id = COALESCE(
                (SELECT id FROM messages WHERE id = s.eventId AND bufferId = b.id),
                (SELECT target.id FROM event_aliases a JOIN messages target ON target.id = a.timelineEventId
                 WHERE a.networkId = s.networkId AND a.namespace = 'MSGID' AND a.value = CAST(s.msgid AS BLOB)
                   AND target.bufferId = b.id)
            )
-           WHERE s.id = :id AND b.networkId = s.networkId AND b.type IN ('CHANNEL', 'QUERY')
-             AND b.dismissed = 0 AND (m.id IS NOT NULL OR s.msgid IS NOT NULL)""",
+           WHERE s.id = :id AND b.dismissed = 0 AND (m.id IS NOT NULL OR s.msgid IS NOT NULL)""",
     )
     suspend fun resolveSource(id: Long): SavedMessageSource?
 

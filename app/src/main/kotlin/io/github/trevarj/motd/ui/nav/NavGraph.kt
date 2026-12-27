@@ -51,8 +51,10 @@ import io.github.trevarj.motd.ui.chat.ChatPresentationHost
 import io.github.trevarj.motd.ui.chat.ChatPresentationRegistry
 import io.github.trevarj.motd.ui.chat.ChatScreen
 import io.github.trevarj.motd.ui.chat.ChatViewModel
+import io.github.trevarj.motd.ui.chat.ChatVisitActions
 import io.github.trevarj.motd.ui.chat.IrcLinkDialog
 import io.github.trevarj.motd.ui.chat.IrcLinkViewModel
+import io.github.trevarj.motd.ui.chat.LocalChatVisitActions
 import io.github.trevarj.motd.ui.chat.ScheduledMessagesScreen
 import io.github.trevarj.motd.ui.chat.provideChatServices
 import io.github.trevarj.motd.ui.chatlist.AutoGroupScreen
@@ -78,6 +80,8 @@ import io.github.trevarj.motd.ui.onboarding.OnboardingScreen
 import io.github.trevarj.motd.ui.profile.ProfileEditorScreen
 import io.github.trevarj.motd.ui.saved.SavedMessagesScreen
 import io.github.trevarj.motd.ui.search.SearchScreen
+import io.github.trevarj.motd.ui.search.openLocalSearchHit
+import io.github.trevarj.motd.ui.search.searchOrigin
 import io.github.trevarj.motd.ui.settings.AppearanceSettingsScreen
 import io.github.trevarj.motd.ui.settings.BackupRestoreScreen
 import io.github.trevarj.motd.ui.settings.ChatSettingsScreen
@@ -757,7 +761,12 @@ internal fun MotdNavGraph(
                     onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TRANSLATION)) },
                     onOpenHit = { bufferId, msgid, time, eventId ->
                         if (navController.currentBackStackEntry == entry) {
-                            openRelatedConversation(ChatRoute(bufferId, msgid, time, eventId))
+                            val hit = ChatRoute(bufferId, msgid, time, eventId)
+                            if (bufferId == pinnedChat.bufferId && eventId != null) {
+                                navController.openLocalSearchHit(entry, hit)
+                            } else {
+                                openRelatedConversation(hit)
+                            }
                         }
                     },
                 )
@@ -971,6 +980,13 @@ private fun ChatRouteContent(
     onOpenAsBubble: (suspend (Long) -> Boolean)? = null,
 ) {
     ChatTranslationSessionEffect(navController, entry, chatViewModel::clearExternalTranslationSession)
+    val visit = remember(chatViewModel) { ChatVisitActions(chatViewModel.returnAnchor, chatViewModel::returnToPosition, chatViewModel::saveQuote) }
+    LaunchedEffect(entry, chatViewModel) {
+        entry.searchOrigin?.let {
+            chatViewModel.attachSearchOrigin(it)
+            entry.searchOrigin = null
+        }
+    }
     val ircLinkViewModel: IrcLinkViewModel = hiltViewModel(entry)
     IrcLinkDialog(
         viewModel = ircLinkViewModel,
@@ -986,6 +1002,7 @@ private fun ChatRouteContent(
         },
     )
     CompositionLocalProvider(
+        LocalChatVisitActions provides visit,
         provideChatServices(chatViewModel) { rootId ->
             if (navController.currentBackStackEntry == entry) {
                 navController.navigate(NetworkSettingsRoute(rootId))
@@ -1024,7 +1041,13 @@ private fun ChatRouteContent(
             onOpenChannelInfo = { navController.navigate(ChannelInfoRoute(it)) },
             onOpenUserProfile = { navController.navigate(UserProfileRoute(it)) },
             onOpenWallpaperWorkshop = { navController.navigate(WallpaperWorkshopRoute(it)) },
-            onOpenSearch = { navController.navigate(SearchRoute(it)) },
+            onOpenSearch = { roomId ->
+                if (navController.currentBackStackEntry === entry) {
+                    val origin = visit.capture()?.takeIf { it.roomId == roomId }
+                    navController.navigate(SearchRoute(roomId))
+                    if (origin != null) navController.currentBackStackEntry?.searchOrigin = origin
+                }
+            },
             onOpenScheduledMessages = { navController.navigate(ScheduledMessagesRoute(it)) { launchSingleTop = true } },
             onOpenMedia = { url, networkId, isVideo -> navController.openMediaViewer(entry, url, networkId, isVideo) },
             onOpenPalette = { palette, sourceLink ->
@@ -1179,6 +1202,10 @@ private fun ChatListPane(
         onKeyboardBlockedChange = onKeyboardBlockedChange,
         onOpenBuffer = {
             navController.openChat(ChatRoute(it), replaceCurrentChat)
+            onChatOpened()
+        },
+        onOpenMessage = { bufferId, eventId, time ->
+            navController.openChat(ChatRoute(bufferId, jumpToEventId = eventId, jumpToTime = time), replaceCurrentChat)
             onChatOpened()
         },
         onOpenAudioOrigin = { origin ->

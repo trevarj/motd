@@ -70,6 +70,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.ui.components.EmojiPickerPanel
 import io.github.trevarj.motd.ui.components.ReactionChip
+import io.github.trevarj.motd.ui.components.pressClickable
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
@@ -99,7 +100,7 @@ fun MessageActionSheet(
     reactionEnabled: (String) -> Boolean = { true },
     reactions: List<ReactionChip> = emptyList(),
     onCopy: () -> Unit,
-    onQuote: () -> Unit,
+    onQuote: (() -> Unit)?,
     onShare: () -> Unit,
     canRedact: Boolean = false,
     onRedact: () -> Unit = {},
@@ -178,7 +179,7 @@ fun MessageActionSheet(
                                     Modifier
                                         .minimumInteractiveComponentSize()
                                         .alpha(if (enabled) 1f else 0.38f)
-                                        .clickable(enabled = enabled) { onReact(emoji) },
+                                        .pressClickable(enabled = enabled) { onReact(emoji) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(text = emoji, fontSize = 28.sp)
@@ -191,7 +192,7 @@ fun MessageActionSheet(
                                     .testTag("message_more_reactions")
                                     .minimumInteractiveComponentSize()
                                     .semantics { contentDescription = moreLabel }
-                                    .clickable(role = Role.Button, onClick = onMoreReactions),
+                                    .pressClickable(role = Role.Button, onClick = onMoreReactions),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -283,12 +284,14 @@ fun MessageActionSheet(
                                 onShare,
                                 modifier = actionModifier.testTag("message_action_share"),
                             )
-                            ActionItem(
-                                Icons.Filled.FormatQuote,
-                                stringResource(R.string.chat_action_quote),
-                                onQuote,
-                                modifier = actionModifier.testTag("message_action_quote"),
-                            )
+                            if (onQuote != null) {
+                                ActionItem(
+                                    Icons.Filled.FormatQuote,
+                                    stringResource(R.string.chat_action_quote),
+                                    onQuote,
+                                    modifier = actionModifier.testTag("message_action_quote"),
+                                )
+                            }
                             if (canRedact) {
                                 ActionItem(
                                     Icons.Filled.DeleteOutline,
@@ -300,7 +303,7 @@ fun MessageActionSheet(
                             }
                             // Weighted blanks keep a partial last row in quarter-width cells.
                             val actionCount =
-                                3 + (if (canReplyOrReact) 1 else 0) +
+                                2 + (if (onQuote != null) 1 else 0) + (if (canReplyOrReact) 1 else 0) +
                                     (if (onWithdraw != null) 2 else 0) +
                                     (if (onTranslate != null) 1 else 0) +
                                     (if (onForward != null) 1 else 0) +

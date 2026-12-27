@@ -65,6 +65,14 @@ internal fun ChatViewRules.matches(
                 hasMentions(row)
             }
 
+            ChatViewActivity.NEEDS_SENDING_ATTENTION -> {
+                row.type != BufferType.SERVER && row.pendingSend?.needsAttention == true
+            }
+
+            ChatViewActivity.DRAFTS -> {
+                row.type != BufferType.SERVER && row.hasDraft
+            }
+
             ChatViewActivity.NEEDS_ATTENTION -> {
                 when (row.type) {
                     BufferType.QUERY -> isUnreadChat(row)

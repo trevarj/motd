@@ -62,6 +62,8 @@ import io.github.trevarj.motd.audio.AudioPlaybackState
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatFolderEntity
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.db.ChatListSend
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.db.InviteState
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
@@ -354,8 +356,8 @@ class ChatFolderUiTest {
         other.assertDoesNotExist()
         openViews("Views")
         compose.onNodeWithTag("chatlist_view_work").assertIsSelected()
-        compose.onNodeWithTag("chatlist_views_default_work", true).assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_views_network").performClick()
+        compose.onNodeWithTag("chatlist_views_default_work", true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_network").performScrollTo().performClick()
         compose.onNodeWithTag("chatlist_views_network_2").performClick()
         compose.onNodeWithTag("chatlist_title").assert(hasText("Second"))
         first.assertDoesNotExist()
@@ -384,6 +386,31 @@ class ChatFolderUiTest {
         first.assertIsDisplayed()
         channel.assertDoesNotExist()
         other.assertDoesNotExist()
+    }
+
+    @Test
+    fun composerViewsCountAndFilterOnlyTheCurrentNetworkAndFolder() {
+        val base = scopedDefault()
+        val rows =
+            (base.source.rows + row(4, "#outside", folderId = null)).map {
+                it.copy(hasDraft = true, pendingSend = ChatListSend(it.bufferId, 20, ComposerDelivery.UNCERTAIN))
+            }
+        setContent(mutableStateOf(base.copy(rows = rows.filter { it.networkId == 1L }, source = ChatListSource(rows, emptyList()))))
+        compose.onNodeWithTag("chatlist_folder_tab_7").performClick()
+        for (view in listOf(BuiltInChatView.DRAFTS, BuiltInChatView.NEEDS_SENDING_ATTENTION)) {
+            openViews()
+            compose
+                .onNodeWithTag("chatlist_view_${view.id}")
+                .performScrollTo()
+                .assert(hasContentDescription("2 matching chats"))
+                .performClick()
+            compose.onNodeWithTag("chatlist_title").assert(hasText("First"))
+            compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
+            compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
+            compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
+            compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+            compose.onNodeWithTag("chatlist_row_4").assertDoesNotExist()
+        }
     }
 
     @Test
@@ -416,23 +443,23 @@ class ChatFolderUiTest {
         setContent(mutableStateOf(scopedDefault()))
         openViews()
         compose.onNodeWithTag("chatlist_views_manage").performClick()
-        compose.onNodeWithTag("chatlist_views_default_work", true).assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_views_more_all").performClick()
+        compose.onNodeWithTag("chatlist_views_default_work", true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_more_all").performScrollTo().performClick()
         compose.onNodeWithTag("chatlist_views_set_default").performClick()
         compose.onNodeWithTag("chatlist_views_default_all", true).assertIsDisplayed()
         compose.onNodeWithTag("chatlist_views_back").performClick()
         compose.onNodeWithTag("chatlist_view_work").assertIsSelected()
         compose.onNodeWithTag("chatlist_views_default_all", true).assertIsDisplayed()
-        compose.onNodeWithTag("chatlist_view_work").performClick()
+        compose.onNodeWithTag("chatlist_view_work").performScrollTo().performClick()
         compose.onNodeWithTag("chatlist_row_2").assertDoesNotExist()
         compose.onNodeWithTag("chatlist_views_reset_default").assert(hasContentDescription("Reset to All Chats")).performClick()
         compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
         openViews()
         compose.onNodeWithTag("chatlist_views_manage").performClick()
-        compose.onNodeWithTag("chatlist_views_more_work").performClick()
+        compose.onNodeWithTag("chatlist_views_more_work").performScrollTo().performClick()
         compose.onNodeWithTag("chatlist_views_set_default").performClick()
-        compose.onNodeWithTag("chatlist_views_default_work", true).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_default_work", true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("chatlist_views_back").performClick()
         compose.onNodeWithTag("chatlist_view_all").assertIsSelected()
         compose.onNodeWithTag("chatlist_view_all").performClick()
@@ -448,7 +475,7 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_view_all").assert(hasContentDescription("3 matching chats"))
         compose.onNodeWithTag("chatlist_view_work").assert(hasContentDescription("1 matching chat"))
         compose.onNodeWithTag("chatlist_views_manage").performClick()
-        compose.onNodeWithTag("chatlist_views_more_work").performClick()
+        compose.onNodeWithTag("chatlist_views_more_work").performScrollTo().performClick()
         compose.onNodeWithTag("chatlist_views_duplicate").performClick()
         val menu = compose.onNodeWithTag("chatlist_views_network")
         menu.assert(hasText("First")).performClick()
@@ -501,7 +528,7 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_folder_tab_7").assertIsSelected()
         compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
         openViews()
-        compose.onNodeWithTag("chatlist_views_create").performClick()
+        compose.onNodeWithTag("chatlist_views_create").performScrollTo().performClick()
         compose.onNodeWithTag("chatlist_views_name").performTextInput("DM inbox")
         compose.onNodeWithTag("chatlist_views_type").performClick()
         compose.onNodeWithTag("chatlist_views_type_dms").performClick()
@@ -571,7 +598,7 @@ class ChatFolderUiTest {
             )
         setContent(state)
         openViews()
-        compose.onNodeWithTag("chatlist_views_create").performClick()
+        compose.onNodeWithTag("chatlist_views_create").performScrollTo().performClick()
 
         val underPreview = hasAnyAncestor(hasTestTag("chatlist_views_preview"))
         compose.onNode(hasText("#visible") and underPreview, useUnmergedTree = true).assertIsDisplayed()

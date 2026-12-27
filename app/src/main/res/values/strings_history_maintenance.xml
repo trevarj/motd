@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_on_device">On This Device</string>
+    <string name="history_database_log">Database + log</string>
+    <string name="history_before_cleanup">Before cleanup</string>
+    <string name="history_measure_failed">Couldn\'t measure the database.</string>
+    <string name="history_size_unavailable">Size unavailable</string>
+    <string name="history_limits_saved">Saved: %1$s</string>
+    <string name="history_limits_draft">Draft: %1$s</string>
+    <string name="history_limits_channel">Per channel: %1$s chat and other rows + %1$s presence events</string>
+    <string name="history_limits_dm">Per DM: %1$s chat and other rows + %1$s presence events</string>
+    <string name="history_rows_label">Rows per channel per category</string>
+    <string name="history_size_label">Estimated size (MB)</string>
+    <string name="history_rows_error">Enter a whole number from %1$s to %2$s.</string>
+    <string name="history_size_error">Enter a valid size in MB.</string>
+    <string name="history_size_minimum">The smallest estimate is %1$s MB at %2$s rows per channel per category.</string>
+    <string name="history_size_estimate">Estimated database size: %1$s. This is a guide, not a storage limit.</string>
+    <plurals name="history_over_limits">
+        <item quantity="one">Up to %1$s row over the limits</item>
+        <item quantity="other">Up to %1$s rows over the limits</item>
+    </plurals>
+    <string name="history_over_breakdown">Chat and other: %1$s · Presence: %2$s</string>
+    <string name="history_local_only">Only local copies on networks with synced history are removed. Chat may return if the server still has it. Removed presence events won\'t return.</string>
+    <string name="history_protected">Pending or failed sends, notifications in progress, open invitations, unfinished file transfers and rows tied at the cutoff stay. Server tabs, dismissed chats and redirected chats are skipped.</string>
+    <string name="history_compact_explanation">Applies saved limits, then rewrites the database. Writes may pause.</string>
+    <string name="history_saving">Saving limits…</string>
+    <string name="history_pruning">Applying saved limits…</string>
+    <string name="history_finishing">Finishing compaction…</string>
+    <string name="history_lock_notice">Database writes may pause while the file is rewritten.</string>
+    <plurals name="history_removed_so_far">
+        <item quantity="one">%1$s row removed so far</item>
+        <item quantity="other">%1$s rows removed so far</item>
+    </plurals>
+    <string name="history_saved">Limits saved</string>
+    <string name="history_cleaned">History cleanup complete</string>
+    <string name="history_compacted">Database compacted</string>
+    <string name="history_nothing_removed">No rows removed</string>
+    <plurals name="history_removed">
+        <item quantity="one">%1$s row removed</item>
+        <item quantity="other">%1$s rows removed</item>
+    </plurals>
+    <string name="history_size_change">Database + log: %1$s before, %2$s after</string>
+    <string name="history_no_reduction">No reduction measured</string>
+    <string name="history_change_unknown">Size change unavailable</string>
+    <string name="history_save_failed">Couldn\'t save limits. Your draft is still available.</string>
+    <string name="history_cleanup_failed">Cleanup stopped before all chats were checked.</string>
+    <string name="history_rewrite_failed">Cleanup finished, but the database couldn\'t be rewritten.</string>
+    <string name="history_checkpoint_failed">Database rewritten, but the log couldn\'t be cleared.</string>
+    <string name="history_review_limits">Review limits</string>
+    <string name="history_retry_cleanup">Retry cleanup</string>
+    <string name="history_retry_compaction">Retry compaction</string>
+    <string name="history_retry_checkpoint">Retry clearing log</string>
+    <string name="history_auto_save_failed">Couldn\'t save automatic compaction setting.</string>
+</resources>

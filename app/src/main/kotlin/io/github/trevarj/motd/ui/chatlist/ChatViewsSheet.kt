@@ -136,6 +136,8 @@ private val BuiltInChatView.label: Int
             BuiltInChatView.UNREAD -> R.string.chatlist_views_unread
             BuiltInChatView.NEEDS_ATTENTION -> R.string.chatlist_views_attention
             BuiltInChatView.BOTS -> R.string.chatlist_views_bots
+            BuiltInChatView.NEEDS_SENDING_ATTENTION -> R.string.chatlist_views_sending_attention
+            BuiltInChatView.DRAFTS -> R.string.chatlist_views_drafts
         }
 
 @Composable
@@ -484,7 +486,11 @@ private fun ViewChoice(
     onSelect: (String, Long?) -> Unit,
 ) {
     val active = view.id == session.activeId
-    val networkId = if (active || view.id == BuiltInChatView.UNREAD.id) session.networkId else view.networkId
+    val networkId =
+        when (view.id) {
+            BuiltInChatView.UNREAD.id, BuiltInChatView.NEEDS_SENDING_ATTENTION.id, BuiltInChatView.DRAFTS.id -> session.networkId
+            else -> if (active) session.networkId else view.networkId
+        }
     val rows = scopes[networkId].rows
     val count = rememberMatchCount(rows, view.rules, session.saved.botOverrides)
     val matches = pluralStringResource(R.plurals.chatlist_views_matches, count, count)
@@ -793,6 +799,8 @@ private fun ChatViewActivity.label(): Int =
         ChatViewActivity.UNREAD -> R.string.chatlist_unread
         ChatViewActivity.MENTIONS -> R.string.activity_filter_mentions
         ChatViewActivity.NEEDS_ATTENTION -> R.string.chatlist_views_attention
+        ChatViewActivity.NEEDS_SENDING_ATTENTION -> R.string.chatlist_views_sending_attention
+        ChatViewActivity.DRAFTS -> R.string.chatlist_views_drafts
     }
 
 private fun ChatViewOrder.label(): Int =

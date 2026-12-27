@@ -2,6 +2,7 @@ package io.github.trevarj.motd.data.repo
 
 import androidx.room.withTransaction
 import io.github.trevarj.motd.data.db.LOCAL_MESSAGE_SEARCH_LIMIT
+import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.SearchHit
 import io.github.trevarj.motd.data.db.filteredMessageSearchQuery
@@ -9,12 +10,20 @@ import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
+import io.github.trevarj.motd.search.SearchContentKind
+import io.github.trevarj.motd.search.SearchContentMatch
+import io.github.trevarj.motd.search.matchContent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 // FTS4 search. User input is sanitized into a safe MATCH expression: each whitespace-delimited
@@ -46,21 +55,15 @@ class SearchRepositoryImpl
                 return flowOf(LocalSearchResult(emptyList(), truncated = false))
             }
 
+            filters.contentKind?.let { return contentSearch(match, bufferId, filters, it) }
+
             fun filteredQuery(networkNames: Set<String>?) = filteredMessageSearchQuery(match, bufferId, filters.room, networkNames, filters.senders, filters.startInclusive, filters.endExclusive)
 
             val hits: Flow<List<SearchHit>> =
                 if (filters.isEmpty) {
                     messageDao.search(match, bufferId)
                 } else {
-                    val invalidations =
-                        db.invalidationTracker.createFlow(
-                            "messages",
-                            "messages_fts",
-                            "buffers",
-                            "networks",
-                            "network_identity",
-                            "room_aliases",
-                        )
+                    val invalidations = searchInvalidations()
                     val label = filters.network
                     if (label == null) {
                         val sql = filteredQuery(null)
@@ -83,22 +86,76 @@ class SearchRepositoryImpl
                 // Truncation is a property of the SQL page, not of what survives visibility rules:
                 // a fully hidden 200-row page still means older matches exist beyond the cap.
                 val truncated = hits.size >= LOCAL_SEARCH_LIMIT
-                val policies = mutableMapOf<VisibilityIdentity, MessageVisibilityPolicy>()
-                val visible =
-                    hits.filter { hit ->
-                        val scopedNetworkId = hit.networkId.takeIf { spec.foolAccounts[it]?.isNotEmpty() == true }
-                        val identity = VisibilityIdentity(hit.caseMapping, hit.chanTypes, scopedNetworkId)
-                        val policy =
-                            policies.getOrPut(identity) {
-                                MessageVisibilityPolicy(
-                                    spec,
-                                    IrcIdentityRules.from(hit.caseMapping, hit.chanTypes),
-                                    networkId = scopedNetworkId,
-                                )
-                            }
-                        policy.search(hit.message)
-                    }
+                val policies = SearchPolicies(spec)
+                val visible = hits.filter { hit -> policies.forHit(hit).search(hit.message) }
                 LocalSearchResult(visible, truncated)
+            }
+        }
+
+        private fun searchInvalidations(vararg extra: String) = db.invalidationTracker.createFlow("messages", "messages_fts", "buffers", "networks", "network_identity", "room_aliases", *extra)
+
+        private fun contentSearch(
+            match: String,
+            bufferId: Long?,
+            filters: LocalSearchFilters,
+            kind: SearchContentKind,
+        ): Flow<LocalSearchResult> {
+            val changes =
+                if (kind == SearchContentKind.FILES) {
+                    searchInvalidations("event_redirects", "dcc_transfers")
+                } else {
+                    searchInvalidations("event_redirects")
+                }
+            // Never hold a Room write transaction while walking old history. An edit, merge,
+            // deletion or privacy change cancels the entire walk, not just its current batch.
+            return combine(changes, visibility) { _, spec -> spec }.mapLatest { spec ->
+                withContext(Dispatchers.Default) {
+                    val names = filters.network?.let { label -> networkDao.names().filterTo(HashSet()) { it.equals(label, ignoreCase = true) } }
+                    val hits = mutableListOf<SearchHit>()
+                    val content = mutableMapOf<Long, SearchContentMatch>()
+                    val policies = SearchPolicies(spec)
+                    var before: MessageEntity? = null
+                    if (names == null || names.isNotEmpty()) {
+                        do {
+                            val sql =
+                                filteredMessageSearchQuery(
+                                    match,
+                                    bufferId,
+                                    filters.room,
+                                    names,
+                                    filters.senders,
+                                    filters.startInclusive,
+                                    filters.endExclusive,
+                                    kind,
+                                    before,
+                                )
+                            val candidates = messageDao.searchContentCandidates(sql)
+                            for (candidate in candidates) {
+                                currentCoroutineContext().ensureActive()
+                                val hit = candidate.hit
+                                val result = candidate.matchContent(kind, policies.forHit(hit)) ?: continue
+                                if (content.put(hit.message.id, result) == null) hits += hit
+                                if (hits.size == LOCAL_SEARCH_LIMIT) break
+                            }
+                            before = candidates.lastOrNull()?.hit?.message
+                        } while (candidates.size == LOCAL_MESSAGE_SEARCH_LIMIT && hits.size < LOCAL_SEARCH_LIMIT)
+                    }
+                    LocalSearchResult(hits, hits.size == LOCAL_SEARCH_LIMIT, content, spec)
+                }
+            }
+        }
+
+        private class SearchPolicies(
+            private val spec: MessageVisibilitySpec,
+        ) {
+            private val policies = mutableMapOf<VisibilityIdentity, MessageVisibilityPolicy>()
+
+            fun forHit(hit: SearchHit): MessageVisibilityPolicy {
+                val scopedNetworkId = hit.networkId.takeIf { spec.foolAccounts[it]?.isNotEmpty() == true }
+                val identity = VisibilityIdentity(hit.caseMapping, hit.chanTypes, scopedNetworkId)
+                return policies.getOrPut(identity) {
+                    MessageVisibilityPolicy(spec, IrcIdentityRules.from(hit.caseMapping, hit.chanTypes), networkId = scopedNetworkId)
+                }
             }
         }
 

@@ -2,11 +2,18 @@ package io.github.trevarj.motd.ui.settings
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AttachFile
@@ -16,6 +23,8 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,10 +32,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -48,11 +59,14 @@ import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.call.CallProvider
 import io.github.trevarj.motd.call.configurableCallProviders
 import io.github.trevarj.motd.call.validCallProviderBase
+import io.github.trevarj.motd.data.prefs.CHANNEL_AUTO_LOAD_MB_CHOICES
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.ui.nav.SettingsTarget
+import io.github.trevarj.motd.ui.theme.UiDropdownTrailingIcon
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.flow.SharingStarted
@@ -119,6 +133,8 @@ class SecuritySettingsViewModel
 
         fun setAutoLoadOnMetered(value: Boolean) = launch { contentPreviewPrefs.setAutoLoadOnMetered(value) }
 
+        fun updateChannelAutoLoad(transform: (ChannelAutoLoad) -> ChannelAutoLoad) = launch { contentPreviewPrefs.updateChannelAutoLoad(transform) }
+
         fun setShowSharedAvatars(value: Boolean) = launch { avatarController.setShowSharedAvatars(value) }
 
         fun setVoiceEncryptionDefault(value: Boolean) = launch { voicePrefs.setEncryptionDefault(value) }
@@ -156,6 +172,7 @@ fun SecuritySettingsScreen(
         onSetCallProviderBase = viewModel::setCallProviderBase,
         onAutoLoadOnUnmetered = viewModel::setAutoLoadOnUnmetered,
         onAutoLoadOnMetered = viewModel::setAutoLoadOnMetered,
+        onUpdateChannelAutoLoad = viewModel::updateChannelAutoLoad,
         onShowSharedAvatars = viewModel::setShowSharedAvatars,
         onVoiceEncryptionDefault = viewModel::setVoiceEncryptionDefault,
         onUpdateUploads = viewModel::updateUploads,
@@ -174,6 +191,7 @@ private fun SettingsTarget?.securitySection(): SecuritySection? =
         SettingsTarget.IMAGES,
         SettingsTarget.MEDIA_UNMETERED,
         SettingsTarget.MEDIA_METERED,
+        SettingsTarget.CHANNEL_AUTO_LOAD,
         SettingsTarget.LINK_PREVIEWS,
         SettingsTarget.CALL_CARDS,
         SettingsTarget.SHARED_AVATARS,
@@ -203,6 +221,7 @@ internal fun SecuritySettingsContent(
     onSetCallProviderBase: (CallProvider, String?) -> Unit,
     onAutoLoadOnUnmetered: (Boolean) -> Unit,
     onAutoLoadOnMetered: (Boolean) -> Unit,
+    onUpdateChannelAutoLoad: ((ChannelAutoLoad) -> ChannelAutoLoad) -> Unit,
     onShowSharedAvatars: (Boolean) -> Unit,
     onVoiceEncryptionDefault: (Boolean) -> Unit,
     onUpdateUploads: ((PasteBackendConfig) -> PasteBackendConfig) -> Unit,
@@ -257,6 +276,7 @@ internal fun SecuritySettingsContent(
                     onSetCallProviderBase = onSetCallProviderBase,
                     onAutoLoadOnUnmetered = onAutoLoadOnUnmetered,
                     onAutoLoadOnMetered = onAutoLoadOnMetered,
+                    onUpdateChannelAutoLoad = onUpdateChannelAutoLoad,
                     onShowSharedAvatars = onShowSharedAvatars,
                 )
             }
@@ -382,6 +402,7 @@ private fun RemoteContentSettings(
     onSetCallProviderBase: (CallProvider, String?) -> Unit,
     onAutoLoadOnUnmetered: (Boolean) -> Unit,
     onAutoLoadOnMetered: (Boolean) -> Unit,
+    onUpdateChannelAutoLoad: ((ChannelAutoLoad) -> ChannelAutoLoad) -> Unit,
     onShowSharedAvatars: (Boolean) -> Unit,
 ) {
     SettingsGroup {
@@ -419,6 +440,7 @@ private fun RemoteContentSettings(
             targetName = SettingsTarget.MEDIA_METERED.name,
         )
     }
+    ChannelAutoLoadControls(previews.channelAutoLoad, previews.showImages, target, onUpdateChannelAutoLoad)
     SettingsGroup {
         SwitchRow(
             title = stringResource(R.string.settings_show_link_previews),
@@ -454,6 +476,93 @@ private fun RemoteContentSettings(
     }
     if (voiceInvitesEnabled) {
         CallProviderControls(callProviderBases, target, onSetCallProviderBase)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChannelAutoLoadControls(
+    budget: ChannelAutoLoad,
+    showImages: Boolean,
+    target: SettingsTarget?,
+    onUpdate: ((ChannelAutoLoad) -> ChannelAutoLoad) -> Unit,
+) {
+    val enabled = showImages && budget.enabled
+    var choosingLimit by rememberSaveable(enabled) { mutableStateOf(false) }
+    val limitLabel = stringResource(R.string.settings_channel_limit)
+    SettingsGroup {
+        SwitchRow(
+            title = stringResource(R.string.settings_channel_auto_load),
+            subtitle = stringResource(R.string.settings_channel_auto_load_desc),
+            checked = budget.enabled,
+            onCheckedChange = { value -> onUpdate { it.copy(enabled = value) } },
+            switchTag = "settings_switch_channel_auto_load",
+            enabled = showImages,
+            disabledExplanation = stringResource(R.string.settings_media_disabled_explanation),
+            requestedTarget = target?.name,
+            targetName = SettingsTarget.CHANNEL_AUTO_LOAD.name,
+        )
+        SettingsDivider()
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            ChannelMediaSwitch(stringResource(R.string.settings_channel_images), budget.images, enabled) { value ->
+                onUpdate { it.copy(images = value) }
+            }
+            ChannelMediaSwitch(stringResource(R.string.settings_channel_videos), budget.videos, enabled) { value ->
+                onUpdate { it.copy(videos = value) }
+            }
+        }
+        SettingsDivider()
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("settings_channel_limit")
+                    .clickable(enabled = enabled, role = Role.Button) { choosingLimit = true }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(limitLabel, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.settings_channel_limit_mb, budget.limitMb))
+            UiDropdownTrailingIcon(choosingLimit)
+        }
+    }
+    if (enabled && choosingLimit) {
+        SingleChoiceSheet(
+            title = limitLabel,
+            selected = budget.limitMb,
+            options =
+                CHANNEL_AUTO_LOAD_MB_CHOICES.map { mb ->
+                    ChoiceOption(mb, stringResource(R.string.settings_channel_limit_mb, mb), tag = "settings_channel_limit_$mb")
+                },
+            onSelect = { value -> onUpdate { it.copy(limitMb = value) } },
+            onDismiss = { choosingLimit = false },
+            tag = "settings_channel_limit_sheet",
+        )
+    }
+}
+
+@Composable
+private fun ChannelMediaSwitch(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .heightIn(min = 48.dp)
+                .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        Text(label, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

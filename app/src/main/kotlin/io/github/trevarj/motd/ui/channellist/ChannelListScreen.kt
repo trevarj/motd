@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
@@ -78,6 +77,7 @@ import io.github.trevarj.motd.ui.components.EffectDropdownMenu
 import io.github.trevarj.motd.ui.components.EmptyState
 import io.github.trevarj.motd.ui.components.LocalRevealSameColorIrcText
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
+import io.github.trevarj.motd.ui.components.PressIconButton
 import io.github.trevarj.motd.ui.components.linkifiedBody
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
 import io.github.trevarj.motd.ui.theme.MotdShapes
@@ -155,18 +155,18 @@ internal fun ChannelListContent(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = canvas),
                     title = { Text(stringResource(R.string.channel_list_title)) },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.onboarding_back))
+                        PressIconButton(onClick = onBack) { face ->
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.onboarding_back), modifier = face)
                         }
                     },
                     actions = {
                         if (ready) DirectorySortMenu(sort) { sort = it }
-                        IconButton(
+                        PressIconButton(
                             enabled = ready && !state.popular.loading && !state.smaller.loading,
                             onClick = onRefresh,
                             modifier = Modifier.testTag("channel_list_refresh"),
-                        ) {
-                            Icon(Icons.Outlined.Refresh, stringResource(R.string.channel_list_refresh))
+                        ) { face ->
+                            Icon(Icons.Outlined.Refresh, stringResource(R.string.channel_list_refresh), modifier = face)
                         }
                     },
                 )
@@ -200,8 +200,8 @@ private fun DirectorySortMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("channel_list_sort")) {
-            Icon(Icons.Outlined.Tune, stringResource(R.string.channel_list_sort))
+        PressIconButton(onClick = { expanded = true }, modifier = Modifier.testTag("channel_list_sort")) { face ->
+            Icon(Icons.Outlined.Tune, stringResource(R.string.channel_list_sort), modifier = face)
         }
         EffectDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DirectorySort.entries.forEach { option ->

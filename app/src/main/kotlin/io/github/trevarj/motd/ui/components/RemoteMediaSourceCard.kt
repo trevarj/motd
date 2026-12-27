@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -139,16 +140,40 @@ private fun MediaFailureSheet(
 }
 
 @Composable
+internal fun ChannelMediaSourceCard(
+    url: String,
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier,
+    onLongPress: () -> Unit,
+    onLoad: () -> Unit,
+) {
+    MediaSourceCard(
+        url = url,
+        title = title,
+        icon = icon,
+        action = stringResource(R.string.chat_channel_media_load),
+        actionLabel = stringResource(R.string.chat_remote_media_download),
+        actionIcon = Icons.Outlined.Download,
+        modifier = modifier,
+        loading = false,
+        onLongPress = onLongPress,
+        onAction = onLoad,
+    )
+}
+
+@Composable
 internal fun RemoteVideoSourceCard(
     url: String,
     modifier: Modifier,
     onLongPress: () -> Unit,
     onPlay: () -> Unit,
+    restriction: String? = null,
 ) {
     val play = stringResource(R.string.chat_video_play)
     MediaSourceCard(
         url = url,
-        title = stringResource(R.string.chat_video_thumbnail_unavailable),
+        title = restriction ?: stringResource(R.string.chat_video_thumbnail_unavailable),
         icon = Icons.Filled.PlayCircle,
         action = play,
         actionLabel = play,

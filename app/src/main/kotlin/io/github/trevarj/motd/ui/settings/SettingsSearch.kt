@@ -310,6 +310,7 @@ private val STATIC_SEARCH_SPECS =
         spec(R.string.settings_call_providers, R.string.settings_call_providers_desc, R.string.settings_search_keywords_call_providers, SettingsSearchPage.SECURITY, SettingsTarget.CALL_PROVIDERS, "Jitsi", "Nextcloud Talk", "Element Call", "LiveKit"),
         spec(R.string.settings_auto_media_unmetered, R.string.settings_auto_media_unmetered_desc, R.string.settings_search_keywords_media_unmetered, SettingsSearchPage.SECURITY, SettingsTarget.MEDIA_UNMETERED, "wifi"),
         spec(R.string.settings_auto_media_metered, R.string.settings_auto_media_metered_desc, R.string.settings_search_keywords_media_metered, SettingsSearchPage.SECURITY, SettingsTarget.MEDIA_METERED),
+        spec(R.string.settings_channel_auto_load, R.string.settings_channel_auto_load_desc, R.string.settings_search_keywords_channel_auto_load, SettingsSearchPage.SECURITY, SettingsTarget.CHANNEL_AUTO_LOAD, "MB"),
         spec(R.string.settings_show_shared_avatars, R.string.settings_show_shared_avatars_desc, R.string.settings_search_keywords_shared_avatars, SettingsSearchPage.SECURITY, SettingsTarget.SHARED_AVATARS),
         spec(R.string.settings_auto_away, R.string.settings_auto_away_desc, R.string.settings_search_keywords_auto_away, SettingsSearchPage.CHAT, SettingsTarget.AUTO_AWAY),
         spec(R.string.settings_auto_away_delay, R.string.settings_auto_away_desc, R.string.settings_search_keywords_auto_away_delay, SettingsSearchPage.CHAT, SettingsTarget.AUTO_AWAY_DELAY),

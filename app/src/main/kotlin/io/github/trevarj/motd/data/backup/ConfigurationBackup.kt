@@ -20,6 +20,7 @@ import io.github.trevarj.motd.data.db.ObfsMode
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.AppearancePrefs
 import io.github.trevarj.motd.data.prefs.BouncerKindPrefs
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.prefs.ChatSoundConfig
 import io.github.trevarj.motd.data.prefs.ChatSoundPrefs
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
@@ -52,6 +53,7 @@ import io.github.trevarj.motd.data.prefs.decodePaletteTree
 import io.github.trevarj.motd.data.prefs.decodeWallpaperValue
 import io.github.trevarj.motd.data.prefs.encodePalette
 import io.github.trevarj.motd.data.prefs.encodeWallpaperLibrary
+import io.github.trevarj.motd.data.prefs.historyPolicy
 import io.github.trevarj.motd.data.prefs.isFoolAccountName
 import io.github.trevarj.motd.data.prefs.isValidIn
 import io.github.trevarj.motd.data.prefs.normalizeEmojiSetId
@@ -448,6 +450,7 @@ class ConfigurationBackupRepositoryImpl
                                     showLinkPreviews = it.showLinkPreviews,
                                     autoLoadOnUnmetered = it.autoLoadOnUnmetered,
                                     autoLoadOnMetered = it.autoLoadOnMetered,
+                                    channelAutoLoad = it.channelAutoLoad,
                                 )
                             },
                         chatSounds = chatSoundPrefs.config.first(),
@@ -1077,8 +1080,7 @@ class ConfigurationBackupRepositoryImpl
                 settingsRepository.setChatSoundsEnabled(it.chatSoundsEnabled)
                 settingsRepository.setHistorySyncDepth(it.historySyncDepth)
                 settingsRepository.setHistorySyncMode(it.historySyncMode)
-                settingsRepository.setHistoryRetention(it.historyRetention)
-                settingsRepository.setHistoryRetentionCustomRows(it.historyRetentionCustomRows)
+                settingsRepository.setHistoryRetention(it.historyPolicy)
                 settingsRepository.setAutoCompactMb(it.autoCompactMb)
                 settingsRepository.setAutoAwayEnabled(it.autoAwayEnabled)
                 settingsRepository.setAutoAwayMinutes(it.autoAwayMinutes)
@@ -1121,12 +1123,17 @@ class ConfigurationBackupRepositoryImpl
                 // CUSTOM choice falls back to system until the user re-imports the file (see AppFonts).
                 appearancePrefs.setCustomFontName(it.customFontName)
             }
-            settings.contentPreviews?.let {
-                contentPreviewPrefs.setShowImages(it.showImages)
-                contentPreviewPrefs.setShowLinkPreviews(it.showLinkPreviews)
-                contentPreviewPrefs.setAutoLoadOnUnmetered(it.autoLoadOnUnmetered)
-                contentPreviewPrefs.setAutoLoadOnMetered(it.autoLoadOnMetered)
-                it.showCallCards?.let { show -> contentPreviewPrefs.setShowCallCards(show) }
+            settings.contentPreviews?.let { imported ->
+                contentPreviewPrefs.updateConfig { local ->
+                    local.copy(
+                        showImages = imported.showImages,
+                        showLinkPreviews = imported.showLinkPreviews,
+                        autoLoadOnUnmetered = imported.autoLoadOnUnmetered,
+                        autoLoadOnMetered = imported.autoLoadOnMetered,
+                        showCallCards = imported.showCallCards ?: local.showCallCards,
+                        channelAutoLoad = imported.channelAutoLoad,
+                    )
+                }
             }
             settings.chatSounds?.let { chatSoundPrefs.replace(it) }
             settings.replies?.let {
@@ -1406,6 +1413,7 @@ private data class PortableContentPreviews(
     val showLinkPreviews: Boolean = true,
     val autoLoadOnUnmetered: Boolean = true,
     val autoLoadOnMetered: Boolean = true,
+    val channelAutoLoad: ChannelAutoLoad = ChannelAutoLoad(),
 )
 
 @Serializable

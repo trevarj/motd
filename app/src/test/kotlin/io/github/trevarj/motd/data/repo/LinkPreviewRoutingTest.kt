@@ -4,8 +4,7 @@ import io.github.trevarj.motd.audio.MediaRouteResolver
 import io.github.trevarj.motd.audio.NetworkMediaRoute
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
-import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
-import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
+import io.github.trevarj.motd.data.prefs.FakeContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.decodePalette
 import io.github.trevarj.motd.data.prefs.encodePalette
 import io.github.trevarj.motd.diagnostics.RecordingDiagnostics
@@ -13,8 +12,6 @@ import io.github.trevarj.motd.service.PinningTrustManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -732,25 +729,6 @@ class LinkPreviewRoutingTest {
         authorizationHeader = authorizationHeader,
         endpointPinnedSha256 = pin,
     )
-
-    private class FakeContentPreviewPrefs : ContentPreviewPrefs {
-        private val state = MutableStateFlow(ContentPreviewConfig())
-        override val config: Flow<ContentPreviewConfig> = state
-
-        override suspend fun setShowImages(show: Boolean) {
-            state.value = state.value.copy(showImages = show)
-        }
-
-        override suspend fun setShowLinkPreviews(show: Boolean) {
-            state.value = state.value.copy(showLinkPreviews = show)
-        }
-
-        override suspend fun setShowCallCards(show: Boolean) = Unit
-
-        override suspend fun setAutoLoadOnUnmetered(enabled: Boolean) = Unit
-
-        override suspend fun setAutoLoadOnMetered(enabled: Boolean) = Unit
-    }
 
     private companion object {
         const val NETWORK_ID = 7L

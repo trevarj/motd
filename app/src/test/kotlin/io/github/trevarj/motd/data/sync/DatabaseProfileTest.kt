@@ -2,7 +2,12 @@ package io.github.trevarj.motd.data.sync
 
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.PrunableRoom
+import io.github.trevarj.motd.data.prefs.HistoryPolicy
+import io.github.trevarj.motd.data.prefs.HistoryRetention
+import io.github.trevarj.motd.data.prefs.MAX_CUSTOM_RETENTION_ROWS
+import io.github.trevarj.motd.data.prefs.MIN_CUSTOM_RETENTION_ROWS
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,6 +25,39 @@ class DatabaseProfileTest {
                     PrunableRoom(BufferType.QUERY, 1_900, 0),
                 ),
         )
+
+    private fun DatabaseProfile.projectedBytes(rows: Int) = estimate(HistoryPolicy(HistoryRetention.CUSTOM, rows)).projectedBytes
+
+    @Test
+    fun presetsUseTheirActualDmCapsAndSplitExcessByCategory() {
+        val snapshot =
+            DatabaseProfile(
+                liveBytes = 60_000_000,
+                totalRows = 60_000,
+                rooms = listOf(PrunableRoom(BufferType.CHANNEL, 10_000, 4_000), PrunableRoom(BufferType.QUERY, 49_000, 23_000)),
+            )
+        val compact = snapshot.estimate(HistoryPolicy(HistoryRetention.COMPACT, 1_000))
+        assertEquals(5_700L + 24_000, compact.chatAndOther)
+        assertEquals(3_700L + 21_000, compact.presence)
+        assertEquals(5_600_000L, compact.projectedBytes)
+        val generous = snapshot.estimate(HistoryPolicy(HistoryRetention.GENEROUS, 1_000))
+        assertEquals(1_000L + 6_000, generous.chatAndOther)
+        assertEquals(3_000L, generous.presence)
+        assertEquals(50_000_000L, generous.projectedBytes)
+        assertEquals(0L, snapshot.estimate(HistoryPolicy(HistoryRetention.OFF, 50)).overLimit)
+    }
+
+    @Test
+    fun customMinimumIsExplicitAndLegacyLargeDmLimitsCannotWrap() {
+        assertEquals(550_000L, profile.minimumBytes)
+        assertEquals(MIN_CUSTOM_RETENTION_ROWS, profile.channelRowsFor(profile.minimumBytes))
+        assertNull(profile.channelRowsFor(profile.minimumBytes - 1))
+        val legacy = HistoryPolicy(HistoryRetention.CUSTOM, Int.MAX_VALUE)
+        assertEquals(Int.MAX_VALUE, legacy.queryRows)
+        assertEquals(0L, profile.estimate(legacy).overLimit)
+        val huge = DatabaseProfile(3_000_000_000L, Int.MAX_VALUE.toLong(), listOf(PrunableRoom(BufferType.CHANNEL, Int.MAX_VALUE, 0)))
+        assertEquals(MAX_CUSTOM_RETENTION_ROWS, huge.channelRowsFor(Long.MAX_VALUE))
+    }
 
     @Test
     fun projectionCapsEachRoomAndKeepsFixedRows() {
@@ -47,17 +85,19 @@ class DatabaseProfileTest {
     @Test
     fun capForTargetIsTheLargestThatFits() {
         val target = 1_000L * 3_000
-        val cap = profile.channelRowsFor(target)
+        val cap = requireNotNull(profile.channelRowsFor(target))
         assertTrue(profile.projectedBytes(cap) <= target)
         assertTrue(profile.projectedBytes(cap + 1) > target)
         assertEquals(800, cap) // 200 + 800 + 100 + 1900 = 3000
     }
 
     @Test
-    fun targetsOutsideTheRangeClampToTheEnds() {
+    fun noTargetCanInferACapFromAnEmptyDatabase() {
         assertEquals(8_000, profile.channelRowsFor(Long.MAX_VALUE))
-        assertEquals(0, profile.channelRowsFor(0))
-        assertEquals(0.0, DatabaseProfile(0, 0, emptyList()).bytesPerRow, 0.0)
-        assertEquals(0, DatabaseProfile(0, 0, emptyList()).channelRowsFor(1))
+        assertNull(profile.channelRowsFor(0))
+        val empty = DatabaseProfile(4096, 0, emptyList())
+        assertEquals(0.0, empty.bytesPerRow, 0.0)
+        assertEquals(4096L, empty.projectedBytes(100))
+        assertNull(empty.channelRowsFor(Long.MAX_VALUE))
     }
 }

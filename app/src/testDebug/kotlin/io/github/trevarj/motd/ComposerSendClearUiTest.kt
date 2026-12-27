@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -68,6 +69,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -108,6 +110,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.graphics.Insets
@@ -179,15 +182,18 @@ import io.github.trevarj.motd.ui.chat.CHAT_HISTORY_SYNC_RETRY_TAG
 import io.github.trevarj.motd.ui.chat.CHAT_TITLE_SYNC_SPINNER_TAG
 import io.github.trevarj.motd.ui.chat.ChatContent
 import io.github.trevarj.motd.ui.chat.ChatPositionTarget
+import io.github.trevarj.motd.ui.chat.ChatReturnAnchor
 import io.github.trevarj.motd.ui.chat.ChatSendHandoff
 import io.github.trevarj.motd.ui.chat.ChatState
 import io.github.trevarj.motd.ui.chat.ChatViewModel
 import io.github.trevarj.motd.ui.chat.ChatViewModelTest
+import io.github.trevarj.motd.ui.chat.ChatVisitActions
 import io.github.trevarj.motd.ui.chat.ComposerDraftState
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import io.github.trevarj.motd.ui.chat.ConversationLayoutState
 import io.github.trevarj.motd.ui.chat.EntryPositionState
 import io.github.trevarj.motd.ui.chat.ExternalTranslationRequest
+import io.github.trevarj.motd.ui.chat.LocalChatVisitActions
 import io.github.trevarj.motd.ui.chat.MessageForwardError
 import io.github.trevarj.motd.ui.chat.MessageList
 import io.github.trevarj.motd.ui.chat.MessageUrlCache
@@ -500,6 +506,7 @@ class ComposerSendClearUiTest {
         connectionState: IrcClientState? = IrcClientState.Ready("me", emptySet(), emptyMap()),
         memberCount: Int? = null,
         fontScale: Float? = null,
+        layoutDirection: LayoutDirection? = null,
         onBack: () -> Unit = {},
         showBack: Boolean = true,
         onOpenConversationList: (() -> Unit)? = null,
@@ -540,6 +547,7 @@ class ComposerSendClearUiTest {
         collapseTitleBar: () -> Boolean = { true },
         onAudioToggle: (AudioPlaybackRequest) -> Unit = {},
         initialTarget: () -> ChatPositionTarget? = { null },
+        visit: ChatVisitActions? = null,
         jumpTarget: () -> ChatPositionTarget? = { null },
         onJumpHandled: (Long) -> Unit = {},
         hasPendingJump: () -> Boolean = { false },
@@ -586,8 +594,10 @@ class ComposerSendClearUiTest {
             val ownerForward = forwardingOwner?.forwardState?.collectAsState()?.value
             val ownerForwardTargets = forwardingOwner?.forwardTargets?.collectAsState()?.value
             CompositionLocalProvider(
+                LocalChatVisitActions provides visit,
                 LocalActivityResultRegistryOwner provides (activityResults ?: checkNotNull(LocalActivityResultRegistryOwner.current)),
                 LocalDensity provides (fontScale?.let { Density(LocalDensity.current.density, it) } ?: LocalDensity.current),
+                LocalLayoutDirection provides (layoutDirection ?: LocalLayoutDirection.current),
                 LocalDickordLabsEnabled provides dickordEnabled(),
             ) {
                 MotdTheme(
@@ -698,6 +708,50 @@ class ComposerSendClearUiTest {
                 }
             }
         }
+    }
+
+    @Test
+    @Config(sdk = [26], qualifiers = "en-w411dp-h891dp")
+    fun quoteConsumesOnlyTheNativeRangeAndLeavesTheLongDraftSendGateInCharge() {
+        val application = RuntimeEnvironment.getApplication()
+        shadowOf(application).grantPermissions("${application.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        val selection = "/join #other\n  println(42)"
+        val source = translationMessage().copy(text = "Before\n$selection\nAfter", ircFormattedText = null)
+        val submitted = mutableListOf<String>()
+        val saved = mutableListOf<String>()
+        setContent(
+            draft = { ComposerDraftState("Draft", hydrated = true, revision = 1) },
+            pages = flowOf(PagingData.from(listOf(source))),
+            onDraftChanged = { saved += it },
+            onSubmit = { text, _ -> submitted += text },
+        )
+        holdMessageBubble(source)
+        compose.onNodeWithTag("message_action_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("message_action_select_text").performScrollTo().performClick()
+        val native = compose.onNodeWithTag("message_selection_text", useUnmergedTree = true)
+        native.assertIsDisplayed().assertTextEquals(source.text)
+        val handles = SemanticsMatcher("native selection handle") { node -> node.config.any { it.key.name == "SelectionHandleInfo" } }
+        compose.waitUntil(5_000) { compose.onAllNodes(handles, useUnmergedTree = true).fetchSemanticsNodes().size == 2 }
+        val start = source.text.indexOf(selection)
+        native.performSemanticsAction(SemanticsActions.SetSelection) { assertTrue(it(start, start + selection.length, false)) }
+        val controller = compose.onNodeWithTag("message_selection", useUnmergedTree = true)
+        val quote = controller.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == application.getString(R.string.chat_action_quote) }
+        compose.runOnIdle { assertTrue(quote.action()) }
+        controller.assertDoesNotExist()
+        compose.onAllNodes(handles, useUnmergedTree = true).assertCountEquals(0)
+        val expected = "Draft\n> /join #other\n>   println(42)\n"
+        val field = compose.onNodeWithTag("chat_composer_field")
+        field.assertTextEquals(expected)
+        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(expected.length)))
+        compose.runOnIdle {
+            assertEquals(expected, saved.last())
+            assertTrue(submitted.isEmpty())
+        }
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        val confirm = compose.onNodeWithText("Send as messages").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(submitted.isEmpty()) }
+        confirm.performClick()
+        compose.runOnIdle { assertEquals(listOf(expected), submitted) }
     }
 
     @Test
@@ -3238,7 +3292,7 @@ class ComposerSendClearUiTest {
     }
 
     @Test
-    fun draftStartedBesideTheDockRetainsWidthUntilLatestIsCleanAndInactive() {
+    fun draftStartedBesideTheDockReclaimsWidthAtLatestWithoutLosingFocus() {
         var draft by mutableStateOf(ComposerDraftState(hydrated = true, revision = 1))
         lateinit var clearFocus: () -> Unit
         setContent(
@@ -3266,14 +3320,93 @@ class ComposerSendClearUiTest {
         timeline.performScrollToIndex(0)
         compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
         field.assertIsFocused().assertTextEquals("keep the wrapping width")
-        assertEquals(draftWidth, field.getUnclippedBoundsInRoot().width)
+        assertEquals(fullWidth, input.getUnclippedBoundsInRoot().width)
+        val expandedWidth = field.getUnclippedBoundsInRoot().width
+        assertEquals(56f, (expandedWidth - draftWidth).value, 1f)
 
         compose.runOnIdle { clearFocus() }
         field.assertTextEquals("keep the wrapping width")
-        assertEquals(draftWidth, field.getUnclippedBoundsInRoot().width)
+        assertEquals(expandedWidth, field.getUnclippedBoundsInRoot().width)
         compose.runOnIdle { draft = draft.copy(text = "", revision = draft.revision + 1) }
         field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         assertEquals(fullWidth, input.getUnclippedBoundsInRoot().width)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun focusedReplyFollowsTheRealJumpThroughScrollAndIme() = assertReplyLane(LayoutDirection.Ltr)
+
+    @Test
+    @Config(sdk = [35])
+    fun focusedRtlReplyReclaimsTheLogicalEndAfterScroll() = assertReplyLane(LayoutDirection.Rtl)
+
+    private fun assertReplyLane(direction: LayoutDirection) {
+        val history = headerHistory()
+        var reply by mutableStateOf<MessageEntity?>(null)
+        var draft by mutableStateOf(ComposerDraftState(hydrated = true, revision = 1))
+        setContent(
+            draft = { draft },
+            pages = flowOf(PagingData.from(history)),
+            layoutDirection = direction,
+            replyTo = { reply },
+            onSetReply = { reply = it },
+            onDraftChanged = { draft = draft.copy(text = it, revision = draft.revision + 1) },
+            onSubmit = { _, _ -> error("Scrolling must not submit the reply") },
+        )
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val view = checkNotNull(timeline.fetchSemanticsNode().root as? ViewRootForTest).view
+        val pill = compose.onNodeWithTag("chat_composer_pill", useUnmergedTree = true)
+        val banner = compose.onNodeWithTag("chat_composer_reply_bar", useUnmergedTree = true)
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val full = pill.getUnclippedBoundsInRoot()
+        val text = "alice: documented\nsomewhere?"
+        val caret = TextRange(9)
+
+        fun assertAligned(
+            lane: Dp,
+            imeVisible: Boolean = true,
+        ) {
+            val input = pill.getUnclippedBoundsInRoot()
+            val bar = banner.assertIsDisplayed().getUnclippedBoundsInRoot()
+            val start = if (direction == LayoutDirection.Rtl) full.right - input.right else input.left - full.left
+            val end = if (direction == LayoutDirection.Rtl) input.left - full.left else full.right - input.right
+            assertEquals(0f, start.value, 1f)
+            assertEquals(lane.value, end.value, 1f)
+            assertEquals(input.left, bar.left)
+            assertEquals(input.right, bar.right)
+            if (imeVisible) field.assertIsFocused() else field.assertIsNotFocused()
+            field.assertTextEquals(text)
+            field.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, caret))
+            compose.runOnIdle { assertEquals(history[53].id, reply?.id) }
+        }
+
+        timeline.performScrollToIndex(50)
+        compose.onNodeWithText(history[53].text, useUnmergedTree = true).performTouchInput { longClick(center) }
+        compose.onNodeWithTag("message_action_reply").performScrollTo().performClick()
+        field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        field.performTextReplacement(text)
+        field.performSemanticsAction(SemanticsActions.SetSelection) { it(caret.start, caret.end, false) }
+        setIme(view, 240)
+        compose.onNodeWithTag("chat_composer_jump_dock", useUnmergedTree = true).assertIsDisplayed()
+        assertAligned(56.dp)
+
+        timeline.performScrollToIndex(0)
+        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
+        assertAligned(0.dp)
+        timeline.performScrollToIndex(50)
+        compose.onNodeWithTag("chat_header_jump", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("chat_composer_jump_dock", useUnmergedTree = true).assertDoesNotExist()
+        assertAligned(0.dp)
+        setIme(view, 120)
+        assertAligned(0.dp)
+        timeline.performScrollToIndex(0)
+        assertAligned(0.dp)
+        setIme(view, 0)
+        assertAligned(0.dp, imeVisible = false)
+        compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.chat_composer_cancel_reply)).performClick()
+        banner.assertDoesNotExist()
+        assertEquals(full.width, pill.getUnclippedBoundsInRoot().width)
+        field.assertTextEquals(text)
     }
 
     @Test
@@ -3556,6 +3689,8 @@ class ComposerSendClearUiTest {
         val input = compose.onNodeWithTag("chat_composer_input_row")
         val dockedWidth = input.getUnclippedBoundsInRoot().width
         timeline.performScrollToIndex(0)
+        val latestWidth = input.getUnclippedBoundsInRoot().width
+        assertEquals(56f, (latestWidth - dockedWidth).value, 1f)
         for (imeDp in listOf(120, 240, 120, 0)) {
             dispatchInsets(imeDp)
             val keyboardHost = host.getUnclippedBoundsInRoot()
@@ -3565,7 +3700,7 @@ class ComposerSendClearUiTest {
             assertEquals("Consumed IME must not leave extra navigation padding", (restingHost.bottom - restingHost.top).value - if (imeDp > 0) navigationDp else 0f, (keyboardHost.bottom - keyboardHost.top).value, 1f)
             assertEquals("Composer window position subtracts keyboard but never both keyboard and navigation", restingPill.bottom.value - if (imeDp > 0) imeDp - navigationDp else 0f, pill.getUnclippedBoundsInRoot().bottom.value, 1f)
             assertNewestClearsHost()
-            assertEquals("IME changes must not resize the held draft horizontally", dockedWidth, input.getUnclippedBoundsInRoot().width)
+            assertEquals("IME changes must not resize the held draft horizontally", latestWidth, input.getUnclippedBoundsInRoot().width)
         }
     }
 
@@ -5634,6 +5769,63 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("chat_composer_send").performClick()
         compose.onNodeWithText(history.first().text).assertIsDisplayed()
         compose.runOnIdle { assertEquals(listOf(true), submissions) }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun returningUsesTheMeasuredEventAfterPagingMovesItAndKeepsNewestSeparate() {
+        val history = headerHistory()
+        val pages = MutableStateFlow(PagingData.from(history))
+        var jump by mutableStateOf<ChatPositionTarget?>(null)
+        val head = MutableStateFlow<ChatReturnAnchor?>(null)
+        val visit =
+            ChatVisitActions(
+                returnAnchor = head,
+                returnTo = { anchor ->
+                    val event = history.single { it.id == anchor.eventId }
+                    jump =
+                        ChatPositionTarget(
+                            index = history.indexOf(event),
+                            expectedEventId = event.id,
+                            offset = anchor.offset,
+                            serverTime = event.serverTime,
+                            fromSavedPosition = true,
+                            retainedLinkRoomId = buffer.id,
+                            retainedSourceKind = event.kind,
+                            requestToken = 2,
+                        )
+                    head.value = null
+                },
+                saveQuote = { _, _, _ -> error("Navigation must not edit a draft") },
+            )
+        setContent(
+            draft = { ComposerDraftState("Unsent", hydrated = true) },
+            pages = pages,
+            visit = visit,
+            collapseTitleBar = { false },
+            jumpTarget = { jump },
+            hasPendingJump = { jump != null },
+            onJumpHandled = { jump = null },
+            onSubmit = { _, _ -> error("Navigation must not send") },
+        )
+        compose.onNodeWithTag("chat_timeline").performScrollToIndex(20)
+        val before = compose.runOnIdle { checkNotNull(visit.capture()) }
+        assertEquals(history[20].id, before.eventId)
+        val row = compose.onNodeWithText(history[20].text)
+        val bounds = row.assertIsDisplayed().getUnclippedBoundsInRoot()
+        compose.runOnIdle {
+            head.value = before
+            jump = ChatPositionTarget(index = 70, expectedEventId = history[70].id, requestToken = 1)
+        }
+        compose.onNodeWithText(history[70].text).assertIsDisplayed()
+        val fresh = history.first().copy(id = 101, serverTime = 101_000, text = "New arrival", msgid = "fresh", dedupKey = "fresh")
+        compose.runOnIdle { pages.value = PagingData.from(listOf(fresh) + history) }
+        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed()
+        compose.onNodeWithTag("chat_return_to_position").assertIsDisplayed().performClick()
+        assertEquals(bounds, row.assertIsDisplayed().getUnclippedBoundsInRoot())
+        compose.onNodeWithTag("chat_return_to_position").assertDoesNotExist()
+        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed()
+        compose.onNodeWithTag("chat_composer_field").assertTextEquals("Unsent")
     }
 
     @Test

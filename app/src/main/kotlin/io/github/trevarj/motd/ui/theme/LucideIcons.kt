@@ -16,6 +16,93 @@ import androidx.compose.ui.unit.dp
 internal enum class LucideIcon(
     private val draw: ImageVector.Builder.() -> Unit,
 ) {
+    ARROW_UP_RIGHT({
+        stroke {
+            moveTo(7f, 7f)
+            horizontalLineToRelative(10f)
+            verticalLineToRelative(10f)
+        }
+        stroke {
+            moveTo(7f, 17f)
+            lineTo(17f, 7f)
+        }
+    }),
+    BLEND({
+        circle(15f, 9f, 7f)
+        circle(9f, 15f, 7f)
+    }),
+    CIRCLE({ circle(12f, 12f, 10f) }),
+    CROP({
+        stroke {
+            moveTo(6f, 2f)
+            verticalLineToRelative(14f)
+            arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+            horizontalLineToRelative(14f)
+        }
+        stroke {
+            moveTo(18f, 22f)
+            verticalLineTo(8f)
+            arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
+            horizontalLineTo(2f)
+        }
+    }),
+    HAND({
+        stroke {
+            moveTo(18f, 11f)
+            verticalLineTo(6f)
+            arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
+            arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
+        }
+        stroke {
+            moveTo(14f, 10f)
+            verticalLineTo(4f)
+            arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
+            arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
+            verticalLineToRelative(2f)
+        }
+        stroke {
+            moveTo(10f, 10.5f)
+            verticalLineTo(6f)
+            arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
+            arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
+            verticalLineToRelative(8f)
+        }
+        stroke {
+            moveTo(18f, 8f)
+            arcToRelative(2f, 2f, 0f, true, true, 4f, 0f)
+            verticalLineToRelative(6f)
+            arcToRelative(8f, 8f, 0f, false, true, -8f, 8f)
+            horizontalLineToRelative(-2f)
+            curveToRelative(-2.8f, 0f, -4.5f, -0.86f, -5.99f, -2.34f)
+            lineToRelative(-3.6f, -3.6f)
+            arcToRelative(2f, 2f, 0f, false, true, 2.83f, -2.82f)
+            lineTo(7f, 15f)
+        }
+    }),
+    SHAPES({
+        stroke {
+            moveTo(8.3f, 10f)
+            arcToRelative(0.7f, 0.7f, 0f, false, true, -0.626f, -1.079f)
+            lineTo(11.4f, 3f)
+            arcToRelative(0.7f, 0.7f, 0f, false, true, 1.198f, -0.043f)
+            lineTo(16.3f, 8.9f)
+            arcToRelative(0.7f, 0.7f, 0f, false, true, -0.572f, 1.1f)
+            close()
+        }
+        stroke {
+            moveTo(4f, 14f)
+            horizontalLineTo(9f)
+            arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+            verticalLineTo(20f)
+            arcToRelative(1f, 1f, 0f, false, true, -1f, 1f)
+            horizontalLineTo(4f)
+            arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
+            verticalLineTo(15f)
+            arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
+            close()
+        }
+        circle(17.5f, 17.5f, 3.5f)
+    }),
     ANCHOR({
         stroke {
             moveTo(12.0f, 6.0f)
@@ -2558,6 +2645,19 @@ internal enum class LucideIcon(
                 autoMirror = autoMirror,
             ).apply(draw)
             .build()
+}
+
+private fun ImageVector.Builder.circle(
+    x: Float,
+    y: Float,
+    radius: Float,
+) {
+    stroke {
+        moveTo(x + radius, y)
+        arcToRelative(radius, radius, 0f, true, true, -2f * radius, 0f)
+        arcToRelative(radius, radius, 0f, true, true, 2f * radius, 0f)
+        close()
+    }
 }
 
 private fun ImageVector.Builder.lockKeyhole(open: Boolean) {

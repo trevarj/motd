@@ -197,12 +197,8 @@ enum class HistorySyncDepth(
 }
 
 /**
- * How many of a room's newest messages stay on the device. Older rows are pruned locally and
- * fetched again from the bouncer when the reader scrolls back — exactly what opening a channel
- * does anyway — so only rooms on networks with server-side history are ever trimmed. Age is
- * deliberately not a criterion: the bouncer is the archive, the device only needs enough rows to
- * scroll through before the next fetch. Direct messages keep more than channels. [OFF] never prunes
- * and is the default: only an explicit choice ever deletes history the app used to keep.
+ * How many of a room's newest rows stay on the device, separately for presence and other rows.
+ * Older chat may be fetched again only while the server retains it. [OFF] never prunes.
  */
 enum class HistoryRetention(
     val channelRows: Int?,
@@ -213,15 +209,16 @@ enum class HistoryRetention(
     BALANCED(1_000, 5_000),
     GENEROUS(5_000, 20_000),
 
-    /** Caps come from [Settings.historyRetentionCustomRows]; see [Settings.channelRetentionRows]. */
+    /** Caps come from [Settings.historyRetentionCustomRows]; see [HistoryPolicy]. */
     CUSTOM(null, null),
 }
 
-/** Direct messages keep this many times a channel's cap, for presets and custom values alike. */
+/** Direct messages keep this many times a channel's cap for custom values. */
 const val QUERY_RETENTION_MULTIPLIER: Int = 5
 
 /** Smallest custom cap: below this a channel cannot be scrolled before the next fetch. */
 const val MIN_CUSTOM_RETENTION_ROWS: Int = 50
+const val MAX_CUSTOM_RETENTION_ROWS: Int = Int.MAX_VALUE / QUERY_RETENTION_MULTIPLIER
 
 /**
  * Thresholds offered for automatic compaction, in MB of reclaimable space after a prune; 0 turns
@@ -235,18 +232,23 @@ const val DEFAULT_AUTO_COMPACT_MB: Int = 50
 /** Snap a stored/incoming threshold onto [AUTO_COMPACT_MB_CHOICES]; anything unknown takes the default. */
 internal fun autoCompactMbFromPreference(saved: Int?): Int = saved?.takeIf { it in AUTO_COMPACT_MB_CHOICES } ?: DEFAULT_AUTO_COMPACT_MB
 
-/** Effective channel cap, or null when pruning is off. */
-val Settings.channelRetentionRows: Int?
-    get() = if (historyRetention == HistoryRetention.CUSTOM) historyRetentionCustomRows else historyRetention.channelRows
+data class HistoryPolicy(
+    val retention: HistoryRetention,
+    val customRows: Int,
+) {
+    /** Effective channel cap, or null when pruning is off. */
+    val channelRows: Int? = if (retention == HistoryRetention.CUSTOM) customRows else retention.channelRows
 
-/** Effective direct-message cap, or null when pruning is off. */
-val Settings.queryRetentionRows: Int?
-    get() =
-        if (historyRetention == HistoryRetention.CUSTOM) {
-            historyRetentionCustomRows * QUERY_RETENTION_MULTIPLIER
+    /** Effective direct-message cap, or null when pruning is off. */
+    val queryRows: Int? =
+        if (retention == HistoryRetention.CUSTOM) {
+            (customRows.toLong() * QUERY_RETENTION_MULTIPLIER).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         } else {
-            historyRetention.queryRows
+            retention.queryRows
         }
+}
+
+val Settings.historyPolicy get() = HistoryPolicy(historyRetention, historyRetentionCustomRows)
 
 /**
  * Background delays offered for auto-away, in minutes. The stored value is coerced onto this list so
@@ -554,9 +556,7 @@ interface SettingsRepository {
 
     suspend fun setHistorySyncMode(mode: HistorySyncMode)
 
-    suspend fun setHistoryRetention(r: HistoryRetention) {}
-
-    suspend fun setHistoryRetentionCustomRows(rows: Int) {}
+    suspend fun setHistoryRetention(policy: HistoryPolicy) {}
 
     suspend fun setAutoCompactMb(mb: Int) {}
 

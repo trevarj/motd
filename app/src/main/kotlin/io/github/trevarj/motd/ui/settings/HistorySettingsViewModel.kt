@@ -3,103 +3,85 @@ package io.github.trevarj.motd.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.trevarj.motd.data.prefs.HistoryRetention
+import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.prefs.HistoryPolicy
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
-import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
-import io.github.trevarj.motd.data.sync.DatabaseProfile
-import io.github.trevarj.motd.data.sync.HistoryPruner
+import io.github.trevarj.motd.data.sync.HistoryMeasurement
+import io.github.trevarj.motd.data.sync.HistoryPrunerImpl
+import io.github.trevarj.motd.data.sync.HistoryResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-sealed interface DatabaseCompactEvent {
-    data class Compacted(
-        val freedBytes: Long,
-    ) : DatabaseCompactEvent
-
-    data object Failed : DatabaseCompactEvent
-}
 
 @HiltViewModel
 class HistorySettingsViewModel
     @Inject
     constructor(
         private val settingsRepository: SettingsRepository,
-        private val historyPruner: HistoryPruner,
+        private val historyPruner: HistoryPrunerImpl,
     ) : ViewModel() {
-        val settings = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
+        val settings = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        val maintenance = historyPruner.maintenance
+        private val refreshes = MutableStateFlow(0)
 
-        private val _databaseSizeBytes = MutableStateFlow(0L)
-        val databaseSizeBytes = _databaseSizeBytes.asStateFlow()
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val measurement =
+            combine(
+                maintenance.map { it.revision to (it.progress == null) }.distinctUntilChanged(),
+                refreshes,
+            ) { (_, idle), _ -> idle }
+                .transformLatest<Boolean, HistoryMeasurement?> { idle ->
+                    if (idle) {
+                        emit(null)
+                        emit(historyPruner.measure())
+                    }
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
 
-        /** Null until [loadDatabaseProfile] has measured; the overview and planner read it. */
-        private val _databaseProfile = MutableStateFlow<DatabaseProfile?>(null)
-        val databaseProfile = _databaseProfile.asStateFlow()
+        private val errors = MutableSharedFlow<Int>()
+        val saveErrors = errors.asSharedFlow()
 
-        private val _databaseCompactEvents = MutableSharedFlow<DatabaseCompactEvent>()
-        val databaseCompactEvents = _databaseCompactEvents.asSharedFlow()
-        private val _historySyncSaveErrors = MutableSharedFlow<Unit>()
-        val historySyncSaveErrors = _historySyncSaveErrors.asSharedFlow()
+        fun refresh() = refreshes.update { it + 1 }
 
-        /** Covers the button and automatic compaction alike, so the row can't be pressed twice. */
-        val compacting: StateFlow<Boolean> = historyPruner.compacting
+        fun applyLimits(policy: HistoryPolicy): Boolean = historyPruner.applyLimits(policy)
 
-        init {
-            refreshDatabaseSize()
-            loadDatabaseProfile()
+        fun compactDatabase(): Boolean = historyPruner.compact()
+
+        fun retry(result: HistoryResult): Boolean = historyPruner.retry(result)
+
+        fun dismiss(result: HistoryResult) = historyPruner.dismiss(result)
+
+        fun setHistorySyncMode(mode: HistorySyncMode) = save(R.string.settings_history_sync_write_failed) { settingsRepository.setHistorySyncMode(mode) }
+
+        fun setAutoCompactMb(mb: Int) {
+            if (maintenance.value.progress == null) {
+                save(R.string.history_auto_save_failed) { settingsRepository.setAutoCompactMb(mb) }
+            }
         }
 
-        fun setHistoryRetention(value: HistoryRetention) = launch { settingsRepository.setHistoryRetention(value) }
-
-        fun setHistorySyncMode(mode: HistorySyncMode) =
-            launch {
+        private fun save(
+            failure: Int,
+            block: suspend () -> Unit,
+        ) {
+            viewModelScope.launch {
                 try {
-                    settingsRepository.setHistorySyncMode(mode)
+                    block()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    _historySyncSaveErrors.emit(Unit)
+                    errors.emit(failure)
                 }
             }
-
-        fun setAutoCompactMb(mb: Int) = launch { settingsRepository.setAutoCompactMb(mb) }
-
-        fun setHistoryRetentionCustomRows(rows: Int) =
-            launch {
-                settingsRepository.setHistoryRetentionCustomRows(rows)
-                settingsRepository.setHistoryRetention(HistoryRetention.CUSTOM)
-            }
-
-        fun loadDatabaseProfile() =
-            launch {
-                _databaseProfile.value = null
-                _databaseProfile.value = historyPruner.profile()
-            }
-
-        fun compactDatabase() =
-            launch {
-                val event =
-                    try {
-                        DatabaseCompactEvent.Compacted(historyPruner.compact())
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        DatabaseCompactEvent.Failed
-                    }
-                refreshDatabaseSize()
-                loadDatabaseProfile()
-                _databaseCompactEvents.emit(event)
-            }
-
-        private fun refreshDatabaseSize() = launch { _databaseSizeBytes.value = historyPruner.databaseSizeBytes() }
-
-        private fun launch(block: suspend () -> Unit) = viewModelScope.launch { block() }
+        }
     }

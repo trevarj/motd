@@ -32,6 +32,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.paging.ExperimentalPagingApi
 import androidx.paging.LoadState
@@ -218,20 +219,21 @@ class MessagePagingDemandUiTest {
                     .map { id -> events[(id - 2).toInt()] }
             assertTrue("Fixture needs a collapsible JOIN/PART run", chunk.size > 1)
             val summary = resources.summarizeSystemRun(chunk)
-            val pill = hasTestTag("chat_system_pill") and hasAnyDescendant(hasText(summary))
+            val pill = hasTestTag("chat_system_summary") and hasAnyDescendant(hasText(summary))
             compose.onNodeWithTag("chat_timeline").performScrollToIndex(1)
             compose.waitUntil(10_000) {
                 compose.waitForIdle()
                 runCatching { compose.onNode(pill, useUnmergedTree = true).assertIsDisplayed() }.isSuccess
             }
             compose.onNode(pill, useUnmergedTree = true).performClick()
-            val bounds = mutableListOf<Rect>()
-            chunk.asReversed().forEach { event ->
-                val line = compose.onNodeWithText(event.text, useUnmergedTree = true).assertIsDisplayed()
-                compose.onAllNodesWithText(event.text, useUnmergedTree = true).assertCountEquals(1)
-                bounds += line.fetchSemanticsNode().boundsInRoot
-            }
-            assertTrue("Expanded JOIN/PART lines are not chronological", bounds.zipWithNext().all { (a, b) -> a.top < b.top })
+            val lines =
+                chunk.asReversed().map { event ->
+                    compose.onAllNodesWithText(event.text, useUnmergedTree = true).assertCountEquals(1)
+                    compose.onNodeWithText(event.text, useUnmergedTree = true)
+                }
+            val tops = lines.map { it.fetchSemanticsNode().positionInRoot.y }
+            assertTrue("Expanded JOIN/PART lines are not chronological", tops.zipWithNext().all { (a, b) -> a < b })
+            lines.asReversed().forEach { it.performScrollTo().assertIsDisplayed() }
             compose.onNodeWithTag("chat_timeline").performScrollToIndex(193)
             compose.onNodeWithTag("chat_message_storm-1", useUnmergedTree = true).assertIsDisplayed()
 

@@ -72,7 +72,10 @@ class ChatViewPreferencesTest {
             val migrated = views.state.first()
             assertEquals("work", migrated.defaultId)
             assertEquals(listOf(SavedChatView("work", "Work", BuiltInChatView.DMS_ONLY.rules)), migrated.custom)
-            assertEquals(listOf("all", "bots", "unread", "needs_attention", "channels_only", "dms_first", "dms_only"), migrated.builtIns.map { it.id })
+            assertEquals(
+                listOf("all", "bots", "unread", "needs_attention", "channels_only", "dms_first", "dms_only", "needs_sending_attention", "drafts"),
+                migrated.builtIns.map { it.id },
+            )
             assertEquals(mapOf(2L to false), migrated.botOverrides)
             val reordered = migrated.builtIns - BuiltInChatView.UNREAD + BuiltInChatView.UNREAD
             views.update { it.copy(defaultId = BuiltInChatView.UNREAD.id, builtIns = reordered) }
@@ -119,7 +122,8 @@ class ChatViewPreferencesTest {
             val state = views.state.first()
             assertEquals("all", state.defaultId)
             assertEquals(ChatViewRules(), state.rulesFor(state.defaultId))
-            assertEquals(listOf("all", "channels_only", "dms_only", "dms_first", "unread", "needs_attention", "bots"), state.builtIns.map { it.id })
+            val requested = listOf(BuiltInChatView.ALL, BuiltInChatView.CHANNELS_ONLY, BuiltInChatView.DMS_ONLY)
+            assertEquals(requested + (BuiltInChatView.entries - requested.toSet()), state.builtIns)
             assertEquals(
                 listOf(
                     SavedChatView("ok", "Triage", ChatViewRules(activity = ChatViewActivity.MENTIONS)),

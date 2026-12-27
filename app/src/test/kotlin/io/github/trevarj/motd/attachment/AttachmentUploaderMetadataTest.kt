@@ -4,14 +4,20 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.util.Base64
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.audio.MediaRouteResolver
 import io.github.trevarj.motd.testing.NoopConnectionManager
 import io.github.trevarj.motd.ui.chat.AttachmentViewModel
+import io.github.trevarj.motd.ui.imageviewer.EditTool
+import io.github.trevarj.motd.ui.imageviewer.Region
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -21,6 +27,8 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -51,6 +59,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File
+import java.io.IOException
 import java.security.KeyStore
 import java.util.HexFormat
 import java.util.concurrent.CountDownLatch
@@ -77,11 +86,7 @@ class AttachmentUploaderMetadataTest {
                 val context = ApplicationProvider.getApplicationContext<Context>()
                 val prefs = AttachmentPrefsImpl(context)
                 val uploader = AttachmentUploaderImpl(context, NoopConnectionManager(), MediaRouteResolver { null }, UploadMetadataSanitizer(context), prefs)
-                val factory =
-                    object : ViewModelProvider.Factory {
-                        @Suppress("UNCHECKED_CAST")
-                        override fun <T : ViewModel> create(modelClass: Class<T>): T = AttachmentViewModel(prefs, uploader) as T
-                    }
+                val factory = attachmentFactory(prefs, uploader)
                 val firstScreen = ViewModelProvider(store, factory)[AttachmentViewModel::class.java]
                 val original = temporary.newFile("private.pdf").apply { writeText("%PDF-1.7 private author") }
                 val source = AttachmentSource.LocalFile(original, original.name, "application/pdf")
@@ -125,24 +130,7 @@ class AttachmentUploaderMetadataTest {
             withUploadServer { server ->
                 val config = PasteBackendConfig(backend = AttachmentBackend.CUSTOM_0X0, customEndpoint = server.url("/upload").toString())
                 val original = temporary.newFile("private-location.png")
-                val encoded = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(2, 3, BufferedImage.TYPE_INT_ARGB), "png", it) }.toByteArray()
-                val privateText = "Author\u0000private-author-location".toByteArray()
-                val chunk =
-                    ByteArrayOutputStream()
-                        .also { bytes ->
-                            DataOutputStream(bytes).use {
-                                it.writeInt(privateText.size)
-                                it.writeBytes("tEXt")
-                                it.write(privateText)
-                                val crc =
-                                    CRC32().apply {
-                                        update("tEXt".toByteArray())
-                                        update(privateText)
-                                    }
-                                it.writeInt(crc.value.toInt())
-                            }
-                        }.toByteArray()
-                original.writeBytes(encoded.copyOfRange(0, encoded.size - 12) + chunk + encoded.takeLast(12))
+                original.writeBytes(pngWithAuthor(BufferedImage(2, 3, BufferedImage.TYPE_INT_ARGB)))
                 val before = original.readBytes()
                 server.enqueue(MockResponse().setBody("https://example.com/clean.png"))
                 val record = (uploader.upload(AttachmentSource.LocalFile(original, original.name, "image/png"), config).last() as UploadProgress.Complete).record
@@ -247,6 +235,183 @@ class AttachmentUploaderMetadataTest {
                 }
             }
         }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun acceptedEditIsTheOnlyMultipartFileAndRecentEvenIfItsPathIsReplacedDuringUpload() =
+        runBlocking {
+            val cache = temporary.newFolder()
+            val context =
+                object : ContextWrapper(ApplicationProvider.getApplicationContext<Context>()) {
+                    override fun getCacheDir(): File = cache
+                }
+            val prefs = AttachmentPrefsImpl(context)
+            val uploader = AttachmentUploaderImpl(context, NoopConnectionManager(), MediaRouteResolver { null }, UploadMetadataSanitizer(context), prefs)
+            val picture = BufferedImage(112, 80, BufferedImage.TYPE_INT_RGB)
+            for (y in 0 until picture.height) {
+                for (x in 0 until picture.width) {
+                    val pixel =
+                        when {
+                            x !in 8 until 104 || y !in 8 until 72 -> Color.RED
+                            x in 32 until 80 && y in 24 until 56 -> Color.MAGENTA
+                            y < 12 -> Color.rgb(2 * x, y, 255 - x)
+                            x < 56 -> Color.GREEN
+                            else -> Color.BLUE
+                        }
+                    picture.setRGB(x, y, pixel)
+                }
+            }
+            val before = pngWithAuthor(picture)
+            val original = temporary.newFile("private-location.png").apply { writeBytes(before) }
+            val input = AttachmentSource.LocalFile(original, original.name, "image/png")
+            withUploadServer { server ->
+                val url = server.url("/edited.png").toString()
+                val config = PasteBackendConfig(backend = AttachmentBackend.CUSTOM_0X0, customEndpoint = server.url("/upload").toString())
+                val store = ViewModelStore()
+                Dispatchers.setMain(UnconfinedTestDispatcher())
+                try {
+                    val model = ViewModelProvider(store, attachmentFactory(prefs, uploader))[AttachmentViewModel::class.java]
+                    val scope = model.viewModelScope.coroutineContext.job
+                    val subscriptions = scope.children.toSet()
+
+                    suspend fun awaitEdit() =
+                        withTimeout(5_000) {
+                            scope.children
+                                .filterNot { it in subscriptions }
+                                .toList()
+                                .joinAll()
+                        }
+
+                    val snapshot = checkNotNull(HostedImageSnapshot.capture(context, input, config.sizeLimitBytes))
+                    model.replaceReviewedImage("photo", snapshot)
+                    val editor = checkNotNull(model.editImage("photo", snapshot))
+                    awaitEdit()
+                    val document = checkNotNull(editor.document)
+                    document.choose(EditTool.CROP)
+                    document.crop = IntRect(8, 8, 104, 72)
+                    document.applyCrop()
+                    document.place(Region(EditTool.COVER, IntOffset(24, 16), IntOffset(72, 48)))
+                    editor.review()
+                    awaitEdit()
+                    val reviewed = checkNotNull(editor.result).snapshot.file.readBytes()
+                    val decoded = ImageIO.read(reviewed.inputStream())
+                    assertEquals(96, decoded.width)
+                    assertEquals(64, decoded.height)
+                    for (y in 0 until decoded.height) {
+                        for (x in 0 until decoded.width) {
+                            val expected = if (x in 24 until 72 && y in 16 until 48) Color.BLACK else picture.getRGB(x + 8, y + 8)
+                            assertEquals(expected, decoded.getRGB(x, y))
+                        }
+                    }
+                    val accepted = checkNotNull(model.finishImageEdit("photo", editor, accept = true))
+                    assertFalse(snapshot.file.exists())
+                    assertArrayEquals(reviewed, accepted.file.readBytes())
+                    val expectedPreview = checkNotNull(localUploadPreview(accepted.source))
+                    // Replace the path after the request but before the response, using another valid PNG of identical length.
+                    val replacement = pngWithAuthor(BufferedImage(96, 64, BufferedImage.TYPE_INT_RGB), reviewed.size)
+                    assertEquals(reviewed.size, replacement.size)
+                    server.dispatcher =
+                        object : Dispatcher() {
+                            override fun dispatch(request: RecordedRequest): MockResponse {
+                                accepted.file.writeBytes(replacement)
+                                return MockResponse().setBody(url)
+                            }
+                        }
+                    var completed: UploadRecord? = null
+                    model.upload(checkNotNull(model.reviewedImage("photo")).source, config) { completed = it }
+                    withTimeout(10_000) { model.progress.first { it == null } }
+                    val record = checkNotNull(completed) { model.error.value?.message ?: "Edited upload did not complete" }
+                    assertEquals(reviewed.size.toLong(), record.sizeBytes)
+                    assertEquals(accepted.source.name, record.displayName)
+                    assertEquals("image/png", record.mimeType)
+                    assertArrayEquals(replacement, accepted.file.readBytes())
+                    assertEditedMultipart(checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)), record.displayName, reviewed)
+                    val recent = AttachmentPrefsImpl(context).recentUploads.first().single { it.url == url }
+                    assertEquals(record, recent)
+                    assertEquals(expectedPreview, recent.preview)
+                    val bytes = Base64.decode(checkNotNull(recent.preview?.thumbnailBase64), Base64.DEFAULT)
+                    val thumb = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+                    try {
+                        assertEquals(96, thumb.width)
+                        assertEquals(64, thumb.height)
+                        assertTrue(Color.green(thumb.getPixel(12, 32)) > 230)
+                        assertTrue(Color.blue(thumb.getPixel(84, 32)) > 230)
+                        val covered = thumb.getPixel(48, 32)
+                        assertTrue(maxOf(Color.red(covered), Color.green(covered), Color.blue(covered)) < 20)
+                    } finally {
+                        thumb.recycle()
+                    }
+
+                    // A retry must verify the review again, even with stripping disabled and original consent.
+                    try {
+                        uploader.upload(accepted.source, config.copy(stripMetadata = false), AttachmentUploadContext(allowOriginalMetadata = true)).last()
+                        fail("Same-size replacement was uploaded")
+                    } catch (_: IOException) {
+                        assertEquals(1, server.requestCount)
+                        assertEquals(recent, prefs.recentUploads.first().single { it.url == url })
+                    }
+                    model.replaceReviewedImage("photo")
+                    assertFalse(accepted.file.exists())
+                    assertTrue(cache.walkTopDown().none { it.isFile })
+                    assertArrayEquals(before, original.readBytes())
+                } finally {
+                    store.clear()
+                    Dispatchers.resetMain()
+                    prefs.removeUpload(url)
+                }
+            }
+        }
+
+    private fun assertEditedMultipart(
+        request: RecordedRequest,
+        name: String,
+        reviewed: ByteArray,
+    ) {
+        val boundary = checkNotNull(request.getHeader("Content-Type")).substringAfter("boundary=")
+        val body = request.body.readByteArray()
+        val text = body.toString(Charsets.ISO_8859_1)
+        assertFalse(text.contains("private-location"))
+        assertFalse(text.contains("private-author-location"))
+        val header = "name=\"file\"; filename=\"$name\"\r\nContent-Type: image/png\r\n\r\n"
+        assertTrue(text.contains(header))
+        assertEquals(text.indexOf("filename="), text.lastIndexOf("filename="))
+        val end = "\r\n--$boundary--\r\n"
+        assertTrue(text.endsWith(end))
+        assertArrayEquals(reviewed, body.copyOfRange(text.indexOf(header) + header.length, body.size - end.length))
+    }
+
+    private fun attachmentFactory(
+        prefs: AttachmentPrefs,
+        uploader: AttachmentUploader,
+    ) = object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = AttachmentViewModel(prefs, uploader) as T
+    }
+
+    private fun pngWithAuthor(
+        picture: BufferedImage,
+        totalBytes: Int = 0,
+    ): ByteArray {
+        val encoded = ByteArrayOutputStream().also { ImageIO.write(picture, "png", it) }.toByteArray()
+        // tEXt adds 12 bytes of framing. Pad the text when a valid same-size replacement is needed.
+        val privateText = "Author\u0000private-author-location".padEnd((totalBytes - encoded.size - 12).coerceAtLeast(0)).toByteArray()
+        val crc =
+            CRC32().apply {
+                update("tEXt".toByteArray())
+                update(privateText)
+            }
+        val bytes = ByteArrayOutputStream(encoded.size + privateText.size + 12)
+        DataOutputStream(bytes).use {
+            it.write(encoded, 0, encoded.size - 12)
+            it.writeInt(privateText.size)
+            it.writeBytes("tEXt")
+            it.write(privateText)
+            it.writeInt(crc.value.toInt())
+            it.write(encoded, encoded.size - 12, 12)
+        }
+        return bytes.toByteArray()
+    }
 
     @Test
     fun hostedReceiptIsDurableWhenUploadIsCancelledDuringOptionalPreview() =

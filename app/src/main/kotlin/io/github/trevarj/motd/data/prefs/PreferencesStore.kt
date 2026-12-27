@@ -790,12 +790,11 @@ class DataStoreSettingsRepository
             store.edit { it[PrefKeys.HISTORY_SYNC_MODE] = mode.name }
         }
 
-        override suspend fun setHistoryRetention(r: HistoryRetention) {
-            store.edit { it[PrefKeys.HISTORY_RETENTION] = r.name }
-        }
-
-        override suspend fun setHistoryRetentionCustomRows(rows: Int) {
-            store.edit { it[PrefKeys.HISTORY_RETENTION_CUSTOM_ROWS] = rows.coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS).toString() }
+        override suspend fun setHistoryRetention(policy: HistoryPolicy) {
+            store.edit {
+                it[PrefKeys.HISTORY_RETENTION] = policy.retention.name
+                it[PrefKeys.HISTORY_RETENTION_CUSTOM_ROWS] = policy.customRows.coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS).toString()
+            }
         }
 
         override suspend fun setAutoCompactMb(mb: Int) {

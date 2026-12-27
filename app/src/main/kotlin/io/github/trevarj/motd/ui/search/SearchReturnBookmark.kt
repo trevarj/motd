@@ -38,6 +38,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import io.github.trevarj.motd.ui.chat.ChatReturnAnchor
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.StateFlow
@@ -67,11 +68,36 @@ internal class SearchBookmark(
     private val page: SearchUiState,
 ) {
     fun matches(state: SearchUiState): Boolean =
-        page.rawQuery == state.rawQuery && page.scope == state.scope && page.dates == state.dates && page.visibility == state.visibility &&
+        page.rawQuery == state.rawQuery && page.scope == state.scope && page.dates == state.dates &&
+            page.contentKind == state.contentKind && page.visibility == state.visibility &&
             when (key) {
                 is SearchHitKey.Local -> page.groups == state.groups
                 is SearchHitKey.Server -> (state.server as? ServerSearchState.Results)?.generation == key.generation
             }
+}
+
+// The search destination and each opened hit have separate visit owners. Transfer only
+// event geometry, not a room-wide scroll park, and only to a local hit in the originating room.
+private const val SEARCH_ORIGIN = "chat_search_origin"
+
+internal var NavBackStackEntry.searchOrigin: ChatReturnAnchor?
+    get() = savedStateHandle.get<LongArray>(SEARCH_ORIGIN)?.let { ChatReturnAnchor(it[0], it[1], it[2].toInt()) }
+    set(value) {
+        if (value == null) {
+            savedStateHandle.remove<LongArray>(SEARCH_ORIGIN)
+        } else {
+            savedStateHandle[SEARCH_ORIGIN] = longArrayOf(value.roomId, value.eventId, value.offset.toLong())
+        }
+    }
+
+internal fun NavController.openLocalSearchHit(
+    source: NavBackStackEntry,
+    route: ChatRoute,
+) {
+    if (currentBackStackEntry !== source) return
+    val origin = source.searchOrigin?.takeIf { route.jumpToEventId != null && route.bufferId == it.roomId }
+    navigate(route)
+    if (origin != null) currentBackStackEntry?.searchOrigin = origin
 }
 
 internal val LocalSearchBookmarks = staticCompositionLocalOf<SearchBookmarks?> { null }
@@ -95,7 +121,7 @@ internal class SearchBookmarks {
         val hit = opening
         dismiss()
         if (nav.currentBackStackEntry !== origin || hit?.matches(state.value) == false) return
-        nav.navigate(route)
+        nav.openLocalSearchHit(origin, route)
         if (hit == null) return
         val chat = nav.currentBackStackEntry ?: return
         origin.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {

@@ -1,6 +1,8 @@
 package io.github.trevarj.motd
 
 import android.graphics.Color
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarHostState
@@ -194,6 +196,77 @@ class ChatListTitleConnectivityUiTest {
         ring.assertDoesNotExist()
         text.assertDoesNotExist()
         assertEquals(restingBounds, status.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
+    fun selectionCountCentersOnActionsAndBackRestoresTheHeaderWithoutIntermediateLayout() {
+        val network = NetworkEntity(id = 1, name = "Libera", role = NetworkRole.DIRECT, host = "irc.test", port = 6697, nick = "me", username = "me", realname = "Me")
+        val row = ChatListRow(bufferId = 7, networkId = 1, networkName = "Libera", displayName = "#kotlin", type = BufferType.CHANNEL, pinned = false, muted = false, lastMessageText = "hi", lastMessageSender = "alice", lastMessageTime = 1, unreadCount = 0, mentionCount = 0)
+        val state = ChatListState(rows = listOf(row, row.copy(bufferId = 8, displayName = "#android")), networks = listOf(network), loading = false)
+        val fontScale = mutableStateOf(1f)
+        lateinit var activity: ComponentActivity
+        compose.setContent {
+            activity = LocalActivity.current as ComponentActivity
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale.value)) {
+                MotdTheme(dynamicColor = false) {
+                    Box(Modifier.width(if (fontScale.value == 1f) 411.dp else 280.dp)) {
+                        ChatListContent(
+                            state = state,
+                            onOpenBuffer = {},
+                            onOpenSettings = {},
+                            onOpenSearch = {},
+                            onSetPinned = { _, _ -> },
+                            onSetMuted = { _, _ -> },
+                            onJoinChannel = { _, _, _ -> },
+                            onMessageUser = { _, _ -> },
+                        )
+                    }
+                }
+            }
+        }
+
+        fun bounds(tag: String) =
+            compose
+                .onNodeWithTag(tag, true)
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+
+        for (scale in listOf(1f, 2f)) {
+            compose.runOnIdle { fontScale.value = scale }
+            val ordinaryTags = listOf("chatlist_top_app_bar", "chatlist_title", "chatlist_search", "chatlist_more", "chatlist_selection_close")
+            val restingBounds = ordinaryTags.map(::bounds)
+            val restingRow = bounds("chatlist_row_7")
+            for (systemBack in listOf(true, false)) {
+                compose.onNodeWithTag("chatlist_row_7").performTouchInput { longClick() }
+                compose.onNodeWithTag("chatlist_row_8").performTouchInput { click() }
+                val count = compose.onNodeWithTag("chatlist_selection_title")
+                val resources = RuntimeEnvironment.getApplication().resources
+                count.assertTextEquals(resources.getQuantityString(R.plurals.chatlist_selected_count, 2, 2))
+                val countCenter = bounds("chatlist_selection_title").center.y
+                val selections = listOf("chatlist_selection_mark_read", "chatlist_selection_mute", "chatlist_selection_remove", "chatlist_selection_more")
+                for (tag in selections + "chatlist_selection_close") {
+                    assertEquals("$tag and count share a center at $scale font scale", bounds(tag).center.y, countCenter, 1f)
+                }
+
+                compose.mainClock.autoAdvance = false
+                if (systemBack) {
+                    compose.runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+                } else {
+                    compose.onNodeWithTag("chatlist_selection_close").performClick()
+                }
+                compose.runOnUiThread { Snapshot.sendApplyNotifications() }
+                repeat(12) {
+                    compose.mainClock.advanceTimeByFrame()
+                    compose.waitForIdle()
+                    count.assertDoesNotExist()
+                    for (tag in selections) compose.onNodeWithTag(tag).assertDoesNotExist()
+                    assertEquals("Back must immediately restore resting header geometry", restingBounds, ordinaryTags.map(::bounds))
+                    if (scale == 1f) assertEquals("Back must not move the chat list", restingRow, bounds("chatlist_row_7"))
+                }
+                compose.mainClock.autoAdvance = true
+            }
+        }
     }
 
     @Test

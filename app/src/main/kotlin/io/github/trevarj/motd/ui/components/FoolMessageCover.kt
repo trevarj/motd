@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.components
 import android.os.Build
 import android.text.TextDirectionHeuristics
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.contextmenu.builder.item
+import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.rememberSelectionState
@@ -22,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +70,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setSelection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -103,6 +108,7 @@ internal data class FoolBodyConcealment(
 internal val LocalFoolBodyConcealment = staticCompositionLocalOf { FoolBodyConcealment() }
 
 internal val LocalMessageSelection = staticCompositionLocalOf<(() -> Unit)?> { null }
+internal val LocalQuoteSelection = compositionLocalOf<((String) -> Boolean)?> { null }
 internal val LocalMessageSelectionBounds = staticCompositionLocalOf<(androidx.compose.ui.geometry.Rect) -> Unit> { {} }
 
 /** Only the body is painted as concealed; preview links also respect the concealment state. */
@@ -293,6 +299,7 @@ internal fun AnnotatedString.withDisplayBidiIsolation(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FoolBodyTextHost(
     text: AnnotatedString,
@@ -599,15 +606,56 @@ private fun FoolBodyTextHost(
         val latestDismiss by rememberUpdatedState(dismissSelection)
         var positioned by remember(selectionState) { mutableStateOf(false) }
         val onBounds = LocalMessageSelectionBounds.current
+        val quote by rememberUpdatedState(LocalQuoteSelection.current)
+        val quoteAction =
+            if (quote == null) {
+                Modifier
+            } else {
+                val label = stringResource(R.string.chat_action_quote)
+
+                fun consumeQuote(): Boolean {
+                    val selected = selectionState.selectedTexts.singleOrNull() ?: return false
+                    // Native handles can extend into the compact sender or ACTION prefix. Only
+                    // the intersection with the annotated message body belongs in the quote.
+                    val plain =
+                        if (inlineBody) {
+                            val bodyRanges = selected.getStringAnnotations(FOOL_BODY_RANGE, 0, selected.length)
+                            if (bodyRanges.isEmpty()) return false
+                            selected.text.substring(bodyRanges.minOf { it.start }, bodyRanges.maxOf { it.end })
+                        } else {
+                            selected.text
+                        }
+                    if (plain.isBlank() || quote?.invoke(plain) != true) return false
+                    selectionState.clear()
+                    latestDismiss()
+                    return true
+                }
+
+                Modifier
+                    .appendTextContextMenuComponents {
+                        item(key = "message-quote", label = label) {
+                            if (consumeQuote()) close()
+                        }
+                    }.semantics { customActions = listOf(CustomAccessibilityAction(label, ::consumeQuote)) }
+            }
         SelectionContainer(
             state = selectionState,
             modifier =
-                modifier.testTag("message_selection").onGloballyPositioned {
+                modifier.testTag("message_selection").then(quoteAction).onGloballyPositioned {
                     onBounds(it.boundsInWindow())
                     positioned = true
                 },
         ) {
-            body(Modifier.testTag("message_selection_text"))
+            body(
+                Modifier.testTag("message_selection_text").semantics {
+                    // Let accessibility services adjust the same native range as the handles.
+                    setSelection { from, to, _ ->
+                        if (!positioned || from !in 0..text.length || to !in 0..text.length) return@setSelection false
+                        selectionState.select(TextRange(from, to))
+                        true
+                    }
+                },
+            )
         }
         LaunchedEffect(selectionState, text) {
             // Native link styling adds span annotations during layout; compare the characters,

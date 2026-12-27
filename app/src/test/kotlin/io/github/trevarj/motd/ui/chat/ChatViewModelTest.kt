@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -57,9 +58,8 @@ import io.github.trevarj.motd.data.notes.NickNoteKind
 import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.ChatWallpaper
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
-import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
-import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.EbooksLabsPrefs
+import io.github.trevarj.motd.data.prefs.FakeContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.FoolAccountStore
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
@@ -2931,6 +2931,27 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun quoteSendsOnlyOnConfirmationToTheSameRoomAsPlainLines() =
+        runTest {
+            val manager = FakeConnectionManager(network.id)
+            val vm = viewModel(channel, manager)
+            vm.state.first { it.buffer != null }
+            vm.composerDraft.first { it.hydrated }
+            val draft = "Previously typed"
+            vm.saveDraft(draft)
+            val quote = appendMessageQuote(TextFieldValue(draft), "/msg bob no\r\n/me waves\n\tcode()").text
+            assertFalse(vm.saveQuote(query.id, draft, quote))
+            assertFalse(vm.saveQuote(channel.id, "stale", quote))
+            assertEquals(draft, vm.composerDraft.value.text)
+            assertTrue(vm.saveQuote(channel.id, draft, quote))
+            assertEquals("$draft\n> /msg bob no\n> /me waves\n> \tcode()\n", vm.composerDraft.value.text)
+            assertTrue(manager.messageAttempts.isEmpty())
+            vm.submit(quote, { error("A quotation must not open another room") }).join()
+            assertEquals(listOf(SentMessage(channel.id, quote.trimEnd(), null)), manager.messages)
+            assertTrue(manager.commandOrigins.isEmpty())
+        }
+
+    @Test
     fun orderedShareLinksWaitForTheOwningDraftAndPreserveItsContents() =
         runTest {
             val drafts = ComposerDraftStore(db)
@@ -5489,6 +5510,86 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun replyReturnTracksCanonicalEventAndPixelOffsetAcrossInsertAndCoalescence() =
+        runTest(dispatcher) {
+            val parent = message(channel.id, "parent", null, "alice", 31).copy(serverTime = 100)
+            val origin = message(channel.id, "same", null, "alice", 42).copy(serverTime = 200)
+            val winner = message(channel.id, "same", "merged", "alice", 52).copy(serverTime = 250)
+            db.messageDao().insertAll(listOf(origin, parent))
+            val manager = FakeConnectionManager(network.id, state = IrcClientState.Disconnected)
+            val vm = viewModel(channel, manager, messages = seamRepository())
+            try {
+                vm.state.first { it.buffer != null }
+                vm.onInitialPositionHandled()
+                val calls = manager.clientForCalls
+                val before = ChatReturnAnchor(channel.id, origin.id, 37)
+                vm.jumpToRepliedMessage(ReplyTarget(eventId = parent.id), before)
+                val target = vm.jumpTarget.filterNotNull().first()
+                assertNull(vm.returnAnchor.first())
+                vm.onJumpHandled(target.requestToken)
+                assertEquals(before, vm.returnAnchor.first())
+                db.messageDao().insertAll(listOf(winner, message(channel.id, "new", null, "bob", 61).copy(serverTime = 300)))
+                db.canonicalTimelineDao().upsertEventRedirect(EventRedirectEntity(origin.id, winner.id))
+                db.messageDao().deleteById(origin.id)
+                val canonical = vm.returnAnchor.filterNotNull().first()
+                assertEquals(before.copy(eventId = winner.id), canonical)
+                vm.returnToPosition(canonical)
+                val back = vm.jumpTarget.filterNotNull().first()
+                assertEquals(1, back.index)
+                assertEquals(winner.id, back.expectedEventId)
+                assertEquals(37, back.offset)
+                assertTrue(positionTargetMatches(back, winner))
+                assertFalse(positionTargetMatches(back, origin))
+                vm.onJumpHandled(back.requestToken)
+                assertNull(vm.returnAnchor.first())
+                assertEquals(calls, manager.clientForCalls)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun prunedOriginAndRoomChangesCannotReturnToAnotherEvent() =
+        runTest(dispatcher) {
+            val parent = message(channel.id, "parent", null, "alice", 31)
+            val origin = message(channel.id, "repeat", null, "alice", 42)
+            val sibling = message(channel.id, "repeat", null, "alice", 43)
+            db.messageDao().insertAll(listOf(origin, sibling, parent))
+            val buffers = FakeBufferRepository(channel)
+            val vm = viewModel(channel, FakeConnectionManager(network.id), messages = seamRepository(), buffers = buffers)
+            try {
+                vm.state.first { it.buffer != null }
+                vm.onInitialPositionHandled()
+
+                suspend fun jumpFrom(id: Long): ChatReturnAnchor {
+                    val before = ChatReturnAnchor(channel.id, id, 11)
+                    vm.jumpToRepliedMessage(ReplyTarget(eventId = parent.id), before)
+                    vm.onJumpHandled(
+                        vm.jumpTarget
+                            .filterNotNull()
+                            .first()
+                            .requestToken,
+                    )
+                    assertEquals(before, vm.returnAnchor.first())
+                    return before
+                }
+                val first = jumpFrom(origin.id)
+                db.messageDao().deleteById(origin.id)
+                assertNull(vm.returnAnchor.first())
+                vm.returnToPosition(first)
+                assertFalse(vm.hasPendingJump)
+                val second = jumpFrom(sibling.id)
+                buffers.update(query)
+                vm.state.first { it.buffer?.id == query.id }
+                assertNull(vm.returnAnchor.first())
+                vm.returnToPosition(second)
+                assertFalse(vm.hasPendingJump)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
     fun galleryJumpsAcrossSourceKindsAndDateWithoutRequestingHistory() =
         runTest(dispatcher) {
             val date = java.time.LocalDate.of(2026, 3, 8)
@@ -5549,11 +5650,13 @@ class ChatViewModelTest {
                         assertNull(occurrence.url)
                         assertEquals("report.csv", occurrence.displayFilename)
                     }
-                    vm.jumpToConversationLink(occurrence)
+                    val origin = ChatReturnAnchor(channel.id, if (event == voice) photo.id else voice.id, 23)
+                    vm.jumpToConversationLink(occurrence, origin)
                     val target = vm.jumpTarget.filterNotNull().first()
                     assertEquals(event.id, target.highlightEventId)
                     assertTrue(positionTargetMatches(target, event))
                     vm.onJumpHandled(target.requestToken)
+                    assertEquals(origin, vm.returnAnchor.first())
                 }
                 vm.openConversationLinks()
                 vm.conversationLinks.filterNotNull().first { state -> state.occurrences.any { it.eventId == dcc.id } }
@@ -5562,12 +5665,14 @@ class ChatViewModelTest {
                 val refreshed = vm.conversationLinks.filterNotNull().first { state -> !state.loading && state.occurrences.none { it.eventId == dcc.id } }
                 assertEquals(3, refreshed.occurrences.size)
                 vm.closeConversationLinks()
-                vm.jumpToDate(date)
+                val dateOrigin = ChatReturnAnchor(channel.id, photo.id, 41)
+                vm.jumpToDate(date, dateOrigin)
                 val target = vm.jumpTarget.filterNotNull().first()
                 assertEquals(voice.id, target.highlightEventId)
                 assertFalse(positionTargetMatches(target, photo))
                 vm.onJumpHandled(target.requestToken)
-                vm.jumpToDate(date.minusDays(1))
+                assertEquals(dateOrigin, vm.returnAnchor.first())
+                vm.jumpToDate(date.minusDays(1), ChatReturnAnchor(channel.id, voice.id, 0))
                 assertEquals(
                     ChatUiEvent.NoRetainedMessagesOnDate,
                     vm.uiEvents
@@ -5576,6 +5681,7 @@ class ChatViewModelTest {
                         .value,
                 )
                 assertNull(vm.jumpTarget.value)
+                assertEquals(dateOrigin, vm.returnAnchor.first())
                 assertEquals(calls, manager.clientForCalls)
                 assertTrue(fallback.requestedMsgids.isEmpty())
             } finally {
@@ -9432,20 +9538,6 @@ class ChatViewModelTest {
         override suspend fun setSwipeToReplyEnabled(enabled: Boolean) {
             config.value = config.value.copy(swipeToReplyEnabled = enabled)
         }
-    }
-
-    private class FakeContentPreviewPrefs : ContentPreviewPrefs {
-        override val config = MutableStateFlow(ContentPreviewConfig())
-
-        override suspend fun setShowImages(show: Boolean) = Unit
-
-        override suspend fun setShowLinkPreviews(show: Boolean) = Unit
-
-        override suspend fun setShowCallCards(show: Boolean) = Unit
-
-        override suspend fun setAutoLoadOnUnmetered(enabled: Boolean) = Unit
-
-        override suspend fun setAutoLoadOnMetered(enabled: Boolean) = Unit
     }
 
     private class FakeAudioMetadataRepository : AudioMetadataRepository {

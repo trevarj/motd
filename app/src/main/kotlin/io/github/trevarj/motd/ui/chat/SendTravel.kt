@@ -3,7 +3,6 @@ package io.github.trevarj.motd.ui.chat
 import android.os.SystemClock
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -49,25 +48,37 @@ import kotlinx.coroutines.launch
 private const val ClaimWindowMs = 500L
 private const val SourceLineMs = 240L
 private const val StartScale = 0.84f
-private val TravelSpec = tween<Float>(195, easing = LinearEasing)
+private val TravelSpec = tween<Float>(195, easing = LinearOutSlowInEasing)
 internal val LocalSendTravel = staticCompositionLocalOf<SendTravel?> { null }
 private val LocalOverlay = staticCompositionLocalOf<State<SharedTransitionScope?>?> { null }
 
 @Stable
 internal class SendTravel {
-    var fieldBounds: Rect = Rect.Zero
+    private var placedField by mutableStateOf(Rect.Zero)
+    var fieldBounds: Rect
+        get() = placedField
         set(value) {
-            if (value != field) sourceLine = null
-            field = value
+            if (value == placedField) return
+            sourceLine?.let { line ->
+                val source = checkNotNull(current).source
+                val rtl = line.layoutInput.layoutDirection == LayoutDirection.Rtl
+                val anchored = if (rtl) source.right == value.right else source.left == value.left
+                val ink = if (rtl) line.size.width - line.getLineLeft(0) else line.getLineRight(0)
+                val padding = (source.width - line.layoutInput.constraints.maxWidth).coerceAtLeast(0f)
+                if (!anchored || source.top != value.top || source.bottom != value.bottom || ink + padding > value.width) {
+                    sourceLine = null
+                }
+            }
+            placedField = value
         }
     var sourceLine by mutableStateOf<TextLayoutResult?>(null)
         private set
     internal var viewport: LayoutCoordinates? = null
     var replyHeightPx by mutableIntStateOf(0)
     private var current by mutableStateOf<SendTravelTicket?>(null)
-    private var fieldOverlap by mutableStateOf<State<Boolean>?>(null)
 
-    val coversField: Boolean get() = fieldOverlap?.value == true
+    val coversField: Boolean get() = current?.flight?.overlap?.value == true
+    val releasingReply: Boolean get() = current?.let { it.replyHeightPx > 0 && !it.finished && it.fresh() } == true
 
     fun submitLine(
         line: TextLayoutResult,
@@ -101,13 +112,6 @@ internal class SendTravel {
         if (ticket === current) sourceLine = null
     }
 
-    internal fun trackFieldOverlap(
-        ticket: SendTravelTicket,
-        overlap: State<Boolean>?,
-    ) {
-        if (current === ticket) fieldOverlap = overlap
-    }
-
     // The list reserves the full durable row immediately. While the real bubble is in the
     // overlay, move only the history ink by the net change from banner to row, not first down
     // with the shrinking banner and then up by a whole row. Never change scroll or read anchors.
@@ -115,16 +119,16 @@ internal class SendTravel {
         drawWithContent {
             val ticket = current
             val shift =
-                if (ticket != null && ticket.replyHeightPx > 0 && !ticket.finished && ticket.canTravel()) {
+                if (ticket != null && ticket.replyHeightPx > 0 && !ticket.finished) {
                     val flight = ticket.flight
-                    if (flight != null) {
+                    if (flight != null && flight.active()) {
                         val head = listState.layoutInfo.visibleItemsInfo.firstOrNull()
                         if (head?.key == flight.messageId) {
                             replyHeightPx + (head.size - ticket.replyHeightPx) * flight.remaining.value
                         } else {
                             0f
                         }
-                    } else if (sourceLine != null) {
+                    } else if (sourceLine != null && ticket.canTravel()) {
                         (replyHeightPx - ticket.replyHeightPx).toFloat()
                     } else {
                         0f
@@ -154,7 +158,6 @@ internal class SendTravel {
         sourceLine = null
         current?.finished = true
         current = null
-        fieldOverlap = null
     }
 }
 
@@ -167,11 +170,13 @@ internal class SendTravelTicket(
 ) {
     private val armedAt = SystemClock.uptimeMillis()
     val replyHeightPx = owner.replyHeightPx
-    var flight by mutableStateOf<ReplyFlight?>(null)
+    var flight by mutableStateOf<Flight?>(null)
 
-    class ReplyFlight(
+    class Flight(
         val messageId: Long,
         val remaining: State<Float>,
+        val active: () -> Boolean,
+        val overlap: State<Boolean>,
     )
 
     var claimedSize: IntSize? = null
@@ -211,8 +216,6 @@ internal fun SendTravelHost(
     }
 }
 
-private fun travelFraction(progress: Float): Float = 1f - LinearOutSlowInEasing.transform(progress)
-
 private fun travelScale(fraction: Float): Float = 1f - (1f - StartScale) * fraction
 
 private fun overlapsField(
@@ -241,14 +244,14 @@ internal fun Modifier.travelModifier(
     }
     val scope = rememberCoroutineScope()
     val durationScale = scope.coroutineContext[MotionDurationScale]
-    val progress = remember(ticket, messageId) { Animatable(0f) }
+    val remaining = remember(ticket, messageId) { Animatable(1f) }
     val replyFlight = ticket.replyHeightPx > 0
     var delta by remember(ticket, messageId) { mutableStateOf(Offset.Unspecified) }
     DisposableEffect(ticket, messageId) {
         onDispose {
             ticket.owner.releaseLine(ticket)
             ticket.finished = true
-            ticket.owner.trackFieldOverlap(ticket, null)
+            ticket.flight = null
         }
     }
 
@@ -308,11 +311,7 @@ internal fun Modifier.travelModifier(
                                 val left = start.coerceIn(minLeft, maxOf(minLeft, maxRight - width))
                                 val banner = if (replyFlight) ticket.owner.replyHeightPx else 0
                                 delta = Offset(left - base.x, sourceY - base.y - row.height / 2f - banner)
-                                if (replyFlight) {
-                                    ticket.flight = SendTravelTicket.ReplyFlight(messageId, derivedStateOf { travelFraction(progress.value) })
-                                }
-                                ticket.owner.trackFieldOverlap(
-                                    ticket,
+                                val overlap =
                                     derivedStateOf {
                                         active() && coords.isAttached &&
                                             overlapsField(
@@ -320,13 +319,13 @@ internal fun Modifier.travelModifier(
                                                 coords.positionInWindow() + Offset(0f, if (replyFlight) ticket.owner.replyHeightPx.toFloat() else 0f),
                                                 size,
                                                 delta,
-                                                travelFraction(progress.value),
+                                                remaining.value,
                                             )
-                                    },
-                                )
+                                    }
+                                ticket.flight = SendTravelTicket.Flight(messageId, remaining.asState(), active, overlap)
                                 scope.launch {
                                     try {
-                                        progress.animateTo(1f, TravelSpec)
+                                        remaining.animateTo(0f, TravelSpec)
                                     } finally {
                                         ticket.finished = true
                                     }
@@ -342,7 +341,7 @@ internal fun Modifier.travelModifier(
         placement
             .renderInSharedTransitionScopeOverlay(renderInOverlay = active)
             .graphicsLayer {
-                val fraction = if (active()) travelFraction(progress.value) else 0f
+                val fraction = if (active()) remaining.value else 0f
                 transformOrigin = TransformOrigin(0f, 0.5f)
                 translationX = if (fraction == 0f) 0f else delta.x * fraction
                 translationY = if (fraction == 0f) 0f else delta.y * fraction + if (replyFlight) ticket.owner.replyHeightPx else 0

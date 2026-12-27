@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -265,7 +266,7 @@ class MessageTimelineUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun keyboardDismissalKeepsTheReplyAnchoredUntilThePreviewCanExpand() = assertPreviewDuringKeyboardDismissal(toggleConsent = false)
+    fun keyboardDismissalKeepsTheReplyAnchoredAfterThePreviewArrives() = assertPreviewDuringKeyboardDismissal(toggleConsent = false)
 
     @Test
     @Config(sdk = [35])
@@ -338,7 +339,7 @@ class MessageTimelineUiTest {
         compose.onNodeWithText(title).assertIsDisplayed()
         compose.runOnIdle { assertEquals(if (toggleConsent) 2 else 1, requests) }
         assertEquals(replyNode, reply.fetchSemanticsNode().id)
-        assertTrue(abs(bounds("chat_timeline").bottom - bounds("chat_reply_preview").top - gap) > 1f)
+        assertEquals(gap, bounds("chat_timeline").bottom - bounds("chat_reply_preview").top, 1f)
     }
 
     @Test fun disabledPalettePreviewsSuppressEvenCachedCards() {
@@ -871,6 +872,27 @@ class MessageTimelineUiTest {
     }
 
     @Test
+    fun singleNickNetworkSplitRevealsTheNickAndHoldsTheBatch() {
+        val split =
+            message(
+                1,
+                100,
+                MessageKind.NETSPLIT,
+                "network split",
+                payload = NetworkBatchPayloadV1("a.example", "b.example", listOf("guest")).encode(),
+            )
+        var held: MessageEntity? = null
+        render(flowOf(PagingData.from(listOf(split))), onLongPress = { held = it })
+        val nick = compose.onNodeWithText("guest")
+        nick.assertDoesNotExist()
+        compose.onNodeWithTag("chat_system_summary").performTouchInput { click() }
+        nick.assertIsDisplayed().performTouchInput { longClick() }
+        compose.runOnIdle { assertEquals(split, held) }
+        nick.performTouchInput { click() }
+        nick.assertDoesNotExist()
+    }
+
+    @Test
     fun expandedNetworkJoinSurvivesSeamRemovalAndAddition() {
         val join =
             message(
@@ -890,9 +912,9 @@ class MessageTimelineUiTest {
         val pages = flowOf(PagingData.from(listOf(join, message(1, 1_010, MessageKind.PRIVMSG, "older island"))))
         render(pages, timelineSeams = { seams })
         val pill = hasTestTag("chat_network_batch_netjoin_2")
-        val toggle = pill and hasAnyDescendant(hasText("2 users rejoined (a.example ↔ b.example)"))
+        val toggle = hasTestTag("chat_system_summary") and hasAnyAncestor(pill)
         compose.onNodeWithTag("chat_gap_divider", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNode(toggle, useUnmergedTree = true).performClick()
+        compose.onNode(toggle, useUnmergedTree = true).performTouchInput { click() }
 
         fun assertExpanded() {
             compose.onAllNodes(pill, useUnmergedTree = true).assertCountEquals(1)
@@ -909,7 +931,7 @@ class MessageTimelineUiTest {
             compose.onAllNodesWithTag("chat_gap_divider", useUnmergedTree = true).assertCountEquals(if (next.seams.isEmpty()) 0 else 1)
             assertExpanded()
             // The preserved pill must still respond, not merely leave stale expanded pixels behind.
-            compose.onNodeWithContentDescription("2 users rejoined (a.example ↔ b.example)", useUnmergedTree = true).performClick()
+            compose.onNode(toggle, useUnmergedTree = true).performClick()
             for (nick in listOf("alice", "bob")) {
                 compose.onAllNodes(hasText(nick) and hasAnyAncestor(pill), useUnmergedTree = true).assertCountEquals(0)
             }
@@ -966,13 +988,21 @@ class MessageTimelineUiTest {
                 "Message of the day complete",
                 payload = "${COMMAND_RESPONSE_PAYLOAD_PREFIX}motd-session",
             ).copy(sender = "/motd")
-        render(flowOf(PagingData.from(listOf(reply))))
+        render(
+            flowOf(PagingData.from(listOf(reply))),
+            paneWidth = 200.dp,
+            fontScale = 1.8f,
+            layoutDirection = { LayoutDirection.Rtl },
+        )
 
         scrollTo("chat_system_pill")
-        compose.onNodeWithText("/motd · 1 reply", useUnmergedTree = true).assertIsDisplayed()
+        val summary = compose.onNodeWithTag("chat_system_summary")
+        summary.assertTextEquals("/motd · 1 reply").assertHeightIsAtLeast(48.dp)
         compose.onAllNodesWithText("Message of the day complete", useUnmergedTree = true).assertCountEquals(0)
-        compose.onNodeWithTag("chat_system_pill", useUnmergedTree = true).performClick()
+        summary.performTouchInput { click(Offset(22.dp.toPx(), centerY)) }
         compose.onNodeWithText("Message of the day complete", useUnmergedTree = true).assertIsDisplayed()
+        summary.assertTextEquals("/motd · 1 reply").performTouchInput { click() }
+        compose.onNodeWithTag("chat_system_event_1").assertDoesNotExist()
     }
 
     @Test
@@ -1180,7 +1210,7 @@ class MessageTimelineUiTest {
         val pages = MutableStateFlow(PagingData.from(original))
         render(pages)
         scrollTo("chat_system_pill")
-        compose.onNodeWithTag("chat_system_pill", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("chat_system_summary").performTouchInput { click() }
         compose.onNodeWithText("alice joined", useUnmergedTree = true).assertIsDisplayed()
         scrollTo(messageTag(25))
         val before = bounds(messageTag(25))
@@ -1791,23 +1821,70 @@ class MessageTimelineUiTest {
     }
 
     @Test
+    fun systemEventSummaryStaysUnderTheFingerAndUntranslatedRowsCloseAcrossTheirWidth() {
+        val join = message(1002, 300, MessageKind.JOIN, "mina joined")
+        val away = message(1001, 200, MessageKind.AWAY, "ari is away (lunch)")
+        val part = message((900L until away.id).last { !isSystemRunChunkBoundary(it) }, 100, MessageKind.PART, "leah left (train)")
+        val neighbor = message(1003, 400, MessageKind.PRIVMSG, "newer neighbor")
+        render(flowOf(PagingData.from(listOf(neighbor, join, away, part))))
+        val resources = RuntimeEnvironment.getApplication().resources
+        val summary = compose.onNodeWithTag("chat_system_summary")
+        val middle = compose.onNodeWithTag("chat_system_event_${away.id}")
+        val label = "1 joined · 1 away · 1 left"
+        val closed = summary.assertTextEquals(label).assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+        assertEquals(resources.getString(R.string.system_event_collapsed), closed.config[SemanticsProperties.StateDescription])
+        assertEquals(resources.getString(R.string.system_event_expand), closed.config[SemanticsActions.OnClick].label)
+        val target = closed.boundsInRoot
+        val neighborTop = bounds(messageTag(neighbor.id)).top
+
+        fun tapInset() {
+            compose.onRoot().performTouchInput { click(Offset(target.right - 6.dp.toPx(), target.center.y)) }
+        }
+
+        tapInset()
+        val open = summary.assertTextEquals(label).assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+        assertEquals(resources.getString(R.string.system_event_expanded), open.config[SemanticsProperties.StateDescription])
+        assertEquals(resources.getString(R.string.system_event_collapse), open.config[SemanticsActions.OnClick].label)
+        assertFalse(open.config.contains(SemanticsActions.OnLongClick))
+        assertEquals(target.bottom, open.boundsInRoot.bottom, 1f)
+        assertEquals(neighborTop, bounds(messageTag(neighbor.id)).top, 1f)
+        assertTrue(bounds("chat_system_event_${join.id}").bottom <= open.boundsInRoot.top)
+        middle.assertHeightIsAtLeast(48.dp).assertIsDisplayed()
+        tapInset()
+        middle.assertDoesNotExist()
+
+        summary.performTouchInput { click() }
+        middle.performTouchInput { click() }
+        middle.assertDoesNotExist()
+        summary.performTouchInput { click() }
+        assertEquals(target.width, middle.fetchSemanticsNode().boundsInRoot.width, 1f)
+        middle.performTouchInput { click(Offset(4.dp.toPx(), centerY)) }
+        middle.assertDoesNotExist()
+        assertEquals(neighborTop, bounds(messageTag(neighbor.id)).top, 1f)
+    }
+
+    @Test
     fun groupedDuplicateLinesKeepExactIdentityAfterPaging() {
         val rows = listOf(message(1002, 300, MessageKind.JOIN, "duplicate"), message(1001, 200, MessageKind.PART, "duplicate"))
         val pages = MutableStateFlow(PagingData.from(rows))
         var held: MessageEntity? = null
         render(pages, onLongPress = { held = it })
         scrollTo("chat_system_pill")
-        compose.onNodeWithTag("chat_system_pill", useUnmergedTree = true).performTouchInput { longClick() }
+        compose.onNodeWithTag("chat_system_summary").performTouchInput { longClick() }
         compose.runOnIdle { assertEquals(null, held) }
         rows.asReversed().forEach { row ->
             compose.onNodeWithTag("chat_system_event_${row.id}", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnLongClick)
-            compose.runOnIdle { assertEquals(row, held) }
+            compose.runOnIdle {
+                assertEquals(row, held)
+                held = null
+            }
         }
         val older = message((900L until 1001L).last { !isSystemRunChunkBoundary(it) }, 100, MessageKind.QUIT, "older")
         compose.runOnIdle { pages.value = PagingData.from(rows + older) }
         compose.onNodeWithTag("chat_system_event_${older.id}", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("chat_system_event_1001", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.onNodeWithTag("chat_system_event_1001", useUnmergedTree = true).performTouchInput { longClick(Offset(5.dp.toPx(), centerY)) }
         compose.runOnIdle { assertEquals(rows[1], held) }
+        compose.onNodeWithTag("chat_system_event_1002").assertIsDisplayed()
     }
 
     @Test
@@ -1942,12 +2019,17 @@ class MessageTimelineUiTest {
         val source = message(1001, 200, MessageKind.PART, "duplicate")
         val older = message((900L until source.id).last { !isSystemRunChunkBoundary(it) }, 100, MessageKind.QUIT, "older")
         val pages = MutableStateFlow(PagingData.from(listOf(newer, source)))
-        val translations = mapOf(source.id to InlineTranslation(1, source.id, source.text, "Exact older line translation"))
+        var translations by mutableStateOf(mapOf(source.id to InlineTranslation(1, source.id, source.text, "Exact older line translation")))
         var holds = 0
-        render(pages, externalTranslations = { translations }, onLongPress = { holds++ })
+        render(
+            pages,
+            externalTranslations = { translations },
+            onDismissExternalTranslation = { translations = translations - it },
+            onLongPress = { holds++ },
+        )
         scrollTo("chat_system_pill")
         compose.onNodeWithTag("message_translation_1001").assertDoesNotExist()
-        compose.onNodeWithTag("chat_system_pill", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("chat_system_summary").performTouchInput { click() }
         compose.onNodeWithTag("message_translation_1001", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(bounds("chat_system_event_1001").bottom <= bounds("message_translation_1001").top)
         assertTrue(bounds("message_translation_1001").bottom <= bounds("chat_system_event_1002").top)
@@ -1961,12 +2043,16 @@ class MessageTimelineUiTest {
         compose.onNodeWithTag("chat_system_event_${older.id}", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(bounds("chat_system_event_1001").bottom <= bounds("message_translation_1001").top)
         assertTrue(bounds("message_translation_1001").bottom <= bounds("chat_system_event_1002").top)
-        compose.onNodeWithTag("chat_system_event_1002", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("chat_system_event_1002", useUnmergedTree = true).performTouchInput { click() }
         compose.onNodeWithTag("message_translation_1001").assertDoesNotExist()
-        compose.onNodeWithTag("chat_system_pill", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("chat_system_summary").performTouchInput { click() }
         scrollTo("message_translation_1001")
         assertTrue(bounds("chat_system_event_1001").bottom <= bounds("message_translation_1001").top)
         assertTrue(bounds("message_translation_1001").bottom <= bounds("chat_system_event_1002").top)
+        compose.onNodeWithTag("message_translation_dismiss_1001").performTouchInput { click() }
+        compose.onNodeWithTag("message_translation_1001").assertDoesNotExist()
+        compose.onNodeWithTag("chat_system_event_1001").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(0, holds) }
     }
 
     @Test
@@ -1978,14 +2064,21 @@ class MessageTimelineUiTest {
                 .copy(sender = "/motd")
         val translations =
             listOf(single, forced).associate { it.id to InlineTranslation(it.bufferId, it.id, it.text, "Translation ${it.id}") }
-        render(flowOf(PagingData.from(listOf(forced, separator, single))), externalTranslations = { translations })
+        var held: MessageEntity? = null
+        render(flowOf(PagingData.from(listOf(forced, separator, single))), externalTranslations = { translations }, onLongPress = { held = it })
         scrollTo("message_translation_1")
-        val singleBounds = compose.onNodeWithText("alice joined", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val singleSource = compose.onNodeWithText("alice joined")
+        singleSource.assertHasNoClickAction().performTouchInput { click() }
+        compose.onNodeWithTag("chat_system_event_1").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(null, held) }
+        singleSource.performTouchInput { longClick() }
+        compose.runOnIdle { assertEquals(single, held) }
+        val singleBounds = singleSource.fetchSemanticsNode().boundsInRoot
         assertTrue(singleBounds.bottom <= bounds("message_translation_1").top)
         assertTranslationContained(1)
         compose.onNodeWithTag("message_translation_3").assertDoesNotExist()
         compose.onNodeWithTag("chat_timeline", useUnmergedTree = true).performScrollToNode(hasText("/motd · 1 reply"))
-        compose.onNode(hasTestTag("chat_system_pill") and hasAnyDescendant(hasText("/motd · 1 reply")), useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("chat_system_summary").performTouchInput { click() }
         compose.onNodeWithTag("message_translation_3", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(bounds("chat_system_event_3").bottom <= bounds("message_translation_3").top)
         assertTranslationContained(3)
@@ -2050,7 +2143,7 @@ class MessageTimelineUiTest {
             assertTranslationContained(source.id)
         }
         scrollTo("chat_network_batch_netjoin_3")
-        compose.onNodeWithText("2 users rejoined (a.example ↔ b.example)", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("2 users rejoined (a.example ↔ b.example)", useUnmergedTree = true).performTouchInput { click() }
         compose.onNodeWithText("bob", useUnmergedTree = true).assertIsDisplayed()
         compose.onAllNodesWithTag("message_translation_3", useUnmergedTree = true).assertCountEquals(1)
         assertTranslationContained(3)

@@ -789,6 +789,54 @@ class BufferDaoTest {
         }
 
     @Test
+    fun buriedSendReviewPrioritizesUncertainThenFailedAndNeverCountsSelfAsUnread() =
+        runTest {
+            val buffers = db.bufferDao()
+            val messages = db.messageDao()
+            val room = buffers.insert(buffer(networkId, "#room"))
+            val other = buffers.insert(buffer(db.networkDao().insert(network("other")), "#room"))
+            val hidden = buffers.insert(buffer(db.networkDao().insert(network("hidden").copy(hiddenLocally = true)), "#room"))
+
+            fun pending(
+                id: Long,
+                label: String,
+                time: Long,
+                delivery: ComposerDelivery?,
+            ) = message(id, label, "me", time, label, isSelf = true, pendingLabel = label).copy(composerDelivery = delivery)
+
+            val ids =
+                messages.insertAll(
+                    listOf(
+                        pending(room, "queue", 100, ComposerDelivery.QUEUED),
+                        pending(room, "rejected", 110, null),
+                        pending(room, "lost", 120, ComposerDelivery.SENDING),
+                        pending(room, "writing", 130, ComposerDelivery.SENDING),
+                        pending(hidden, "hidden", 140, ComposerDelivery.BLOCKED).copy(failed = true),
+                        message(room, "later traffic", serverTime = 500, dedupKey = "later"),
+                        message(other, "same name", serverTime = 600, dedupKey = "other"),
+                    ),
+                )
+            messages.failIfStillPending(room, "rejected")
+            messages.failIfStillPending(room, "lost", uncertain = true)
+            val snapshot = buffers.chatListNow(messagesOnly = true)
+            assertEquals(listOf(other, room), snapshot.map { it.bufferId })
+            assertNull(snapshot.first().pendingSend)
+            val affected = snapshot.last()
+            assertEquals("later traffic", affected.lastMessageText)
+            assertEquals(500L, affected.previewTime)
+            assertEquals(1, affected.unreadCount)
+            assertEquals(0, affected.mentionCount)
+            assertEquals(ChatListSend(ids[2], 120, ComposerDelivery.UNCERTAIN), affected.pendingSend)
+
+            messages.confirmIfStillPending(room, "lost")
+            assertEquals(ChatListSend(ids[1], 110, null), buffers.chatListNow(room).single().pendingSend)
+            messages.deleteById(ids[1])
+            assertEquals(ChatListSend(ids[0], 100, ComposerDelivery.QUEUED), buffers.chatListNow(room).single().pendingSend)
+            messages.deleteById(ids[0])
+            assertNull(buffers.chatListNow(room).single().pendingSend)
+        }
+
+    @Test
     fun incomingModeDoesNotPromoteChatUntilAVisibleMessageArrives() =
         runTest {
             val buffers = db.bufferDao()

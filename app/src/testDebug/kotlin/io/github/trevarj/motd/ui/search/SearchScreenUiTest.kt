@@ -19,6 +19,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -59,6 +60,8 @@ import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.repo.SearchCoverage
 import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.irc.ext.SearchResultKind
+import io.github.trevarj.motd.search.SearchContentKind
+import io.github.trevarj.motd.search.SearchContentMatch
 import io.github.trevarj.motd.ui.ai.AiTextSheet
 import io.github.trevarj.motd.ui.ai.AiTextSource
 import io.github.trevarj.motd.ui.ai.AiTextUiState
@@ -116,18 +119,96 @@ class SearchScreenUiTest {
         var dates by mutableStateOf(CalendarDays())
         compose.setContent {
             MotdTheme(dynamicColor = false) {
-                SearchContent(SearchUiState(dates = dates), {}, {}, {}, {}, onDatesChange = { dates = it })
+                SearchContent(SearchUiState(dates = dates), {}, {}, {}, {}, onFiltersChange = { _, selected, _ -> dates = selected })
             }
         }
-        compose.onNodeWithTag("search_from_date").performClick()
+        compose.onNodeWithTag("search_filter").performClick()
+        compose.onNodeWithTag("search_from_date").performScrollTo().performClick()
         compose.onNodeWithText("Select Date").assertIsDisplayed()
         compose.onNodeWithContentDescription("Switch to text input mode").performClick()
-        compose.onNode(hasSetTextAction() and !hasTestTag("search_field")).performClick().performTextReplacement("12122029")
+        compose
+            .onNode(
+                hasSetTextAction() and !hasTestTag("search_field") and !hasTestTag("search_filter_sender") and
+                    !hasTestTag("search_filter_network") and !hasTestTag("search_filter_chat"),
+            ).performClick()
+            .performTextReplacement("12122029")
         compose.onNodeWithTag("date_picker_confirm").performClick()
-        compose.runOnIdle { assertEquals(CalendarDays(from = LocalDate.of(2029, 12, 12)), dates) }
-        compose.onNodeWithTag("search_from_date").performClick()
-        compose.onNodeWithTag("date_picker_clear").performClick()
         compose.runOnIdle { assertEquals(CalendarDays(), dates) }
+        compose.onNodeWithTag("search_filter_apply").performClick()
+        compose.runOnIdle { assertEquals(CalendarDays(from = LocalDate.of(2029, 12, 12)), dates) }
+        compose.onNodeWithTag("search_filter").performClick()
+        compose.onNodeWithTag("search_from_date").performScrollTo().performClick()
+        compose.onNodeWithTag("date_picker_clear").performClick()
+        compose.onNodeWithTag("search_filter_apply").performClick()
+        compose.runOnIdle { assertEquals(CalendarDays(), dates) }
+    }
+
+    @Test
+    fun fileSearchKeepsTokensPrivateAndOpensTheExactRowWithoutText() {
+        val message = hit(9L, null, "https://example.invalid/release.pdf?token=private#secret")
+        var state by mutableStateOf(SearchUiState(hasBufferScope = true, scope = SearchScope.CURRENT, serverSearchAvailable = true))
+        var opened: SearchHit? = null
+        compose.setContent {
+            MotdTheme {
+                SearchContent(
+                    state,
+                    {},
+                    {},
+                    {},
+                    { opened = it },
+                    onFiltersChange = { _, _, kind ->
+                        state =
+                            state.copy(
+                                contentKind = kind,
+                                groups = listOf(group(message)),
+                                content = mapOf(9L to SearchContentMatch("release.pdf")),
+                            )
+                    },
+                )
+            }
+        }
+        compose.onNodeWithTag("search_quick_files").performScrollTo().performClick()
+        compose.onNodeWithText("release.pdf").assertIsDisplayed()
+        compose.onAllNodesWithText("private", substring = true, useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithTag("search_result_9").performClick()
+        compose.runOnIdle { assertEquals(message, opened) }
+        compose.onNodeWithTag("search_scope").performClick()
+        compose.onNodeWithTag("search_scope_server").assertIsNotEnabled()
+    }
+
+    @Test
+    fun filterEditorPreservesSearchWordsAndQuotedNamesAndCombinesSenders() {
+        var query = ""
+        var kind: SearchContentKind? = null
+        compose.setContent {
+            MotdTheme {
+                SearchContent(
+                    SearchUiState(rawQuery = "release from:alice"),
+                    {},
+                    {},
+                    {},
+                    {},
+                    onFiltersChange = { value, _, selected ->
+                        query = value
+                        kind = selected
+                    },
+                )
+            }
+        }
+        compose.onNodeWithTag("search_filter").performClick()
+        compose.onNodeWithTag("search_kind_images").performClick()
+        compose.onNodeWithTag("search_filter_sender").performTextReplacement("alice bob")
+        compose.onNodeWithTag("search_filter_network").performTextReplacement("Work \"IRC\"")
+        compose.onNodeWithTag("search_filter_chat").performTextReplacement("#design")
+        compose.onNodeWithTag("search_filter_apply").performClick()
+        compose.runOnIdle {
+            assertEquals(SearchContentKind.IMAGES, kind)
+            val parsed = parseSearchQuery(query)
+            assertEquals("release", parsed.text)
+            assertEquals("Work \"IRC\"", parsed.filters.network)
+            assertEquals("#design", parsed.filters.room)
+            assertEquals(listOf("alice", "bob"), parsed.filters.senders)
+        }
     }
 
     @Test

@@ -26,6 +26,7 @@ import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.BouncerKindPrefsImpl
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.prefs.ChatListSwipeAction
 import io.github.trevarj.motd.data.prefs.ChatSoundConfig
 import io.github.trevarj.motd.data.prefs.ChatSoundMelody
@@ -2117,6 +2118,51 @@ class ConfigurationBackupRepositoryTest {
             assertTrue(prefs.config.first().autoLoadOnUnmetered)
             assertTrue(prefs.config.first().autoLoadOnMetered)
             assertFalse(prefs.config.first().showCallCards)
+        }
+
+    @Test
+    fun channelAutoLoadRestoresSavedChoicesNormalizesUnknownLimitsAndDisablesForLegacyBackups() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val prefs = ContentPreviewPrefsImpl(context)
+            val db = inMemoryDb()
+            try {
+                val backup = repository(db)
+                val budget = ChannelAutoLoad(enabled = true, images = false, videos = true, limitMb = 50)
+                val saved = ContentPreviewConfig(showLinkPreviews = false, autoLoadOnUnmetered = false, channelAutoLoad = budget)
+                prefs.updateConfig { saved }
+                val raw = backup.exportToString(mode = BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 1_000L)
+                prefs.updateConfig { ContentPreviewConfig() }
+                backup.import(raw, importMode = BackupImportMode.MERGE)
+                assertEquals(saved, prefs.config.first())
+                assertEquals(
+                    50_000_000L,
+                    prefs.config
+                        .first()
+                        .channelAutoLoad.limitBytes,
+                )
+
+                fun withPreviews(change: (JsonObject) -> JsonObject) =
+                    editBackupPayload(raw) { payload ->
+                        val settings = payload.getValue("settings").jsonObject
+                        val previews = change(settings.getValue("contentPreviews").jsonObject)
+                        JsonObject(payload + ("settings" to JsonObject(settings + ("contentPreviews" to previews))))
+                    }
+
+                val invalid =
+                    withPreviews { previews ->
+                        val channel = previews.getValue("channelAutoLoad").jsonObject
+                        JsonObject(previews + ("channelAutoLoad" to JsonObject(channel + ("limitMb" to JsonPrimitive(3)))))
+                    }
+                backup.import(invalid, importMode = BackupImportMode.REPLACE)
+                assertEquals(saved.copy(channelAutoLoad = budget.copy(limitMb = 5)), prefs.config.first())
+
+                val legacy = withPreviews { JsonObject(it - "channelAutoLoad") }
+                backup.import(legacy, importMode = BackupImportMode.MERGE)
+                assertEquals(saved.copy(channelAutoLoad = ChannelAutoLoad()), prefs.config.first())
+            } finally {
+                db.close()
+            }
         }
 
     @Test

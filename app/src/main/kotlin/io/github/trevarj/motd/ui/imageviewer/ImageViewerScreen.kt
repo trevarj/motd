@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -62,6 +63,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.isLocalMediaUri
 import io.github.trevarj.motd.audio.networkMediaData
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
+import io.github.trevarj.motd.ui.components.PressIconButton
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -232,23 +234,25 @@ internal fun ImageViewerFrame(
             TopAppBar(
                 title = title,
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    PressIconButton(onClick = onBack) { face ->
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.image_viewer_back),
+                            modifier = face,
                             tint = Color.White,
                         )
                     }
                 },
                 actions = {
-                    IconButton(onClick = onShare) {
+                    PressIconButton(onClick = onShare) { face ->
                         Icon(
                             Icons.Filled.Share,
                             contentDescription = stringResource(R.string.image_viewer_share),
+                            modifier = face,
                             tint = Color.White,
                         )
                     }
-                    IconButton(
+                    PressIconButton(
                         enabled = mediaActionsEnabled && !mediaInProgress,
                         onClick = {
                             feedback = null
@@ -273,17 +277,18 @@ internal fun ImageViewerFrame(
                             }
                         },
                         modifier = Modifier.testTag(IMAGE_VIEWER_COPY_BUTTON_TAG),
-                    ) {
+                    ) { face ->
                         Icon(
                             Icons.Filled.ContentCopy,
                             contentDescription = stringResource(R.string.image_viewer_copy),
+                            modifier = face,
                             tint = Color.White,
                         )
                     }
                     // MediaStore RELATIVE_PATH is API 29+; pre-29 would need WRITE_EXTERNAL_STORAGE,
                     // so hide Save there rather than request a legacy permission.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        IconButton(
+                        PressIconButton(
                             enabled = mediaActionsEnabled && !mediaInProgress,
                             onClick = {
                                 feedback = null
@@ -307,10 +312,11 @@ internal fun ImageViewerFrame(
                                 }
                             },
                             modifier = Modifier.testTag(IMAGE_VIEWER_SAVE_BUTTON_TAG),
-                        ) {
+                        ) { face ->
                             Icon(
                                 Icons.Filled.Download,
                                 contentDescription = stringResource(R.string.image_viewer_save),
+                                modifier = face,
                                 tint = Color.White,
                             )
                         }
@@ -351,9 +357,29 @@ internal fun ImageViewerFrame(
 }
 
 @Composable
+internal fun LocalReviewSystemBars() {
+    val view = LocalView.current
+    LaunchedEffect(view) {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
+        @Suppress("DEPRECATION")
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.setWindowAnimations(0)
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
+    }
+}
+
+@Composable
 internal fun LocalImageReviewDialog(
     uri: Uri,
     onDismiss: () -> Unit,
+    onEdit: (() -> Unit)? = null,
 ) {
     require(uri.isLocalMediaUri())
     val context = LocalContext.current
@@ -363,26 +389,15 @@ internal fun LocalImageReviewDialog(
                 .Builder(context)
                 .data(uri)
                 .networkCachePolicy(CachePolicy.DISABLED)
+                .memoryCachePolicy(CachePolicy.DISABLED)
+                .diskCachePolicy(CachePolicy.DISABLED)
                 .build()
         }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        val view = LocalView.current
-        LaunchedEffect(view) {
-            val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
-            @Suppress("DEPRECATION")
-            window.statusBarColor = android.graphics.Color.TRANSPARENT
-            @Suppress("DEPRECATION")
-            window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                window.isNavigationBarContrastEnforced = false
-            }
-            val controller = WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = false
-            controller.isAppearanceLightNavigationBars = false
-        }
+        LocalReviewSystemBars()
         Box(
             Modifier
                 .fillMaxSize()
@@ -392,7 +407,20 @@ internal fun LocalImageReviewDialog(
                 .testTag("attachment_review_dialog"),
             contentAlignment = Alignment.Center,
         ) {
-            FittedZoomableImage(request)
+            FittedZoomableImage(request, crossfade = false)
+            if (onEdit != null) {
+                PressIconButton(
+                    onClick = onEdit,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .background(Color.Black.copy(alpha = 0.72f), CircleShape)
+                            .testTag("attachment_review_edit"),
+                ) { face ->
+                    Icon(Icons.Outlined.Edit, stringResource(R.string.image_edit_title), face, Color.White)
+                }
+            }
             IconButton(
                 onClick = onDismiss,
                 modifier =
@@ -416,6 +444,7 @@ internal fun FittedZoomableImage(
             rememberZoomableState(ZoomSpec(maxZoomFactor = MAX_IMAGE_SCALE)),
         ),
     onClick: ((Offset) -> Unit)? = null,
+    crossfade: Boolean = true,
     cacheMissContent: @Composable (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -423,10 +452,10 @@ internal fun FittedZoomableImage(
     // is the only signal for the error affordance. Both reset whenever the request changes.
     var loadFailed by remember(context, model) { mutableStateOf(false) }
     val request =
-        remember(context, model) {
+        remember(context, model, crossfade) {
             model
                 .newBuilder(context)
-                .crossfade(true)
+                .crossfade(crossfade)
                 .listener(
                     onError = { _, _ -> loadFailed = true },
                     onSuccess = { _, _ -> loadFailed = false },

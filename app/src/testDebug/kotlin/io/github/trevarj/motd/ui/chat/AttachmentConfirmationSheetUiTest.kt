@@ -28,17 +28,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -46,8 +52,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -56,14 +62,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -405,30 +414,122 @@ class AttachmentConfirmationSheetUiTest {
     }
 
     @Test
+    fun libraryRestoresSelectionQueryFilterAndScrollWithoutExposingRecentsOnNew() {
+        val records =
+            List(14) { index ->
+                UploadRecord("https://files.example/$index", AttachmentBackend.CRAFTERBIN, "saved-$index.txt", "text/plain", favorite = index % 2 == 0)
+            }
+        val prefs = saveUploadRecords(records)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val model = remember { AttachmentViewModel(prefs, batchUploader { _, _, _ -> error("Browsing must not upload") }) }
+            DisposableEffect(model) { onDispose { model.viewModelScope.cancel() } }
+            MotdTheme {
+                AttachmentSheets(
+                    open = true,
+                    currentDraft = "  ",
+                    networkId = null,
+                    sojuFileHostUrl = null,
+                    onDismiss = { error("Browsing must not dismiss the sheet") },
+                    onInsertUrl = { error("Browsing must not insert a link") },
+                    onReplaceDraft = { error("Browsing must not replace a draft") },
+                    onOpenNetworkSettings = {},
+                    viewModel = model,
+                )
+            }
+        }
+        val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        val new = compose.onNodeWithTag("attachment_source_new")
+        val library = compose.onNodeWithTag("attachment_upload_library")
+        val sheet = compose.onNodeWithTag("attachment_source_sheet")
+        val search = compose.onNodeWithTag("attachment_upload_search")
+        new.assert(tab).assertIsSelected()
+        compose.onNodeWithTag("attachment_source_draft").assertIsNotEnabled()
+        compose.onNodeWithTag("attachment_source_direct").assertDoesNotExist()
+        search.assertDoesNotExist()
+        val initialBounds = sheet.getUnclippedBoundsInRoot()
+        library.assert(tab).performClick().assertIsSelected()
+        search.assertIsDisplayed().assertIsNotFocused().performTextReplacement("saved-")
+        showUploadControl("attachment_upload_favorites").performClick().assertIsSelected()
+        val libraryBounds = sheet.getUnclippedBoundsInRoot()
+        assertEquals(initialBounds.bottom - initialBounds.top, libraryBounds.bottom - libraryBounds.top)
+        val anchor = records[6]
+        val row = compose.onNode(uploadRow(anchor), useUnmergedTree = true)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("attachment_recent_row").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("attachment_source_list").performScrollToKey(anchor.url)
+        val top = row.assertIsDisplayed().getUnclippedBoundsInRoot().top
+
+        new.performClick().assertIsSelected()
+        compose.onNodeWithTag("attachment_recent_row").assertDoesNotExist()
+        search.assertDoesNotExist()
+        library.performClick()
+        assertEquals(top, row.assertIsDisplayed().getUnclippedBoundsInRoot().top)
+        restoration.emulateSavedInstanceStateRestore()
+        library.assertIsSelected()
+        compose.waitUntil(5_000) { compose.onAllNodes(uploadRow(anchor), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(top, row.assertIsDisplayed().getUnclippedBoundsInRoot().top)
+        showUploadControl("attachment_upload_search")
+            .assertIsNotFocused()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("saved-")))
+        showUploadControl("attachment_upload_favorites").assertIsSelected()
+        compose.onNode(uploadRow(records.last()), useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w320dp-h480dp", fontScale = 2f)
+    fun largeRtlSourcesKeepTheDirectWarningAndIndependentLibraryActionsReachable() {
+        val file = UploadRecord("https://example.org/log", AttachmentBackend.X0_AT, "conversation log.txt", "text/plain", favorite = true)
+        var inserted: String? = null
+        awaitUploadRecords(
+            showConditionalAttachments(
+                directFileTransferAvailable = true,
+                prefs = saveUploadRecords(listOf(file)),
+                onInsertUrl = { inserted = it },
+            ),
+        )
+        val new = showUploadControl("attachment_source_new").assertIsSelected().getUnclippedBoundsInRoot()
+        val library = showUploadControl("attachment_upload_library").getUnclippedBoundsInRoot()
+        assertTrue("New should lead in RTL", new.left >= library.right)
+        showUploadControl("attachment_source_direct").assertIsEnabled()
+        compose.onNodeWithText(context.getString(R.string.upload_source_direct_warning), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        showUploadControl("attachment_upload_library").performClick()
+        showUploadControl("attachment_upload_search").performTextReplacement("log")
+        showUploadControl("attachment_upload_favorites").performClick()
+        showUploadControl("attachment_recent_favorite").assertIsOn().assertHeightIsAtLeast(48.dp)
+        showUploadControl("attachment_recent_more").assertHasClickAction().assertHeightIsAtLeast(48.dp)
+        showUploadRow(file).performClick()
+        compose.runOnIdle { assertEquals(file.url, inserted) }
+    }
+
+    @Test
     fun clearRecentsRequiresConfirmationAndPreservesFavoritesInAnActiveFilter() {
         val kept = UploadRecord("https://files.example/starred", AttachmentBackend.CRAFTERBIN, "photo.png", "image/png", deletionToken = "kept-token", favorite = true)
         val removed = UploadRecord("https://files.example/photo", AttachmentBackend.CRAFTERBIN, "photo-copy.png", "image/png", deletionToken = "removed-token")
         val hidden = UploadRecord("https://files.example/text", AttachmentBackend.X0_AT, "text.txt", "text/plain")
         val prefs = saveUploadRecords(listOf(kept, removed, hidden))
         var remoteDeletes = 0
-        awaitUploadRecords(showConditionalAttachments(prefs = prefs, onDeleteAttempt = { remoteDeletes++ }))
-
+        val model = showConditionalAttachments(prefs = prefs, onDeleteAttempt = { remoteDeletes++ })
+        awaitUploadRecords(model)
+        openUploadLibrary()
         showUploadControl("attachment_upload_search").performTextReplacement("  PHOTO ")
         showUploadControl("attachment_upload_favorites").performClick().assertIsSelected()
         showUploadRow(kept)
         compose.onNode(uploadRow(removed), useUnmergedTree = true).assertDoesNotExist()
-        showUploadControl("attachment_clear_history").assertIsEnabled().performClick()
+        compose.onNodeWithTag("attachment_clear_history").assertDoesNotExist()
+        showUploadControl("attachment_upload_more").performClick()
+        compose.onNodeWithTag("attachment_clear_history").assertIsEnabled().performClick()
         compose.onNodeWithTag("attachment_clear_history_confirm").assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
         compose.onNodeWithTag("attachment_clear_history_confirm").assertDoesNotExist()
         assertEquals(listOf(hidden, removed, kept), runBlocking { AttachmentPrefsImpl(context).recentUploads.first() })
 
-        showUploadControl("attachment_clear_history").performClick()
+        showUploadControl("attachment_upload_more").performClick()
+        compose.onNodeWithTag("attachment_clear_history").performClick()
         compose.onNodeWithTag("attachment_clear_history_confirm").performClick()
-        compose.waitUntil(5_000) {
-            compose.onAllNodes(hasTestTag("attachment_clear_history") and isNotEnabled()).fetchSemanticsNodes().isNotEmpty()
-        }
+        awaitUploadRecords(model) { it.singleOrNull() == kept }
         showUploadRow(kept)
+        showUploadControl("attachment_upload_more").performClick()
+        compose.onNodeWithTag("attachment_clear_history").assertIsNotEnabled()
         assertEquals(listOf(kept), runBlocking { AttachmentPrefsImpl(context).recentUploads.first() })
         compose.runOnIdle { assertEquals(0, remoteDeletes) }
     }
@@ -447,7 +548,7 @@ class AttachmentConfirmationSheetUiTest {
         val credentials = listOf("private-delete-token", "private-delete-endpoint")
         awaitUploadRecords(showConditionalAttachments(prefs = saveUploadRecords(listOf(image, notes))))
 
-        showUploadControl("attachment_upload_library")
+        openUploadLibrary()
         showUploadControl("attachment_upload_search").performTextReplacement("  STRASSE ")
         showUploadRow(image)
         compose.onNode(uploadRow(notes), useUnmergedTree = true).assertDoesNotExist()
@@ -470,11 +571,16 @@ class AttachmentConfirmationSheetUiTest {
         val notes = UploadRecord("https://files.example/text", AttachmentBackend.X0_AT, "notes.txt", "text/plain")
         val prefs = saveUploadRecords(listOf(photo, notes))
         awaitUploadRecords(showConditionalAttachments(prefs = prefs))
+        openUploadLibrary()
         showUploadRow(photo)
 
         val photoLabel = context.getString(R.string.upload_library_favorite, photo.displayName)
         val star = hasTestTag("attachment_recent_favorite") and hasContentDescription(photoLabel)
-        compose.onNode(star, useUnmergedTree = true).assertIsOff().performClick()
+        compose
+            .onNode(star)
+            .assertHasClickAction()
+            .assertIsOff()
+            .performClick()
         val checked = star and isOn()
         compose.waitUntil(5_000) {
             compose.onAllNodes(checked, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -508,6 +614,7 @@ class AttachmentConfirmationSheetUiTest {
         )
         compose.onNodeWithText(context.getString(R.string.avatar_image_file)).assertIsDisplayed()
         showUploadRow(photo)
+        compose.onNodeWithTag("attachment_source_new").assertDoesNotExist()
         compose.onNodeWithTag("attachment_upload_library").assertDoesNotExist()
         compose.onNodeWithTag("attachment_upload_search").assertDoesNotExist()
         compose.onNodeWithTag("attachment_upload_favorites").assertDoesNotExist()
@@ -525,8 +632,18 @@ class AttachmentConfirmationSheetUiTest {
             }
         }
 
-    private fun awaitUploadRecords(viewModel: AttachmentViewModel) {
-        compose.waitUntil(5_000) { viewModel.recent.value.isNotEmpty() }
+    private fun awaitUploadRecords(
+        viewModel: AttachmentViewModel,
+        ready: (List<UploadRecord>) -> Boolean = { it.isNotEmpty() },
+    ) {
+        compose.waitUntil(5_000) {
+            compose.waitForIdle()
+            ready(viewModel.recent.value)
+        }
+    }
+
+    private fun openUploadLibrary() {
+        compose.onNodeWithTag("attachment_upload_library").performClick().assertIsSelected()
     }
 
     private fun uploadRow(record: UploadRecord) = hasTestTag("attachment_recent_row") and hasAnyDescendant(hasText(record.displayName))
@@ -582,6 +699,9 @@ class AttachmentConfirmationSheetUiTest {
         var insertedUrl: String? = null
         var completed: UploadRecord? = null
         awaitUploadRecords(showConditionalAttachments(prefs = prefs, onInsertUrl = { insertedUrl = it }, onUploaded = { completed = it }))
+        compose.onNodeWithTag("attachment_recent_text").assertDoesNotExist()
+        compose.onNodeWithTag("attachment_record_thumbnail").assertDoesNotExist()
+        openUploadLibrary()
 
         fun descendant(
             record: UploadRecord,
@@ -595,7 +715,8 @@ class AttachmentConfirmationSheetUiTest {
 
         records.forEach { record ->
             showUploadRow(record)
-            compose.onNodeWithText("${record.mimeType} • 2.0 KiB", useUnmergedTree = true).assertIsDisplayed()
+            val metadata = hasText("2.0 KiB · preview.invalid", substring = true) and hasAnyAncestor(uploadRow(record))
+            compose.onNode(metadata, useUnmergedTree = true).assertIsDisplayed()
             when (record) {
                 image, video, pdf -> {
                     val thumbnailTag = "attachment_record_thumbnail"
@@ -613,10 +734,12 @@ class AttachmentConfirmationSheetUiTest {
         showUploadRow(video)
         view(video, "attachment_recent_duration").assertTextEquals("0:12")
         showUploadRow(audio)
+        compose.onNodeWithText("Audio · 2.0 KiB · preview.invalid", useUnmergedTree = true).assertIsDisplayed()
         view(audio, "attachment_recent_duration").assertTextEquals("1:05")
         showUploadRow(text)
         view(text, "attachment_recent_text").assertTextEquals("Local preview ✓")
-        view(text, "attachment_recent_more").performClick()
+        val more = hasTestTag("attachment_recent_more") and hasContentDescription(context.getString(R.string.chatlist_views_actions, text.displayName))
+        compose.onNode(more).assertHasClickAction().performClick()
         compose.onNodeWithText(context.getString(R.string.upload_copy_link)).performClick()
         compose.runOnIdle {
             val clipboard = context.getSystemService(ClipboardManager::class.java)
@@ -704,7 +827,8 @@ class AttachmentConfirmationSheetUiTest {
         showConditionalAttachments(directFileTransferAvailable = true)
         val uri = Uri.parse("content://attachments/direct-document.txt")
 
-        compose.onNodeWithText(context.getString(R.string.dcc_send_file)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.upload_source_direct_warning)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("attachment_source_direct").performClick()
         returnFromFilePicker(null)
         compose.onNodeWithTag("attachment_source_sheet").assertIsDisplayed()
         compose.onNodeWithTag("attachment_upload").assertDoesNotExist()

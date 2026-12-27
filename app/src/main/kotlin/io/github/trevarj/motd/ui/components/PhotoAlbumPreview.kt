@@ -43,7 +43,9 @@ internal fun PhotoAlbumPreview(
     onLongPress: () -> Unit,
     compact: Boolean = false,
 ) {
-    val automatic = LocalAutomaticRemoteMedia.current
+    // A viewer is outside the channel provider. Do not pass an unrestricted grant to
+    // its sibling pages; the selected photo is cached and uncached pages have Load.
+    val automatic = LocalAutomaticRemoteMedia.current && LocalChannelAutoLoad.current == null
     val openAlbum = LocalOpenPhotoAlbum.current
     val openOverview = { openAlbum(urls, networkId, null, automatic) }
     val viewAll = stringResource(R.string.chat_photo_album_view_all)

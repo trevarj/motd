@@ -16,19 +16,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.Ref
@@ -45,11 +47,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.ui.chat.LocalSendTravel
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.readableForeground
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
@@ -97,6 +101,11 @@ internal fun isReplySystemEdge(
         LayoutDirection.Rtl -> downX > widthPx - rightInsetPx
     }
 
+private class ReplyDrag {
+    var offsetPx by mutableFloatStateOf(0f)
+    var indicatorPx by mutableFloatStateOf(0f)
+}
+
 /**
  * Shared row wrapper for a Telegram-style reply drag. It observes without consuming until a
  * reply-direction horizontal drag wins touch slop, so vertical LazyColumn scrolling, links,
@@ -114,8 +123,8 @@ internal fun SwipeToReplyContainer(
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val currentOnReply by rememberUpdatedState(onReply)
-    var offsetPx by remember { mutableFloatStateOf(0f) }
-    val showIndicator by remember { derivedStateOf(structuralEqualityPolicy()) { offsetPx != 0f } }
+    val sendTravel = LocalSendTravel.current
+    var activeDrag by remember { mutableStateOf<ReplyDrag?>(null) }
     val sourceCoordinates = remember { Ref<LayoutCoordinates>() }
     val view = LocalView.current
     val thresholdPx = with(density) { SWIPE_REPLY_THRESHOLD_DP.dp.toPx() }
@@ -133,6 +142,7 @@ internal fun SwipeToReplyContainer(
                 .onGloballyPositioned { sourceCoordinates.value = it }
                 .pointerInput(
                     enabled,
+                    sendTravel,
                     layoutDirection,
                     leftGestureInset,
                     rightGestureInset,
@@ -143,68 +153,89 @@ internal fun SwipeToReplyContainer(
                     coroutineScope {
                         val animationScope = this
                         var snapBackJob: Job? = null
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            val coordinates = sourceCoordinates.value ?: return@awaitEachGesture
-                            if (!coordinates.isAttached) return@awaitEachGesture
-                            // Insets describe physical window edges, not an embedded bubble's edges.
-                            val windowDownX = coordinates.localToWindow(down.position).x
-                            if (isReplySystemEdge(
-                                    windowDownX,
-                                    view.rootView.width.toFloat(),
-                                    layoutDirection,
-                                    leftGestureInset,
-                                    rightGestureInset,
-                                )
-                            ) {
-                                return@awaitEachGesture
-                            }
-
-                            var rawDelta = 0f
-                            var hapticSent = false
-                            var accepted = false
-                            val drag =
-                                awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
-                                    if (overSlop * direction > 0f) {
-                                        change.consume()
-                                        rawDelta = overSlop
-                                        accepted = true
-                                    }
+                        try {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val coordinates = sourceCoordinates.value ?: return@awaitEachGesture
+                                if (!coordinates.isAttached) return@awaitEachGesture
+                                // Insets describe physical window edges, not an embedded bubble's edges.
+                                val windowDownX = coordinates.localToWindow(down.position).x
+                                if (isReplySystemEdge(
+                                        windowDownX,
+                                        view.rootView.width.toFloat(),
+                                        layoutDirection,
+                                        leftGestureInset,
+                                        rightGestureInset,
+                                    )
+                                ) {
+                                    return@awaitEachGesture
                                 }
-                            if (drag == null || !accepted) return@awaitEachGesture
 
-                            fun updateOffset() {
+                                var firstDelta = 0f
+                                val drag =
+                                    awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                                        if (overSlop * direction > 0f) {
+                                            change.consume()
+                                            firstDelta = overSlop
+                                        }
+                                    } ?: return@awaitEachGesture
                                 snapBackJob?.cancel()
-                                val visual = swipeReplyVisualOffset(rawDelta, direction, maxOffsetPx)
-                                offsetPx = visual
-                                if (shouldHapticSwipeReply(hapticSent, visual, thresholdPx)) {
-                                    hapticSent = true
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                }
-                            }
+                                val motion = activeDrag ?: ReplyDrag().also { activeDrag = it }
+                                val velocity = VelocityTracker()
+                                velocity.addPosition(down.uptimeMillis, Offset(motion.offsetPx, 0f))
+                                var rawDelta = motion.offsetPx * direction / SWIPE_REPLY_RESISTANCE
+                                var hapticSent = false
 
-                            updateOffset()
-                            val completed =
-                                horizontalDrag(drag.id) { change ->
-                                    rawDelta += change.positionChange().x
-                                    change.consume()
-                                    updateOffset()
-                                }
-                            if (shouldCommitSwipeReply(completed, offsetPx, thresholdPx)) currentOnReply()
-                            val releasedOffset = offsetPx
-                            snapBackJob =
-                                animationScope.launch {
-                                    // House settle spring so the release matches the app's calm tempo
-                                    // instead of the stiffer stock default.
-                                    animate(releasedOffset, 0f, animationSpec = MotdMotion.softSpring) { value, _ ->
-                                        offsetPx = value
+                                fun move(
+                                    delta: Float,
+                                    time: Long,
+                                ) {
+                                    rawDelta += delta
+                                    val visual = swipeReplyVisualOffset(rawDelta, direction, maxOffsetPx)
+                                    motion.indicatorPx = minOf(visual, motion.indicatorPx + abs(visual - motion.offsetPx))
+                                    motion.offsetPx = visual
+                                    velocity.addPosition(time, Offset(visual, 0f))
+                                    if (shouldHapticSwipeReply(hapticSent, visual, thresholdPx)) {
+                                        hapticSent = true
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     }
                                 }
+
+                                move(firstDelta, drag.uptimeMillis)
+                                val completed =
+                                    horizontalDrag(drag.id) { change ->
+                                        move(change.positionChange().x, change.uptimeMillis)
+                                        change.consume()
+                                    }
+                                val released = motion.offsetPx
+                                val commit = shouldCommitSwipeReply(completed, released, thresholdPx)
+                                val enteringStrip = sendTravel?.takeIf { commit && it.replyHeightPx == 0 }
+                                if (commit) currentOnReply()
+                                if (released == 0f || animationScope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+                                    activeDrag = null
+                                    return@awaitEachGesture
+                                }
+                                velocity.addPosition(currentEvent.changes.first().uptimeMillis, Offset(released, 0f))
+                                val rate = 1_000f / MotdMotion.MicroDurationMs
+                                val speed = velocity.calculateVelocity().x.coerceIn(-released * rate, (maxOffsetPx - released) * rate)
+                                snapBackJob =
+                                    animationScope.launch {
+                                        animate(released, 0f, initialVelocity = speed, animationSpec = MotdMotion.softSpring) { value, _ ->
+                                            motion.offsetPx = value
+                                            val remaining = thresholdPx - (enteringStrip?.replyHeightPx ?: 0)
+                                            motion.indicatorPx = minOf(motion.indicatorPx, value, remaining.coerceAtLeast(0f))
+                                        }
+                                        activeDrag = null
+                                    }
+                            }
+                        } finally {
+                            snapBackJob?.cancel()
+                            activeDrag = null
                         }
                     }
                 },
     ) {
-        if (showIndicator) {
+        activeDrag?.let { motion ->
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Reply,
                 contentDescription = null,
@@ -214,7 +245,7 @@ internal fun SwipeToReplyContainer(
                         .align(Alignment.CenterStart)
                         .padding(horizontal = 16.dp)
                         .graphicsLayer {
-                            val progress = (offsetPx / thresholdPx).coerceIn(0f, 1f)
+                            val progress = (motion.indicatorPx / thresholdPx).coerceIn(0f, 1f)
                             alpha = progress
                             scaleX = 0.75f + 0.25f * progress
                             scaleY = 0.75f + 0.25f * progress
@@ -223,7 +254,7 @@ internal fun SwipeToReplyContainer(
         }
         content(
             Modifier
-                .offset { IntOffset(offsetPx.roundToInt(), 0) }
+                .offset { IntOffset(activeDrag?.offsetPx?.roundToInt() ?: 0, 0) }
                 .then(modifier)
                 .semantics {
                     customActions =

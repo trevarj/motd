@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import io.github.trevarj.motd.avatar.LocalAvatarStore
 import io.github.trevarj.motd.data.db.MessageKind
+import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.buffer
 import io.github.trevarj.motd.data.db.inMemoryDb
 import io.github.trevarj.motd.data.db.message
@@ -15,6 +16,7 @@ import io.github.trevarj.motd.data.prefs.PrefKeys
 import io.github.trevarj.motd.data.prefs.settingsDataStore
 import io.github.trevarj.motd.data.sync.BufferStore
 import io.github.trevarj.motd.data.visibility.MessageVisibilityReader
+import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -26,6 +28,63 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ChatListPreviewRepositoryTest {
+    private fun repository(
+        context: Context,
+        db: MotdDatabase,
+        settings: DataStoreSettingsRepository,
+    ) = BufferRepositoryImpl(
+        db.bufferDao(),
+        db.memberDao(),
+        db.messageDao(),
+        settings,
+        MessageVisibilityReader(db),
+        LocalAvatarStore(context),
+        bufferStore = BufferStore(db),
+    )
+
+    @Test
+    fun draftsFollowCanonicalRoomsWithoutLeakingTextChangingPreviewsOrResorting() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = inMemoryDb()
+            try {
+                val buffers = db.bufferDao()
+                val drafts = ComposerDraftStore(db)
+                val networkId = db.networkDao().insert(network())
+                val room = buffers.insert(buffer(networkId, "#work"))
+                val old = buffers.insert(buffer(networkId, "#old"))
+                val other = buffers.insert(buffer(networkId, "#other"))
+                val hiddenNetwork = db.networkDao().insert(network("hidden").copy(hiddenLocally = true))
+                val hidden = buffers.insert(buffer(hiddenNetwork, "#work"))
+                db.roomAliasDao().markRedirect(old, room)
+                drafts.saveDraft(hidden, "hidden", null)
+                val reply =
+                    db
+                        .messageDao()
+                        .insertAll(
+                            listOf(
+                                message(room, "public", serverTime = 1_000, dedupKey = "older"),
+                                message(other, "newer", serverTime = 2_000, dedupKey = "newer"),
+                            ),
+                        ).first()
+                val chats = repository(context, db, DataStoreSettingsRepository(context)).observeChatList()
+                chats.test {
+                    val before = awaitItem()
+                    assertEquals(listOf(other, room), before.map { it.bufferId })
+                    assertFalse(before.any { it.hasDraft })
+                    val affected = listOf(before.first(), before.last().copy(hasDraft = true))
+                    drafts.saveDraft(old, "", reply)
+                    assertEquals(affected, awaitItem())
+                    drafts.saveDraft(room, "/msg NickServ IDENTIFY secret", null)
+                    assertEquals(affected, chats.first())
+                    drafts.saveDraft(old, "", null)
+                    assertEquals(before, awaitItem())
+                }
+            } finally {
+                db.close()
+            }
+        }
+
     @Test
     fun messagesOnlyDefaultsOnAndUpdatesBothPreviewPathsWithoutDatabaseWrites() =
         runTest {
@@ -36,16 +95,7 @@ class ChatListPreviewRepositoryTest {
             try {
                 val buffers = db.bufferDao()
                 val messages = db.messageDao()
-                val repository =
-                    BufferRepositoryImpl(
-                        buffers,
-                        db.memberDao(),
-                        messages,
-                        settings,
-                        MessageVisibilityReader(db),
-                        LocalAvatarStore(context),
-                        bufferStore = BufferStore(db),
-                    )
+                val repository = repository(context, db, settings)
                 val networkId = db.networkDao().insert(network())
                 val room = buffers.insert(buffer(networkId, "#chat"))
                 val otherRoom = buffers.insert(buffer(networkId, "#other"))

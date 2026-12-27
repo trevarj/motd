@@ -268,7 +268,7 @@ private fun ConversationLinkCard(
 }
 
 @Composable
-private fun ConversationLinkThumbnail(
+internal fun ConversationLinkThumbnail(
     url: String?,
     networkId: Long,
     kind: GalleryKind,

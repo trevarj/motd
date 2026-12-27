@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -385,7 +387,7 @@ class SavedMessagesScreenTest {
     fun restoresAnUnfinishedEditAndKeepsTheOriginalSaveOrder() {
         val note = SavedNote("41", "Train times", clock.nowMillis() - 100, null)
         runBlocking { db.savedNotesDao().insert(note) }
-        val snapshot = SavedMessage(41L, "Anna", "Platform 4", clock.nowMillis() - 50, note.createdAt - 100, "Example", "#travel")
+        val snapshot = SavedMessage(41L, "Anna", "Platform 4", clock.nowMillis() - 50, note.createdAt - 100, "Example", "#travel", 1L, 5L)
         compose.setContent {
             if (mounted) {
                 MotdTheme(dynamicColor = false) {
@@ -414,6 +416,104 @@ class SavedMessagesScreenTest {
     }
 
     @Test
+    fun sourceSearchKeepsIdenticalNamesSeparateAndTracksLiveSavesRedactionsAndRejoins() {
+        val context = RuntimeEnvironment.getApplication()
+        val first = SavedMessage(1L, "Anna", "Private preview", 40L, 10L, "Straße", "#travel", 1L, 5L)
+        val second = first.copy(id = 2L, networkId = 2L, text = "Other network", savedAt = 30L)
+        val third = first.copy(id = 3L, roomId = 6L, text = "Other room", savedAt = 20L)
+        var messages by mutableStateOf(listOf(first, second, third))
+        compose.setContent {
+            if (mounted) {
+                MotdTheme(dynamicColor = false) {
+                    SavedMessagesContent(messages, notes, {}, {}, { null }, { id -> messages = messages.filterNot { it.id == id } })
+                }
+            }
+        }
+
+        val filter = compose.onNodeWithTag("saved_messages_filter")
+        val field = compose.onNodeWithTag("chat_composer_field")
+        field.performTextReplacement("Keep this draft")
+        filter.performClick()
+        val search = compose.onNodeWithTag("saved_sources_search")
+        search.performTextReplacement("Private preview")
+        compose.onNodeWithText(context.getString(R.string.saved_messages_no_sources)).assertIsDisplayed()
+        search.performTextReplacement(" STRASSE ")
+        compose.onNodeWithTag("saved_source_room_2_5").assertIsDisplayed()
+        compose.onNodeWithTag("saved_source_room_1_6").assertIsDisplayed()
+        compose.onNodeWithTag("saved_source_room_1_5").performClick()
+        compose.onNodeWithTag("saved_message_1").assertIsDisplayed()
+        compose.onNodeWithTag("saved_message_2").assertDoesNotExist()
+        compose.onNodeWithTag("saved_message_3").assertDoesNotExist()
+        field.assertTextEquals("Keep this draft")
+
+        val rejoined = first.copy(roomId = 7L, text = null)
+        compose.runOnIdle { messages = listOf(rejoined, second, third) }
+        compose.onNodeWithText(context.getString(R.string.saved_messages_redacted), useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Private preview", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("saved_message_2").assertDoesNotExist()
+        compose.runOnIdle { messages = listOf(rejoined.copy(id = 4L, text = "New save", savedAt = 50L)) + messages }
+        compose.onNodeWithTag("saved_message_4").assertIsDisplayed()
+        compose.onNodeWithTag("saved_message_remove_4").performClick()
+        compose.onNodeWithTag("saved_message_1").performClick()
+        compose.onNodeWithText(context.getString(R.string.saved_messages_source_unavailable)).assertIsDisplayed()
+        compose.onNodeWithTag("saved_message_remove_1").performClick()
+        compose.onNodeWithTag("saved_message_2").assertIsDisplayed()
+        compose.onNodeWithTag("saved_message_3").assertIsDisplayed()
+    }
+
+    @Test
+    fun switchingSourcesKeepsTheAllTimelineAtTheSameSavedItem() {
+        val messages =
+            List(30) { index ->
+                SavedMessage(index.toLong(), "Anna", "Snapshot $index", 40L - index, 10L, "Example", "#travel", 1L, 5L)
+            }
+        compose.setContent {
+            if (mounted) {
+                MotdTheme(dynamicColor = false) {
+                    SavedMessagesContent(messages, notes, {}, {}, { null }, {})
+                }
+            }
+        }
+
+        compose.onNodeWithTag("saved_messages_list").performScrollToIndex(15)
+        val anchor = compose.onNodeWithTag("saved_message_15")
+        val before = anchor.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val filter = compose.onNodeWithTag("saved_messages_filter")
+        filter.performClick()
+        compose.onNodeWithTag("saved_source_notes").performClick()
+        anchor.assertDoesNotExist()
+        filter.performClick()
+        compose.onNodeWithTag("saved_source_all").performClick()
+        assertEquals(before, anchor.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
+    fun writingFromAChatFilterShowsMyNotesAndReturningToAllKeepsTheMixedTimeline() {
+        val message = SavedMessage(1L, "Anna", "Saved copy", 40L, 10L, "Example", "#travel", 1L, 5L)
+        compose.setContent {
+            if (mounted) {
+                MotdTheme(dynamicColor = false) {
+                    SavedMessagesContent(listOf(message), notes, {}, {}, { null }, {})
+                }
+            }
+        }
+
+        val filter = compose.onNodeWithTag("saved_messages_filter")
+        filter.performClick()
+        compose.onNodeWithTag("saved_sources_search").performTextReplacement("TRAVEL")
+        compose.onNodeWithTag("saved_source_room_1_5").performClick()
+        compose.onNodeWithTag("chat_composer_field").performTextReplacement("Local note")
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        compose.onNodeWithText("Local note").assertIsDisplayed()
+        compose.onNodeWithTag("saved_message_1").assertDoesNotExist()
+        filter.performClick()
+        compose.onNodeWithTag("saved_source_notes").assertIsSelected()
+        compose.onNodeWithTag("saved_source_all").performClick()
+        compose.onNodeWithText("Local note").assertIsDisplayed()
+        compose.onNodeWithTag("saved_message_1").assertIsDisplayed()
+    }
+
+    @Test
     fun displaysEmptyPreviewsAndRedactionsAndUsesCanonicalIdsForActions() {
         val context = RuntimeEnvironment.getApplication()
         val readable =
@@ -425,8 +525,10 @@ class SavedMessagesScreenTest {
                 serverTime = 1_700_000_000_000L,
                 networkName = "Example IRC",
                 conversationName = "#motd",
+                networkId = 1L,
+                roomId = 5L,
             )
-        val redacted = readable.copy(id = 42L, text = null, conversationName = "#help")
+        val redacted = readable.copy(id = 42L, text = null, conversationName = "#help", roomId = 6L)
         var messages by mutableStateOf(emptyList<SavedMessage>())
         var removedId: Long? = null
         var resolvedId: Long? = null

@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -52,6 +53,9 @@ class SettingsUiModelsTest {
         assertEquals(12.5, parseMegabytes("12.5")!!, 0.0)
         assertEquals(12.5, parseMegabytes("12,5")!!, 0.0)
         assertEquals(12.5, parseMegabytes("١٢٫٥", '٫')!!, 0.0)
+        for (invalid in listOf("NaN", "1e2", "2,5.1", "-1", "0x4p2", "Infinity", "999999999999999")) {
+            assertNull(invalid, parseMegabytes(invalid))
+        }
     }
 
     @Test

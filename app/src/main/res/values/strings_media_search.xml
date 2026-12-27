@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filter">Filter</string>
+    <string name="search_filter_title">Filter Messages</string>
+    <string name="search_filter_content">Content</string>
+    <string name="search_filter_images">Images</string>
+    <string name="search_filter_video">Video</string>
+    <string name="search_filter_audio">Audio</string>
+    <string name="search_filter_sender">Sender</string>
+    <string name="search_filter_date">Date</string>
+    <string name="search_filter_apply">Apply filters</string>
+    <string name="search_filter_clear">Clear filters</string>
+    <string name="search_filter_device">Content filters are available only on this device.</string>
+    <string name="search_filter_remove">Remove %1$s filter</string>
+</resources>

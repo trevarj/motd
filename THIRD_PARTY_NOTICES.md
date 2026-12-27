@@ -341,7 +341,7 @@ release **v2.304**. Copyright 2020 The JetBrains Mono Project Authors
 
 ## AndroidX Compose Material Icons
 
-The app retains 137 vector definitions from
+The app retains 146 vector definitions from
 `androidx.compose.material:material-icons-extended:1.7.8`, limited to used
 properties absent from `material-icons-core`. Only source formatting is changed;
 vector geometry and RTL behavior are preserved. Copyright 2025 The Android Open
@@ -354,7 +354,7 @@ not the extended catalog.
 
 ## Lucide interface icons
 
-The optional Lucide UI icon set bundles 118 icons from
+The optional Lucide UI icon set bundles 131 icons from
 [`lucide-static` 1.69.0](https://www.npmjs.com/package/lucide-static/v/1.69.0),
 from [lucide-icons/lucide](https://github.com/lucide-icons/lucide).
 Only this used subset is converted to cached native Compose `ImageVector`

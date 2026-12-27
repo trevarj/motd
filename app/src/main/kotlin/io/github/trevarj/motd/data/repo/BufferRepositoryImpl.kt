@@ -49,12 +49,26 @@ class BufferRepositoryImpl
         private val bufferStore: io.github.trevarj.motd.data.sync.BufferStore,
     ) : BufferRepository {
         override fun observeChatList(): Flow<List<ChatListRow>> =
-            settings.settings.map { it.chatListMessagesOnly }.distinctUntilChanged().flatMapLatest { messagesOnly ->
-                combine(
-                    bufferDao.observeChatList(messagesOnly = messagesOnly),
-                    settings.settings.map(MessageVisibilitySpec::from).distinctUntilChanged(),
-                ) { rows, spec -> visibilityReader.resolveChatList(rows, spec, messagesOnly) }
-            }
+            settings.settings
+                .map { it.chatListMessagesOnly }
+                .distinctUntilChanged()
+                .flatMapLatest { messagesOnly ->
+                    combine(
+                        bufferDao.observeChatList(messagesOnly = messagesOnly),
+                        settings.settings.map(MessageVisibilitySpec::from).distinctUntilChanged(),
+                    ) { rows, spec -> visibilityReader.resolveChatList(rows, spec, messagesOnly) }
+                }.combine(bufferDao.observeDraftRoomIds().distinctUntilChanged().map { it.toSet() }) { rows, drafts ->
+                    if (drafts.isEmpty()) return@combine rows
+                    var enriched: MutableList<ChatListRow>? = null
+                    for (index in rows.indices) {
+                        val row = rows[index]
+                        if (row.bufferId in drafts) {
+                            if (enriched == null) enriched = rows.toMutableList()
+                            enriched[index] = row.copy(hasDraft = true)
+                        }
+                    }
+                    enriched ?: rows
+                }
 
         override fun observeQueryConversations(): Flow<List<MonitorQueryRow>> = bufferDao.observeMonitorQueryRows().distinctUntilChanged()
 

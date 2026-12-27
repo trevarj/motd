@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
 
 // Plain JVM fixture tests for bounded HTML metadata extraction.
 class OgParserTest {
@@ -322,6 +323,131 @@ class OgParserTest {
                 """<meta property="og:image" content="https://example.com/i.png">""",
             )!!
         assertEquals("https://example.com/i.png", ok.imageUrl)
+    }
+
+    @Test
+    fun streamingStopsAtTheRealHeadBoundaryEvenWhenTheBodyStalls() {
+        val prefix =
+            """
+            <html><head>
+            <!-- <meta property=og:title content=Fake></head><body> -->
+            <script>const decoy = '</script-preview><body></head>'</script>
+            <style>body::after { content: "</head>" }</style>
+            <title>Ignore </head></title>
+            <link title="unrelated > </head>" href="/other">
+            <body-preview></head-test>
+            <meta property=og:title content="Résumé ☃">
+            <meta name=description content="Read > more">
+            """.trimIndent()
+        for (boundary in listOf("</HeAd>", "<BoDy class='theme > light'>")) {
+            val bytes = (prefix + boundary).toByteArray()
+            for (type in listOf("text/html", "application/octet-stream", null)) {
+                val preview = LinkPreviewRepositoryImpl.readWebPreview(headOnly(bytes), url, type)!!
+                assertEquals("Résumé ☃", preview.title)
+                assertEquals("Read > more", preview.description)
+            }
+        }
+    }
+
+    @Test
+    fun streamingPreservesSplitBomAndCharsetAcrossTheSniffWindow() {
+        val utf16 = "<head><title>Snow ☃</title></head>".toByteArray(Charsets.UTF_16LE)
+        val bom = byteArrayOf(0xFF.toByte(), 0xFE.toByte())
+        val preview = LinkPreviewRepositoryImpl.readWebPreview(headOnly(bom + utf16), url, "text/html; charset=ISO-8859-1")
+        assertEquals("Snow ☃", preview?.title)
+
+        val prefix = "<html><head><meta charset=ISO-8859-1><title>café</title>"
+        val latin = (prefix.padEnd(4094) + "<meta name=description content='été'></head>").toByteArray(Charsets.ISO_8859_1)
+        val split = LinkPreviewRepositoryImpl.readWebPreview(headOnly(latin), url, "text/html")
+        assertEquals("café", split?.title)
+        assertEquals("été", split?.description)
+    }
+
+    private fun headOnly(bytes: ByteArray) =
+        object : ByteArrayInputStream(bytes) {
+            override fun read(
+                buffer: ByteArray,
+                offset: Int,
+                length: Int,
+            ): Int {
+                if (available() == 0) throw AssertionError("Tried to read a stalled body after the complete head")
+                return super.read(buffer, offset, minOf(1, length))
+            }
+        }
+
+    @Test
+    fun meaningfulRepeatedAndLowerPriorityFieldsWinOverRedundantMetadata() {
+        val preview =
+            LinkPreviewRepositoryImpl.parseOgTags(
+                url,
+                """
+                <meta property=og:title content=" &nbsp; ">
+                <meta property=og:title content="EXAMPLE.COM">
+                <meta property=og:title content="https://example.com/page">
+                <meta property=og:title content="Getting  Started">
+                <meta name=twitter:title content="Second choice">
+                <meta property=og:description content="getting&nbsp;started">
+                <meta property=og:description content="example.com">
+                <meta property=og:description content="https://example.com/page/">
+                <meta property=og:description content="text/html">
+                <meta name=twitter:description content="GETTING STARTED">
+                <meta name=twitter:description content="Read the guide">
+                <meta name=description content="Last choice">
+                """.trimIndent(),
+            )!!
+        assertEquals("Getting Started", preview.title)
+        assertEquals("Read the guide", preview.description)
+    }
+
+    @Test
+    fun itemPropertiesAndImageSourceLinksAreBoundedHeadFallbacks() {
+        val html =
+            """
+            <meta itemprop="headline" content="Head title">
+            <meta name="description" content="Head title">
+            <meta itemprop="description" content="Learn more">
+            <link rel="alternate IMAGE_SRC" href="/linked.png">
+            """.trimIndent()
+        val linked = LinkPreviewRepositoryImpl.parseOgTags(url, "$html<body><meta itemprop=image content=/body.png>")!!
+        assertEquals("Head title", linked.title)
+        assertEquals("Learn more", linked.description)
+        assertEquals("https://example.com/linked.png", linked.imageUrl)
+        val prop = LinkPreviewRepositoryImpl.parseOgTags(url, "$html<meta itemprop=image content='/prop.png'>")
+        assertEquals("https://example.com/prop.png", prop?.imageUrl)
+        val itemLink = LinkPreviewRepositoryImpl.parseOgTags(url, "<link itemprop=image href=/item.png>")
+        assertEquals("https://example.com/item.png", itemLink?.imageUrl)
+        val tooLate = LinkPreviewRepositoryImpl.parseOgTags(url, "</head>$html")!!
+        assertEquals("page", tooLate.title)
+        assertNull(tooLate.description)
+        assertNull(tooLate.imageUrl)
+    }
+
+    @Test
+    fun thumbnailSelectionSkipsImagesThatCannotUseTheAnonymousHttpsRoute() {
+        val preview =
+            LinkPreviewRepositoryImpl.parseOgTags(
+                url,
+                """
+                <meta property=og:image:secure_url content=http://cdn.example.com/clear.png>
+                <meta property=og:image content=https://user:secret@cdn.example.com/private.png>
+                <meta property=og:image content=https://127.0.0.1/private.png>
+                <meta property=og:image content=https://cdn.example.com:90000/invalid.png>
+                <meta property=og:image:url content="/real.jpg?s=1&amp;key=2">
+                <meta name=twitter:image content=/later.png>
+                """.trimIndent(),
+            )!!
+        assertEquals("https://example.com/real.jpg?s=1&key=2", preview.imageUrl)
+        for (image in listOf("http://cdn.example.com/a.jpg", "https://user:secret@cdn.example.com/a.jpg")) {
+            val video = LinkPreviewRepositoryImpl.parseYoutubeOEmbed(url, """{"title":"Video","type":"video","thumbnail_url":"$image"}""")
+            val wiki =
+                LinkPreviewRepositoryImpl.parseWikipediaSummary(
+                    url,
+                    """{"title":"Topic","extract":"TOPIC","description":"An article","thumbnail":{"source":"$image"}}""",
+                )
+            assertNull(requireNotNull(video).imageUrl)
+            assertNull(requireNotNull(wiki).imageUrl)
+            assertEquals("An article", wiki.description)
+        }
     }
 
     @Test

@@ -12,6 +12,7 @@ internal object LinkPreviewHtmlScanner {
             "og:title",
             "og:description",
             "og:image",
+            "og:image:url",
             "og:image:secure_url",
             "og:type",
             "og:video",
@@ -23,94 +24,165 @@ internal object LinkPreviewHtmlScanner {
             "twitter:card",
             "description",
         )
+    private val ITEM_PROPERTIES = setOf("name", "headline", "description", "image")
 
-    data class Metadata(
-        val values: Map<String, List<String>>,
-        val title: String?,
-        val charset: String?,
-    )
+    fun scan(html: String): Head = Head().apply { advance(html) }
 
-    fun scan(html: String): Metadata {
-        val values = LinkedHashMap<String, MutableList<String>>()
-        var title: String? = null
+    class Head {
+        private val values = mutableMapOf<String, MutableList<String>>()
+        private var cursor = 0
+        private var tagStart = -1
+        private var quote: Char? = null
+        private var comment = false
+        private var rawEnd: String? = null
+        private var rawStart = 0
         var charset: String? = null
-        var position = 0
-        while (position < html.length) {
-            val start = html.indexOf('<', position)
-            if (start < 0) break
-            if (html.startsWith("<!--", start)) {
-                val commentEnd = html.indexOf("-->", start + 4)
-                if (commentEnd < 0) break
-                position = commentEnd + 3
-                continue
-            }
-            val end = tagEnd(html, start)
-            if (end < 0) {
-                position = minOf(html.length, start + MAX_TAG_CHARS)
-                continue
-            }
-            var cursor = start + 1
-            while (cursor < end && html[cursor].isWhitespace()) cursor++
-            val closing = cursor < end && html[cursor] == '/'
-            if (closing) cursor++
-            val nameStart = cursor
-            while (cursor < end && html[cursor].isLetterOrDigit()) cursor++
-            val name = html.substring(nameStart, cursor).lowercase()
-            if ((closing && name == "head") || (!closing && name == "body")) break
+            private set
+        var complete = false
+            private set
 
-            if (!closing && name == "meta") {
-                val attributes = attributes(html, cursor, end)
-                charset = charset ?: attributes["charset"]?.take(MAX_ATTRIBUTE_CHARS)
+        operator fun get(name: String): List<String> = values[name].orEmpty()
+
+        fun advance(html: CharSequence) {
+            while (!complete && cursor < html.length) {
+                if (comment) {
+                    val end = html.indexOf("-->", cursor)
+                    if (end < 0) {
+                        cursor = maxOf(cursor, html.length - 2)
+                        return
+                    }
+                    comment = false
+                    cursor = end + 3
+                    continue
+                }
+                val closingTag = rawEnd
+                if (closingTag != null) {
+                    val close = html.indexOf(closingTag, cursor, ignoreCase = true)
+                    if (close < 0 || close + closingTag.length == html.length) {
+                        cursor = maxOf(cursor, html.length - closingTag.length)
+                        return
+                    }
+                    if (!html[close + closingTag.length].isTagDelimiter()) {
+                        cursor = close + closingTag.length
+                        continue
+                    }
+                    if (closingTag == "</title") {
+                        val title = html.substring(rawStart, minOf(close, rawStart + MAX_TITLE_CHARS))
+                        if ('<' !in title) add("title", title)
+                    }
+                    rawEnd = null
+                    cursor = close
+                }
+                if (tagStart < 0) {
+                    val start = html.indexOf('<', cursor)
+                    if (start < 0 || html.length - start < 4) {
+                        cursor = if (start < 0) html.length else start
+                        return
+                    }
+                    if (html.startsWith("<!--", start)) {
+                        comment = true
+                        cursor = start + 4
+                        continue
+                    }
+                    tagStart = start
+                    cursor = start + 1
+                }
+                while (cursor < html.length) {
+                    val char = html[cursor++]
+                    when {
+                        quote != null -> {
+                            if (char == quote) quote = null
+                        }
+
+                        char == '"' || char == '\'' -> {
+                            quote = char
+                        }
+
+                        char == '>' -> {
+                            processTag(html, tagStart, cursor - 1)
+                            tagStart = -1
+                            break
+                        }
+                    }
+                }
+            }
+        }
+
+        private fun processTag(
+            html: CharSequence,
+            start: Int,
+            end: Int,
+        ) {
+            val closing = html[start + 1] == '/'
+            val nameStart = start + if (closing) 2 else 1
+            var nameEnd = nameStart
+            while (nameEnd < end && html[nameEnd].isLetterOrDigit()) nameEnd++
+            if (!html[nameEnd].isTagDelimiter() || nameEnd - nameStart > 6) return
+            val name = html.substring(nameStart, nameEnd).lowercase()
+            if (closing) {
+                if (name == "head") complete = true
+                return
+            }
+            when (name) {
+                "body" -> {
+                    complete = true
+                }
+
+                "script", "style", "title" -> {
+                    rawEnd = "</$name"
+                    rawStart = end + 1
+                }
+
+                "meta", "link" -> {
+                    if (end - start < MAX_TAG_CHARS) readFields(name, attributes(html, nameEnd, end))
+                }
+            }
+        }
+
+        private fun readFields(
+            name: String,
+            attributes: Map<String, String>,
+        ) {
+            if (name == "meta") {
+                charset = charset ?: attributes["charset"]?.trim()?.takeIf(String::isNotEmpty)
                 if (charset == null && attributes["http-equiv"].equals("content-type", ignoreCase = true)) {
                     val content = attributes["content"].orEmpty()
                     val marker = content.indexOf("charset=", ignoreCase = true)
-                    if (marker >= 0) charset = content.substring(marker + 8).trim().trim('"', '\'', ' ')
+                    if (marker >= 0) charset = content.substring(marker + 8).substringBefore(';').trim('"', '\'', ' ')
                 }
-                val key = (attributes["property"] ?: attributes["name"])?.lowercase()
-                val content = attributes["content"]
-                if (key != null && key in METADATA_KEYS && content != null) {
-                    val candidates = values.getOrPut(key) { mutableListOf() }
-                    if (candidates.size < MAX_VALUES_PER_KEY) candidates += content.take(MAX_ATTRIBUTE_CHARS)
-                }
-            } else if (!closing && name == "title" && title == null) {
-                val close = html.indexOf("</title", end + 1, ignoreCase = true)
-                if (close < 0) break
-                val candidate = html.substring(end + 1, minOf(close, end + 1 + MAX_TITLE_CHARS))
-                title = candidate.takeIf { '<' !in it }
-                position = close
-                continue
-            } else if (!closing && (name == "script" || name == "style")) {
-                val close = html.indexOf("</$name", end + 1, ignoreCase = true)
-                if (close < 0) break
-                position = close
-                continue
+                val key = attributes["property"]?.trim()?.lowercase()?.takeIf { it in METADATA_KEYS } ?: attributes["name"]?.trim()?.lowercase()
+                if (key != null && key in METADATA_KEYS) add(key, attributes["content"])
+            } else if (attributes["rel"]?.tokens()?.any { it.equals("image_src", ignoreCase = true) } == true) {
+                add("image_src", attributes["href"])
             }
-            position = end + 1
+            val properties = attributes["itemprop"] ?: return
+            for (token in properties.tokens()) {
+                val property = token.lowercase()
+                if (property !in ITEM_PROPERTIES) continue
+                if (name == "meta") {
+                    add("itemprop:$property", attributes["content"])
+                } else if (property == "image") {
+                    add("itemprop:image", attributes["href"])
+                }
+            }
         }
-        return Metadata(values.mapValues { (_, candidates) -> candidates.toList() }, title, charset)
+
+        private fun add(
+            key: String,
+            value: String?,
+        ) {
+            if (value.isNullOrBlank()) return
+            val candidates = values.getOrPut(key) { mutableListOf() }
+            if (candidates.size < MAX_VALUES_PER_KEY) candidates += value
+        }
     }
 
-    private fun tagEnd(
-        html: String,
-        start: Int,
-    ): Int {
-        var quote: Char? = null
-        val limit = minOf(html.length, start + MAX_TAG_CHARS)
-        var cursor = start + 1
-        while (cursor < limit) {
-            val char = html[cursor]
-            when {
-                quote != null && char == quote -> quote = null
-                quote == null && (char == '"' || char == '\'') -> quote = char
-                quote == null && char == '>' -> return cursor
-            }
-            cursor++
-        }
-        return -1
-    }
+    private fun String.tokens(): Sequence<String> = splitToSequence(' ', '\t', '\r', '\n', '\u000C')
+
+    private fun Char.isTagDelimiter(): Boolean = isWhitespace() || this == '>' || this == '/'
 
     private fun attributes(
-        html: String,
+        html: CharSequence,
         start: Int,
         end: Int,
     ): Map<String, String> {
@@ -124,7 +196,7 @@ internal object LinkPreviewHtmlScanner {
                 cursor++
                 continue
             }
-            val name = html.substring(nameStart, cursor).take(MAX_ATTRIBUTE_CHARS).lowercase()
+            val name = html.substring(nameStart, minOf(cursor, nameStart + MAX_ATTRIBUTE_CHARS)).lowercase()
             while (cursor < end && html[cursor].isWhitespace()) cursor++
             if (cursor >= end || html[cursor] != '=') continue
             cursor++
@@ -148,5 +220,5 @@ internal object LinkPreviewHtmlScanner {
 
     private fun isAttributeNameChar(char: Char): Boolean = !char.isWhitespace() && char != '=' && char != '>' && char != '/' && char != '"' && char != '\'' && char != '<'
 
-    private fun isUnquotedValueChar(char: Char): Boolean = !char.isWhitespace() && char != '"' && char != '\'' && char != '`' && char != '=' && char != '<' && char != '>'
+    private fun isUnquotedValueChar(char: Char): Boolean = !char.isWhitespace() && char != '"' && char != '\'' && char != '`' && char != '<' && char != '>'
 }

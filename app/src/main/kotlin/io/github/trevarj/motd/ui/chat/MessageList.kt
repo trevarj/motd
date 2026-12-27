@@ -132,7 +132,6 @@ import io.github.trevarj.motd.audio.AudioPlaybackState
 import io.github.trevarj.motd.audio.AudioWaveform
 import io.github.trevarj.motd.audio.CachedAudioMetadata
 import io.github.trevarj.motd.audio.displayTextForAudioMessage
-import io.github.trevarj.motd.audio.extensionlessAudioCandidates
 import io.github.trevarj.motd.audio.readAloudBody
 import io.github.trevarj.motd.audio.toAttachment
 import io.github.trevarj.motd.data.db.ComposerDelivery
@@ -149,7 +148,6 @@ import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.PaletteDocument
 import io.github.trevarj.motd.data.repo.CachedLinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreview
-import io.github.trevarj.motd.data.repo.paletteLinkTarget
 import io.github.trevarj.motd.data.sync.COMMAND_RESPONSE_PAYLOAD_PREFIX
 import io.github.trevarj.motd.data.sync.InvitePayloadV1
 import io.github.trevarj.motd.data.sync.NetworkBatchPayloadV1
@@ -204,8 +202,10 @@ import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -474,6 +474,87 @@ private suspend fun State<Boolean>.awaitImeSettled() {
     if (value) snapshotFlow { value }.first { !it }
 }
 
+private suspend fun State<Boolean>.awaitReadable(visible: () -> Boolean) {
+    snapshotFlow { value && visible() }.first { it }
+}
+
+private class PreviewViewport(
+    private val state: LazyListState,
+    private val inset: Int,
+) {
+    fun visible(
+        id: Long,
+        metrics: TimelineRowContentMetrics?,
+    ): Boolean {
+        val layout = state.layoutInfo
+        val item = layout.visibleItemsInfo.firstOrNull { it.key == id } ?: return false
+        val start = layout.viewportStartOffset + (layout.beforeContentPadding - inset).coerceAtLeast(0)
+        val end = layout.viewportEndOffset - (layout.afterContentPadding - inset).coerceAtLeast(0)
+        return start < end &&
+            timelineItemIsVisible(
+                item.offset,
+                item.size,
+                start,
+                end,
+                leadingGapPx = metrics?.leadingGapPx ?: 0,
+                fullItemSize = metrics?.fullHeightPx ?: item.size,
+            )
+    }
+
+    fun olderRows(snapshot: ItemSnapshotList<MessageEntity>): IntRange {
+        if (state.isScrollInProgress && state.lastScrolledBackward) return IntRange.EMPTY
+        val layout = state.layoutInfo
+        val start = layout.viewportStartOffset + (layout.beforeContentPadding - inset).coerceAtLeast(0)
+        val end = layout.viewportEndOffset - (layout.afterContentPadding - inset).coerceAtLeast(0)
+        if (start >= end) return IntRange.EMPTY
+        var oldest = -1
+        var count = 0
+        for (item in layout.visibleItemsInfo) {
+            if (item.index >= snapshot.size || !timelineItemIsVisible(item.offset, item.size, start, end)) continue
+            if (snapshot[item.index]?.id != item.key) return IntRange.EMPTY
+            oldest = maxOf(oldest, item.index)
+            count++
+        }
+        return (oldest + 1)..minOf(snapshot.lastIndex, oldest + minOf(count, 12))
+    }
+}
+
+@Composable
+private fun PreviewLookahead(
+    viewport: PreviewViewport,
+    snapshot: ItemSnapshotList<MessageEntity>,
+    bufferId: Long?,
+    networkId: Long?,
+    foolPolicy: MessageVisibilityPolicy,
+    ebooksQuietFeed: Boolean,
+    cachedPreview: (String, Long?) -> CachedLinkPreview?,
+) {
+    val providers = LocalCallCardOptions.current.providerBases
+    val outgoing = LocalStartupOutgoingIds.current
+    val latestCache by rememberUpdatedState(cachedPreview)
+    LaunchedEffect(viewport, snapshot, bufferId, networkId, providers, foolPolicy, ebooksQuietFeed, outgoing) {
+        snapshotFlow { viewport.olderRows(snapshot) }.collectLatest { range ->
+            if (range.isEmpty()) return@collectLatest
+            val cache = latestCache
+            withContext(Dispatchers.Default) {
+                var links = 0
+                for (index in range) {
+                    ensureActive()
+                    val msg = snapshot[index] ?: continue
+                    if (bufferId != null && msg.bufferId != bufferId) continue
+                    if (msg.kind != MessageKind.PRIVMSG && msg.kind != MessageKind.NOTICE && msg.kind != MessageKind.ACTION) continue
+                    if (msg.id in outgoing || (ebooksQuietFeed && !msg.isSelf) || foolPolicy.isFool(msg) || !mayContainWebUrl(msg.text)) continue
+                    val parsed = MessageUrlCache.resolve(msg.text, providers)
+                    val url = parsed.urls.metadataPreviewUrl(parsed.calls) ?: continue
+                    ensureActive()
+                    cache(url, networkId)
+                    if (++links == 3) break
+                }
+            }
+        }
+    }
+}
+
 /**
  * Reverse-layout message list. Index 0 is the newest message (bottom). For each row we peek the
  * next (older) item to compute grouping, day separators, the read-marker divider, and the history
@@ -602,8 +683,11 @@ fun MessageList(
     val seamRepair = remember(listState, bufferId) { HistorySeamRepair(listState) }
     val placementBoundary = if (animatePlacement) seamRepair.placementBoundary(timelineSeams.seams, snapshot) else null
     val finish = seamRepair.finish(timelineSeams, snapshot, canRepair)
-    // Scrolling postpones only cache misses. Parsed URLs and resolved previews remain renderable so
-    // a recycled row does not lose rich content halfway through a fling.
+    val inset = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val viewport = remember(listState, inset) { PreviewViewport(listState, inset) }
+    if (showLinkPreviews && richContentReady && selectionMessageId == null) {
+        PreviewLookahead(viewport, snapshot, bufferId, networkId, foolPolicy, ebooksQuietFeed, cachedPreview)
+    }
     val contentReady = rememberUpdatedState(richContentReady)
     val richContentGate =
         remember(contentReady, imeAnimating, listState) {
@@ -989,6 +1073,8 @@ fun MessageList(
                         showImages = showImages,
                         showLinkPreviews = showLinkPreviews,
                         richContentGate = richContentGate,
+                        viewport = viewport,
+                        activeBody = (!isFool || renderExpanded == expanded) && !(foolMode == FoolsMode.HIDE && preserveOutgoingHiddenBodies),
                         imeAnimating = imeAnimating,
                         cachedPreview = cachedPreview,
                         loadAudioMetadata = loadAudioMetadata,
@@ -1731,9 +1817,10 @@ private fun NetworkBatchPill(
         )
     SystemEventPill(
         summary = summary,
-        lineCount = payload.nicks.size,
+        lineCount = count,
         loadLines = { payload.nicks },
         contentKey = message.id,
+        forceCollapsible = count == 1,
         modifier = rootModifier.testTag("chat_network_batch_${message.kind.name.lowercase()}_${message.id}"),
         onLongPress = onLongPress,
         trailingContent = trailingContent,
@@ -1976,7 +2063,7 @@ private fun SystemEventRun(
             modifier = Modifier.testTag("chat_system_pill"),
             onLongPressLabel = stringResource(if (run.size == 1) R.string.chat_message_actions else R.string.system_event_expand),
             onLongPress =
-                onLongPress?.let { callback ->
+                onLongPress?.takeIf { run.size == 1 || !expanded }?.let { callback ->
                     { if (run.size == 1) callback(newest) else onExpandedChange(runIds, true) }
                 },
             onLineLongPress =
@@ -2154,7 +2241,9 @@ private fun MessageRow(
     loadPreview: suspend (String, Long?) -> LinkPreview?,
     showImages: Boolean,
     showLinkPreviews: Boolean,
-    richContentGate: State<Boolean>?,
+    richContentGate: State<Boolean>,
+    viewport: PreviewViewport,
+    activeBody: Boolean,
     imeAnimating: State<Boolean>,
     cachedPreview: (String, Long?) -> CachedLinkPreview?,
     loadAudioMetadata: suspend (String, Long?) -> AudioMetadata?,
@@ -2229,33 +2318,17 @@ private fun MessageRow(
     val replyTarget = msg.replyTarget()
     val reply = displayedReplyPreview(replyTarget, replyPreview, dickordEnabled)
 
-    // URL discovery is unnecessary for the overwhelming majority of IRC lines. Completed parses
-    // come from a bounded process cache first; only a genuine miss waits for the fling to settle.
-    val mayContainUrl = remember(msg.text) { mayContainWebUrl(msg.text) }
     val callOptions = LocalCallCardOptions.current
-    // Calls must claim their slot before either remote request, even with cards turned off.
-    val callLinks =
+    val parsed =
         remember(msg.text, callOptions.providerBases) {
-            if (mayContainUrl || msg.text.contains("mumble://", ignoreCase = true)) {
-                detectedCallLinks(msg.text, callOptions.providerBases)
+            if (mayContainWebUrl(msg.text) || msg.text.contains("mumble://", ignoreCase = true)) {
+                MessageUrlCache.resolve(msg.text, callOptions.providerBases)
             } else {
-                emptyMap()
+                null
             }
         }
-    val localUrls = remember(msg.text, callLinks) { if (callLinks.isEmpty()) null else messageUrls(msg.text, callLinks) }
-    var richUrls by remember(msg.id, msg.text) {
-        mutableStateOf(if (mayContainUrl) MessageUrlCache.get(msg.text) else MessageUrls.Empty)
-    }
-    val latestRichContentGate by rememberUpdatedState(richContentGate)
-    LaunchedEffect(msg.id, msg.text, mayContainUrl, localUrls != null) {
-        if (!mayContainUrl || richUrls != null || localUrls != null) return@LaunchedEffect
-        snapshotFlow { latestRichContentGate?.value == true }.first { it }
-        val parsed = withContext(Dispatchers.Default) { messageUrls(msg.text) }
-        MessageUrlCache.put(msg.text, parsed)
-        imeAnimating.awaitImeSettled()
-        richUrls = parsed
-    }
-    val visibleUrls = (localUrls ?: richUrls)?.gated(showImages, showLinkPreviews)
+    val callLinks = parsed?.calls.orEmpty()
+    val visibleUrls = parsed?.urls?.gated(showImages, showLinkPreviews)
     val albumUrls = if (msg.kind == MessageKind.PRIVMSG) visibleUrls?.albumUrls.orEmpty() else emptyList()
     val mediaUrls = if (albumUrls.isEmpty()) visibleUrls?.mediaUrls.orEmpty() else emptyList()
     val linkUrl = visibleUrls?.metadataPreviewUrl(callLinks)
@@ -2264,30 +2337,37 @@ private fun MessageRow(
     val openCall = if (callPreview != null) rememberCallLinkOpener(onOpenLink) else null
     val immediateAudio = visibleUrls?.audio.orEmpty()
     val automaticRemoteMedia = LocalAutomaticRemoteMedia.current
-    var manualLinkMediaConsent by rememberSaveable(msg.id, linkUrl, networkId) { mutableStateOf(false) }
-    val linkMediaAllowed = automaticRemoteMedia || manualLinkMediaConsent
-    val linkMediaConsent =
-        remember(msg.id, linkUrl, networkId, manualLinkMediaConsent) {
-            RemoteMediaConsent(manualLinkMediaConsent) { manualLinkMediaConsent = true }
-        }
-    val headCandidates =
-        remember(msg.id, msg.text, showLinkPreviews, callLinks) {
-            if (showLinkPreviews && mayContainUrl) {
-                extensionlessAudioCandidates(msg.text).filterNot { it in callLinks || paletteLinkTarget(it) != null }
-            } else {
-                emptyList()
+    val canRequest = activeBody && linksEnabled && !selecting && !bodyConcealment.concealed && msg.id !in LocalStartupOutgoingIds.current
+    val visible = { viewport.visible(msg.id, contentMetrics) }
+    val inlineAutomatic =
+        if (automaticRemoteMedia && (albumUrls.isNotEmpty() || mediaUrls.isNotEmpty())) {
+            var admitted by remember(msg.id, msg.text, networkId, canRequest) { mutableStateOf(false) }
+            if (canRequest) {
+                LaunchedEffect(msg.id, msg.text, networkId, richContentGate) {
+                    richContentGate.awaitReadable(visible)
+                    admitted = true
+                }
             }
+            admitted
+        } else {
+            automaticRemoteMedia
         }
-    var headAudio by remember(msg.id, headCandidates) {
-        mutableStateOf(
-            headCandidates.mapNotNull { cachedAudioMetadata(it)?.metadata?.toAttachment() },
-        )
+    var grantedLink by rememberSaveable(msg.id, networkId, linkUrl) { mutableStateOf<String?>(null) }
+    val grantKey = remember(networkId, linkUrl) { linkUrl?.let { "$networkId:$it" } }
+    val manualLinkMediaConsent = grantKey != null && grantedLink == grantKey
+    val linkMediaAllowed = canRequest && (automaticRemoteMedia || manualLinkMediaConsent)
+    val linkMediaConsent =
+        remember(msg.id, grantKey, manualLinkMediaConsent) {
+            RemoteMediaConsent(manualLinkMediaConsent) { grantedLink = grantKey }
+        }
+    val headCandidates = if (showLinkPreviews) parsed?.headCandidates.orEmpty() else emptyList()
+    var headAudio by remember(msg.id, headCandidates, networkId) {
+        mutableStateOf(headCandidates.mapNotNull { cachedAudioMetadata(it)?.metadata?.toAttachment() })
     }
     val latestCachedAudioMetadata by rememberUpdatedState(cachedAudioMetadata)
     val latestLoadAudioMetadata by rememberUpdatedState(loadAudioMetadata)
-    LaunchedEffect(msg.id, headCandidates, networkId, linkMediaAllowed) {
+    LaunchedEffect(msg.id, headCandidates, networkId, linkMediaAllowed, automaticRemoteMedia, linkUrl, richContentGate) {
         if (headCandidates.isEmpty() || !linkMediaAllowed) return@LaunchedEffect
-        snapshotFlow { latestRichContentGate?.value == true }.first { it }
         val resolved =
             headCandidates
                 .take(8)
@@ -2295,7 +2375,10 @@ private fun MessageRow(
                     val cached = latestCachedAudioMetadata(url)
                     if (cached != null) {
                         cached.metadata
+                    } else if (!automaticRemoteMedia && url != linkUrl) {
+                        null
                     } else {
+                        richContentGate.awaitReadable(visible)
                         try {
                             latestLoadAudioMetadata(url, networkId)
                         } catch (cancelled: CancellationException) {
@@ -2354,14 +2437,14 @@ private fun MessageRow(
     }
     var previewRetryToken by remember(msg.id, linkUrl, networkId) { mutableIntStateOf(0) }
     val latestCachedPreview by rememberUpdatedState(cachedPreview)
-    LaunchedEffect(msg.id, linkUrl, networkId, linkMediaAllowed, previewRetryToken) {
+    LaunchedEffect(msg.id, linkUrl, networkId, linkMediaAllowed, previewRetryToken, richContentGate) {
         val url = linkUrl ?: return@LaunchedEffect
         if (previewState !is PreviewState.Awaiting || !linkMediaAllowed) return@LaunchedEffect
         latestCachedPreview(url, networkId)?.let {
             previewState = PreviewState.Done(it.preview)
             return@LaunchedEffect
         }
-        snapshotFlow { latestRichContentGate?.value == true }.first { it }
+        richContentGate.awaitReadable(visible)
         if (previewState !is PreviewState.Awaiting) return@LaunchedEffect
         latestCachedPreview(url, networkId)?.let {
             previewState = PreviewState.Done(it.preview)
@@ -2377,7 +2460,10 @@ private fun MessageRow(
                 } catch (_: Exception) {
                     PreviewState.Failed
                 }
-            imeAnimating.awaitImeSettled()
+            if (imeAnimating.value) {
+                previewState = PreviewState.Awaiting
+                imeAnimating.awaitImeSettled()
+            }
             previewState = result
         } finally {
             if (previewState == PreviewState.Loading) previewState = PreviewState.Awaiting
@@ -2533,8 +2619,9 @@ private fun MessageRow(
                     LocalCallInvitePreview provides callPreview,
                     LocalComposerDelivery provides msg.composerDelivery,
                     LocalChatLinksEnabled provides linksEnabled,
+                    LocalAutomaticRemoteMedia provides inlineAutomatic,
                     LocalLinkMediaConsent provides linkMediaConsent,
-                    LocalLinkPreviewActions provides linkUrl?.let { LinkPreviewActions(it, onReadClick) },
+                    LocalLinkPreviewActions provides linkUrl?.let { LinkPreviewActions(it, onReadClick, visible, richContentGate, linkMediaAllowed, canRequest) },
                     LocalLinkPreviewAwaiting provides previewAwaiting,
                     LocalLinkPreviewFailed provides previewFailed,
                     LocalAudioPlayerOwnsMessageMetadata provides audioAttachments.isNotEmpty(),
@@ -2606,6 +2693,7 @@ private fun MessageRow(
                                 }
 
                                 PreviewState.Failed -> {
+                                    if (!automaticRemoteMedia) linkMediaConsent.grant()
                                     previewState = PreviewState.Awaiting
                                     previewRetryToken++
                                 }

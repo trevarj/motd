@@ -23,7 +23,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Anchor
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -64,6 +67,7 @@ import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.audio.parseAudioAttachments
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.dickord.dickordChannelLabel
 import io.github.trevarj.motd.dickord.dickordNickLabel
@@ -261,6 +265,9 @@ fun ChatListRowItem(
     interactionsEnabled: Boolean = true,
     showIrcProfile: Boolean = false,
     typingNicks: StateFlow<List<String>>? = null,
+    onPreview: ((Long) -> Unit)? = null,
+    showComposerSignals: Boolean = false,
+    showSendStatus: Boolean = false,
 ) {
     // Resolved per-nick color (also used to tint the friend star), matching sender coloring.
     val nickColor = LocalNickColors.current.nick(row.displayName, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -355,6 +362,20 @@ fun ChatListRowItem(
                 channelTarget = row.displayName,
                 presence = queryPresence,
                 size = spacing.chatListAvatar,
+                modifier =
+                    if (interactionsEnabled && onPreview != null && row.type != BufferType.SERVER) {
+                        Modifier
+                            .testTag("chatlist_preview_avatar_${row.bufferId}")
+                            .semantics { contentDescription = row.displayName }
+                            .combinedClickable(
+                                onClick = onClick,
+                                onClickLabel = stringResource(R.string.gesture_action_open_chat),
+                                onLongClick = { onPreview(row.bufferId) },
+                                onLongClickLabel = stringResource(R.string.chat_peek),
+                            )
+                    } else {
+                        Modifier
+                    },
             )
             Spacer(Modifier.width(12.dp))
         }
@@ -475,6 +496,9 @@ fun ChatListRowItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    if (showComposerSignals && (row.hasDraft || row.pendingSend != null)) {
+                        ComposerSignals(row, paintedRow, showSendStatus)
+                    }
                     val nicks = typingNicks?.collectAsStateWithLifecycle()?.value.orEmpty()
                     if (nicks.isNotEmpty()) {
                         val portal = dickordEnabled && isDickordPortalConversation(row.type, row.displayName)
@@ -598,6 +622,58 @@ fun ChatListRowItem(
     }
 }
 
+/** Presence only; never replace the preview with a local draft or an old outgoing payload. */
+@Composable
+private fun ComposerSignals(
+    row: ChatListRow,
+    paintedRow: Color,
+    showSendStatus: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    if (row.hasDraft) {
+        Icon(
+            Icons.Outlined.Edit,
+            contentDescription = stringResource(R.string.gesture_draft_label),
+            tint = colors.readableForeground(colors.primary, paintedRow),
+            modifier = Modifier.testTag("chatlist_row_draft").size(16.dp),
+        )
+        Spacer(Modifier.width(5.dp))
+    }
+    val send = row.pendingSend ?: return
+    val queued = send.delivery == ComposerDelivery.QUEUED
+    val uncertain = send.delivery == ComposerDelivery.UNCERTAIN
+    val label =
+        stringResource(
+            when {
+                queued -> R.string.chatlist_send_queued
+                uncertain -> R.string.chat_delivery_uncertain
+                else -> R.string.chat_not_sent
+            },
+        )
+    val tint = colors.readableForeground(if (queued) colors.onSurfaceVariant else colors.error, paintedRow)
+    val modifier = Modifier.testTag("chatlist_row_send_status")
+    if (showSendStatus) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = tint,
+            modifier = modifier.chatCardWidthShare(2),
+        )
+    } else {
+        Icon(
+            when {
+                queued -> Icons.Outlined.History
+                uncertain -> Icons.Outlined.Warning
+                else -> Icons.Outlined.Block
+            },
+            contentDescription = label,
+            tint = tint,
+            modifier = modifier.size(16.dp),
+        )
+    }
+    Spacer(Modifier.width(5.dp))
+}
+
 internal enum class PresenceBadgeVisual { FILLED, HOLLOW, UNKNOWN }
 
 internal fun presenceBadgeVisual(presence: PresenceState): PresenceBadgeVisual =
@@ -621,8 +697,9 @@ private fun PresenceAvatar(
     channelTarget: String,
     presence: PresenceState?,
     size: Dp,
+    modifier: Modifier,
 ) {
-    Box(modifier = Modifier.size(size)) {
+    Box(modifier = modifier.size(size)) {
         Avatar(
             name = name,
             isChannel = isChannel,

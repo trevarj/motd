@@ -3,12 +3,52 @@
   "coordinate": "androidx.compose.material:material-icons-extended:1.7.8",
   "coreCoordinate": "androidx.compose.material:material-icons-core:1.7.8",
   "source": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-extended/1.7.8/material-icons-extended-1.7.8-sources.jar",
-  "acquisition": "Resolved :app:debugCompileClasspath sources through Gradle MCP read_dependency_sources; immutable normalized source CAS 77b7e782a519a3e074fc91e09d59334a. AutoMirrored.Filled.TextSnippet and Outlined.Anchor were acquired directly from the same Google Maven source archive (SHA-256 77b7e782a519a3e074fc91e09d59334ac1b815edd87d2e89c0c9ca7c95678e93).",
+  "acquisition": "Resolved :app:debugCompileClasspath sources through Gradle MCP read_dependency_sources; immutable normalized source CAS 77b7e782a519a3e074fc91e09d59334a. AutoMirrored.Filled.TextSnippet, Outlined.Anchor and the image editor vectors were acquired directly from the same Google Maven source archive (SHA-256 77b7e782a519a3e074fc91e09d59334ac1b815edd87d2e89c0c9ca7c95678e93).",
   "copyright": "Copyright 2025 The Android Open Source Project",
   "license": "Apache-2.0",
   "licenseFile": "LICENSE",
   "changes": "Formatting only for repository ktlint. No vector geometry, API, RTL/autoMirror or lazy-cache changes; original packages, core definitions and callers are unchanged.",
   "files": [
+    {
+      "path": "androidx/compose/material/icons/outlined/PanTool.kt",
+      "sha256": "764f7a7d79d920d89ae464fa2b41b81c9274d2e4289ad766c9ed7c5ec4955511",
+      "upstreamSha256": "256c4a9a45864a73f748e362643a3ab71e7164f68dcc55bd2fc332b66dd080fd"
+    },
+    {
+      "path": "androidx/compose/material/icons/outlined/Crop.kt",
+      "sha256": "e10de677f9775d3d444e45fe7ca8fb1b1d40cffe65890d76f4bf25cabc97f927",
+      "upstreamSha256": "5753dd21cf258c11cd58470ecb083500aac118f74a32a2502d8be5a200513108"
+    },
+    {
+      "path": "androidx/compose/material/icons/outlined/Rotate90DegreesCw.kt",
+      "sha256": "94d0ff51d94c22065cb8fa3930301df1896861a80dd0dcae4e98b9f113772875",
+      "upstreamSha256": "83a2fb2a30070e47dae9565f623f04730dd8e8efee9a95cadbddc9d77b18a5b3"
+    },
+    {
+      "path": "androidx/compose/material/icons/outlined/BlurOn.kt",
+      "sha256": "59b3b4a61623f356ce9d7ad36abe663de505a6b63b07e03fd0306fed7fe531ff",
+      "upstreamSha256": "339edad1f989a71873fb50c06a36bbaf51f7f446a029d8c74c5b9f972481991e"
+    },
+    {
+      "path": "androidx/compose/material/icons/outlined/Category.kt",
+      "sha256": "5b74dfd9151bd5c014ffaf9964185b8508d7e511cbb29cefd72b4bcf26a86469",
+      "upstreamSha256": "8730bdaabb009cf7cca4e94133e413ee6b7392bd790c20dacf1003b15cae8ce2"
+    },
+    {
+      "path": "androidx/compose/material/icons/outlined/CropSquare.kt",
+      "sha256": "61e6b38889335323fda8cb2e7b9e1f2cbc84f25504c10b3aea78599947ad64ea",
+      "upstreamSha256": "9909565641f39be61e99ecbd7dfedcd81448bf824e63772b7ce5622cdd3e4d8c"
+    },
+    {
+      "path": "androidx/compose/material/icons/outlined/Circle.kt",
+      "sha256": "872f85957517fa8781cb45bb6b46812fbe75b0031ef57b0181b78a04ca7a6ed3",
+      "upstreamSha256": "b7b447f2a2bf3ee113d1b130d8886662f7fb55b235949a532c30ba31edee8737"
+    },
+    {
+      "path": "androidx/compose/material/icons/outlined/NorthEast.kt",
+      "sha256": "ad7b66a825a5295f12f80c1f8b847067b4e2d36a777040afb17c984d6fb57cb2",
+      "upstreamSha256": "51a5cca1fc330881ef6149c1333a130173d071e38710b489d165415597b501e0"
+    },
     {
       "path": "androidx/compose/material/icons/outlined/Anchor.kt",
       "sha256": "7eb417559c48d927edddac13100fb2297a5de5239815b75507bb9651c03ba83a",

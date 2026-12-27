@@ -133,6 +133,38 @@ class ChatListSelectionUiTest {
         }
     }
 
+    @Test fun avatarHoldPreviewsButShortTapAndBodyHoldRetainTheirOwnActions() {
+        val actions = mutableListOf<String>()
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                ChatListRowItem(
+                    row = row(),
+                    showNetworkChip = false,
+                    onClick = { actions += "open" },
+                    onLongClick = { actions += "select" },
+                    onPreview = { actions += "preview $it" },
+                )
+            }
+        }
+        val avatar = compose.onNodeWithTag("chatlist_preview_avatar_1")
+        avatar.performTouchInput { longClick() }
+        avatar.performTouchInput { click() }
+        compose.onNodeWithTag("chatlist_row_1").performTouchInput { longClick() }
+        compose.runOnIdle { assertEquals(listOf("preview 1", "open", "select"), actions) }
+    }
+
+    @Test fun onlySingleSelectionOffersChatPreview() {
+        showAnchoredChats(mutableListOf())
+        compose.onNodeWithTag("chatlist_row_1").performTouchInput { longClick() }
+        compose.onNodeWithTag("chatlist_selection_more").performClick()
+        compose.onNodeWithTag("chatlist_selection_preview").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_selection_pin").performClick()
+        compose.onNodeWithTag("chatlist_row_2").performTouchInput { longClick() }
+        compose.onNodeWithTag("chatlist_row_3").performClick()
+        compose.onNodeWithTag("chatlist_selection_more").performClick()
+        compose.onNodeWithTag("chatlist_selection_preview").assertDoesNotExist()
+    }
+
     @Test fun anchored_tier_accessible_move_reorders_only_visible_anchors() {
         val calls = mutableListOf<Pair<String, List<Long>>>()
         showAnchoredChats(calls)

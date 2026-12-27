@@ -65,24 +65,26 @@ class ChatViewSessionTest {
         }
 
     @Test
-    fun `unread default restores the task network only on recreation`() =
+    fun `scoped activity defaults restore the task network only on recreation`() =
         runTest {
-            val preferences = testChatViewPreferences()
-            preferences.update { saved }
-            val task = SavedStateHandle()
-            val views = ChatViewSessions(task, preferences)
-            val workScope = views.state.first().networkId
-            views.update { it.select(BuiltInChatView.UNREAD.id, workScope) }
-            assertEquals(work.id, preferences.state.first().defaultId)
-            views.update { it.setDefault(BuiltInChatView.UNREAD.id) }
-            val restored = ChatViewSessions(SavedStateHandle(task.keys().associateWith { task.get<Any?>(it) }), preferences).state.first()
-            assertEquals(BuiltInChatView.UNREAD.rules, restored.activeRules)
-            assertEquals(1L, restored.networkId)
-            assertFalse(restored.atDefault)
-            val startup = ChatViewSessions(SavedStateHandle(), preferences).state.first()
-            assertEquals(BuiltInChatView.UNREAD.id, startup.activeId)
-            assertNull(startup.networkId)
-            assertTrue(startup.atDefault)
+            for (preset in listOf(BuiltInChatView.UNREAD, BuiltInChatView.DRAFTS, BuiltInChatView.NEEDS_SENDING_ATTENTION)) {
+                val preferences = testChatViewPreferences()
+                preferences.update { saved }
+                val task = SavedStateHandle()
+                val views = ChatViewSessions(task, preferences)
+                val workScope = views.state.first().networkId
+                views.update { it.select(preset.id, workScope) }
+                assertEquals(work.id, preferences.state.first().defaultId)
+                views.update { it.setDefault(preset.id) }
+                val restored = ChatViewSessions(SavedStateHandle(task.keys().associateWith { task.get<Any?>(it) }), preferences).state.first()
+                assertEquals(preset.rules, restored.activeRules)
+                assertEquals(1L, restored.networkId)
+                assertFalse(restored.atDefault)
+                val startup = ChatViewSessions(SavedStateHandle(), preferences).state.first()
+                assertEquals(preset.id, startup.activeId)
+                assertNull(startup.networkId)
+                assertTrue(startup.atDefault)
+            }
         }
 
     @Test

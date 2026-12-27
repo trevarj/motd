@@ -1,0 +1,5 @@
+<resources>
+    <string name="chatlist_views_sending_attention">Needs Sending Attention</string>
+    <string name="chatlist_views_drafts">Drafts</string>
+    <string name="chatlist_send_queued">Queued to send</string>
+</resources>

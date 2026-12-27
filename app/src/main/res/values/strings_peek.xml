@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_peek">Preview chat</string>
+    <string name="chat_peek_local">Recent messages on this device. Previewing doesn’t mark the chat as read.</string>
+    <string name="chat_peek_empty">No recent messages on this device</string>
+</resources>

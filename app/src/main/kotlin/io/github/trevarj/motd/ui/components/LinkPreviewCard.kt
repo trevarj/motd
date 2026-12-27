@@ -1,10 +1,12 @@
 package io.github.trevarj.motd.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import android.net.Uri
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -24,48 +26,73 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
-import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
+import coil.compose.rememberAsyncImagePainter
+import coil.imageLoader
 import coil.request.ImageRequest
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.PaletteColors
 import io.github.trevarj.motd.data.prefs.PaletteDocument
 import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreviewKind
+import io.github.trevarj.motd.data.repo.usefulPreviewText
 import io.github.trevarj.motd.ui.chat.isHttpLink
+import io.github.trevarj.motd.ui.chat.isVideoUrl
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.LocalMediaCornerStyle
 import io.github.trevarj.motd.ui.theme.LocalUseThemeTextColors
-import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.cornerRadius
 import io.github.trevarj.motd.ui.theme.ensureContrast
@@ -73,12 +100,17 @@ import io.github.trevarj.motd.ui.theme.paletteColorScheme
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readingInk
 import io.github.trevarj.motd.ui.theme.toRawColorScheme
+import kotlinx.coroutines.flow.first
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
 internal data class LinkPreviewActions(
     val url: String,
     val onLoadingClick: (() -> Unit)?,
+    val visible: () -> Boolean,
+    val ready: State<Boolean>,
+    val networkAllowed: Boolean,
+    val canRequest: Boolean,
 )
 
 internal val LocalLinkPreviewActions = staticCompositionLocalOf<LinkPreviewActions?> { null }
@@ -138,10 +170,7 @@ internal val LinkPreviewRenderState.transitionKey: LinkPreviewTransitionKey
             LinkPreviewRenderState.Unavailable -> LinkPreviewTransitionKey.UNAVAILABLE
         }
 
-/**
- * Metadata link preview card. Each state retains a shared 72 dp minimum footprint; completed
- * metadata may be taller and grows through the card-local content-size transition.
- */
+/** A timeline preview keeps its first visible footprint until expanded or scrolled away. */
 @Composable
 fun LinkPreviewCard(
     preview: LinkPreview?,
@@ -167,31 +196,180 @@ fun LinkPreviewCard(
             awaiting || LocalLinkPreviewAwaiting.current,
             failed || LocalLinkPreviewFailed.current,
         )
-    AnimatedContent(
-        targetState = renderState,
-        modifier = modifier.fillMaxWidth(),
-        transitionSpec = {
-            (fadeIn(MotdMotion.microFadeIn) togetherWith fadeOut(MotdMotion.microFadeOut))
-                .using(
-                    SizeTransform(
-                        clip = true,
-                        sizeAnimationSpec = { _, _ -> MotdMotion.contentSize },
-                    ),
-                )
-        },
-        contentAlignment = androidx.compose.ui.Alignment.TopStart,
-        contentKey = { it.transitionKey },
-        label = "link_preview_content",
-    ) { state ->
-        when (state) {
-            LinkPreviewRenderState.Awaiting -> LinkPreviewAwaiting(onShortClick, onLongClick)
-            LinkPreviewRenderState.Loading -> LinkPreviewSkeleton(actions?.onLoadingClick, onLongClick)
-            is LinkPreviewRenderState.Available -> LinkPreviewContent(state.preview, networkId, onShortClick, onLongClick)
-            LinkPreviewRenderState.Failed -> LinkPreviewFailed(onShortClick, onLongClick)
-            LinkPreviewRenderState.Unavailable -> LinkPreviewUnavailable(onShortClick, onLongClick)
+    val available = (renderState as? LinkPreviewRenderState.Available)?.preview
+    val manual = LocalLinkMediaConsent.current.granted
+    val networkAllowed = actions?.networkAllowed ?: (LocalAutomaticRemoteMedia.current || manual)
+    val imageUrl = available?.imageUrl?.takeUnless { available.kind == LinkPreviewKind.PALETTE || available.kind == LinkPreviewKind.FILE }
+    val rule = LocalChannelAutoLoad.current
+    // A thumbnail can have a different host from the page. Loading it must neither
+    // authorize a replacement URL nor wake up the page metadata or audio probes.
+    val thumbnailGrant =
+        if (rule != null && imageUrl != null) {
+            key(networkId, actions?.url, imageUrl) { rememberSaveable { mutableStateOf(false) } }
+        } else {
+            null
+        }
+    val manualThumbnail = if (rule == null) manual else thumbnailGrant?.value == true
+    val canRequest = actions?.canRequest != false && linksEnabled && LocalMessageActionsEnabled.current
+    val blockedType = rule != null && imageUrl != null && !(if (isVideoUrl(imageUrl)) rule.videos else rule.images)
+    val thumbnailAllowed = if (manualThumbnail && rule != null) canRequest else networkAllowed && !blockedType
+    val painter = imageUrl?.let { key(it, networkId) { rememberThumbnail(it, networkId, actions, thumbnailAllowed, manualThumbnail) } }
+    val error = (painter as? AsyncImagePainter)?.state as? AsyncImagePainter.State.Error
+    val restriction =
+        when {
+            error == null || rule == null || manualThumbnail || !canRequest -> null
+            blockedType -> stringResource(R.string.chat_channel_media_manual)
+            !networkAllowed -> stringResource(R.string.chat_remote_media_download)
+            else -> remoteMediaFailureReason(error.result.throwable).takeIf { it.channelRestriction }?.label()
+        }
+    val thumbnail = painter?.takeIf { it !is AsyncImagePainter || it.state is AsyncImagePainter.State.Success }
+    val excerpt =
+        remember(available, actions?.url) {
+            available?.description?.takeIf {
+                !it.trim().equals(actions?.url, ignoreCase = true) &&
+                    usefulPreviewText(it, available.url, Uri.parse(available.url).host, available.title, available.siteName) != null
+            }
+        }
+    val rich = excerpt != null || thumbnail != null || available?.palette != null
+    var expanded by remember(actions?.url, networkId) { mutableStateOf(rich) }
+    val full = rich && (actions == null || expanded || (manual && available?.palette != null))
+    if (rich && !full && actions != null) {
+        LaunchedEffect(actions.visible) {
+            snapshotFlow { actions.visible() }.first { !it }
+            expanded = true
+        }
+    }
+    val typography = MaterialTheme.typography
+    val stripHeight =
+        with(LocalDensity.current) {
+            maxOf(48.dp, typography.labelSmall.lineHeight.toDp() + typography.bodyMedium.lineHeight.toDp() + 8.dp)
+        }
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(if (full) Modifier else Modifier.height(stripHeight))
+                .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp)))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        propagateMinConstraints = true,
+    ) {
+        when (renderState) {
+            LinkPreviewRenderState.Awaiting -> {
+                if (actions != null && networkAllowed) {
+                    LinkPreviewSkeleton(actions.onLoadingClick, onLongClick, loading = false)
+                } else {
+                    LinkPreviewAwaiting(onShortClick, onLongClick)
+                }
+            }
+
+            LinkPreviewRenderState.Loading -> {
+                LinkPreviewSkeleton(actions?.onLoadingClick, onLongClick, loading = true)
+            }
+
+            is LinkPreviewRenderState.Available -> {
+                if (full && renderState.preview.palette != null) {
+                    PaletteLinkPreview(renderState.preview.palette, onShortClick, onLongClick)
+                } else {
+                    LinkPreviewContent(
+                        renderState.preview,
+                        excerpt,
+                        thumbnail,
+                        stripHeight.takeUnless { full },
+                        onShortClick,
+                        onLongClick,
+                        onExpand = if (rich && !full && linksEnabled) ({ expanded = true }) else null,
+                        restriction = restriction,
+                        onLoadThumbnail = if (restriction != null && thumbnailGrant != null) ({ thumbnailGrant.value = true }) else null,
+                    )
+                }
+            }
+
+            LinkPreviewRenderState.Failed -> {
+                LinkPreviewStatus(onShortClick, onLongClick, failed = true)
+            }
+
+            LinkPreviewRenderState.Unavailable -> {
+                LinkPreviewStatus(onShortClick, onLongClick, failed = false)
+            }
+        }
+        val fetchingImage = thumbnailAllowed && (painter as? AsyncImagePainter)?.state is AsyncImagePainter.State.Loading
+        if ((renderState is LinkPreviewRenderState.Loading && actions?.networkAllowed != false) || fetchingImage) {
+            val visible by remember(actions?.visible) { derivedStateOf { actions?.visible?.invoke() != false } }
+            if (visible && LocalLottieMotionEnabled.current) {
+                LoadingGlint(Modifier.matchParentSize())
+            } else if (visible && fetchingImage) {
+                Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomStart) {
+                    Spacer(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.primary))
+                }
+            }
         }
     }
     if (url != null && showingLinkActions) LinkActionsSheet(listOf(url), onDismiss = { showingLinkActions = false })
+}
+
+@Composable
+private fun rememberThumbnail(
+    imageUrl: String,
+    networkId: Long?,
+    actions: LinkPreviewActions?,
+    networkAllowed: Boolean,
+    manual: Boolean,
+): Painter? {
+    val context = LocalContext.current
+    val pixels = with(LocalDensity.current) { 56.dp.roundToPx() }
+    val automatic = if (networkAllowed && !manual) rememberAutomaticMediaRequest(imageUrl, networkId, LocalChannelAutoLoad.current) else null
+    val request =
+        remember(context, imageUrl, networkId, networkAllowed, pixels, automatic) {
+            ImageRequest
+                .Builder(context)
+                .routedRemoteMediaData(imageUrl, networkId, networkAllowed, automatic = automatic)
+                .size(pixels)
+                .build()
+        }
+    val cached =
+        remember(request) {
+            request.memoryCacheKey
+                ?.let { context.imageLoader.memoryCache?.get(it) }
+                ?.bitmap
+                ?.let { BitmapPainter(it.asImageBitmap()) }
+        }
+    if (cached != null) return cached
+    if (actions != null) {
+        var admitted by remember(request) { mutableStateOf(false) }
+        LaunchedEffect(request, actions.ready, actions.visible) {
+            snapshotFlow { actions.ready.value && actions.visible() }.first { it }
+            admitted = true
+        }
+        if (!admitted) return null
+    }
+    return rememberAsyncImagePainter(request, contentScale = ContentScale.Crop)
+}
+
+@Composable
+private fun LoadingGlint(modifier: Modifier) {
+    val progress =
+        rememberInfiniteTransition(label = "link_preview").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 2200, easing = LinearEasing)),
+            label = "link_preview_glint",
+        )
+    val ink = MaterialTheme.colorScheme.onSurface
+    Spacer(
+        modifier
+            .testTag("link_preview_glint")
+            .graphicsLayer()
+            .drawWithCache {
+                val band = Size(minOf(size.width, 80.dp.toPx()), size.height)
+                val brush = Brush.horizontalGradient(listOf(Color.Transparent, ink.copy(alpha = 0.09f), Color.Transparent), endX = band.width)
+                onDrawBehind {
+                    val phase = if (layoutDirection == LayoutDirection.Ltr) progress.value else 1f - progress.value
+                    translate(left = phase * (size.width + band.width) - band.width) {
+                        drawRect(brush, size = band)
+                    }
+                }
+            },
+    )
 }
 
 @Composable
@@ -222,65 +400,98 @@ private fun Modifier.linkPreviewClicks(
 @Composable
 private fun LinkPreviewContent(
     preview: LinkPreview,
-    networkId: Long?,
+    excerpt: String?,
+    thumbnail: Painter?,
+    stripHeight: Dp?,
     onClick: (() -> Unit)?,
     onLongClick: (() -> Unit)?,
+    onExpand: (() -> Unit)?,
+    restriction: String?,
+    onLoadThumbnail: (() -> Unit)?,
 ) {
-    if (preview.kind == LinkPreviewKind.PALETTE) {
-        PaletteLinkPreview(requireNotNull(preview.palette), onClick, onLongClick)
-        return
-    }
     val scheme = MaterialTheme.colorScheme
-    val readingInk = if (LocalAdjustPaletteReadability.current) ensureContrast(readingInk(scheme), listOf(scheme.surfaceContainerHighest.compositeOver(scheme.background)), MESSAGE_TEXT_CONTRAST) else readingInk(scheme)
+    val fill = scheme.surfaceContainerHighest.compositeOver(scheme.background)
+    val ink = if (LocalAdjustPaletteReadability.current) ensureContrast(readingInk(scheme), listOf(fill), MESSAGE_TEXT_CONTRAST) else readingInk(scheme)
+    val full = stripHeight == null
+    val title =
+        remember(preview) {
+            preview.palette?.name ?: preview.title?.takeIf { it.isNotBlank() }
+                ?: if (preview.kind == LinkPreviewKind.FILE || preview.kind == LinkPreviewKind.TEXT) {
+                    preview.url
+                } else {
+                    val uri = Uri.parse(preview.url)
+                    uri.lastPathSegment ?: uri.host ?: preview.siteName.orEmpty()
+                }
+        }
+    val reserveLines = full && preview.imageUrl != null && excerpt != null
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = LINK_PREVIEW_MIN_HEIGHT)
-                .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp)))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .linkPreviewClicks(onClick, onLongClick, onClickLabel = if (preview.isDirectVideo) stringResource(R.string.chat_video_play) else null)
-                .padding(8.dp),
+        modifier = Modifier.fillMaxWidth().testTag(if (full) "link_preview_full" else "link_preview_strip"),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        LinkPreviewLeading(preview, networkId)
-        Column(modifier = Modifier.padding(vertical = 2.dp)) {
-            preview.siteName?.let {
+        Row(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .then(if (stripHeight == null) Modifier.heightIn(min = LINK_PREVIEW_MIN_HEIGHT) else Modifier.height(stripHeight))
+                    .linkPreviewClicks(onClick, onLongClick, onClickLabel = if (preview.isDirectVideo) stringResource(R.string.chat_video_play) else null)
+                    .padding(horizontal = if (full) 8.dp else 10.dp, vertical = if (full) 8.dp else 0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LinkPreviewLeading(preview.kind, thumbnail, if (full) 56.dp else 32.dp)
+            Column {
+                (restriction ?: preview.siteName?.takeUnless { it.isBlank() || it.equals(title, ignoreCase = true) })?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.readableForeground(scheme.primary, background = fill),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
-                    text = it,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, background = scheme.surfaceContainerHighest.compositeOver(scheme.background)),
-                    maxLines = 1,
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ink,
+                    maxLines = if (full && !reserveLines) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            Text(
-                text = preview.title ?: preview.url,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = readingInk,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            preview.description?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = readingInk,
-                    fontFamily = if (preview.kind == LinkPreviewKind.TEXT) FontFamily.Monospace else FontFamily.Default,
-                    maxLines =
+                if (full && excerpt != null) {
+                    val lines =
                         when (preview.kind) {
                             LinkPreviewKind.TEXT -> 4
                             LinkPreviewKind.WIKIPEDIA -> 3
-                            LinkPreviewKind.WEB, LinkPreviewKind.VIDEO, LinkPreviewKind.FILE, LinkPreviewKind.PALETTE -> 2
-                        },
-                    overflow = TextOverflow.Ellipsis,
-                    modifier =
-                        when (preview.kind) {
-                            LinkPreviewKind.TEXT -> Modifier.testTag("link_preview_text_body")
-                            LinkPreviewKind.WIKIPEDIA -> Modifier.testTag("link_preview_wikipedia_body")
-                            LinkPreviewKind.WEB, LinkPreviewKind.VIDEO, LinkPreviewKind.FILE, LinkPreviewKind.PALETTE -> Modifier
-                        },
-                )
+                            else -> 2
+                        }
+                    Text(
+                        text = excerpt,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ink,
+                        fontFamily = if (preview.kind == LinkPreviewKind.TEXT) FontFamily.Monospace else FontFamily.Default,
+                        minLines = if (reserveLines) lines else 1,
+                        maxLines = lines,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier =
+                            when (preview.kind) {
+                                LinkPreviewKind.TEXT -> Modifier.testTag("link_preview_text_body")
+                                LinkPreviewKind.WIKIPEDIA -> Modifier.testTag("link_preview_wikipedia_body")
+                                else -> Modifier
+                            },
+                    )
+                }
+            }
+        }
+        if (restriction != null && onLoadThumbnail != null) {
+            IconButton(
+                onClick = onLoadThumbnail,
+                modifier = Modifier.size(48.dp).testTag("link_preview_load_thumbnail").semantics { stateDescription = restriction },
+            ) {
+                Icon(Icons.Outlined.Download, contentDescription = stringResource(R.string.chat_channel_media_load), tint = scheme.onSurfaceVariant)
+            }
+        }
+        if (onExpand != null) {
+            IconButton(onClick = onExpand, modifier = Modifier.size(48.dp).testTag("link_preview_expand")) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.chat_link_preview_expand), tint = scheme.onSurfaceVariant)
             }
         }
     }
@@ -299,8 +510,6 @@ private fun PaletteLinkPreview(
         Modifier
             .fillMaxWidth()
             .heightIn(min = LINK_PREVIEW_MIN_HEIGHT)
-            .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp)))
-            .background(scheme.surfaceContainerHighest)
             .testTag("link_preview_palette")
             .semantics { contentDescription = action }
             .linkPreviewClicks(onClick, onLongClick, action)
@@ -373,67 +582,36 @@ private fun PaletteLinkSample(
 
 @Composable
 private fun LinkPreviewLeading(
-    preview: LinkPreview,
-    networkId: Long?,
+    kind: LinkPreviewKind,
+    thumbnail: Painter?,
+    size: Dp,
 ) {
-    when {
-        preview.kind == LinkPreviewKind.FILE -> {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(56.dp).testTag("link_preview_file"),
-            )
-            Spacer(Modifier.width(10.dp))
+    val video = kind == LinkPreviewKind.VIDEO
+    if (thumbnail == null && !video && kind != LinkPreviewKind.FILE) return
+    val scheme = MaterialTheme.colorScheme
+    val tag =
+        when {
+            video -> "link_preview_video_thumbnail"
+            kind == LinkPreviewKind.FILE -> "link_preview_file"
+            else -> "link_preview_thumbnail"
         }
-
-        preview.imageUrl != null -> {
-            val context = LocalContext.current
-            val automatic = LocalAutomaticRemoteMedia.current
-            val consent = LocalLinkMediaConsent.current.granted
-            val request =
-                remember(context, preview.imageUrl, networkId, automatic, consent) {
-                    ImageRequest
-                        .Builder(context)
-                        .routedRemoteMediaData(preview.imageUrl, networkId, automatic || consent)
-                        .build()
-                }
-            Box(
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-                modifier =
-                    Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(8.dp)))
-                        .testTag(if (preview.kind == LinkPreviewKind.VIDEO) "link_preview_video_thumbnail" else "link_preview_thumbnail"),
-            ) {
-                AsyncImage(
-                    model = request,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                if (preview.kind == LinkPreviewKind.VIDEO) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.56f)),
-                    )
-                }
-            }
-            Spacer(Modifier.width(10.dp))
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(size).clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(8.dp))).testTag(tag),
+    ) {
+        if (thumbnail != null) {
+            Image(painter = thumbnail, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-
-        preview.kind == LinkPreviewKind.VIDEO -> {
+        if (video || kind == LinkPreviewKind.FILE) {
             Icon(
-                imageVector = Icons.Filled.PlayCircle,
+                imageVector = if (video) Icons.Filled.PlayCircle else Icons.AutoMirrored.Outlined.InsertDriveFile,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(56.dp).testTag("link_preview_video_thumbnail"),
+                tint = if (thumbnail == null) scheme.onSurfaceVariant else scheme.onSurface,
+                modifier = if (thumbnail == null) Modifier.fillMaxSize() else Modifier.background(scheme.surface.copy(alpha = 0.56f)),
             )
-            Spacer(Modifier.width(10.dp))
         }
     }
+    Spacer(Modifier.width(10.dp))
 }
 
 @Composable
@@ -446,14 +624,11 @@ private fun LinkPreviewAwaiting(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = LINK_PREVIEW_MIN_HEIGHT)
-                .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp)))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .linkPreviewClicks(onClick, onLongClick, description)
                 .semantics { contentDescription = description }
                 .testTag("link_preview_awaiting")
                 .padding(8.dp),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+        contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Outlined.Download, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -463,6 +638,7 @@ private fun LinkPreviewAwaiting(
 private fun LinkPreviewSkeleton(
     onClick: (() -> Unit)?,
     onHold: (() -> Unit)?,
+    loading: Boolean,
 ) {
     val description = stringResource(R.string.chat_link_preview_loading)
     val holdModifier =
@@ -487,102 +663,54 @@ private fun LinkPreviewSkeleton(
         } else {
             Modifier
         }
-    // A per-card infinite transition continuously invalidated the chat while previews were in
-    // flight. A static skeleton communicates the same loading state without consuming scroll-frame
-    // work; the card is replaced as soon as the preview resolves.
     val block = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)
-    Row(
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = LINK_PREVIEW_MIN_HEIGHT)
-                .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp)))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .semantics { contentDescription = description }
-                .testTag("link_preview_loading")
+                .then(if (loading) Modifier.semantics { contentDescription = description }.testTag("link_preview_loading") else Modifier.testTag("link_preview_pending"))
                 .then(holdModifier)
-                .padding(8.dp),
+                .padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(8.dp))).background(block),
-        )
-        Spacer(Modifier.width(10.dp))
-        Column {
-            SkeletonBar(width = 120.dp, color = block)
-            Spacer(Modifier.height(6.dp))
-            SkeletonBar(width = 180.dp, color = block)
-            Spacer(Modifier.height(6.dp))
-            SkeletonBar(width = 90.dp, color = block)
-        }
-    }
-}
-
-@Composable
-private fun LinkPreviewFailed(
-    onClick: (() -> Unit)?,
-    onLongClick: (() -> Unit)?,
-) {
-    val description = stringResource(R.string.chat_link_preview_failed)
-    Row(
-        modifier =
+        Spacer(
             Modifier
-                .fillMaxWidth()
-                .heightIn(min = LINK_PREVIEW_MIN_HEIGHT)
-                .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp)))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .linkPreviewClicks(onClick, onLongClick, description)
-                .semantics { contentDescription = description }
-                .testTag("link_preview_failed")
-                .padding(8.dp),
-    ) {
-        Icon(Icons.Outlined.Link, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.width(10.dp))
-        Text(description, color = MaterialTheme.colorScheme.error)
-    }
-}
-
-@Composable
-private fun LinkPreviewUnavailable(
-    onClick: (() -> Unit)?,
-    onLongClick: (() -> Unit)?,
-) {
-    val description = stringResource(R.string.chat_link_preview_unavailable)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = LINK_PREVIEW_MIN_HEIGHT)
-                .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp)))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .linkPreviewClicks(onClick, onLongClick, description)
-                .semantics { contentDescription = description }
-                .testTag("link_preview_unavailable")
-                .padding(8.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Link,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun SkeletonBar(
-    width: androidx.compose.ui.unit.Dp,
-    color: Color,
-) {
-    androidx.compose.foundation.layout.Box(
-        modifier =
-            Modifier
-                .width(width)
-                .height(10.dp)
+                .size(112.dp, 7.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(color),
-    )
+                .background(block),
+        )
+        Spacer(Modifier.height(6.dp))
+        Spacer(
+            Modifier
+                .size(184.dp, 9.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(block),
+        )
+    }
+}
+
+@Composable
+private fun LinkPreviewStatus(
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)?,
+    failed: Boolean,
+) {
+    val description = stringResource(if (failed) R.string.chat_link_preview_failed else R.string.chat_link_preview_unavailable)
+    val ink = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .linkPreviewClicks(onClick, onLongClick, description)
+                .semantics { contentDescription = description }
+                .testTag(if (failed) "link_preview_failed" else "link_preview_unavailable")
+                .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Link, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(description, color = ink, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 private val LINK_PREVIEW_MIN_HEIGHT = 72.dp

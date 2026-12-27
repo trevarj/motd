@@ -1,6 +1,9 @@
 package io.github.trevarj.motd.audio
 
+import android.os.SystemClock
+import android.util.LruCache
 import coil.request.ImageRequest
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.repo.LinkPreviewFetchPolicy
 import io.github.trevarj.motd.data.repo.LinkPreviewRepositoryImpl
 import kotlinx.coroutines.Job
@@ -9,6 +12,7 @@ import okhttp3.Call
 import okhttp3.ConnectionPool
 import okhttp3.Dns
 import okhttp3.EventListener
+import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -32,6 +36,27 @@ private data class NetworkMediaIdentity(
     val networkId: Long?,
 )
 
+/** Only attached to automatic timeline fetches. Explicit actions never carry this tag. */
+internal class AutomaticMediaRequest(
+    val lifetime: Job,
+    val rule: ChannelAutoLoad?,
+)
+
+internal class MediaAutoLoadBlocked(
+    val overLimit: Boolean,
+) : IOException(if (overLimit) "Media exceeds automatic download limit" else "Automatic download disabled for media type")
+
+private data class BudgetKey(
+    val networkId: Long,
+    val url: HttpUrl,
+    val rule: ChannelAutoLoad,
+)
+
+private data class BudgetRejection(
+    val overLimit: Boolean,
+    val time: Long = SystemClock.elapsedRealtime(),
+)
+
 /** Keep Coil's HTTP fetcher and caches while selecting the owning IRC network route. */
 fun ImageRequest.Builder.networkMediaData(
     url: String,
@@ -53,6 +78,10 @@ class NetworkMediaHttp
         private val fetchPolicy: LinkPreviewFetchPolicy = LinkPreviewFetchPolicy(),
     ) {
         private val exchanges = ConcurrentHashMap<Call, RoutedExchange>()
+
+        // A lazy row can be recycled many times. Do not fetch the same oversized prefix
+        // on every visit; this backoff never intercepts a cache hit or an explicit tap.
+        private val rejected by lazy { LruCache<BudgetKey, BudgetRejection>(128) }
         private val transport =
             OkHttpClient
                 .Builder()
@@ -91,8 +120,21 @@ class NetworkMediaHttp
             if (original.cacheControl.onlyIfCached) return chain.proceed(original)
             val networkId = original.tag(NetworkMediaIdentity::class.java)?.networkId ?: throw IOException("Media has no owning network")
             if (original.method != "GET" && original.method != "HEAD") throw IOException("Media requests must be GET or HEAD")
+            val automatic = original.tag(AutomaticMediaRequest::class.java)
+            val budget = automatic?.rule?.let { BudgetKey(networkId, original.url, it) }
+            if (budget != null) {
+                val previous = rejected.get(budget)
+                if (previous != null && SystemClock.elapsedRealtime() - previous.time < TimeUnit.MINUTES.toMillis(5)) {
+                    throw MediaAutoLoadBlocked(previous.overLimit)
+                }
+            }
             val outer = chain.call()
-            val exchange = RoutedExchange { exchanges.remove(outer) }
+            val cancellation = automatic?.lifetime?.invokeOnCompletion { outer.cancel() }
+            val exchange =
+                RoutedExchange {
+                    cancellation?.dispose()
+                    exchanges.remove(outer)
+                }
             exchanges[outer] = exchange
             try {
                 if (outer.isCanceled()) throw IOException("Canceled")
@@ -146,8 +188,31 @@ class NetworkMediaHttp
                     exchange.attach(call)
                     val response = call.execute()
                     if (response.code !in LinkPreviewRepositoryImpl.REDIRECT_CODES) {
-                        return response.newBuilder().body(exchange.body(response.body)).build()
+                        val body = response.body
+                        val routed =
+                            if (budget != null && response.isSuccessful) {
+                                fun reject(overLimit: Boolean): Nothing {
+                                    rejected.put(budget, BudgetRejection(overLimit))
+                                    // Cancel before close: OkHttp must not drain a rejected body for reuse.
+                                    call.cancel()
+                                    response.close()
+                                    throw MediaAutoLoadBlocked(overLimit)
+                                }
+                                val rule = budget.rule
+                                when (body.contentType()?.type) {
+                                    "video" -> if (!rule.videos) reject(overLimit = false)
+                                    "image" -> if (!rule.images) reject(overLimit = false)
+                                }
+                                if (body.contentLength() > rule.limitBytes) reject(overLimit = true)
+                                exchange.body(body, rule.limitBytes) { reject(overLimit = true) }
+                            } else {
+                                exchange.body(body)
+                            }
+                        return response.newBuilder().body(routed).build()
                     }
+                    // A redirect's body is not part of the preview. Avoid OkHttp's
+                    // connection-reuse discard reading it outside the item budget.
+                    if (budget != null && response.body.contentLength() != 0L) call.cancel()
                     request =
                         response.use {
                             if (++redirects > fetchPolicy.maxRedirects) throw IOException("Too many media redirects")
@@ -219,16 +284,33 @@ private class RoutedExchange(
         }
     }
 
-    fun body(delegate: ResponseBody): ResponseBody =
+    fun body(
+        delegate: ResponseBody,
+        limitBytes: Long = Long.MAX_VALUE,
+        onExceeded: (() -> Nothing)? = null,
+    ): ResponseBody =
         object : ResponseBody() {
+            private val upstream = delegate.source()
             private val source =
-                object : ForwardingSource(delegate.source()) {
+                object : ForwardingSource(upstream) {
+                    private var remaining = limitBytes
+
                     override fun read(
                         sink: Buffer,
                         byteCount: Long,
                     ): Long =
                         try {
-                            super.read(sink, byteCount).also { if (it == -1L) finish() }
+                            if (remaining == 0L && byteCount > 0) {
+                                // Exact-size bodies are valid. Never expose a byte past the cap,
+                                // or turn a truncated download into a successful cache entry.
+                                if (!upstream.exhausted()) checkNotNull(onExceeded).invoke()
+                                finish()
+                                -1L
+                            } else {
+                                super.read(sink, minOf(byteCount, remaining)).also {
+                                    if (it == -1L) finish() else remaining -= it
+                                }
+                            }
                         } catch (error: IOException) {
                             finish(cancel = true)
                             throw error
@@ -236,6 +318,9 @@ private class RoutedExchange(
 
                     override fun close() {
                         try {
+                            // A decoder may finish before EOF on a non-cacheable stream.
+                            // Do not drain the unread remainder outside the counting source.
+                            if (onExceeded != null) call.get()?.cancel()
                             super.close()
                         } finally {
                             finish()

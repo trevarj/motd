@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
@@ -47,6 +49,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
@@ -61,6 +64,7 @@ import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.sync.SemanticIdentity
 import io.github.trevarj.motd.ui.components.Composer
+import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.MessageBubble
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
@@ -277,6 +281,8 @@ class SendTravelTitleUiTest {
                                     },
                                     enabled = true,
                                     placeholder = placeholder,
+                                    showEmojiTool = true,
+                                    onAttachment = {},
                                     onFieldPositioned = { travel.fieldBounds = it },
                                 )
                             }
@@ -304,8 +310,11 @@ class SendTravelTitleUiTest {
 
         fun submit() {
             val before = rightmostInk()
-            compose.onNodeWithTag("chat_composer_send").performClick()
+            val editor = field.fetchSemanticsNode().boundsInRoot
+            compose.onNodeWithTag("chat_composer_send").assertIsEnabled().performClick()
             compose.mainClock.advanceTimeBy(160)
+            val cleared = field.fetchSemanticsNode().boundsInRoot
+            assertTrue("The attachment reclaims only trailing space", cleared.left == editor.left && cleared.right < editor.right)
             field.assertIsFocused().assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
             compose.onNodeWithText(placeholder, useUnmergedTree = true).assertExists()
             compose.onNodeWithText(submitted, useUnmergedTree = true).assertDoesNotExist()
@@ -350,7 +359,15 @@ class SendTravelTitleUiTest {
         assertTrue("Typing replaces the held line immediately", rightmostInk() < held)
         compose.runOnIdle { assertEquals("Next", draft.text) }
 
-        compose.runOnIdle { draft = TextFieldValue("A longer message") }
+        val multiline = "A multiline\ndeparture"
+        field.performTextReplacement(multiline)
+        compose.mainClock.advanceTimeBy(64)
+        compose.onNodeWithTag("chat_composer_send").assertIsEnabled().performClick()
+        compose.mainClock.advanceTimeBy(96)
+        compose.runOnIdle { assertEquals(multiline, submitted) }
+        assertEquals("Incompatible wrapping falls back to the empty editor", placeholderEdge, rightmostInk())
+
+        field.performTextInput("A longer message")
         compose.mainClock.advanceTimeBy(64)
         submit()
         compose.runOnIdle {
@@ -359,6 +376,99 @@ class SendTravelTitleUiTest {
         }
         compose.mainClock.advanceTimeByFrame()
         assertEquals("Disabling motion restores the placeholder on the next frame", placeholderEdge, rightmostInk())
+    }
+
+    @Test
+    fun replyExitClearsBeforeLandingWithoutChangingTheFlightOrEditorAnchor() {
+        val travel = SendTravel()
+        val reply = ComposerReply("alice", "Earlier question")
+        var visible by mutableStateOf(true)
+        var draft by mutableStateOf(TextFieldValue("Answer"))
+        var row by mutableStateOf<SendTravelTicket?>(null)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MotdTheme(dynamicColor = false, syncSystemBars = false) {
+                    SendTravelHost(travel, Modifier.size(360.dp, 300.dp)) {
+                        Column(Modifier.align(Alignment.BottomCenter)) {
+                            row?.let { ticket ->
+                                Box(
+                                    Modifier
+                                        .align(Alignment.End)
+                                        .travelModifier(ticket, messageId = 1L)
+                                        .size(140.dp, 48.dp)
+                                        .background(Color.Blue)
+                                        .testTag("bubble"),
+                                )
+                            }
+                            Composer(
+                                value = draft,
+                                onValueChange = { draft = it },
+                                onSend = {
+                                    travel.arm("answer", { 0 }) { true }
+                                    row = checkNotNull(travel.ticketFor(SemanticIdentity.pendingKey("answer")))
+                                    draft = TextFieldValue()
+                                    visible = false
+                                },
+                                enabled = true,
+                                reply = reply,
+                                replyVisible = visible,
+                                onFieldPositioned = { travel.fieldBounds = it },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val editor = field.fetchSemanticsNode().boundsInRoot
+        val bubble = compose.onNodeWithTag("bubble", useUnmergedTree = true)
+        val originalHeight = compose.runOnIdle { travel.replyHeightPx }
+        compose.mainClock.autoAdvance = false
+
+        fun launch() {
+            compose.onNodeWithTag("chat_composer_send").assertIsEnabled().performClick()
+            val bubbles = compose.onAllNodesWithTag("bubble", useUnmergedTree = true)
+            compose.mainClock.advanceTimeUntil(500) { bubbles.fetchSemanticsNodes().isNotEmpty() }
+        }
+
+        launch()
+        val start = bubble.fetchSemanticsNode().boundsInRoot
+        assertEquals(editor.center.y, start.center.y, 1f)
+        compose.mainClock.advanceTimeBy(80)
+        val moving = bubble.fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle { assertTrue(travel.replyHeightPx in 1 until originalHeight) }
+        assertEquals(editor, field.fetchSemanticsNode().boundsInRoot)
+        compose.mainClock.advanceTimeBy(96)
+        compose.runOnIdle {
+            assertEquals("There must be no strip compensation left to drop at landing", 0, travel.replyHeightPx)
+            assertTrue(row?.finished == false)
+        }
+        compose.mainClock.advanceTimeBy(96)
+        val landed = bubble.fetchSemanticsNode().boundsInRoot
+        val fraction = (moving.width - start.width) / (landed.width - start.width)
+        assertTrue(fraction > 0f && fraction < 1f)
+        assertEquals("Ascent and scale use the same path despite strip collapse", start.center.y + fraction * (landed.center.y - start.center.y), moving.center.y, 1f)
+        assertEquals(editor, field.fetchSemanticsNode().boundsInRoot)
+
+        compose.mainClock.autoAdvance = true
+        compose.runOnIdle {
+            row = null
+            visible = true
+        }
+        field.performTextInput("Next")
+        bubble.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(originalHeight, travel.replyHeightPx) }
+        compose.mainClock.autoAdvance = false
+        launch()
+        compose.mainClock.advanceTimeBy(48)
+        compose.runOnIdle {
+            row = null
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(128)
+        bubble.assertDoesNotExist()
+        compose.runOnIdle { assertEquals("Losing the row does not restart the exit on a different clock", 0, travel.replyHeightPx) }
+        assertEquals(editor, field.fetchSemanticsNode().boundsInRoot)
     }
 
     @Test

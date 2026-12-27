@@ -228,19 +228,25 @@ internal fun forwardMessageText(
 ): String {
     val text = cleanForwardText(message.text)
     val prefix = if (includeSender) "> ${cleanForwardText(message.sender, singleLine = true)}: " else "> "
-    // The visible quote also keeps leading /me and other command-like content literal on send.
-    return buildString(text.length + prefix.length) {
-        append(prefix)
-        for (char in text) {
-            append(char)
-            if (char == '\n') append(prefix)
-        }
+    return buildString(text.length + prefix.length) { appendQuotedLines(text, prefix) }
+}
+
+// Each line stays literal even if sent as separate IRC messages.
+internal fun StringBuilder.appendQuotedLines(
+    text: String,
+    prefix: String = "> ",
+) {
+    append(prefix)
+    for (char in text) {
+        append(char)
+        if (char == '\n') append(prefix)
     }
 }
 
-private fun cleanForwardText(
+internal fun cleanForwardText(
     text: String,
     singleLine: Boolean = false,
+    preserveTabs: Boolean = false,
 ): String {
     val plain = if (containsIrcFormatting(text)) plainIrcText(text) else text
     if (plain.none { it < ' ' || it == '\u007f' }) return plain
@@ -249,7 +255,7 @@ private fun cleanForwardText(
             when (val char = plain[index]) {
                 '\r' -> append(if (singleLine) ' ' else '\n')
                 '\n' -> if (index == 0 || plain[index - 1] != '\r') append(if (singleLine) ' ' else '\n')
-                '\t' -> append(' ')
+                '\t' -> append(if (preserveTabs) '\t' else ' ')
                 else -> if (char >= ' ' && char != '\u007f') append(char)
             }
         }

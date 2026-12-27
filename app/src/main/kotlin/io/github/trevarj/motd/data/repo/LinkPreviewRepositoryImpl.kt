@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.data.repo
 
+import android.os.SystemClock
 import android.util.LruCache
 import io.github.trevarj.motd.audio.MediaRouteResolver
 import io.github.trevarj.motd.audio.NetworkMediaRoute
@@ -30,6 +31,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -39,14 +41,39 @@ import java.net.URI
 import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import java.nio.charset.Charset
-import java.util.concurrent.ConcurrentHashMap
+import java.nio.charset.CharsetDecoder
+import java.nio.charset.CodingErrorAction
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.GZIPInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+private val metadataWhitespace = Regex("""[\s\p{Z}]+""")
+private val mediaLabel = Regex("""(?:application|audio|font|image|message|model|multipart|text|video)/[\w.+-]+""", RegexOption.IGNORE_CASE)
+
+internal fun usefulPreviewText(
+    value: String?,
+    url: String,
+    host: String?,
+    title: String? = null,
+    siteName: String? = null,
+): String? {
+    val text = value?.trim()?.replace(metadataWhitespace, " ") ?: return null
+    if (text.isEmpty() || '/' in text && mediaLabel.matches(text)) return null
+    if (text.equals(host, ignoreCase = true) || text.equals(siteName, ignoreCase = true) ||
+        text.trimEnd('/').equals(url.trimEnd('/'), ignoreCase = true) ||
+        title != null && text.equals(title.trim().replace(metadataWhitespace, " "), ignoreCase = true)
+    ) {
+        return null
+    }
+    return text
+}
 
 internal data class PaletteLinkTarget(
     val fetchUrl: String,
@@ -99,6 +126,7 @@ data class LinkPreviewFetchPolicy(
 internal class RetryableLinkPreviewException(
     val classification: String,
     val status: Int? = null,
+    val retryAfterMs: Long = 0,
 ) : IOException(classification)
 
 // Declared web/text/media link preview. HttpURLConnection GET, 5s connect/read timeouts, HTML body
@@ -123,16 +151,17 @@ class LinkPreviewRepositoryImpl
     ) : LinkPreviewRepository {
         // LruCache does not permit null values, so wrap results in an Optional-ish holder.
         private val cache = LruCache<String, Holder>(CACHE_SIZE)
-        private val inFlight = ConcurrentHashMap<String, Deferred<Holder>>()
+        private val retryAfter = LruCache<String, Long>(CACHE_SIZE)
+        private val inFlight = mutableMapOf<String, Flight>()
         private val fetchPermits = Semaphore(fetchPolicy.maxConcurrentFetches)
 
         override fun cachedPreview(
             url: String,
             networkId: Long?,
-        ): CachedLinkPreview? =
-            synchronized(cache) {
-                cache.get(cacheKey(url, networkId))?.let { CachedLinkPreview(it.value) }
-            }
+        ): CachedLinkPreview? {
+            val entry = cache.get(cacheKey(url, networkId))
+            return if (entry?.isFresh() == true) CachedLinkPreview(entry.value) else null
+        }
 
         override suspend fun preview(
             url: String,
@@ -140,29 +169,60 @@ class LinkPreviewRepositoryImpl
         ): LinkPreview? {
             // Gate before even consulting cached metadata: disabled means neither network nor render.
             if (!contentPreviewPrefs.config.first().showLinkPreviews) return null
-            cachedPreview(url, networkId)?.let { return it.preview }
-            val result = sharedFetch(url, networkId).await()
+            val key = cacheKey(url, networkId)
+            val request =
+                synchronized(cache) {
+                    val previous = cache.get(key)
+                    if (previous != null && previous.isFresh()) return previous.value
+                    inFlight[key]?.also { it.waiters++ } ?: run {
+                        val until = retryAfter.get(key)
+                        if (until != null) {
+                            if (SystemClock.elapsedRealtime() < until) throw RetryableLinkPreviewException("retry_after")
+                            retryAfter.remove(key)
+                        }
+                        sharedFetch(key, url, networkId, previous?.value)
+                    }
+                }
+            val result =
+                try {
+                    request.result.await()
+                } finally {
+                    synchronized(cache) {
+                        request.waiters--
+                        if (request.waiters == 0 && !request.admitted) {
+                            inFlight.remove(key, request)
+                            request.result.cancel()
+                        }
+                    }
+                }
             result.failure?.let { throw it }
             return result.value
         }
 
         /**
-         * The process-owned request survives one lazy row leaving composition: other rows (or a later
+         * An admitted process-owned request survives one lazy row leaving composition: other rows (or a later
          * recycle of the same row) can join it, and its completed positive/negative value is retained.
          * Keyed per network as well as per URL because the route (and therefore the answer) differs.
          */
         private fun sharedFetch(
+            key: String,
             url: String,
             networkId: Long?,
-        ): Deferred<Holder> {
-            val key = cacheKey(url, networkId)
-            val created =
+            previous: LinkPreview?,
+        ): Flight {
+            val flight = Flight()
+            flight.result =
                 applicationScope.async(ioDispatcher, start = CoroutineStart.LAZY) {
                     val holder =
                         try {
                             // Permit bounds concurrent work; deadline covers routing, redirects, and body reads.
                             Holder(
                                 fetchPermits.withPermit {
+                                    if (!contentPreviewPrefs.config.first().showLinkPreviews) return@async Holder()
+                                    synchronized(cache) {
+                                        if (flight.waiters == 0) return@async Holder()
+                                        flight.admitted = true
+                                    }
                                     withTimeout(fetchPolicy.fetchDeadlineMs) { fetchRouted(url, networkId) }
                                 },
                             )
@@ -185,17 +245,18 @@ class LinkPreviewRepositoryImpl
                                 "url_fingerprint" to diagnostics.fingerprint(url),
                             )
                         }
-                    } ?: synchronized(cache) { cache.put(key, holder) }
+                        if (retryable.retryAfterMs > 0) retryAfter.put(key, SystemClock.elapsedRealtime() + retryable.retryAfterMs)
+                        if (previous?.title == null || previous.title == textTitle(previous.url)) return@async holder
+                        val retained = Holder(previous, refreshAfterMs = maxOf(WEAK_TTL_MS, retryable.retryAfterMs))
+                        cache.put(key, retained)
+                        return@async retained
+                    }
+                    cache.put(key, holder)
                     holder
                 }
-            val existing = inFlight.putIfAbsent(key, created)
-            if (existing != null) {
-                created.cancel()
-                return existing
-            }
-            created.invokeOnCompletion { inFlight.remove(key, created) }
-            created.start()
-            return created
+            inFlight[key] = flight
+            flight.result.invokeOnCompletion { synchronized(cache) { inFlight.remove(key, flight) } }
+            return flight
         }
 
         private suspend fun fetchRouted(
@@ -359,35 +420,10 @@ class LinkPreviewRepositoryImpl
                     return@request filePreview(if (declared == LinkPreviewKind.VIDEO) url else finalUrl, contentType, declared)
                 }
                 if (!generic && declared == null) return@request null
-                val textByExtension = hasTextExtension(finalUrl)
-                val maxBytes =
-                    if (declared == LinkPreviewKind.WEB || (generic && !textByExtension)) {
-                        HTML_MAX_BYTES
-                    } else {
-                        TEXT_MAX_BYTES
-                    }
-                val bytes = conn.readCappedBody(maxBytes)
-                val decoded = decodeBody(bytes, contentType)
-                when (val kind = responseKind(contentType, finalUrl, decoded)) {
-                    LinkPreviewKind.WEB -> {
-                        parseOgTags(finalUrl, decoded)
-                    }
-
-                    LinkPreviewKind.TEXT -> {
-                        parseTextPreview(
-                            finalUrl,
-                            decodeBody(bytes.copyOf(minOf(bytes.size, TEXT_MAX_BYTES)), contentType),
-                        )
-                    }
-
-                    LinkPreviewKind.VIDEO, LinkPreviewKind.FILE -> {
-                        filePreview(finalUrl, contentType, kind)
-                    }
-
-                    LinkPreviewKind.PALETTE, LinkPreviewKind.WIKIPEDIA, null -> {
-                        null
-                    }
+                if (declared == LinkPreviewKind.TEXT) {
+                    return@request parseTextPreview(finalUrl, decodeBody(conn.readCappedBody(TEXT_MAX_BYTES), contentType))
                 }
+                conn.decodedStream().use { readWebPreview(it, finalUrl, contentType, url) }
             }
 
         private fun <T> request(
@@ -441,7 +477,7 @@ class LinkPreviewRepositoryImpl
                         }
 
                         else -> {
-                            throw RetryableLinkPreviewException("http_status", code)
+                            throw RetryableLinkPreviewException("http_status", code, conn.retryAfterMs())
                         }
                     }
                 } finally {
@@ -453,24 +489,20 @@ class LinkPreviewRepositoryImpl
             }
         }
 
-        private fun HttpURLConnection.readCappedBody(max: Int): ByteArray {
-            val stream = inputStream
-            return (if (getHeaderField("Content-Encoding").equals("gzip", ignoreCase = true)) GZIPInputStream(stream) else stream)
-                .use { it.readCappedBytes(max) }
+        private fun HttpURLConnection.retryAfterMs(): Long {
+            val value = getHeaderField("Retry-After")?.trim() ?: return 0
+            val delay = value.toLongOrNull()?.let { TimeUnit.SECONDS.toMillis(it) } ?: (getHeaderFieldDate("Retry-After", 0) - System.currentTimeMillis())
+            return delay.coerceIn(0, TimeUnit.DAYS.toMillis(1))
         }
 
-        private fun InputStream.readCappedBytes(max: Int): ByteArray {
-            val buf = ByteArray(8 * 1024)
-            val out = ByteArray(max)
-            var total = 0
-            while (total < max) {
-                val read = read(buf, 0, minOf(buf.size, max - total))
-                if (read == -1) break
-                System.arraycopy(buf, 0, out, total, read)
-                total += read
+        private fun HttpURLConnection.decodedStream(): InputStream =
+            if (getHeaderField("Content-Encoding").equals("gzip", ignoreCase = true)) {
+                GZIPInputStream(inputStream)
+            } else {
+                inputStream
             }
-            return out.copyOf(total)
-        }
+
+        private fun HttpURLConnection.readCappedBody(max: Int): ByteArray = decodedStream().use { it.readCappedBytes(ByteArray(max)) }
 
         private fun hasSupportedContentEncoding(connection: HttpURLConnection): Boolean =
             connection.getHeaderField("Content-Encoding").isNullOrBlank() ||
@@ -479,6 +511,8 @@ class LinkPreviewRepositoryImpl
 
         companion object {
             private const val CACHE_SIZE = 256
+            private const val WEAK_TTL_MS = 15 * 60_000L
+            private const val NEGATIVE_TTL_MS = 60 * 60_000L
             private const val TIMEOUT_MS = 5_000
             private const val HTML_MAX_BYTES = 512 * 1024
             private const val TEXT_MAX_BYTES = 16 * 1024
@@ -487,6 +521,9 @@ class LinkPreviewRepositoryImpl
             private const val TEXT_MAX_CODE_POINTS = 2_048
 
             private const val HTML_SNIFF_MAX_BYTES = 4 * 1024
+            private const val MAX_THUMBNAIL_URL_CHARS = 2_048
+            private val CHARSET_PARAMETER = Regex("""(?:^|;)\s*charset\s*=\s*(?:"([^"]*)"|([^;\s]*))""", RegexOption.IGNORE_CASE)
+            private val XML_ENCODING = Regex("""^\s*<\?xml\s+[^>]*?encoding\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
             private const val GENERIC_ACCEPT = "text/html, application/xhtml+xml, text/*, application/json, application/xml, image/*, video/*, application/*;q=0.1"
             private const val JSON_ACCEPT = "application/json"
             private const val USER_AGENT = "motd-Android (https://github.com/trevarj/motd)"
@@ -686,17 +723,97 @@ class LinkPreviewRepositoryImpl
                 }
             }
 
-            private fun responseKind(
-                contentType: String?,
+            private fun InputStream.readCappedBytes(
+                out: ByteArray,
+                initial: Int = 0,
+            ): ByteArray {
+                var total = initial
+                while (total < out.size) {
+                    val read = read(out, total, minOf(8 * 1024, out.size - total))
+                    if (read < 0) break
+                    total += read
+                }
+                return if (total == out.size) out else out.copyOf(total)
+            }
+
+            internal fun readWebPreview(
+                stream: InputStream,
                 url: String,
-                decoded: String,
-            ): LinkPreviewKind? {
-                val mediaType = mediaType(contentType)
-                val generic = mediaType in GENERIC_MEDIA_TYPES
-                if (!generic) return responseKind(contentType)
-                if (looksLikeHtml(decoded.take(HTML_SNIFF_MAX_BYTES))) return LinkPreviewKind.WEB
-                if (hasTextExtension(url) || isProbablyText(decoded.take(TEXT_MAX_BYTES))) return LinkPreviewKind.TEXT
-                return if (mediaType.isBlank()) null else LinkPreviewKind.FILE
+                contentType: String?,
+                originalUrl: String = url,
+            ): LinkPreview? {
+                val generic = isGenericContentType(contentType)
+                val textExtension = generic && hasTextExtension(url)
+                val limit = if (textExtension) TEXT_MAX_BYTES else HTML_MAX_BYTES
+                val bytes = ByteBuffer.allocate(if (generic) TEXT_MAX_BYTES else 8 * 1024)
+                bytes.limit(0)
+                val chars = CharBuffer.allocate(8 * 1024)
+                val html = StringBuilder()
+                var head = LinkPreviewHtmlScanner.Head()
+                var decoder: CharsetDecoder? = null
+                var declared: Charset? = null
+                var sniff = true
+                var total = 0
+                while (true) {
+                    val offset = bytes.limit()
+                    val remaining = (if (sniff) HTML_SNIFF_MAX_BYTES else limit) - total
+                    val count = stream.read(bytes.array(), offset, minOf(remaining, bytes.capacity() - offset))
+                    if (count > 0) {
+                        bytes.limit(offset + count)
+                        total += count
+                    }
+                    val done = count < 0 || total == limit
+                    if (decoder == null) {
+                        if (total < 3 && !done) continue
+                        val (charset, skip) = declaredEncoding(bytes.array(), total, contentType)
+                        bytes.position(skip)
+                        declared = charset
+                        decoder = (charset ?: Charsets.UTF_8).previewDecoder()
+                    }
+                    decoder.appendDecoded(bytes, chars, html, done)
+                    head.advance(html)
+                    if (sniff && (head.complete || done || total == HTML_SNIFF_MAX_BYTES)) {
+                        sniff = false
+                        val charset = declared ?: headEncoding(html, head)
+                        if (charset != decoder.charset()) {
+                            bytes.rewind()
+                            html.clear()
+                            decoder = charset.previewDecoder()
+                            decoder.appendDecoded(bytes, chars, html, done)
+                            head = LinkPreviewHtmlScanner.Head().apply { advance(html) }
+                        }
+                        if (generic && !looksLikeHtml(html.toString())) {
+                            val text = if (done) html.toString() else decodeBody(stream.readCappedBytes(bytes.array(), total), contentType)
+                            if (!isProbablyText(text)) {
+                                return if (textExtension || mediaType(contentType).isEmpty()) null else filePreview(url, contentType, LinkPreviewKind.FILE)
+                            }
+                            return sanitizedTextPreview(url, text)
+                        }
+                    }
+                    if (head.complete || done) return htmlPreview(url, head, originalUrl)
+                    if (!sniff) {
+                        bytes.compact()
+                        bytes.flip()
+                    }
+                }
+            }
+
+            private fun Charset.previewDecoder(): CharsetDecoder =
+                newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPLACE)
+                    .onUnmappableCharacter(CodingErrorAction.REPLACE)
+
+            private fun CharsetDecoder.appendDecoded(
+                bytes: ByteBuffer,
+                chars: CharBuffer,
+                html: StringBuilder,
+                done: Boolean,
+            ) {
+                do {
+                    chars.clear()
+                    val result = decode(bytes, chars, done)
+                    html.append(chars.array(), 0, chars.position())
+                } while (result.isOverflow)
             }
 
             private fun mediaType(contentType: String?): String =
@@ -740,58 +857,48 @@ class LinkPreviewRepositoryImpl
                 return total > 0 && printable * 5 >= total * 4
             }
 
-            internal fun charsetFromContentType(contentType: String?): Charset {
-                val value =
-                    Regex("(?:^|;)\\s*charset\\s*=\\s*(?:\\\"([^\\\"]*)\\\"|([^;\\s]*))", RegexOption.IGNORE_CASE)
-                        .find(contentType.orEmpty())
-                        ?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }
-                return runCatching { value?.takeIf(String::isNotBlank)?.let(Charset::forName) ?: Charsets.UTF_8 }
-                    .getOrDefault(Charsets.UTF_8)
-            }
+            internal fun charsetFromContentType(contentType: String?): Charset = charsetNameFromContentType(contentType).charsetOrNull() ?: Charsets.UTF_8
+
+            private fun String?.charsetOrNull(): Charset? = this?.let { runCatching { Charset.forName(it) }.getOrNull() }
 
             internal fun decodeBody(
                 bytes: ByteArray,
                 contentType: String?,
             ): String {
-                val (charset, offset) =
-                    when {
-                        bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() -> {
-                            Charsets.UTF_8 to 3
-                        }
-
-                        bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() -> {
-                            Charsets.UTF_16BE to 2
-                        }
-
-                        bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() -> {
-                            Charsets.UTF_16LE to 2
-                        }
-
-                        else -> {
-                            val prefix = bytes.take(HTML_SNIFF_MAX_BYTES).toByteArray().toString(Charsets.ISO_8859_1)
-                            val declared = charsetNameFromContentType(contentType)
-                            val xml = charsetNameFromXmlDeclaration(prefix)
-                            val meta = LinkPreviewHtmlScanner.scan(prefix).charset
-                            sequenceOf(declared, xml, meta)
-                                .filterNotNull()
-                                .mapNotNull { runCatching { Charset.forName(it) }.getOrNull() }
-                                .firstOrNull()
-                                .orEmptyCharset() to 0
-                        }
+                val (declared, offset) = declaredEncoding(bytes, bytes.size, contentType)
+                val charset =
+                    declared ?: run {
+                        val prefix = String(bytes, 0, minOf(bytes.size, HTML_SNIFF_MAX_BYTES), Charsets.ISO_8859_1)
+                        headEncoding(prefix, LinkPreviewHtmlScanner.scan(prefix))
                     }
                 return String(bytes, offset, bytes.size - offset, charset)
             }
 
-            private fun Charset?.orEmptyCharset(): Charset = this ?: Charsets.UTF_8
+            private fun declaredEncoding(
+                bytes: ByteArray,
+                size: Int,
+                contentType: String?,
+            ): Pair<Charset?, Int> =
+                when {
+                    size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() -> Charsets.UTF_8 to 3
+                    size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() -> Charsets.UTF_16BE to 2
+                    size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() -> Charsets.UTF_16LE to 2
+                    else -> charsetNameFromContentType(contentType).charsetOrNull() to 0
+                }
+
+            private fun headEncoding(
+                prefix: CharSequence,
+                head: LinkPreviewHtmlScanner.Head,
+            ): Charset = charsetNameFromXmlDeclaration(prefix).charsetOrNull() ?: head.charset.charsetOrNull() ?: Charsets.UTF_8
 
             private fun charsetNameFromContentType(contentType: String?): String? =
-                Regex("(?:^|;)\\s*charset\\s*=\\s*(?:\\\"([^\\\"]*)\\\"|([^;\\s]*))", RegexOption.IGNORE_CASE)
+                CHARSET_PARAMETER
                     .find(contentType.orEmpty())
                     ?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }
                     ?.takeIf(String::isNotBlank)
 
-            private fun charsetNameFromXmlDeclaration(prefix: String): String? =
-                Regex("""<\?xml\s+[^>]*?encoding\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+            private fun charsetNameFromXmlDeclaration(prefix: CharSequence): String? =
+                XML_ENCODING
                     .find(prefix)
                     ?.groupValues
                     ?.getOrNull(1)
@@ -834,8 +941,12 @@ class LinkPreviewRepositoryImpl
             internal fun parseTextPreview(
                 url: String,
                 text: String,
+            ): LinkPreview? = if (isProbablyText(text)) sanitizedTextPreview(url, text) else null
+
+            private fun sanitizedTextPreview(
+                url: String,
+                text: String,
             ): LinkPreview? {
-                if (!isProbablyText(text)) return null
                 val body = sanitizeText(text) ?: return null
                 val host = URL(url).host
                 return LinkPreview(url, textTitle(url), body, null, host, LinkPreviewKind.TEXT)
@@ -948,13 +1059,12 @@ class LinkPreviewRepositoryImpl
                         JSON.parseToJsonElement(rawJson) as? JsonObject
                             ?: return@runCatching null
                     val title = root.string("title")?.cleanJsonText()
+                    val host = URL(url).host
                     val extract =
-                        (root.string("extract") ?: root.string("description"))
-                            ?.cleanJsonText()
-                    val image =
-                        (root["thumbnail"] as? JsonObject)
-                            ?.string("source")
-                            ?.takeIf(::isHttpUrl)
+                        sequenceOf("extract", "description")
+                            .mapNotNull { usefulPreviewText(root.string(it)?.cleanJsonText(), url, host, title, WIKIPEDIA_SITE_NAME) }
+                            .firstOrNull()
+                    val image = safeMetadataImageUrl(null, (root["thumbnail"] as? JsonObject)?.string("source"))
                     if (title == null && extract == null && image == null) {
                         null
                     } else {
@@ -972,17 +1082,6 @@ class LinkPreviewRepositoryImpl
             private fun JsonObject.string(name: String): String? = get(name)?.jsonPrimitive?.takeIf { it.isString }?.contentOrNull
 
             private fun String.cleanJsonText(): String? = sanitizeText(this)?.replace(WIKIPEDIA_WHITESPACE, " ")?.trim()?.takeIf(String::isNotEmpty)
-
-            private fun isHttpUrl(value: String): Boolean =
-                runCatching {
-                    val parsed = URL(value)
-                    val host =
-                        parsed.host
-                            .removePrefix("[")
-                            .removeSuffix("]")
-                            .trimEnd('.')
-                    (parsed.protocol == "http" || parsed.protocol == "https") && !isRestrictedMetadataHost(host)
-                }.getOrDefault(false)
 
             private val POPULAR_VIDEO_HOSTS =
                 setOf(
@@ -1048,56 +1147,54 @@ class LinkPreviewRepositoryImpl
                     ?.takeIf(String::isNotEmpty)
 
             private fun safeMetadataImageUrl(
-                baseUrl: String,
+                baseUrl: String?,
                 value: String?,
-            ): String? =
-                runCatching {
-                    val resolved = URL(URL(baseUrl), value ?: return null)
-                    if (resolved.protocol != "http" && resolved.protocol != "https") return null
-                    val host =
-                        resolved.host
-                            .removePrefix("[")
-                            .removeSuffix("]")
-                            .trimEnd('.')
-                    if (isRestrictedMetadataHost(host)) {
-                        return null
-                    }
-                    resolved.toString()
-                }.getOrNull()
-
-            private fun isRestrictedMetadataHost(host: String): Boolean =
-                host.isEmpty() || host.equals("localhost", ignoreCase = true) || host.endsWith(".localhost", ignoreCase = true) ||
-                    looksLikeIpLiteral(host) && ipLiteralOrNull(host)?.let(::isDisallowedAddress) != false
+            ): String? {
+                val candidate = value?.trim() ?: return null
+                if (candidate.isEmpty() || candidate.startsWith('#') || candidate.length > MAX_THUMBNAIL_URL_CHARS ||
+                    candidate.any { it.isISOControl() || it.category == CharCategory.FORMAT }
+                ) {
+                    return null
+                }
+                val resolved = runCatching { URL(baseUrl?.let(::URL), candidate) }.getOrNull() ?: return null
+                if (resolved.userInfo != null) return null
+                val result = resolved.toString()
+                val routed = result.toHttpUrlOrNull() ?: return null
+                val host = routed.host.trimEnd('.')
+                if (host == "localhost" || host.endsWith(".localhost") || !isAllowedDestination(routed.toUrl(), resolveDns = false)) return null
+                return result
+            }
 
             /** Bounded, linear head metadata extraction. Successful HTML always gets a safe fallback card. */
             fun parseOgTags(
                 url: String,
                 html: String,
+            ): LinkPreview? = htmlPreview(url, LinkPreviewHtmlScanner.scan(html.take(HTML_MAX_BYTES)), url)
+
+            private fun htmlPreview(
+                url: String,
+                metadata: LinkPreviewHtmlScanner.Head,
+                originalUrl: String,
             ): LinkPreview? {
                 val fetched = runCatching { URL(url) }.getOrNull() ?: return null
-                val metadata = LinkPreviewHtmlScanner.scan(html.take(HTML_MAX_BYTES))
 
-                fun metas(name: String): Sequence<String> =
-                    metadata.values[name]
-                        .orEmpty()
-                        .asSequence()
-                        .mapNotNull(::cleanMetadata)
+                fun candidates(vararg names: String): Sequence<String> = names.asSequence().flatMap { metadata[it].asSequence() }
 
-                fun meta(name: String): String? = metas(name).firstOrNull()
+                fun useful(
+                    value: String,
+                    title: String? = null,
+                ): String? = usefulPreviewText(cleanMetadata(value), url, fetched.host, title, originalUrl)
+
+                fun meta(name: String): String? = metadata[name].firstNotNullOfOrNull(::cleanMetadata)
                 val title =
-                    meta("og:title")
-                        ?: meta("twitter:title")
-                        ?: cleanMetadata(metadata.title)
-                        ?: textTitle(url)
+                    candidates("og:title", "twitter:title", "title", "itemprop:headline", "itemprop:name")
+                        .firstNotNullOfOrNull { useful(it) } ?: textTitle(url)
                 val description =
-                    meta("og:description")
-                        ?: meta("twitter:description")
-                        ?: meta("description")
+                    candidates("og:description", "twitter:description", "description", "itemprop:description")
+                        .firstNotNullOfOrNull { useful(it, title) }
                 val image =
-                    sequenceOf("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src")
-                        .flatMap(::metas)
-                        .mapNotNull { candidate -> safeMetadataImageUrl(url, candidate) }
-                        .firstOrNull()
+                    candidates("og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src", "itemprop:image", "image_src")
+                        .firstNotNullOfOrNull { safeMetadataImageUrl(url, decodeEntities(it)) }
                 val video =
                     isPopularVideoUrl(url) ||
                         meta("og:type")?.startsWith("video", ignoreCase = true) == true ||
@@ -1115,8 +1212,33 @@ class LinkPreviewRepositoryImpl
             }
         }
 
+        private class Flight {
+            lateinit var result: Deferred<Holder>
+            var waiters = 1
+            var admitted = false
+        }
+
         private class Holder(
             val value: LinkPreview? = null,
             val failure: RetryableLinkPreviewException? = null,
-        )
+            refreshAfterMs: Long = WEAK_TTL_MS,
+        ) {
+            private val expiresAt =
+                when {
+                    value == null -> {
+                        SystemClock.elapsedRealtime() + NEGATIVE_TTL_MS
+                    }
+
+                    value.description == null && value.imageUrl == null &&
+                        (value.kind == LinkPreviewKind.WEB || value.kind == LinkPreviewKind.VIDEO || value.kind == LinkPreviewKind.WIKIPEDIA) -> {
+                        SystemClock.elapsedRealtime() + refreshAfterMs
+                    }
+
+                    else -> {
+                        Long.MAX_VALUE
+                    }
+                }
+
+            fun isFresh(): Boolean = expiresAt == Long.MAX_VALUE || SystemClock.elapsedRealtime() < expiresAt
+        }
     }

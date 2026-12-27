@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -28,15 +29,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,17 +49,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.CloudUpload
@@ -72,8 +82,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -101,10 +109,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -115,6 +123,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -124,6 +134,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.AVAILABLE_ATTACHMENT_BACKENDS
 import io.github.trevarj.motd.attachment.AttachmentBackend
@@ -144,12 +156,16 @@ import io.github.trevarj.motd.attachment.sizeOrNull
 import io.github.trevarj.motd.attachment.stripsHostedUploadMetadata
 import io.github.trevarj.motd.attachment.supports
 import io.github.trevarj.motd.audio.formatAudioDuration
-import io.github.trevarj.motd.ui.components.MetadataPill
+import io.github.trevarj.motd.ui.components.twoStepTrack
+import io.github.trevarj.motd.ui.imageviewer.ImageEditorDialog
+import io.github.trevarj.motd.ui.imageviewer.ImageEditorSession
 import io.github.trevarj.motd.ui.imageviewer.LocalImageReviewDialog
+import io.github.trevarj.motd.ui.imageviewer.supportsEditing
 import io.github.trevarj.motd.ui.settings.SwitchRow
 import io.github.trevarj.motd.ui.settings.attachmentBackendLabel
 import io.github.trevarj.motd.ui.share.PendingShare
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
+import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
@@ -182,6 +198,11 @@ private sealed interface AttachmentFlow {
     data class Prepare(
         val source: AttachmentSource,
         val camera: Boolean = false,
+    ) : AttachmentFlow
+
+    class EditImage(
+        val request: Confirm,
+        val editor: ImageEditorSession,
     ) : AttachmentFlow
 
     data class Confirm(
@@ -321,6 +342,9 @@ fun AttachmentSheets(
             }
         }
     val reviewSession = rememberSaveable { UUID.randomUUID().toString() }
+    var imageBackend by rememberSaveable { mutableStateOf<AttachmentBackend?>(null) }
+    // Process loss must not reopen an incoming share as an uploadable original after editing.
+    var requiresEditorReview by rememberSaveable { mutableStateOf(false) }
     val entryStarted = remember { mutableStateOf(false) }
     var captureName by rememberSaveable { mutableStateOf<String?>(null) }
     var captureReady by rememberSaveable { mutableStateOf(false) }
@@ -387,6 +411,8 @@ fun AttachmentSheets(
         entryStarted.value = true
         if (!open || !restoring) {
             flow = AttachmentFlow.Idle
+            requiresEditorReview = false
+            imageBackend = null
             backendPickerRequest = null
             contentUnavailable = false
             clearCompression(cancelUpload = true)
@@ -397,8 +423,13 @@ fun AttachmentSheets(
         if (restoring) {
             viewModel.reviewedImage(reviewSession)?.let { review ->
                 if (viewModel.progress.value == null && viewModel.error.value == null) {
-                    flow = AttachmentFlow.Confirm(review.source, false)
+                    val request = AttachmentFlow.Confirm(review.source, false, imageBackend)
+                    flow = viewModel.imageEditor(reviewSession)?.let { AttachmentFlow.EditImage(request, it) } ?: request
                 }
+                return@LaunchedEffect
+            }
+            if (requiresEditorReview) {
+                contentUnavailable = true
                 return@LaunchedEffect
             }
             cameraCaptureFile(context, captureName)?.let { captured ->
@@ -637,6 +668,13 @@ fun AttachmentSheets(
             try {
                 viewModel.currentConfig()
             } catch (failure: IOException) {
+                if ((request.source as? AttachmentSource.LocalFile)?.reviewedImage?.edited == true) {
+                    if (flow === request || (retry != null && viewModel.attempt.value === retry)) {
+                        flow = request
+                        viewModel.fail(latestResources.getString(R.string.upload_failed))
+                    }
+                    return
+                }
                 if (compressed == null) throw failure
                 if (compression === compressed) {
                     if (retry != null && viewModel.attempt.value !== retry) return
@@ -681,7 +719,7 @@ fun AttachmentSheets(
                 stripMetadata = config.stripMetadata,
                 stripHostedImageMetadata = config.stripHostedImageMetadata,
             ),
-            uploadContext.copy(allowOriginalMetadata = allowOriginalMetadata),
+            uploadContext.copy(allowOriginalMetadata = allowOriginalMetadata && review?.edited != true),
             replaceDraft = request.replaceDraft,
             canStart =
                 if (compressed != null && binding != null) {
@@ -692,6 +730,16 @@ fun AttachmentSheets(
                             clearCompression()
                             flow = request
                         }
+                        valid
+                    }
+                } else if (review?.edited == true) {
+                    { settings ->
+                        val live = currentUploadConfig(request, settings)
+                        val owned = viewModel.reviewedImage(reviewSession) === review && flow === AttachmentFlow.Idle
+                        val valid =
+                            owned && sameUploadConsent(config, live) && live.sizeLimitBytes == config.sizeLimitBytes &&
+                                (live.backend != AttachmentBackend.SOJU_FILEHOST || latestContext == uploadContext)
+                        if (!valid && owned) flow = request
                         valid
                     }
                 } else {
@@ -732,11 +780,7 @@ fun AttachmentSheets(
         }
     val multiPhotoPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { photos ->
-            when (photos.size) {
-                0 -> Unit
-                1 -> select(photos.single(), true)
-                else -> onMultiplePhotos?.invoke(photos)
-            }
+            if (photos.isNotEmpty()) onMultiplePhotos?.invoke(photos)
         }
     val takePicture =
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -870,6 +914,15 @@ fun AttachmentSheets(
             )
         }
 
+        is AttachmentFlow.EditImage -> {
+            ImageEditorDialog(current.editor) { accept ->
+                if (flow !== current) return@ImageEditorDialog
+                val chosen = viewModel.finishImageEdit(reviewSession, current.editor, accept) ?: return@ImageEditorDialog
+                requiresEditorReview = chosen.edited
+                flow = current.request.copy(source = chosen.source)
+            }
+        }
+
         is AttachmentFlow.Confirm -> {
             val disclosedConfig = uploadConfig(current)
             val shownCompression =
@@ -899,6 +952,16 @@ fun AttachmentSheets(
                     }
                 },
                 onStripMetadataChange = { viewModel.setStripMetadata(current.source, it) },
+                onEditImage = {
+                    val snapshot = (current.source as? AttachmentSource.LocalFile)?.reviewedImage
+                    if (flow === current && snapshot != null) {
+                        viewModel.editImage(reviewSession, snapshot)?.let { editor ->
+                            requiresEditorReview = true
+                            imageBackend = current.backend
+                            flow = AttachmentFlow.EditImage(current, editor)
+                        }
+                    }
+                },
             )
         }
     }
@@ -910,6 +973,7 @@ fun AttachmentSheets(
             sojuFileHostAvailable = sojuFileHostAvailable,
             onSelect = { selected ->
                 clearCompression()
+                if ((request.source as? AttachmentSource.LocalFile)?.reviewedImage != null) imageBackend = selected.backend
                 flow = request.copy(backend = selected.backend)
                 backendPickerRequest = null
             },
@@ -1160,6 +1224,9 @@ internal fun AttachmentBatchReviewSheet(
             ) {
                 Text(stringResource(R.string.upload_batch_review), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.upload_batch_consent))
+                if (review.rows.any { it.source?.isHostedImage() == true } || requestHasPhoto(review.request)) {
+                    Text(stringResource(R.string.image_edit_batch_hint), style = MaterialTheme.typography.bodyMedium)
+                }
                 if (destination != null) {
                     val config = destination.config
                     Text(stringResource(R.string.upload_destination), style = MaterialTheme.typography.titleSmall)
@@ -1167,8 +1234,7 @@ internal fun AttachmentBatchReviewSheet(
                     if (destination.endpoint != null) {
                         Text(destination.endpoint)
                         Text(stringResource(R.string.upload_batch_size_limit, formatBytes(config.sizeLimitBytes)))
-                        // x0.at ignores secret-link requests.
-                        UploadPrivacyCard(if (config.backend == AttachmentBackend.X0_AT) config.copy(secretUrl = false) else config)
+                        UploadPrivacyCard(config)
                         val stripImages = config.stripHostedImageMetadata == true
                         Text(stringResource(R.string.upload_batch_image_policy, batchMetadataPolicy(stripImages)))
                         Text(stringResource(R.string.upload_batch_other_policy, batchMetadataPolicy(config.stripMetadata)))
@@ -1293,6 +1359,8 @@ internal fun AttachmentBatchReviewSheet(
         }
     }
 }
+
+private fun requestHasPhoto(request: AttachmentBatchRequest): Boolean = request.files.any { it.mimeType?.startsWith("image/", ignoreCase = true) == true }
 
 @Composable
 private fun batchMetadataPolicy(strip: Boolean): String = stringResource(if (strip) R.string.upload_batch_policy_strip else R.string.upload_batch_policy_original)
@@ -1634,27 +1702,18 @@ private fun SourceSheet(
     onFavoriteRecent: (UploadRecord, Boolean) -> Unit,
     onClearHistory: () -> Unit,
 ) {
+    var librarySelected by rememberSaveable { mutableStateOf(false) }
+    val library = !imageOnly && librarySelected
     var query by rememberSaveable { mutableStateOf("") }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    val libraryState = rememberLazyListState()
     val displayedUploads =
-        remember(recent, query, favoritesOnly, imageOnly) {
-            if (imageOnly) {
-                recent.filter { it.mimeType?.startsWith("image/") == true }
-            } else {
-                val term = UCharacter.foldCase(query.trim(), true)
-                if (term.isEmpty() && !favoritesOnly) {
-                    recent
-                } else {
-                    recent.filter { record ->
-                        if (favoritesOnly && !record.favorite) return@filter false
-                        term.isEmpty() ||
-                            UCharacter.foldCase(record.displayName, true).contains(term) ||
-                            UCharacter.foldCase(record.url, true).contains(term)
-                    }
-                }
-            }
+        when {
+            imageOnly -> remember(recent) { recent.filter { it.mimeType?.startsWith("image/") == true } }
+            library -> remember(recent, query, favoritesOnly) { filterUploads(recent, query, favoritesOnly) }
+            else -> emptyList()
         }
-    val canClearRecents = remember(recent) { recent.any { !it.favorite } }
+    val canClearRecents = (imageOnly || library) && remember(recent) { recent.any { !it.favorite } }
     var confirmClearHistory by remember { mutableStateOf(false) }
     if (confirmClearHistory) {
         AlertDialog(
@@ -1686,151 +1745,329 @@ private fun SourceSheet(
         modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("attachment_source_sheet"),
     ) {
         SheetSystemBars()
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().testTag("attachment_source_list"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            item {
-                Column {
-                    Text(stringResource(R.string.upload_add_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
-                    Text(stringResource(R.string.upload_add_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SourceCard(Icons.Outlined.Image, stringResource(R.string.upload_photo), stringResource(R.string.upload_photo_desc), true, onPhoto, Modifier.weight(1f))
-                        SourceCard(
-                            Icons.Outlined.AttachFile,
-                            stringResource(if (imageOnly) R.string.avatar_image_file else R.string.upload_file),
-                            stringResource(if (imageOnly) R.string.avatar_image_file_desc else R.string.upload_file_desc),
-                            true,
-                            onFile,
-                            Modifier.weight(1f),
-                        )
-                    }
-                    if (directFileTransferAvailable && !imageOnly) {
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SourceCard(
-                                Icons.Outlined.Lock,
-                                stringResource(R.string.dcc_send_file),
-                                stringResource(R.string.dcc_send_file_desc),
-                                true,
-                                onDirectFile,
-                                Modifier.weight(1f),
-                            )
-                            Spacer(Modifier.weight(1f))
-                        }
-                    }
-                    if (!imageOnly) {
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SourceCard(Icons.Outlined.Description, stringResource(R.string.upload_draft), stringResource(R.string.upload_draft_desc), currentDraft.isNotBlank(), onCurrentDraft, Modifier.weight(1f))
-                            SourceCard(Icons.Outlined.Edit, stringResource(R.string.upload_text), stringResource(R.string.upload_text_desc), true, onNewText, Modifier.weight(1f))
-                        }
-                    }
-                }
+        val size = if (imageOnly) Modifier else Modifier.height(if (directFileTransferAvailable) 460.dp else 380.dp)
+        BoxWithConstraints(Modifier.fillMaxWidth().imePadding().then(size)) {
+            val scale = LocalDensity.current.fontScale
+            val stack = maxWidth < 304.dp * scale
+            val pinHeader = !imageOnly && maxWidth >= 224.dp * scale && maxHeight >= 220.dp * scale
+            val header: @Composable () -> Unit = {
+                SourceHeader(imageOnly, library, onSelect = { librarySelected = it })
             }
-            if (!imageOnly || displayedUploads.isNotEmpty()) {
-                item {
-                    Row(
-                        modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(if (imageOnly) Icons.Outlined.History else Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            stringResource(if (imageOnly) R.string.upload_recent else R.string.upload_library),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier =
-                                Modifier
-                                    .semantics { heading() }
-                                    .then(if (imageOnly) Modifier else Modifier.testTag("attachment_upload_library")),
-                        )
-                    }
-                }
-            }
-            if (!imageOnly) {
-                item {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().testTag("attachment_upload_search"),
-                        label = { Text(stringResource(R.string.upload_library_search)) },
-                        singleLine = true,
-                    )
-                }
-            }
-            if (!imageOnly || displayedUploads.isNotEmpty()) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (!imageOnly) {
-                            FilterChip(
-                                selected = favoritesOnly,
-                                onClick = { favoritesOnly = !favoritesOnly },
-                                label = { Text(stringResource(R.string.upload_library_favorites)) },
-                                modifier = Modifier.heightIn(min = 48.dp).testTag("attachment_upload_favorites"),
-                            )
-                        }
-                        TextButton(
-                            colors = readableTextButtonColors(),
-                            enabled = canClearRecents,
-                            onClick = { confirmClearHistory = true },
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("attachment_clear_history"),
-                        ) {
-                            Text(stringResource(R.string.upload_clear_recents))
-                        }
-                    }
-                }
-                if (!imageOnly && displayedUploads.isEmpty()) {
+            Column {
+                if (pinHeader) header()
+                LazyColumn(
+                    state = if (library && recent.isNotEmpty()) libraryState else rememberLazyListState(),
+                    modifier = Modifier.fillMaxWidth().testTag("attachment_source_list"),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
                     item {
+                        if (!pinHeader) header()
+                        if (library) {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("attachment_upload_search"),
+                                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                                label = { Text(stringResource(R.string.upload_library_search)) },
+                                singleLine = true,
+                            )
+                        } else {
+                            NewAttachmentSources(
+                                imageOnly = imageOnly,
+                                stack = stack,
+                                onPhoto = onPhoto,
+                                onFile = onFile,
+                                onNewText = onNewText,
+                                hasDraft = currentDraft.isNotBlank(),
+                                onCurrentDraft = onCurrentDraft,
+                                onDirectFile = onDirectFile.takeIf { directFileTransferAvailable },
+                            )
+                        }
+                    }
+                    if (imageOnly && displayedUploads.isNotEmpty()) {
+                        item {
+                            Row(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(Icons.Outlined.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    stringResource(R.string.upload_recent),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.semantics { heading() },
+                                )
+                            }
+                            TextButton(
+                                colors = readableTextButtonColors(),
+                                enabled = canClearRecents,
+                                onClick = { confirmClearHistory = true },
+                                modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp).testTag("attachment_clear_history"),
+                            ) {
+                                Text(stringResource(R.string.upload_clear_recents))
+                            }
+                        }
+                    }
+                    if (library) {
+                        item {
+                            UploadLibraryActions(
+                                favoritesOnly = favoritesOnly,
+                                onToggleFavorites = { favoritesOnly = !favoritesOnly },
+                                canClearRecents = canClearRecents,
+                                onClear = { confirmClearHistory = true },
+                            )
+                        }
+                        if (displayedUploads.isEmpty()) {
+                            item {
+                                Text(
+                                    stringResource(if (recent.isEmpty()) R.string.upload_library_empty else R.string.upload_library_no_results),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("attachment_upload_empty"),
+                                )
+                            }
+                        }
+                    }
+                    itemsIndexed(displayedUploads, key = { _, record -> record.url }) { index, record ->
+                        val top = if (index == 0) 16.dp else 0.dp
+                        val bottom = if (index == displayedUploads.lastIndex) 16.dp else 0.dp
+                        Column(
+                            Modifier
+                                .padding(horizontal = 16.dp)
+                                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                                .background(MaterialTheme.colorScheme.surfaceContainer),
+                        ) {
+                            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                            RecentUploadRow(
+                                record = record,
+                                insertLabel = stringResource(if (imageOnly) R.string.avatar_url_save else R.string.upload_insert_link),
+                                stack = stack,
+                                onInsert = onInsertRecent,
+                                onCopy = onCopyRecent,
+                                onDelete = onDeleteRecent,
+                                onFavorite = if (imageOnly) null else onFavoriteRecent,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun filterUploads(
+    recent: List<UploadRecord>,
+    query: String,
+    favoritesOnly: Boolean,
+): List<UploadRecord> {
+    val term = UCharacter.foldCase(query.trim(), true)
+    if (term.isEmpty() && !favoritesOnly) return recent
+    return recent.filter { record ->
+        if (favoritesOnly && !record.favorite) return@filter false
+        term.isEmpty() ||
+            UCharacter.foldCase(record.displayName, true).contains(term) ||
+            UCharacter.foldCase(record.url, true).contains(term)
+    }
+}
+
+@Composable
+private fun SourceHeader(
+    imageOnly: Boolean,
+    library: Boolean,
+    onSelect: (Boolean) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.upload_add_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = scheme.readableForeground(scheme.primary, scheme.surfaceContainerLow),
+            modifier = Modifier.semantics { heading() },
+        )
+        if (!imageOnly) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .background(scheme.surfaceContainerHigh, MotdShapes.pill)
+                    .padding(4.dp)
+                    .selectableGroup()
+                    .twoStepTrack(second = library, durationMillis = 180, active = scheme.secondaryContainer),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                repeat(2) { index ->
+                    val isLibrary = index == 1
+                    val selected = library == isLibrary
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
+                            .clip(MotdShapes.pill)
+                            .selectable(selected, role = Role.Tab) { onSelect(isLibrary) }
+                            .testTag(if (isLibrary) "attachment_upload_library" else "attachment_source_new")
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
-                            stringResource(if (recent.isEmpty()) R.string.upload_library_empty else R.string.upload_library_no_results),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 8.dp).testTag("attachment_upload_empty"),
+                            stringResource(if (isLibrary) R.string.upload_library else R.string.upload_source_new),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
             }
-            items(displayedUploads, key = { it.url }) { record ->
-                RecentUploadRow(
-                    record = record,
-                    insertLabel = stringResource(if (imageOnly) R.string.avatar_url_save else R.string.upload_insert_link),
-                    onInsert = onInsertRecent,
-                    onCopy = onCopyRecent,
-                    onDelete = onDeleteRecent,
-                    onFavorite = if (imageOnly) null else onFavoriteRecent,
-                )
-            }
-            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 }
 
 @Composable
-private fun SourceCard(
+private fun NewAttachmentSources(
+    imageOnly: Boolean,
+    stack: Boolean,
+    onPhoto: () -> Unit,
+    onFile: () -> Unit,
+    onNewText: () -> Unit,
+    hasDraft: Boolean,
+    onCurrentDraft: () -> Unit,
+    onDirectFile: (() -> Unit)?,
+) {
+    val group = Modifier.clip(MotdShapes.bubble).background(MaterialTheme.colorScheme.surfaceContainer)
+    val choices: @Composable (Modifier) -> Unit = { modifier ->
+        SourceAction(
+            Icons.Outlined.Image,
+            R.string.upload_photo,
+            R.string.upload_source_photo,
+            "attachment_source_photo",
+            onPhoto,
+            modifier.then(group),
+            tile = !stack,
+        )
+        SourceAction(
+            Icons.Outlined.AttachFile,
+            if (imageOnly) R.string.avatar_image_file else R.string.upload_file,
+            if (imageOnly) R.string.avatar_image_file_desc else R.string.upload_source_file,
+            "attachment_source_file",
+            onFile,
+            modifier.then(group),
+            tile = !stack,
+        )
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (stack) {
+            choices(Modifier.fillMaxWidth())
+        } else {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                choices(Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+        if (!imageOnly) {
+            Column(group) {
+                SourceAction(Icons.Outlined.Edit, R.string.upload_text, R.string.upload_text_desc, "attachment_source_text", onNewText)
+                HorizontalDivider(Modifier.padding(start = 60.dp, end = 12.dp))
+                SourceAction(
+                    Icons.Outlined.Description,
+                    R.string.upload_draft,
+                    if (hasDraft) R.string.upload_draft_desc else R.string.upload_source_empty_draft,
+                    "attachment_source_draft",
+                    onCurrentDraft,
+                    enabled = hasDraft,
+                )
+            }
+            if (onDirectFile != null) {
+                SourceAction(Icons.Filled.UploadFile, R.string.dcc_send_file, R.string.upload_source_direct_warning, "attachment_source_direct", onDirectFile, group)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourceAction(
     icon: ImageVector,
-    title: String,
-    subtitle: String,
-    enabled: Boolean,
+    title: Int,
+    subtitle: Int,
+    tag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tile: Boolean = false,
 ) {
-    Card(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.heightIn(min = 108.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    val scheme = MaterialTheme.colorScheme
+    val action = modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick).testTag(tag)
+    val leading: @Composable () -> Unit = {
+        Box(
+            Modifier.size(36.dp).background(if (enabled) scheme.primaryContainer else scheme.surfaceContainerHigh, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = if (enabled) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
+        }
+    }
+    val labels: @Composable () -> Unit = {
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (enabled) scheme.onSurface else scheme.onSurface.copy(alpha = 0.38f),
+        )
+        Text(stringResource(subtitle), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+    }
+    if (tile) {
+        Column(action.padding(12.dp)) {
+            leading()
+            Spacer(Modifier.height(4.dp))
+            labels()
+        }
+    } else {
+        Row(
+            action.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            leading()
+            Column(Modifier.weight(1f)) { labels() }
+            if (enabled) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = scheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun UploadLibraryActions(
+    favoritesOnly: Boolean,
+    onToggleFavorites: () -> Unit,
+    canClearRecents: Boolean,
+    onClear: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(icon, null, tint = if (enabled) MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, minimumContrast = 3.0) else MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FilterChip(
+            selected = favoritesOnly,
+            onClick = onToggleFavorites,
+            leadingIcon = { Icon(if (favoritesOnly) Icons.Filled.Star else Icons.Outlined.StarBorder, null, Modifier.size(18.dp)) },
+            label = { Text(stringResource(R.string.upload_library_favorites)) },
+            shape = MotdShapes.pill,
+            modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp).testTag("attachment_upload_favorites"),
+        )
+        Box {
+            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp).testTag("attachment_upload_more")) {
+                Icon(Icons.Filled.MoreVert, stringResource(R.string.chatlist_views_actions, stringResource(R.string.upload_library)))
+            }
+            DropdownMenu(menuOpen, { menuOpen = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.upload_clear_recents)) },
+                    onClick = {
+                        menuOpen = false
+                        onClear()
+                    },
+                    enabled = canClearRecents,
+                    modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("attachment_clear_history"),
+                    leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                )
+            }
         }
     }
 }
@@ -1839,102 +2076,121 @@ private fun SourceCard(
 private fun RecentUploadRow(
     record: UploadRecord,
     insertLabel: String,
+    stack: Boolean,
     onInsert: (UploadRecord) -> Unit,
     onCopy: (UploadRecord) -> Unit,
     onDelete: (UploadRecord) -> Unit,
     onFavorite: ((UploadRecord, Boolean) -> Unit)?,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    ListItem(
-        colors =
-            androidx.compose.material3.ListItemDefaults
-                .colors(containerColor = Color.Transparent),
-        headlineContent = { Text(record.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                MetadataPill(
-                    stringResource(
-                        R.string.upload_metadata,
-                        record.mimeType ?: stringResource(R.string.upload_type_unknown),
-                        record.sizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.upload_size_unknown),
-                    ),
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = insertLabel, role = Role.Button) { onInsert(record) }
+            .testTag("attachment_recent_row")
+            .heightIn(min = 64.dp)
+            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        UploadRecordPreview(record, Modifier.size(44.dp).clip(MotdShapes.compact))
+        Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                record.displayName,
+                style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val host = remember(record.url) { Uri.parse(record.url).host?.takeIf(String::isNotBlank) }
+            Text(
+                stringResource(
+                    R.string.upload_library_metadata,
+                    uploadTypeLabel(record.mimeType),
+                    record.sizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.upload_size_unknown),
+                    host ?: chatAttachmentBackendLabel(record.backend),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+            record.preview?.durationMillis?.let { duration ->
+                Text(
+                    formatAudioDuration(duration),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.background(scheme.surfaceContainerHigh, MotdShapes.tag).padding(horizontal = 6.dp, vertical = 2.dp).testTag("attachment_recent_duration"),
                 )
-                Text(chatAttachmentBackendLabel(record.backend), style = MaterialTheme.typography.labelMedium)
-                record.preview?.durationMillis?.let { duration ->
-                    Text(
-                        formatAudioDuration(duration),
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.testTag("attachment_recent_duration"),
-                    )
-                }
-                record.preview?.textSnippet?.let { snippet ->
-                    androidx.compose.material3.Text(
-                        text = snippet,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("attachment_recent_text"),
-                    )
-                }
             }
-        },
-        leadingContent = { UploadRecordPreview(record, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp))) },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onFavorite != null) {
-                    val favoriteLabel = stringResource(R.string.upload_library_favorite, record.displayName)
-                    IconToggleButton(
-                        checked = record.favorite,
-                        onCheckedChange = { onFavorite(record, it) },
-                        modifier =
-                            Modifier
-                                .size(48.dp)
-                                .semantics { contentDescription = favoriteLabel }
-                                .testTag("attachment_recent_favorite"),
-                    ) {
-                        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                            Icon(if (record.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, null)
-                            if (record.favorite) {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = null,
-                                    modifier =
-                                        Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .size(16.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer),
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                            }
-                        }
-                    }
-                }
-                Box {
-                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp).testTag("attachment_recent_more")) {
-                        Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more))
-                    }
-                    DropdownMenu(menuOpen, { menuOpen = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        DropdownMenuItem({ Text(insertLabel) }, {
-                            menuOpen = false
-                            onInsert(record)
-                        }, leadingIcon = { Icon(Icons.Outlined.InsertLink, null) })
-                        DropdownMenuItem({ Text(stringResource(R.string.upload_copy_link)) }, {
-                            menuOpen = false
-                            onCopy(record)
-                        }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) })
-                        if (record.deletionToken != null) {
-                            DropdownMenuItem({ Text(stringResource(R.string.action_delete)) }, {
-                                menuOpen = false
-                                onDelete(record)
-                            }, leadingIcon = { Icon(Icons.Filled.Delete, null) })
+            record.preview?.textSnippet?.let { snippet ->
+                androidx.compose.material3.Text(
+                    text = snippet,
+                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("attachment_recent_text"),
+                )
+            }
+        }
+        val actions: @Composable () -> Unit = {
+            if (onFavorite != null) {
+                val favoriteLabel = stringResource(R.string.upload_library_favorite, record.displayName)
+                IconToggleButton(
+                    checked = record.favorite,
+                    onCheckedChange = { onFavorite(record, it) },
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .semantics { contentDescription = favoriteLabel }
+                            .testTag("attachment_recent_favorite"),
+                ) {
+                    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                        Icon(if (record.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, null)
+                        if (record.favorite) {
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.align(Alignment.BottomEnd).size(16.dp).background(scheme.primaryContainer, CircleShape),
+                                tint = scheme.onPrimaryContainer,
+                            )
                         }
                     }
                 }
             }
-        },
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = insertLabel) { onInsert(record) }.testTag("attachment_recent_row"),
-    )
+            Box {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp).testTag("attachment_recent_more")) {
+                    Icon(Icons.Filled.MoreVert, stringResource(R.string.chatlist_views_actions, record.displayName))
+                }
+                DropdownMenu(menuOpen, { menuOpen = false }, containerColor = scheme.surfaceContainerLow) {
+                    DropdownMenuItem({ Text(insertLabel) }, {
+                        menuOpen = false
+                        onInsert(record)
+                    }, leadingIcon = { Icon(Icons.Outlined.InsertLink, null) })
+                    DropdownMenuItem({ Text(stringResource(R.string.upload_copy_link)) }, {
+                        menuOpen = false
+                        onCopy(record)
+                    }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) })
+                    if (record.deletionToken != null) {
+                        DropdownMenuItem({ Text(stringResource(R.string.action_delete)) }, {
+                            menuOpen = false
+                            onDelete(record)
+                        }, leadingIcon = { Icon(Icons.Filled.Delete, null) })
+                    }
+                }
+            }
+        }
+        if (stack) Column { actions() } else actions()
+    }
+}
+
+@Composable
+private fun uploadTypeLabel(mimeType: String?): String {
+    if (mimeType.isNullOrBlank()) return stringResource(R.string.upload_type_unknown)
+    return when (mimeType.substringBefore('/')) {
+        "image" -> stringResource(R.string.upload_type_photo)
+        "audio" -> stringResource(R.string.audio_details_title)
+        "video" -> stringResource(R.string.upload_library_video)
+        "text" -> stringResource(R.string.gesture_editor_field_text)
+        else -> remember(mimeType) { MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)?.uppercase() ?: mimeType }
+    }
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -1981,6 +2237,7 @@ internal fun ConfirmationSheet(
     onKeepOriginal: (() -> Unit)? = null,
     originalSizeIsLowerBound: Boolean = false,
     checkingVideoSize: Boolean = false,
+    onEditImage: (() -> Unit)? = null,
 ) {
     val sourceUri =
         when (source) {
@@ -1989,7 +2246,11 @@ internal fun ConfirmationSheet(
             else -> null
         }
     val unsupportedUri = sourceUri != null && !sourceUri.isHostedAttachmentUri()
-    val preview = (source as? AttachmentSource.LocalFile)?.reviewedImage?.let { Uri.fromFile(it.file) }
+    val snapshot = (source as? AttachmentSource.LocalFile)?.reviewedImage
+    val preview = remember(snapshot) { snapshot?.let { Uri.fromFile(it.file) } }
+    val edited = snapshot?.edited == true
+    val edit = onEditImage?.takeIf { snapshot?.supportsEditing == true }
+    var previewLoaded by remember(source) { mutableStateOf(false) }
     val isUnreviewedImage =
         source is AttachmentSource.Photo ||
             (source is AttachmentSource.Document && source.mimeType?.startsWith("image/", ignoreCase = true) == true) ||
@@ -2023,21 +2284,53 @@ internal fun ConfirmationSheet(
                 Spacer(Modifier.height(12.dp))
                 if (unsupportedUri) Text(stringResource(R.string.settings_local_media_required), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("attachment_thumbnail_error"))
                 if (preview != null && !previewFailed) {
+                    val context = LocalContext.current
                     AsyncImage(
-                        model = preview,
+                        model =
+                            remember(context, preview) {
+                                ImageRequest
+                                    .Builder(context)
+                                    .data(preview)
+                                    .networkCachePolicy(CachePolicy.DISABLED)
+                                    .memoryCachePolicy(CachePolicy.DISABLED)
+                                    .diskCachePolicy(CachePolicy.DISABLED)
+                                    .crossfade(false)
+                                    .build()
+                            },
                         contentDescription = stringResource(R.string.upload_review_image),
                         onError = { previewFailed = true },
-                        onSuccess = { previewFailed = false },
+                        onSuccess = { previewLoaded = true },
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
-                                .clip(RoundedCornerShape(20.dp))
                                 .clickable(role = Role.Button) { reviewing = true }
                                 .testTag("attachment_thumbnail"),
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                     )
-                    Spacer(Modifier.height(12.dp))
+                }
+                if (preview != null) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(if (edited) R.string.image_edit_edited else R.string.image_edit_original),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.weight(1f).testTag(if (edited) "attachment_edited" else "attachment_original"),
+                        )
+                        if (edit != null) {
+                            TextButton(
+                                onClick = edit,
+                                colors = readableTextButtonColors(),
+                                modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp).testTag("attachment_edit_image"),
+                            ) {
+                                Icon(Icons.Outlined.Edit, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.image_edit_title))
+                            }
+                        }
+                    }
+                    if (onEditImage != null && edit == null) {
+                        Text(stringResource(R.string.image_edit_unavailable), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 if (previewFailed) Text(stringResource(R.string.settings_local_image_preview_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("attachment_thumbnail_error"))
                 AttachmentMetadata(source, originalSizeIsLowerBound)
@@ -2089,7 +2382,7 @@ internal fun ConfirmationSheet(
                     Spacer(Modifier.height(8.dp))
                 }
                 UploadPrivacyCard(config)
-                if (source !is AttachmentSource.Text) {
+                if (source !is AttachmentSource.Text && !edited) {
                     val stripMetadata = config.stripsHostedUploadMetadata(source)
                     val image = source.isHostedImage()
                     SwitchRow(
@@ -2136,7 +2429,7 @@ internal fun ConfirmationSheet(
                     onClick = onUpload,
                     enabled =
                         !checkingVideoSize && !sojuUnavailable && !customUnavailable && !unsupportedUri && !isUnreviewedImage &&
-                            (oversizedBytes == null || compressedReady),
+                            (!edited || (previewLoaded && !previewFailed)) && (oversizedBytes == null || compressedReady),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("attachment_upload"),
                 ) {
                     Icon(Icons.Outlined.CloudUpload, null)
@@ -2149,7 +2442,7 @@ internal fun ConfirmationSheet(
         }
     }
     if (reviewing && preview != null) {
-        LocalImageReviewDialog(preview, onDismiss = { reviewing = false })
+        LocalImageReviewDialog(preview, onDismiss = { reviewing = false }, onEdit = edit)
     }
 }
 
@@ -2312,7 +2605,8 @@ private fun UploadPrivacyCard(config: PasteBackendConfig) {
     val safe =
         config.backend == AttachmentBackend.CNET ||
             config.backend == AttachmentBackend.SOJU_FILEHOST ||
-            (config.protocol == io.github.trevarj.motd.attachment.PasteProtocol.MULTIPART_0X0 && config.secretUrl)
+            // x0.at ignores secret-link requests; never suggest its URL is private.
+            (config.protocol == io.github.trevarj.motd.attachment.PasteProtocol.MULTIPART_0X0 && config.backend != AttachmentBackend.X0_AT && config.secretUrl)
     val semanticColors = LocalMotdSemanticColors.current
     Surface(
         shape = RoundedCornerShape(18.dp),

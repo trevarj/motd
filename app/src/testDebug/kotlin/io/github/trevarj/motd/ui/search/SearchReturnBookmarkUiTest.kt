@@ -33,10 +33,12 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.SearchHit
 import io.github.trevarj.motd.irc.ext.SearchResultKind
+import io.github.trevarj.motd.ui.chat.ChatReturnAnchor
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -93,6 +95,30 @@ class SearchReturnBookmarkUiTest {
             }
         }
         notch.assertDoesNotExist()
+    }
+
+    @Test
+    fun onlyLocalHitsInTheLaunchingRoomInheritReadingGeometry() {
+        search(SearchUiState())
+        val source = compose.runOnIdle { checkNotNull(nav.currentBackStackEntry) }
+        val anchor = ChatReturnAnchor(roomId = 1, eventId = 77, offset = 19)
+        compose.runOnIdle {
+            source.searchOrigin = anchor
+            nav.openLocalSearchHit(source, ChatRoute(1, jumpToEventId = 9))
+            assertEquals(anchor, nav.currentBackStackEntry?.searchOrigin)
+            nav.openLocalSearchHit(source, ChatRoute(2, jumpToEventId = 5))
+            assertEquals(9L, nav.currentBackStackEntry?.toRoute<ChatRoute>()?.jumpToEventId)
+            nav.popBackStack()
+        }
+        compose.runOnIdle {
+            nav.openLocalSearchHit(source, ChatRoute(2, jumpToEventId = 5))
+            assertNull(nav.currentBackStackEntry?.searchOrigin)
+            nav.popBackStack()
+        }
+        compose.runOnIdle {
+            nav.openLocalSearchHit(source, ChatRoute(1, jumpToMsgid = "server-hit"))
+            assertNull(nav.currentBackStackEntry?.searchOrigin)
+        }
     }
 
     @Test

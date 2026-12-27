@@ -73,6 +73,22 @@ internal fun resolveUiIcon(
     if (iconSet == UiIconSet.MATERIAL) return material
     val icon =
         when (material.name) {
+            "Outlined.PanTool" -> LucideIcon.HAND
+
+            "Outlined.Crop" -> LucideIcon.CROP
+
+            "Outlined.Rotate90DegreesCw" -> LucideIcon.ROTATE_CW
+
+            "Outlined.Category" -> LucideIcon.SHAPES
+
+            "Outlined.BlurOn" -> LucideIcon.BLEND
+
+            "Outlined.CropSquare" -> LucideIcon.SQUARE
+
+            "Outlined.Circle" -> LucideIcon.CIRCLE
+
+            "Outlined.NorthEast" -> LucideIcon.ARROW_UP_RIGHT
+
             "Outlined.Anchor",
             -> LucideIcon.ANCHOR
 

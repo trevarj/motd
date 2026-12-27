@@ -213,10 +213,17 @@ When **Show images and videos** is enabled, every direct image or video URL in a
 message gets an inline preview in message order, including repeated URLs.
 
 Image/link-preview visibility and automatic-loading settings for metered and
-unmetered connections still apply. When automatic loading is disabled, the
-download icon requests only that preview, not sibling images or link cards; it
-does not grant permission to bypass a proxy. Failed link previews can be retried
-after the route is repaired.
+unmetered connections still apply. Automatic loading pauses while roaming,
+when Android has not validated internet access, or when Android Data Saver
+restricts motd on a metered network. An unrestricted app exemption keeps
+your metered preference in effect. Battery Saver is a separate power control.
+
+In **Security & Privacy → Channel Auto-Load**, you can limit automatic image and video
+downloads in channel timelines by type and size per item. These extra limits
+do not apply to direct messages. Cached media stays visible. Tap to load
+just that item or play the video; this does not authorize sibling items or
+a direct connection. Failed link previews can be retried after the route is
+repaired. None of these settings changes IRC, push delivery or history sync.
 Explicitly opening a link in a browser or another app does not give that app
 motd's embedded proxy. Audio **Save** uses Android's DownloadManager, not the
 routed image-save path.

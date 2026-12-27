@@ -3782,7 +3782,7 @@ class EventProcessorTest {
             saved.setSaved(original.id, true)
             saved.setSaved(original.id, true)
             val snapshot = saved.observe().first().single()
-            assertEquals(SavedMessage(snapshot.id, "alice", "secret", 5_000L, 1_000L, "libera", "#chan"), snapshot)
+            assertEquals(SavedMessage(snapshot.id, "alice", "secret", 5_000L, 1_000L, "libera", "#chan", networkId, room.id), snapshot)
             assertEquals(SavedMessageSource(room.id, original.id, "SecretId", 1_000L), saved.resolveSource(snapshot.id))
 
             assertEquals(1, db.historyPruneDao().deleteOldest(room.id, 1_001L, presence = false, chunk = 1))
@@ -3850,16 +3850,18 @@ class EventProcessorTest {
             val rejoined = BufferStore(db).getOrCreate(networkId, "#chan", "#CHAN", BufferType.CHANNEL)
             assertNotEquals(room.id, rejoined.id)
             assertEquals(SavedMessageSource(rejoined.id, null, "channel-msg", 1_000L), saved.resolveSource(snapshot.id))
+            val rejoinedSnapshot = snapshot.copy(roomId = rejoined.id, conversationName = rejoined.displayName)
+            assertEquals(rejoinedSnapshot, saved.observe().first().single())
             processor.process(networkId, IrcEvent.HistoryBatch("#chan", listOf(chat)))
             val replayed = checkNotNull(db.messageDao().byMsgid(rejoined.id, "channel-msg"))
             assertEquals(replayed.id, saved.resolveSource(snapshot.id)?.eventId)
             assertTrue(saved.observeSaved(replayed.id).first())
             saved.setSaved(replayed.id, true)
-            assertEquals(snapshot, saved.observe().first().single())
+            assertEquals(rejoinedSnapshot, saved.observe().first().single())
 
             db.bufferDao().deleteBuffer(rejoined.id)
             processor.process(networkId, IrcEvent.MessageRedacted(ctx(), Prefix("oper"), "#CHAN", "channel-msg", null))
-            assertEquals(snapshot.copy(text = null), saved.observe().first().single())
+            assertEquals(snapshot.copy(roomId = rejoined.id, text = null), saved.observe().first().single())
             processor.process(networkId, chat)
             val nextRoom = checkNotNull(db.bufferDao().byName(networkId, "#chan"))
             assertEquals(MessageKind.REDACTED, db.messageDao().byMsgid(nextRoom.id, "channel-msg")?.kind)
@@ -3956,6 +3958,8 @@ class EventProcessorTest {
             assertEquals(MessageKind.REDACTED, db.messageDao().byId(original.id)?.kind)
             val snapshot = saved.observe().first().single()
             assertNull(snapshot.text)
+            assertEquals(renamed.id, snapshot.roomId)
+            assertEquals(renamed.displayName, snapshot.conversationName)
             assertEquals(renamed.id, saved.resolveSource(snapshot.id)?.bufferId)
         }
 

@@ -2,6 +2,8 @@ package io.github.trevarj.motd.ui.chatlist
 
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.db.ChatListSend
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.ChatViewActivity
 import io.github.trevarj.motd.data.prefs.ChatViewFolder
@@ -102,6 +104,22 @@ class ChatViewRulesTest {
         val triage = ChatViewRules(type = ChatViewType.CHANNELS, activity = ChatViewActivity.MENTIONS, mute = ChatViewMute.MUTED)
         assertEquals(listOf(mention), rows.filter(triage::matches))
         assertTrue(rows.none(triage.copy(mute = ChatViewMute.UNMUTED)::matches))
+    }
+
+    @Test
+    fun `drafts and unresolved sends are independent of unread mentions and ordering`() {
+        val queued = ChatListSend(5, 10, ComposerDelivery.QUEUED)
+        val waiting = channel.copy(pendingSend = queued)
+        val draft = dm.copy(hasDraft = true)
+        val uncertain = dm.copy(bufferId = 3, pendingSend = queued.copy(delivery = ComposerDelivery.UNCERTAIN))
+        val blocked = channel.copy(bufferId = 4, muted = true, pendingSend = queued.copy(delivery = ComposerDelivery.BLOCKED), hasDraft = true)
+        val rejected = channel.copy(bufferId = 5, pendingSend = queued.copy(delivery = null))
+        val rows = listOf(waiting, draft, uncertain, blocked, rejected)
+        assertSame(rows, BuiltInChatView.ALL.rules.orderRows(rows, Locale.ROOT))
+        assertEquals(listOf(draft, blocked), rows.filter(BuiltInChatView.DRAFTS.rules::matches))
+        assertEquals(listOf(uncertain, blocked, rejected), rows.filter(BuiltInChatView.NEEDS_SENDING_ATTENTION.rules::matches))
+        assertTrue(rows.none(BuiltInChatView.NEEDS_ATTENTION.rules::matches))
+        assertTrue(rows.none(BuiltInChatView.UNREAD.rules::matches))
     }
 
     @Test

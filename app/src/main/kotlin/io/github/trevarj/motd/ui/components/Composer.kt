@@ -9,7 +9,6 @@ import android.window.OnBackInvokedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
@@ -31,7 +30,6 @@ import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -132,7 +130,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -523,27 +520,6 @@ internal fun Modifier.composerAutocompleteClick(onClick: () -> Unit): Modifier {
         clickable { if (canPick()) onClick() }
     } else {
         semantics { hideFromAccessibility() }
-    }
-}
-
-private val SendPressure = CubicBezierEasing(0.21f, 0.48f, 0.28f, 1f)
-private val SendDepress = tween<Float>(83, easing = SendPressure)
-private val SendRelease = tween<Float>(100, easing = SendPressure)
-
-@Composable
-private fun Modifier.sendPressure(
-    interactions: MutableInteractionSource,
-    enabled: Boolean,
-): Modifier {
-    if (!enabled) return this
-    val pressed by interactions.collectIsPressedAsState()
-    val faceScale by animateFloatAsState(if (pressed) 0.9f else 1f, if (pressed) SendDepress else SendRelease, label = "send_pressure")
-    return drawWithContent {
-        if (faceScale == 1f) {
-            drawContent()
-        } else {
-            scale(faceScale) { this@drawWithContent.drawContent() }
-        }
     }
 }
 
@@ -1574,7 +1550,7 @@ fun Composer(
                                 }
                             }
                         },
-                    ).sendPressure(interactionSource, motionEnabled && canSend)
+                    ).pressFeedback(interactionSource, motionEnabled && canSend)
             } else if (active) {
                 val interactionSource = remember { MutableInteractionSource() }
                 var pressedKey by remember { mutableIntStateOf(KeyEvent.KEYCODE_UNKNOWN) }
@@ -1985,13 +1961,19 @@ fun Composer(
                 if (!floatingPill && !dictating) {
                     HorizontalDivider(modifier = returningPill, thickness = Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
                 }
+                val showingReply = replyVisible && reply != null
+                val replyExitSize =
+                    remember(showingReply) {
+                        if (!showingReply && sendTravel?.releasingReply == true) MotdMotion.microSize else MotdMotion.contentSize
+                    }
                 AnimatedVisibility(
-                    visible = replyVisible && reply != null,
+                    visible = showingReply,
                     modifier =
                         (if (toolsRegion != null && floatingPill) Modifier.offset { IntOffset(0, -ribbon.lift(this)) } else Modifier)
+                            .reserveComposerJumpLane(jumpDock?.reveal)
                             .then(if (sendTravel == null) Modifier else Modifier.onSizeChanged { sendTravel.replyHeightPx = it.height }),
                     enter = expandVertically(animationSpec = MotdMotion.contentSize) + fadeIn(MotdMotion.fadeIn),
-                    exit = shrinkVertically(animationSpec = MotdMotion.contentSize) + fadeOut(MotdMotion.microFadeOut),
+                    exit = shrinkVertically(animationSpec = replyExitSize) + fadeOut(MotdMotion.microFadeOut),
                 ) {
                     if (sendTravel != null) {
                         DisposableEffect(sendTravel) { onDispose { sendTravel.replyHeightPx = 0 } }
@@ -3371,7 +3353,7 @@ private fun ReplyBar(
             if (adjustPaletteReadability) ensureContrast(bodyInk, listOf(fill), MESSAGE_TEXT_CONTRAST) else bodyInk
         }
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 68.dp, top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp).testTag("chat_composer_reply_bar"),
         shape = MotdShapes.card,
         color = fill,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,

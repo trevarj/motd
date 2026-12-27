@@ -8,11 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
@@ -21,18 +22,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,23 +44,26 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.AUTO_COMPACT_MB_CHOICES
+import io.github.trevarj.motd.data.prefs.HistoryPolicy
 import io.github.trevarj.motd.data.prefs.HistoryRetention
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
-import io.github.trevarj.motd.data.prefs.MIN_CUSTOM_RETENTION_ROWS
-import io.github.trevarj.motd.data.prefs.QUERY_RETENTION_MULTIPLIER
 import io.github.trevarj.motd.data.prefs.Settings
-import io.github.trevarj.motd.data.prefs.channelRetentionRows
-import io.github.trevarj.motd.data.sync.DatabaseProfile
+import io.github.trevarj.motd.data.prefs.historyPolicy
+import io.github.trevarj.motd.data.sync.HistoryAction
+import io.github.trevarj.motd.data.sync.HistoryMaintenance
+import io.github.trevarj.motd.data.sync.HistoryMeasurement
+import io.github.trevarj.motd.data.sync.HistoryPhase
+import io.github.trevarj.motd.data.sync.HistoryProgress
+import io.github.trevarj.motd.data.sync.HistoryResult
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.historySyncModeLabel
 import io.github.trevarj.motd.ui.nav.SettingsTarget
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.MotdTheme
-import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
-import java.text.DecimalFormatSymbols
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
-import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 @Composable
@@ -66,78 +73,134 @@ fun HistorySettingsScreen(
     viewModel: HistorySettingsViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val databaseSizeBytes by viewModel.databaseSizeBytes.collectAsStateWithLifecycle()
-    val databaseProfile by viewModel.databaseProfile.collectAsStateWithLifecycle()
-    val compacting by viewModel.compacting.collectAsStateWithLifecycle()
+    val measurement by viewModel.measurement.collectAsStateWithLifecycle()
+    val maintenance by viewModel.maintenance.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    // Resources rather than Context: the Compose lint (LocalContextGetResourceValueCall) is right
-    // that a LocalContext read inside an effect would not follow a configuration change.
     val resources = LocalResources.current
-    val compactFailed = stringResource(R.string.settings_database_compact_failed)
-    val syncWriteFailed = stringResource(R.string.settings_history_sync_write_failed)
-    LaunchedEffect(viewModel, resources, compactFailed) {
-        viewModel.databaseCompactEvents.collect { event ->
-            val message =
-                when (event) {
-                    is DatabaseCompactEvent.Compacted -> {
-                        resources.getString(R.string.settings_database_compacted, Formatter.formatFileSize(context, event.freedBytes))
-                    }
-
-                    DatabaseCompactEvent.Failed -> {
-                        compactFailed
-                    }
-                }
-            snackbarHostState.showSnackbar(message)
-        }
-    }
-    LaunchedEffect(viewModel, syncWriteFailed) {
-        viewModel.historySyncSaveErrors.collect {
-            snackbarHostState.showSnackbar(syncWriteFailed)
-        }
+    LaunchedEffect(viewModel, resources) {
+        viewModel.saveErrors.collect { snackbarHostState.showSnackbar(resources.getString(it)) }
     }
     HistorySettingsContent(
         settings = settings,
-        databaseSizeBytes = databaseSizeBytes,
-        databaseProfile = databaseProfile,
+        measurement = measurement,
+        maintenance = maintenance,
         onBack = onBack,
-        onHistoryRetention = viewModel::setHistoryRetention,
+        onApply = viewModel::applyLimits,
         onHistorySyncMode = viewModel::setHistorySyncMode,
-        onHistoryRetentionCustomRows = viewModel::setHistoryRetentionCustomRows,
         onAutoCompactMb = viewModel::setAutoCompactMb,
         onCompactDatabase = viewModel::compactDatabase,
-        compacting = compacting,
+        onRetry = viewModel::retry,
+        onDismissResult = viewModel::dismiss,
+        onRefresh = viewModel::refresh,
         target = target,
         snackbarHostState = snackbarHostState,
     )
 }
 
 @Composable
-fun HistorySettingsContent(
-    settings: Settings,
-    databaseSizeBytes: Long,
-    databaseProfile: DatabaseProfile?,
+internal fun HistorySettingsContent(
+    settings: Settings?,
+    measurement: HistoryMeasurement?,
+    maintenance: HistoryMaintenance,
     onBack: () -> Unit,
-    onHistoryRetention: (HistoryRetention) -> Unit,
+    onApply: (HistoryPolicy) -> Boolean,
     onHistorySyncMode: (HistorySyncMode) -> Unit,
-    onHistoryRetentionCustomRows: (Int) -> Unit,
-    onCompactDatabase: () -> Unit,
-    onAutoCompactMb: (Int) -> Unit = {},
-    compacting: Boolean = false,
+    onAutoCompactMb: (Int) -> Unit,
+    onCompactDatabase: () -> Boolean,
+    onRetry: (HistoryResult) -> Boolean,
+    onDismissResult: (HistoryResult) -> Unit,
+    onRefresh: () -> Unit,
     target: SettingsTarget? = null,
     snackbarHostState: SnackbarHostState? = null,
 ) {
-    val context = LocalContext.current
-    var retentionSheetOpen by remember { mutableStateOf(false) }
-    var historySyncSheetOpen by remember { mutableStateOf(false) }
-    var autoCompactSheetOpen by remember { mutableStateOf(false) }
-    val effectiveRows = settings.channelRetentionRows
-    val databaseSize = Formatter.formatFileSize(context, databaseSizeBytes)
+    var retentionSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var historySyncSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var autoCompactSheetOpen by rememberSaveable { mutableStateOf(false) }
+    val progress = maintenance.progress
+    val running = progress != null
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+
+    fun showStatus() {
+        scope.launch { scroll.scrollTo(0) }
+    }
+
     SettingsScaffold(
         title = stringResource(R.string.settings_history),
         onBack = onBack,
         snackbarHostState = snackbarHostState,
+        scrollState = scroll,
     ) {
+        if (progress != null) {
+            HistoryRunning(progress)
+        } else {
+            maintenance.result?.let { result ->
+                HistoryOutcome(
+                    result = result,
+                    onRetry = {
+                        if (result.failure == HistoryPhase.SAVING) {
+                            retentionSheetOpen = true
+                        } else if (onRetry(result)) {
+                            showStatus()
+                        }
+                    },
+                    onDismiss = { onDismissResult(result) },
+                )
+            }
+        }
+        HistoryOverview(measurement, running, onRefresh)
+        if (settings == null) return@SettingsScaffold
+        val saved = settings.historyPolicy
+        SettingsGroup(title = stringResource(R.string.settings_local_history_section)) {
+            SettingsTarget(target?.name, SettingsTarget.HISTORY_RETENTION.name) { targetModifier ->
+                Box(targetModifier) {
+                    SettingsNavigationRow(
+                        icon = Icons.Outlined.History,
+                        title = stringResource(R.string.settings_history_retention),
+                        value = historyRetentionValue(settings),
+                        summary = if (progress?.action == HistoryAction.APPLY) phaseLabel(progress.phase) else retentionLimits(saved),
+                        enabled = !running,
+                        modifier = Modifier.testTag("settings_history_retention"),
+                        onClick = { retentionSheetOpen = true },
+                    )
+                }
+            }
+            if (saved.retention != HistoryRetention.OFF && !running) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    measurement?.profile?.let { profile ->
+                        RetentionPreview(remember(profile, saved) { profile.estimate(saved) }, saved = true)
+                    }
+                    Text(stringResource(R.string.history_local_only), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        SettingsGroup(title = stringResource(R.string.settings_history_maintenance_section)) {
+            SettingsTarget(target?.name, SettingsTarget.AUTO_COMPACT.name) { targetModifier ->
+                Box(targetModifier) {
+                    SettingsNavigationRow(
+                        icon = Icons.Outlined.Tune,
+                        title = stringResource(R.string.settings_auto_compact),
+                        value = autoCompactLabel(settings.autoCompactMb),
+                        summary = stringResource(R.string.settings_auto_compact_desc),
+                        modifier = Modifier.testTag("settings_auto_compact"),
+                        enabled = !running,
+                        onClick = { autoCompactSheetOpen = true },
+                    )
+                }
+            }
+            SettingsDivider()
+            SettingsTarget(target?.name, SettingsTarget.COMPACT_DATABASE.name) { targetModifier ->
+                Box(targetModifier) {
+                    SettingsActionRow(
+                        title = progress?.let { phaseLabel(it.phase) } ?: stringResource(R.string.settings_compact_database),
+                        summary = stringResource(R.string.history_compact_explanation),
+                        modifier = Modifier.testTag("settings_compact_database"),
+                        enabled = !running,
+                        onClick = { if (onCompactDatabase()) showStatus() },
+                    )
+                }
+            }
+        }
         SettingsGroup {
             SettingsTarget(
                 if (target == SettingsTarget.HISTORY) SettingsTarget.HISTORY_SYNC_MODE.name else target?.name,
@@ -155,91 +218,8 @@ fun HistorySettingsContent(
                 }
             }
         }
-        SettingsGroup(title = stringResource(R.string.settings_history_overview_section)) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                HistoryStorageMetric(
-                    label = stringResource(R.string.settings_history_db_size),
-                    value = databaseSize,
-                    modifier = Modifier.testTag("settings_history_db_size"),
-                )
-                HistoryStorageMetric(
-                    label = stringResource(R.string.settings_history_messages),
-                    value =
-                        if (databaseProfile == null) {
-                            stringResource(R.string.settings_retention_planner_analyzing)
-                        } else {
-                            formatSettingsCount(databaseProfile.totalRows)
-                        },
-                    modifier =
-                        Modifier.testTag("settings_history_messages").semantics {
-                            liveRegion = LiveRegionMode.Polite
-                        },
-                )
-                HistoryStorageMetric(
-                    label = stringResource(R.string.settings_history_projected),
-                    value =
-                        when {
-                            effectiveRows == null -> stringResource(R.string.settings_history_projected_off)
-                            databaseProfile == null -> "…"
-                            else -> Formatter.formatFileSize(context, databaseProfile.projectedBytes(effectiveRows))
-                        },
-                    modifier = Modifier.testTag("settings_history_projected"),
-                )
-            }
-        }
-        SettingsGroup(title = stringResource(R.string.settings_local_history_section)) {
-            SettingsNavigationRow(
-                icon = Icons.Outlined.History,
-                title = stringResource(R.string.settings_history_retention),
-                value = historyRetentionValue(settings),
-                summary = stringResource(R.string.settings_history_retention_desc),
-                modifier = Modifier.testTag("settings_history_retention"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.HISTORY_RETENTION.name,
-                onClick = { retentionSheetOpen = true },
-            )
-            RetentionPlanner(
-                profile = databaseProfile,
-                savedRows = effectiveRows,
-                onApply = onHistoryRetentionCustomRows,
-            )
-        }
-        SettingsGroup(title = stringResource(R.string.settings_history_maintenance_section)) {
-            SettingsNavigationRow(
-                icon = Icons.Outlined.Tune,
-                title = stringResource(R.string.settings_auto_compact),
-                value = autoCompactLabel(settings.autoCompactMb),
-                summary = stringResource(R.string.settings_auto_compact_desc),
-                modifier = Modifier.testTag("settings_auto_compact"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.AUTO_COMPACT.name,
-                onClick = { autoCompactSheetOpen = true },
-            )
-            SettingsDivider()
-            SettingsTarget(target?.name, SettingsTarget.COMPACT_DATABASE.name) { targetModifier ->
-                Box(targetModifier) {
-                    SettingsActionRow(
-                        title = stringResource(if (compacting) R.string.settings_compact_database_running else R.string.settings_compact_database),
-                        summary =
-                            if (compacting) {
-                                stringResource(R.string.settings_compact_database_running_desc)
-                            } else {
-                                stringResource(R.string.settings_compact_database_desc, databaseSize)
-                            },
-                        modifier =
-                            Modifier.testTag("settings_compact_database").semantics {
-                                liveRegion = LiveRegionMode.Polite
-                            },
-                        enabled = !compacting,
-                        onClick = onCompactDatabase,
-                    )
-                }
-            }
-        }
     }
+    if (settings == null) return
     if (historySyncSheetOpen) {
         HistorySyncModeSheet(
             selected = settings.historySyncMode,
@@ -250,7 +230,7 @@ fun HistorySettingsContent(
             tag = "settings_history_sync_sheet",
         )
     }
-    if (autoCompactSheetOpen) {
+    if (autoCompactSheetOpen && !running) {
         SingleChoiceSheet(
             title = stringResource(R.string.settings_auto_compact),
             selected = settings.autoCompactMb,
@@ -261,22 +241,71 @@ fun HistorySettingsContent(
         )
     }
     if (retentionSheetOpen) {
-        SingleChoiceSheet(
-            title = stringResource(R.string.settings_history_retention),
-            selected = settings.historyRetention,
-            options =
-                HistoryRetention.entries.map { retention ->
-                    ChoiceOption(
-                        retention,
-                        stringResource(historyRetentionLabel(retention)),
-                        summary = stringResource(historyRetentionDescription(retention)),
-                        tag = "settings_history_retention_${retention.name.lowercase()}",
-                    )
-                },
-            onSelect = onHistoryRetention,
-            onDismiss = { retentionSheetOpen = false },
-            tag = "settings_history_retention_sheet",
+        HistoryRetentionSheet(
+            saved = settings.historyPolicy,
+            failedDraft = maintenance.failedDraft,
+            measurement = measurement,
+            progress = progress,
+            onRefresh = onRefresh,
+            onApply = { policy ->
+                if (onApply(policy)) {
+                    retentionSheetOpen = false
+                    showStatus()
+                }
+            },
+            onDismiss = {
+                retentionSheetOpen = false
+                maintenance.result?.takeIf { it.failure == HistoryPhase.SAVING }?.let(onDismissResult)
+            },
         )
+    }
+}
+
+@Composable
+private fun HistoryOverview(
+    measurement: HistoryMeasurement?,
+    running: Boolean,
+    onRefresh: () -> Unit,
+) {
+    val context = LocalContext.current
+    SettingsGroup(title = stringResource(R.string.history_on_device)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (running && measurement != null) Text(stringResource(R.string.history_before_cleanup), style = MaterialTheme.typography.labelMedium)
+            val loading = stringResource(R.string.settings_retention_planner_analyzing)
+            HistoryStorageMetric(
+                label = stringResource(R.string.history_database_log),
+                value =
+                    when {
+                        measurement == null -> loading
+                        measurement.bytes == null -> stringResource(R.string.history_size_unavailable)
+                        else -> Formatter.formatFileSize(context, measurement.bytes)
+                    },
+                modifier = Modifier.testTag("settings_history_db_size"),
+            )
+            HistoryStorageMetric(
+                label = stringResource(R.string.settings_history_messages),
+                value =
+                    when {
+                        measurement == null -> loading
+                        measurement.profile == null -> stringResource(R.string.history_measure_failed)
+                        else -> formatSettingsCount(measurement.profile.totalRows)
+                    },
+                modifier = Modifier.testTag("settings_history_messages"),
+            )
+            if (!running && measurement != null && (measurement.profile == null || measurement.bytes == null)) {
+                RefreshMeasurement(onRefresh)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RefreshMeasurement(
+    onRefresh: () -> Unit,
+    tag: String = "settings_history_refresh",
+) {
+    TextButton(onClick = onRefresh, colors = readableTextButtonColors(), modifier = Modifier.testTag(tag)) {
+        Text(stringResource(R.string.action_refresh))
     }
 }
 
@@ -306,103 +335,126 @@ private fun HistoryStorageMetric(
     }
 }
 
-/**
- * Inline planner: either field drives the other through [DatabaseProfile] — a cap projects a
- * size, a size target solves for the cap — and Apply saves the cap as a custom retention. Nothing
- * is written while typing, so a half-entered number can never trigger a prune.
- */
 @Composable
-private fun RetentionPlanner(
-    profile: DatabaseProfile?,
-    savedRows: Int?,
-    onApply: (Int) -> Unit,
-) {
-    val locale = LocalResources.current.configuration.locales[0] ?: Locale.ROOT
-    val decimalSeparator = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
-    var rowsText by remember { mutableStateOf("") }
-    var sizeText by remember { mutableStateOf("") }
-    var dirty by remember { mutableStateOf(false) }
-    // A saved cap (Apply, a preset, Off) always re-syncs the fields; a new measurement only does so
-    // while the user is not mid-edit.
-    LaunchedEffect(savedRows) { dirty = false }
-    LaunchedEffect(profile, savedRows, dirty, locale) {
-        if (!dirty) {
-            rowsText = savedRows?.let { "%d".format(locale, it) }.orEmpty()
-            sizeText = if (profile != null && savedRows != null) megabytes(profile.projectedBytes(savedRows), locale) else ""
-        }
-    }
-    val rows = rowsText.toIntOrNull()?.coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
-            colors = readableOutlinedTextFieldColors(),
-            value = rowsText,
-            onValueChange = { text ->
-                dirty = true
-                rowsText = text.filter(Char::isDigit)
-                val cap = rowsText.toIntOrNull()
-                if (profile != null && cap != null) sizeText = megabytes(profile.projectedBytes(cap.coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS)), locale)
-            },
-            label = { Text(stringResource(R.string.settings_retention_rows_label)) },
-            singleLine = true,
-            enabled = profile != null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().testTag("settings_retention_rows_field"),
-        )
-        OutlinedTextField(
-            colors = readableOutlinedTextFieldColors(),
-            value = sizeText,
-            onValueChange = { text ->
-                dirty = true
-                sizeText = text
-                val target = parseMegabytes(text, decimalSeparator)
-                if (profile != null && target != null) {
-                    rowsText = "%d".format(locale, profile.channelRowsFor((target * MEGABYTE).toLong()).coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS))
-                }
-            },
-            label = { Text(stringResource(R.string.settings_retention_size_label)) },
-            singleLine = true,
-            enabled = profile != null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth().testTag("settings_retention_size_field"),
-        )
-        Text(
-            if (profile == null) {
-                stringResource(R.string.settings_retention_planner_analyzing)
-            } else {
-                stringResource(R.string.settings_retention_planner_note, QUERY_RETENTION_MULTIPLIER)
-            },
-            style = MaterialTheme.typography.bodySmall,
-        )
-        TextButton(
-            colors = readableTextButtonColors(),
-            onClick = {
-                rows?.let(onApply)
-                dirty = false
-            },
-            enabled = profile != null && dirty && rows != null && rows != savedRows,
-            modifier = Modifier.align(Alignment.End).testTag("settings_retention_apply"),
-        ) {
-            Text(stringResource(R.string.settings_history_apply))
+internal fun phaseLabel(phase: HistoryPhase): String =
+    stringResource(
+        when (phase) {
+            HistoryPhase.SAVING -> R.string.history_saving
+            HistoryPhase.PRUNING -> R.string.history_pruning
+            HistoryPhase.REWRITING -> R.string.settings_compact_database_running
+            HistoryPhase.CHECKPOINTING -> R.string.history_finishing
+        },
+    )
+
+@Composable
+private fun HistoryRunning(progress: HistoryProgress) {
+    val motion = LocalLottieMotionEnabled.current
+    SettingsGroup(modifier = Modifier.testTag("settings_history_running")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                phaseLabel(progress.phase),
+                style = MaterialTheme.typography.titleSmall,
+                modifier =
+                    Modifier.semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        if (!motion) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                    },
+            )
+            if (motion) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (progress.removed > 0) {
+                Text(pluralStringResource(R.plurals.history_removed_so_far, progress.removed.pluralCount(), formatSettingsCount(progress.removed)))
+            }
+            if (progress.phase == HistoryPhase.REWRITING || progress.phase == HistoryPhase.CHECKPOINTING) {
+                Text(stringResource(R.string.history_lock_notice), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
 
-private const val MEGABYTE = 1_000_000.0
+@Composable
+private fun HistoryOutcome(
+    result: HistoryResult,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val failure = result.failure
+    val headline =
+        when (failure) {
+            HistoryPhase.SAVING -> {
+                R.string.history_save_failed
+            }
 
-private fun megabytes(
-    bytes: Long,
-    locale: Locale,
-): String = "%.1f".format(locale, bytes / MEGABYTE)
+            HistoryPhase.PRUNING -> {
+                R.string.history_cleanup_failed
+            }
 
-internal fun parseMegabytes(
-    text: String,
-    decimalSeparator: Char = '.',
-): Double? =
-    buildString(text.length) {
-        for (char in text) {
-            append(if (char == decimalSeparator || char == ',') '.' else char.digitToIntOrNull()?.digitToChar() ?: char)
+            HistoryPhase.REWRITING -> {
+                R.string.history_rewrite_failed
+            }
+
+            HistoryPhase.CHECKPOINTING -> {
+                R.string.history_checkpoint_failed
+            }
+
+            null -> {
+                when {
+                    result.rewritten -> R.string.history_compacted
+                    result.action == HistoryAction.APPLY -> R.string.history_saved
+                    else -> R.string.history_cleaned
+                }
+            }
         }
-    }.toDoubleOrNull()
+    SettingsGroup(modifier = Modifier.testTag("settings_history_result")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(headline),
+                style = MaterialTheme.typography.titleSmall,
+                color = if (failure == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (failure != HistoryPhase.SAVING) {
+                if (result.action == HistoryAction.APPLY && headline != R.string.history_saved) Text(stringResource(R.string.history_saved))
+                Text(
+                    if (result.removed == 0L) {
+                        stringResource(R.string.history_nothing_removed)
+                    } else {
+                        pluralStringResource(R.plurals.history_removed, result.removed.pluralCount(), formatSettingsCount(result.removed))
+                    },
+                )
+                if (result.rewritten || result.removed > 0L) {
+                    val before = result.beforeBytes
+                    val after = result.afterBytes
+                    if (before != null && after != null) {
+                        Text(stringResource(R.string.history_size_change, Formatter.formatFileSize(context, before), Formatter.formatFileSize(context, after)))
+                        if (after >= before) Text(stringResource(R.string.history_no_reduction))
+                    } else {
+                        Text(stringResource(R.string.history_change_unknown))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (failure != null) {
+                    val retry =
+                        when (failure) {
+                            HistoryPhase.SAVING -> R.string.history_review_limits
+                            HistoryPhase.PRUNING -> R.string.history_retry_cleanup
+                            HistoryPhase.REWRITING -> R.string.history_retry_compaction
+                            HistoryPhase.CHECKPOINTING -> R.string.history_retry_checkpoint
+                        }
+                    TextButton(onClick = onRetry, colors = readableTextButtonColors(), modifier = Modifier.weight(1f).testTag("settings_history_retry")) {
+                        Text(stringResource(retry))
+                    }
+                }
+                TextButton(onClick = onDismiss, colors = readableTextButtonColors(), modifier = Modifier.testTag("settings_history_dismiss")) {
+                    Text(stringResource(R.string.action_dismiss))
+                }
+            }
+        }
+    }
+}
+
+internal fun Long.pluralCount(): Int = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
 @Composable
 internal fun formatSettingsCount(count: Number): String {
@@ -414,11 +466,14 @@ internal fun formatSettingsCount(count: Number): String {
 private fun autoCompactLabel(mb: Int): String = if (mb == 0) stringResource(R.string.settings_auto_compact_off) else stringResource(R.string.settings_auto_compact_threshold, mb)
 
 @Composable
-internal fun historyRetentionValue(settings: Settings): String =
-    if (settings.historyRetention == HistoryRetention.CUSTOM) {
-        stringResource(R.string.settings_history_retention_custom_value, formatSettingsCount(settings.historyRetentionCustomRows))
+internal fun historyRetentionValue(settings: Settings): String = historyRetentionValue(settings.historyPolicy)
+
+@Composable
+internal fun historyRetentionValue(policy: HistoryPolicy): String =
+    if (policy.retention == HistoryRetention.CUSTOM) {
+        stringResource(R.string.settings_history_retention_custom_value, formatSettingsCount(policy.customRows))
     } else {
-        stringResource(historyRetentionLabel(settings.historyRetention))
+        stringResource(historyRetentionLabel(policy.retention))
     }
 
 @StringRes
@@ -447,13 +502,16 @@ private fun HistorySettingsPreview() {
     MotdTheme {
         HistorySettingsContent(
             settings = Settings(),
-            databaseSizeBytes = 14_356_480L,
-            databaseProfile = null,
+            measurement = null,
+            maintenance = HistoryMaintenance(),
             onBack = {},
-            onHistoryRetention = {},
+            onApply = { false },
             onHistorySyncMode = {},
-            onHistoryRetentionCustomRows = {},
-            onCompactDatabase = {},
+            onAutoCompactMb = {},
+            onCompactDatabase = { false },
+            onRetry = { false },
+            onDismissResult = {},
+            onRefresh = {},
         )
     }
 }

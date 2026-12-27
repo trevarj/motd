@@ -194,6 +194,7 @@ class SettingsSearchTest {
             SettingsTarget.LINK_PREVIEWS,
             SettingsTarget.MEDIA_UNMETERED,
             SettingsTarget.MEDIA_METERED,
+            SettingsTarget.CHANNEL_AUTO_LOAD,
             SettingsTarget.SHARED_AVATARS,
             SettingsTarget.VOICE_ENCRYPTION,
             SettingsTarget.DIRECT_CONNECTIONS,
@@ -204,6 +205,21 @@ class SettingsSearchTest {
                 SettingsSearchDestination.Page(SettingsSearchPage.SECURITY, target),
                 entries.single { (it.destination as? SettingsSearchDestination.Page)?.target == target }.destination,
             )
+        }
+    }
+
+    @Test
+    fun channelBudgetsAndNetworkSafeguardsHaveIndependentSecurityTargets() {
+        val entries = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle)
+        val budget = SettingsSearchDestination.Page(SettingsSearchPage.SECURITY, SettingsTarget.CHANNEL_AUTO_LOAD)
+        for (query in listOf("Channel Auto-Load", "media budget", "limit per item", "videos", "MB")) {
+            assertTrue(query, searchSettings(query, entries).any { it.destination == budget })
+        }
+        val metered = SettingsSearchDestination.Page(SettingsSearchPage.SECURITY, SettingsTarget.MEDIA_METERED)
+        for (query in listOf("Data Saver", "roaming")) {
+            val results = searchSettings(query, entries)
+            assertTrue(query, results.any { it.destination == metered })
+            assertFalse(query, results.any { it.destination == budget })
         }
     }
 

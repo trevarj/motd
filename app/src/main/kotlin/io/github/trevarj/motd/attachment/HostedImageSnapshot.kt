@@ -13,8 +13,10 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.UUID
 
 /** One private input for review, sanitization and any explicitly approved original upload. */
 internal class HostedImageSnapshot private constructor(
@@ -22,10 +24,29 @@ internal class HostedImageSnapshot private constructor(
     name: String,
     mimeType: String,
     val detectedImageMime: String?,
-    val contentDigest: ByteArray?,
+    val contentDigest: ByteArray,
+    val origin: Origin,
 ) : Closeable {
+    enum class Origin { SINGLE, BATCH, EDITED }
+
+    val edited get() = origin == Origin.EDITED
     val source = AttachmentSource.LocalFile(this, name, mimeType)
     private var owners = 1
+
+    /** Check the identity of the private file, including same-length replacements. */
+    suspend fun verify(output: OutputStream? = null) {
+        val expected = checkNotNull(source.size)
+        if (!file.isFile || file.length() != expected) throw IOException("Reviewed image is unavailable")
+        val digest = MessageDigest.getInstance("SHA-256")
+        val size =
+            file.inputStream().use { input ->
+                input.readBounded(ByteArray(BUFFER_BYTES), expected) { bytes, count ->
+                    digest.update(bytes, 0, count)
+                    output?.write(bytes, 0, count)
+                }
+            }
+        if (size != expected || !MessageDigest.isEqual(contentDigest, digest.digest())) throw IOException("Reviewed image changed")
+    }
 
     @Synchronized
     fun retain(): Closeable? {
@@ -43,6 +64,11 @@ internal class HostedImageSnapshot private constructor(
     companion object {
         private const val BUFFER_BYTES = 32 * 1024
         private val reapedDirectories = mutableSetOf<File>()
+
+        fun editedPng(
+            file: File,
+            digest: ByteArray,
+        ): HostedImageSnapshot = HostedImageSnapshot(file, "upload-${UUID.randomUUID()}.png", "image/png", "image/png", digest, Origin.EDITED)
 
         suspend fun reviewBatchBytes(
             resolver: ContentResolver,
@@ -136,7 +162,7 @@ internal class HostedImageSnapshot private constructor(
                 return null
             }
             var temporary: File? = null
-            val digest = if (stageAnyFile) MessageDigest.getInstance("SHA-256") else null
+            val digest = MessageDigest.getInstance("SHA-256")
             try {
                 val actualMime =
                     stream.use { input ->
@@ -159,10 +185,11 @@ internal class HostedImageSnapshot private constructor(
                         val file = File.createTempFile("image-", ".tmp", directory).also { temporary = it }
                         file.outputStream().use { output ->
                             output.write(buffer, 0, prefixSize)
+                            digest.update(buffer, 0, prefixSize)
                             val total =
                                 input.readBounded(buffer, limitBytes, prefixSize) { bytes, count ->
                                     output.write(bytes, 0, count)
-                                    digest?.update(bytes, 0, count)
+                                    digest.update(bytes, 0, count)
                                 }
                             if (total == 0L && !stageAnyFile) throw IOException("Image is empty")
                         }
@@ -173,7 +200,8 @@ internal class HostedImageSnapshot private constructor(
                     name,
                     actualMime ?: mime ?: guessMimeType(name),
                     actualMime,
-                    digest?.digest(),
+                    digest.digest(),
+                    if (stageAnyFile) Origin.BATCH else Origin.SINGLE,
                 ).also { temporary = null }
             } finally {
                 temporary?.delete()

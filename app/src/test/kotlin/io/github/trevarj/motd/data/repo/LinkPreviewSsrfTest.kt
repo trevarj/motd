@@ -5,10 +5,7 @@ import io.github.trevarj.motd.audio.NetworkMediaHttp
 import io.github.trevarj.motd.audio.NetworkMediaRoute
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
-import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
-import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import io.github.trevarj.motd.data.prefs.FakeContentPreviewPrefs
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okhttp3.Request
@@ -165,13 +162,24 @@ class LinkPreviewSsrfTest {
                     this,
                     StandardTestDispatcher(testScheduler),
                 )
+            val original = server.url("/start").toString()
             server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/final"))
-            server.enqueue(htmlResponse("Landed"))
+            server.enqueue(
+                MockResponse()
+                    .setHeader("Content-Type", "text/html")
+                    .setBody(
+                        "<head><meta property=og:title content='$original'><title>Landed</title>" +
+                            "<meta property=og:image content=/cleartext.jpg><meta property=og:image:url content=https://cdn.example.org/cover.jpg></head>",
+                    ),
+            )
 
-            val preview = repository.preview(server.url("/start").toString(), NETWORK_ID)
+            val preview = repository.preview(original, NETWORK_ID)
 
             assertEquals(2, server.requestCount)
             assertEquals("Landed", preview?.title)
+            assertEquals("https://cdn.example.org/cover.jpg", preview?.imageUrl)
+            assertEquals(preview, repository.cachedPreview(original, NETWORK_ID)?.preview)
+            assertNull(repository.cachedPreview(server.url("/final").toString(), NETWORK_ID))
             // The preview reports the post-redirect URL, so provenance reflects the real destination.
             assertTrue(preview!!.url.endsWith("/final"))
         }
@@ -313,25 +321,6 @@ class LinkPreviewSsrfTest {
                 authorizationHeader = null,
             )
         }
-
-    private class FakeContentPreviewPrefs : ContentPreviewPrefs {
-        private val state = MutableStateFlow(ContentPreviewConfig())
-        override val config: Flow<ContentPreviewConfig> = state
-
-        override suspend fun setShowImages(show: Boolean) {
-            state.value = state.value.copy(showImages = show)
-        }
-
-        override suspend fun setShowLinkPreviews(show: Boolean) {
-            state.value = state.value.copy(showLinkPreviews = show)
-        }
-
-        override suspend fun setShowCallCards(show: Boolean) = Unit
-
-        override suspend fun setAutoLoadOnUnmetered(enabled: Boolean) = Unit
-
-        override suspend fun setAutoLoadOnMetered(enabled: Boolean) = Unit
-    }
 
     private companion object {
         const val NETWORK_ID = 7L

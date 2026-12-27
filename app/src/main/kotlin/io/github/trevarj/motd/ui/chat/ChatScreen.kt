@@ -80,6 +80,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -260,6 +261,7 @@ import io.github.trevarj.motd.data.db.alertsAsMention
 import io.github.trevarj.motd.data.db.ircTarget
 import io.github.trevarj.motd.data.db.isSchedulableMessage
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
@@ -323,7 +325,9 @@ import io.github.trevarj.motd.ui.components.ComposerJumpDock
 import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
+import io.github.trevarj.motd.ui.components.LocalChannelAutoLoad
 import io.github.trevarj.motd.ui.components.LocalMessageWallpaperBackdrop
+import io.github.trevarj.motd.ui.components.LocalQuoteSelection
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
 import io.github.trevarj.motd.ui.components.LocalTransientFeedback
 import io.github.trevarj.motd.ui.components.LocalWindowFeedback
@@ -501,6 +505,20 @@ private fun OpenBubbleMenuItem(onClick: () -> Unit) {
     }
 }
 
+// The route and the gallery can read the live viewport on a tap. Never retain the list
+// or composition in the ViewModel, and never write a room-wide scroll park to make a jump.
+internal class ChatVisitActions(
+    val returnAnchor: Flow<ChatReturnAnchor?>,
+    val returnTo: (ChatReturnAnchor) -> Unit,
+    val saveQuote: (Long, String, String) -> Boolean,
+) {
+    var readViewport: (() -> ChatReturnAnchor?)? = null
+
+    fun capture(): ChatReturnAnchor? = readViewport?.invoke()
+}
+
+internal val LocalChatVisitActions = compositionLocalOf<ChatVisitActions?> { null }
+
 private class ChatServices(
     val menu: ServiceMenu,
     val tray: ServiceTray,
@@ -569,6 +587,7 @@ internal fun ChatScreen(
     onOpenInMotd: (() -> Unit)? = null,
 ) {
     val state by viewModel.presentationState.collectAsStateWithLifecycle()
+    val visit = LocalChatVisitActions.current
     if (onOpenInMotd != null && state.buffer?.id != bufferId) return
 
     val savedMessages = hiltViewModel<SavedMessagesViewModel>()
@@ -923,11 +942,12 @@ internal fun ChatScreen(
         swipeToReplyEnabled = replyConfig.swipeToReplyEnabled,
         showImages = contentPreviews.showImages && configuredCallProviders != null,
         showLinkPreviews = contentPreviews.showLinkPreviews && configuredCallProviders != null,
+        channelAutoLoad = contentPreviews.channelAutoLoad.takeIf { state.buffer?.type == BufferType.CHANNEL && it.enabled },
         callOptions =
             ChatCallOptions(callInvitesEnabled, configuredCallProviders, contentPreviews.showCallCards, callNetworkName, viewModel::sendCallInvite),
         reactionChips = reactionChipsForMessage,
         replyPreview = viewModel::replyPreview,
-        onReplyPreviewClick = viewModel::jumpToRepliedMessage,
+        onReplyPreviewClick = { viewModel.jumpToRepliedMessage(it, visit?.capture()) },
         dccTransfer = viewModel::dccTransfer,
         onAcceptDccTransfer = viewModel::acceptDccTransfer,
         onRejectDccTransfer = viewModel::rejectDccTransfer,
@@ -975,7 +995,7 @@ internal fun ChatScreen(
         onOpenUserProfile = onOpenUserProfile,
         onOpenSearch = onOpenSearch,
         onOpenConversationLinks = viewModel::openConversationLinks,
-        onJumpToDate = viewModel::jumpToDate,
+        onJumpToDate = { viewModel.jumpToDate(it, visit?.capture()) },
         onOpenMedia = { url, isVideo -> onOpenMedia(url, state.buffer?.networkId, isVideo) },
         onOpenPalette = onOpenPalette,
         onInviteUser = {
@@ -1036,25 +1056,30 @@ internal fun ChatScreen(
         onAudioDismiss = viewModel::dismissActiveAudio,
         onOpenAudioOrigin = onOpenAudioOrigin,
         voiceState = voiceState,
-        onVoiceTranscribe = voiceViewModel::transcribe,
-        onVoiceTranscriptionCancel = voiceViewModel::cancelTranscription,
         voiceEnabled =
             !isServerBuffer && !state.parted &&
                 (
                     settings.showVoiceMessageButton ||
                         (dickordEnabled && state.buffer?.let { isDickordPortalConversation(it.type, it.displayName) } == true)
                 ),
-        onVoiceHoldStart = { startVoiceRecording(locked = false) },
-        onVoiceAccessibilityStart = { startVoiceRecording(locked = true) },
-        onVoiceHoldStop = voiceViewModel::stopRecording,
-        onVoiceHoldCancel = voiceViewModel::cancelRecording,
-        onVoiceLock = voiceViewModel::lockRecording,
-        onVoiceDelete = voiceViewModel::deleteStaged,
-        onVoiceSend = voiceViewModel::send,
-        onVoiceToggleEncryption = voiceViewModel::toggleEncryption,
-        onVoiceDestinationSelected = voiceViewModel::setDestination,
-        onVoiceErrorDismissed = voiceViewModel::clearError,
-        onVoiceNoticeDismissed = voiceViewModel::clearNotice,
+        voiceActions =
+            remember(voiceViewModel, voicePermissionGate, microphonePermission) {
+                ChatVoiceActions(
+                    transcribe = voiceViewModel::transcribe,
+                    cancelTranscription = voiceViewModel::cancelTranscription,
+                    holdStart = { startVoiceRecording(locked = false) },
+                    accessibilityStart = { startVoiceRecording(locked = true) },
+                    holdStop = voiceViewModel::stopRecording,
+                    holdCancel = voiceViewModel::cancelRecording,
+                    lock = voiceViewModel::lockRecording,
+                    delete = voiceViewModel::deleteStaged,
+                    send = voiceViewModel::send,
+                    toggleEncryption = voiceViewModel::toggleEncryption,
+                    selectDestination = voiceViewModel::setDestination,
+                    dismissError = voiceViewModel::clearError,
+                    dismissNotice = voiceViewModel::clearNotice,
+                )
+            },
         dictation =
             ChatDictationUi(
                 available = dictationViewModel.available,
@@ -1148,7 +1173,7 @@ internal fun ChatScreen(
         onViewportRefreshAnchor = viewModel::reportViewportRefreshAnchor,
         onLoadGap = viewModel::fillGap,
         onSeamPrefetchChanged = viewModel::setSeamPrefetch,
-        onJumpHandled = viewModel::onJumpHandled,
+        onJumpHandled = { viewModel.onJumpHandled(it, visit?.capture()) },
         onInitialPositionHandled = viewModel::onInitialPositionHandled,
         onJumpToNewest = viewModel::jumpToNewest,
         onFocusRecentMention = viewModel::focusRecentMention,
@@ -1172,7 +1197,7 @@ internal fun ChatScreen(
         },
         uiEvent = uiEvents.firstOrNull(),
         onUiEventAcknowledged = viewModel::acknowledgeUiEvent,
-        onRetryReplyJump = viewModel::retryReplyJump,
+        onRetryReplyJump = { viewModel.retryReplyJump(it, visit?.capture()) },
         historySyncStatus = historySyncStatus,
         onHistorySyncRetry = viewModel::retryHistorySync,
         onHistorySyncDismiss = viewModel::dismissHistorySyncStatus,
@@ -1218,7 +1243,7 @@ internal fun ChatScreen(
                 showImages = contentPreviews.showImages,
                 cachedPreview = viewModel::cachedLinkPreview,
                 onLoadOlder = viewModel::loadOlderConversationLinks,
-                onJump = viewModel::jumpToConversationLink,
+                onJump = { viewModel.jumpToConversationLink(it, visit?.capture()) },
                 onDismiss = viewModel::closeConversationLinks,
             )
         }
@@ -1595,6 +1620,24 @@ internal class ChatSendHandoff(
     val withdraw: ((MessageEntity, Boolean) -> Job)? = null,
 )
 
+// Keep the voice callbacks together across ChatContent and its generated restart lambda.
+// Passing them individually exhausts the JVM argument slots once Compose adds its masks.
+internal class ChatVoiceActions(
+    val transcribe: ((AudioPlaybackRequest, Boolean) -> Unit)? = null,
+    val cancelTranscription: (String) -> Unit = {},
+    val holdStart: () -> Unit = {},
+    val accessibilityStart: () -> Unit = {},
+    val holdStop: () -> Unit = {},
+    val holdCancel: () -> Unit = {},
+    val lock: () -> Unit = {},
+    val delete: () -> Unit = {},
+    val send: () -> Unit = {},
+    val toggleEncryption: () -> Unit = {},
+    val selectDestination: (io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit = {},
+    val dismissError: () -> Unit = {},
+    val dismissNotice: () -> Unit = {},
+)
+
 internal class ChatComposerRequests(
     val consumePrefill: () -> List<ComposerPrefill>? = { null },
     val prefill: Pair<Long, List<ComposerPrefill>>? = null,
@@ -1661,20 +1704,8 @@ internal fun ChatContent(
     onAudioDismiss: () -> Unit = {},
     onOpenAudioOrigin: (AudioPlaybackOrigin) -> Unit = {},
     voiceState: VoiceMessageUiState = VoiceMessageUiState(),
-    onVoiceTranscribe: ((AudioPlaybackRequest, Boolean) -> Unit)? = null,
-    onVoiceTranscriptionCancel: (String) -> Unit = {},
     voiceEnabled: Boolean = true,
-    onVoiceHoldStart: () -> Unit = {},
-    onVoiceAccessibilityStart: () -> Unit = {},
-    onVoiceHoldStop: () -> Unit = {},
-    onVoiceHoldCancel: () -> Unit = {},
-    onVoiceLock: () -> Unit = {},
-    onVoiceDelete: () -> Unit = {},
-    onVoiceSend: () -> Unit = {},
-    onVoiceToggleEncryption: () -> Unit = {},
-    onVoiceDestinationSelected: (io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit = {},
-    onVoiceErrorDismissed: () -> Unit = {},
-    onVoiceNoticeDismissed: () -> Unit = {},
+    voiceActions: ChatVoiceActions = remember { ChatVoiceActions() },
     dictation: ChatDictationUi? = null,
     reactionChips: (String) -> List<io.github.trevarj.motd.ui.components.ReactionChip> = { emptyList() },
     replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewState> = {
@@ -1722,6 +1753,7 @@ internal fun ChatContent(
     swipeToReplyEnabled: Boolean = true,
     showImages: Boolean = true,
     showLinkPreviews: Boolean = true,
+    channelAutoLoad: ChannelAutoLoad? = null,
     callOptions: ChatCallOptions? = null,
     unreadEntrySnapshot: UnreadEntrySnapshot? = null,
     // Live buffer read marker (advances with markRead); drives the FAB unread badge count.
@@ -2108,7 +2140,7 @@ internal fun ChatContent(
         LaunchedEffect(voiceNotice) {
             if (voiceNotice == null) return@LaunchedEffect
             snackbarHostState.showSnackbar(voiceNotice)
-            onVoiceNoticeDismissed()
+            voiceActions.dismissNotice()
         }
         LaunchedEffect(avatarEvents, resources) {
             avatarEvents.collect { outcome ->
@@ -2969,7 +3001,9 @@ internal fun ChatContent(
         ): MaterializedChatTarget? {
             val retainedLinkJump = target.retainedLinkRoomId != null
 
-            fun canPlaceRetainedLink(row: MessageEntity): Boolean = positionTargetMatches(target, row) && currentVisibilityPolicy.allowsConversationLink(row)
+            fun canPlaceRetainedLink(row: MessageEntity): Boolean =
+                positionTargetMatches(target, row) &&
+                    if (target.fromSavedPosition) currentVisibilityPolicy.anchor(row) else currentVisibilityPolicy.allowsConversationLink(row)
 
             target.requiredVisibilitySpec?.let { required ->
                 val matched =
@@ -3095,6 +3129,14 @@ internal fun ChatContent(
                             materializedTargetSnapshotIndex(snapshot.placeholdersBefore, snapshot.items, targetRow.id)
                                 ?: return ExactTargetPlacement.Missing
                         return if (measured?.index == index) ExactTargetPlacement.Positioned(index) else ExactTargetPlacement.NeedsScroll(index)
+                    }
+                    // A non-anchorable row (e.g. revealed Hidden) can lie between the event
+                    // and the viewport edge. Its height must not become a stored row index.
+                    if (retainedLinkJump && target.fromSavedPosition && measured != null && measured.offset == -target.offset) {
+                        val index = materializedTargetSnapshotIndex(snapshot.placeholdersBefore, snapshot.items, targetRow.id)
+                        if (measured.index == index && canPlaceRetainedLink(snapshot[measured.index] ?: return null)) {
+                            return ExactTargetPlacement.Positioned(measured.index)
+                        }
                     }
                     val bottomHostHeightPx = readBottomHostHeightPx()
                     return exactTargetPlacement(
@@ -3554,6 +3596,39 @@ internal fun ChatContent(
                 kotlinx.coroutines.delay(1_600)
                 highlightMsgid = null
                 highlightEventId = null
+            }
+        }
+
+        val visit = LocalChatVisitActions.current
+        if (visit != null) {
+            val currentViewport by rememberUpdatedState<() -> ChatReturnAnchor?>(
+                capture@{
+                    if (!initialPositionSettled || !entryVeilLifted || !payloadAllowed || !currentPresentationCompatible ||
+                        presentationLease?.ownsSlot() == false || (presentationLease != null && measuredSnapshot?.value !== items.itemSnapshotList)
+                    ) {
+                        return@capture null
+                    }
+                    val layout = listState.layoutInfo
+                    val bottom = readBottomHostHeightPx()
+                    val top = readTopHostHeightPx()
+                    for (item in layout.visibleItemsInfo) {
+                        if (item.index < listState.firstVisibleItemIndex || item.index >= items.itemCount ||
+                            !timelineItemIsVisible(item, layout, bottom, rowContentMetrics, top)
+                        ) {
+                            continue
+                        }
+                        val row = items.peek(item.index) ?: continue
+                        if (row.id == item.key && row.bufferId == traceBufferId && row.kind != MessageKind.REDACTED && visibilityPolicy.anchor(row)) {
+                            return@capture ChatReturnAnchor(row.bufferId, row.id, -item.offset)
+                        }
+                    }
+                    null
+                },
+            )
+            DisposableEffect(visit) {
+                val reader = { currentViewport() }
+                visit.readViewport = reader
+                onDispose { if (visit.readViewport === reader) visit.readViewport = null }
             }
         }
 
@@ -4535,19 +4610,65 @@ internal fun ChatContent(
             voiceState.recording != null || dictationBlockingKeyboard ||
                 voiceState.sending || reviewVisibility.currentState || reviewVisibility.targetState
         val useHeaderForEditor = captureOrReview || dockEditor.usesHeader
+        val mayQuote =
+            standardComposer && composerEnabled && composerDraft.hydrated && !captureOrReview &&
+                !composerDraft.submittingMessage && !composerDraft.submittingReply &&
+                (selectionTarget != null || sheetRequest != null) && acceptsMessageQuote(composerText.text)
+        val insertQuote by rememberUpdatedState<(MessageEntity, String) -> Boolean>(
+            insert@{ source, text ->
+                if (!scope.isActive || !mayQuote || source.bufferId != latestSelectionBufferId ||
+                    !latestCanSelectMessage(source) || !acceptsMessageQuote(composerText.text)
+                ) {
+                    return@insert false
+                }
+                val current =
+                    items.itemSnapshotList.items.firstOrNull { it.id == source.id }
+                        ?: sendHandoff?.unpagedSends?.value?.firstOrNull { it.id == source.id }
+                        ?: return@insert false
+                if (current.bufferId != source.bufferId || current.kind != source.kind || current.text != source.text ||
+                    current.ircFormattedText != source.ircFormattedText || !latestCanSelectMessage(current)
+                ) {
+                    return@insert false
+                }
+                val next = appendMessageQuote(composerText, text)
+                if (visit == null) {
+                    onDraftChanged(next.text)
+                } else if (!visit.saveQuote(source.bufferId, composerText.text, next.text)) {
+                    return@insert false
+                }
+                composerText = next
+                true
+            },
+        )
+        val quoteSelection: ((String) -> Boolean)? =
+            if (mayQuote && activeSelectionId != null) {
+                { text -> selectionTarget?.takeIf { it.id == activeSelectionId }?.let { insertQuote(it, text) } == true }
+            } else {
+                null
+            }
         val jumpEligible =
             timelineVisible && payloadAllowed && viewportMeasured && items.itemSnapshotList.items.isNotEmpty() && !servicesExpanded
         val jumpVisibility = remember(traceBufferId, jumpEligible) { MutableTransitionState(false) }
         val jumpVisible = jumpEligible && shouldShowNewestFab(atBottom, autoScrolling)
         jumpVisibility.targetState = jumpVisible
         val showJumpControl = jumpVisible || !jumpVisibility.isIdle
-        var lastReservedLane by remember(traceBufferId) { mutableStateOf(false) }
+        var wasDocked by remember(traceBufferId, jumpEligible) { mutableStateOf(false) }
         val lockJumpLane = captureOrReview || dockEditor.locksWidth || composerText.text.isNotEmpty()
-        val reserveJumpLane =
-            paneFitsDock && if (lockJumpLane) lastReservedLane else jumpVisible && !useHeaderForEditor
-        if (lastReservedLane != reserveJumpLane) SideEffect { lastReservedLane = reserveJumpLane }
-        val dockJump = paneFitsDock && !useHeaderForEditor && (!lockJumpLane || lastReservedLane)
+        val dockJump =
+            showJumpControl && paneFitsDock && !useHeaderForEditor &&
+                (wasDocked || (jumpVisible && !lockJumpLane))
+        if (wasDocked != dockJump) SideEffect { wasDocked = dockJump }
+        val reserveJumpLane = dockJump && jumpVisible
         val headerJump = showJumpControl && !dockJump
+        val origin = visit?.returnAnchor?.collectAsStateWithLifecycle(initialValue = null)?.value
+        val atOrigin by remember(origin, listState) {
+            derivedStateOf {
+                origin != null && listState.layoutInfo.visibleItemsInfo.any { it.key == origin.eventId && it.offset == -origin.offset }
+            }
+        }
+        val returnVisible =
+            jumpEligible && initialPositionSettled && origin != null && origin.roomId == traceBufferId &&
+                jumpTarget == null && !atOrigin && !latestHasPendingJump()
         val jumpControl: @Composable (Modifier, Boolean) -> Unit = { modifier, resizeSlot ->
             ViewportScrollToBottomFab(
                 listState = listState,
@@ -4568,7 +4689,9 @@ internal fun ChatContent(
         val portalActionLabel = if (onOpenConversationList != null) stringResource(R.string.dickord_portal_channels) else null
         val textMeasurer = rememberTextMeasurer()
         val portalActionStyle = MaterialTheme.typography.labelLarge
-        val titleRoom = paneWidth - 16.dp - (if (showBack) 48.dp else 0.dp) - (if (headerJump) 48.dp else 0.dp) - 48.dp
+        val titleRoom =
+            paneWidth - 16.dp - (if (showBack) 48.dp else 0.dp) - (if (headerJump) 48.dp else 0.dp) -
+                (if (returnVisible) 48.dp else 0.dp) - 48.dp
         val showHeaderPrimaryAction = !compactHeader && titleRoom >= 168.dp
         val showHeaderPortalAction =
             !compactHeader && portalActionLabel != null && showHeaderPrimaryAction &&
@@ -5142,6 +5265,23 @@ internal fun ChatContent(
                                     }
                                 }
                             }
+                            AnimatedVisibility(
+                                visible = returnVisible,
+                                enter =
+                                    fadeIn(MotdMotion.microFadeIn) + scaleIn(MotdMotion.microFadeIn, initialScale = 0.96f) +
+                                        expandHorizontally(MotdMotion.microSize, expandFrom = Alignment.End),
+                                exit =
+                                    fadeOut(MotdMotion.microFadeOut) + scaleOut(MotdMotion.microFadeOut, targetScale = 0.96f) +
+                                        shrinkHorizontally(MotdMotion.microSize, shrinkTowards = Alignment.End),
+                            ) {
+                                IconButton(
+                                    onClick = { if (origin != null && !latestHasPendingJump()) visit?.returnTo?.invoke(origin) },
+                                    enabled = returnVisible,
+                                    modifier = Modifier.size(48.dp).testTag("chat_return_to_position"),
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = stringResource(R.string.chat_return_to_position))
+                                }
+                            }
                             if (headerJump) jumpControl(Modifier.testTag("chat_header_jump"), true)
                             Box {
                                 IconButton(
@@ -5280,14 +5420,20 @@ internal fun ChatContent(
                             containerColor = Color.Transparent,
                             bottomBar = {
                                 val dockedControl: (@Composable () -> Unit)? =
-                                    if (showJumpControl && dockJump) {
+                                    if (dockJump) {
                                         { jumpControl(Modifier, false) }
                                     } else {
                                         null
                                     }
+                                val laneReveal =
+                                    animateFloatAsState(
+                                        targetValue = if (reserveJumpLane) 1f else 0f,
+                                        animationSpec = MotdMotion.microFadeIn,
+                                        label = "composer jump lane",
+                                    )
                                 val composerJumpDock =
-                                    remember(dockEditor, reserveJumpLane, dockedControl) {
-                                        ComposerJumpDock(dockEditor, reserveJumpLane, dockedControl)
+                                    remember(dockEditor, laneReveal, dockedControl) {
+                                        ComposerJumpDock(dockEditor, laneReveal, dockedControl)
                                     }
                                 ComposerBottomHost(
                                     topPadding = padding,
@@ -5376,13 +5522,13 @@ internal fun ChatContent(
                                             state = voiceState,
                                             playbackState = audioPlaybackState,
                                             visibility = reviewVisibility,
-                                            onDelete = onVoiceDelete,
-                                            onSend = onVoiceSend,
+                                            onDelete = voiceActions.delete,
+                                            onSend = voiceActions.send,
                                             onPreview = { attachment -> onAudioToggle(AudioPlaybackRequest(attachment, null)) },
                                             onPreviewSeek = { attachment, positionMs -> onAudioSeek(attachment, positionMs) },
-                                            onToggleEncryption = onVoiceToggleEncryption,
-                                            onDestinationSelected = onVoiceDestinationSelected,
-                                            onErrorDismissed = onVoiceErrorDismissed,
+                                            onToggleEncryption = voiceActions.toggleEncryption,
+                                            onDestinationSelected = voiceActions.selectDestination,
+                                            onErrorDismissed = voiceActions.dismissError,
                                         )
                                     }
                                     // The buffer stays non-null while a rejoin animates the banner out, so the exiting
@@ -5608,11 +5754,11 @@ internal fun ChatContent(
                                                 (composerText.text.isBlank() || dictationProjection?.actions != null),
                                         voiceInputMode = dictation?.lastVoiceInputMode ?: VoiceInputMode.MESSAGE,
                                         voiceRecording = voiceState.recording,
-                                        onVoiceHoldStart = onVoiceHoldStart,
-                                        onVoiceAccessibilityStart = onVoiceAccessibilityStart,
-                                        onVoiceHoldStop = onVoiceHoldStop,
-                                        onVoiceHoldCancel = onVoiceHoldCancel,
-                                        onVoiceLock = onVoiceLock,
+                                        onVoiceHoldStart = voiceActions.holdStart,
+                                        onVoiceAccessibilityStart = voiceActions.accessibilityStart,
+                                        onVoiceHoldStop = voiceActions.holdStop,
+                                        onVoiceHoldCancel = voiceActions.holdCancel,
+                                        onVoiceLock = voiceActions.lock,
                                         autocomplete = remember(showAutocomplete, completions) { if (showAutocomplete) completions.map { it.display } else emptyList() },
                                         completionNetworkId = state.buffer?.networkId,
                                         completionSource = remember(traceBufferId, memberNicks, recentSpeakers, nickNormalizer, isChannelBuffer) { Any() },
@@ -5716,6 +5862,8 @@ internal fun ChatContent(
                                     LocalMessageWallpaperBackdrop provides wallpaperBackdrop,
                                     LocalWallpaperNeedsReadableBacking provides wallpaperBacking,
                                     LocalCallCardOptions provides callCardOptions,
+                                    LocalChannelAutoLoad provides channelAutoLoad,
+                                    LocalQuoteSelection provides quoteSelection,
                                     LocalSoftLanding provides timelineLanding,
                                     LocalStartupOutgoingIds provides startupOutgoingIds,
                                 ) {
@@ -5961,7 +6109,7 @@ internal fun ChatContent(
                                                 onSaveDccToDownloads = onSaveDccToDownloads,
                                                 loadPreview = loadPreview,
                                                 // A visible fallback entry can remain unresolved indefinitely.
-                                                richContentReady = drawingAllowed && (initialPositionSettled || entryVeilLifted),
+                                                richContentReady = timelineVisible && presentationLease?.ownsSlot() != false,
                                                 showImages = showImages,
                                                 showLinkPreviews = showLinkPreviews,
                                                 cachedPreview = cachedPreview,
@@ -5976,8 +6124,8 @@ internal fun ChatContent(
                                                 voiceTranscripts = voiceState.transcripts,
                                                 voiceTranscriptionEnabled = voiceState.transcriptionEnabled,
                                                 voiceTranscriptionReady = voiceState.transcriptionReady,
-                                                onVoiceTranscribe = onVoiceTranscribe,
-                                                onVoiceTranscriptionCancel = onVoiceTranscriptionCancel,
+                                                onVoiceTranscribe = voiceActions.transcribe,
+                                                onVoiceTranscriptionCancel = voiceActions.cancelTranscription,
                                                 onOpenLink = onOpenLink,
                                                 onOpenPalette = onOpenPalette,
                                                 highlightMsgid = highlightMsgid,
@@ -6560,13 +6708,12 @@ internal fun ChatContent(
                         }
                     }
                 },
-                onQuote = {
-                    // Append the quote to the existing draft with the cursor at the end.
-                    hideThen {
-                        composerText = appendPrefill(composerText, "> ${target.text}\n")
-                        onDraftChanged(composerText.text)
-                    }
-                },
+                onQuote =
+                    if (mayQuote && canSelectMessage(target)) {
+                        { hideThen { insertQuote(target, target.text) } }
+                    } else {
+                        null
+                    },
                 canRedact = canRedactMessage(target, state.buffer?.type, state.connState),
                 onRedact = { hideThen { redactionTarget = target } },
                 saved = savedStatus == true,
@@ -7054,7 +7201,27 @@ internal inline fun <T> pagingSnapshotItemOrNull(
     }
 }
 
-/** Generic shares, snippets and quotes append; nickname requests use [insertNickname]. */
+/** Never turn a routed command draft into a message, or make the quotation its arguments. */
+internal fun acceptsMessageQuote(draft: String): Boolean {
+    val plain = plainIrcText(draft).trimStart()
+    return !plain.startsWith('/') || (plain.startsWith("//") && !plain.startsWith("//me "))
+}
+
+internal fun appendMessageQuote(
+    value: TextFieldValue,
+    selection: String,
+): TextFieldValue {
+    val text =
+        buildString(value.text.length + selection.length + 4) {
+            append(value.text)
+            if (isNotEmpty() && last() != '\n') append('\n')
+            appendQuotedLines(cleanForwardText(selection, preserveTabs = true))
+            append('\n')
+        }
+    return TextFieldValue(text, TextRange(text.length))
+}
+
+/** Generic shares and snippets append; nickname requests use [insertNickname]. */
 fun appendPrefill(
     value: TextFieldValue,
     prefill: String,

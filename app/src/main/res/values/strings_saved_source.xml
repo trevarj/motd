@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saved_messages_filter_source">Filter by source</string>
+    <string name="saved_messages_my_notes">My Notes</string>
+    <string name="saved_messages_search_sources">Search sources</string>
+    <string name="saved_messages_no_sources">No matching sources</string>
+</resources>

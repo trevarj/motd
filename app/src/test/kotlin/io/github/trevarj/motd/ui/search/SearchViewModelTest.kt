@@ -13,6 +13,8 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MuteBacklogSuppression
 import io.github.trevarj.motd.data.db.SearchHit
+import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
+import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.PresenceMode
@@ -27,6 +29,7 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.ext.SOJU_SEARCH_MAX_LIMIT
 import io.github.trevarj.motd.irc.ext.SearchResultKind
 import io.github.trevarj.motd.irc.ext.SearchResultMessage
+import io.github.trevarj.motd.search.SearchContentKind
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.testing.NoopConnectionManager
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,7 +74,18 @@ class SearchViewModelTest {
         repo: SearchRepository,
         buffers: BufferRepository = FakeBufferRepository(),
         connections: ConnectionManager = FakeConnectionManager(),
-    ) = SearchViewModel(repo, buffers, connections)
+    ) = SearchViewModel(
+        repo,
+        buffers,
+        connections,
+        object : ContentPreviewPrefs {
+            override val config = MutableStateFlow(ContentPreviewConfig())
+
+            override suspend fun updateConfig(transform: (ContentPreviewConfig) -> ContentPreviewConfig) {
+                config.value = transform(config.value)
+            }
+        },
+    )
 
     private fun hit(
         bufferId: Long,
@@ -397,10 +411,40 @@ class SearchViewModelTest {
             repo.emit("", null, listOf(first), filters = LocalSearchFilters(startInclusive = original))
             repo.emit("", null, listOf(second), filters = LocalSearchFilters(startInclusive = dates.startInclusive(changed)))
             vm.state.test {
-                vm.onDatesChange(dates)
+                vm.onFiltersChange("", dates, null)
                 awaitStateWhere { it.groups.singleOrNull()?.hits == listOf(first) }
                 vm.onTimeZoneChanged(changed)
                 awaitStateWhere { it.groups.singleOrNull()?.hits == listOf(second) }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun kindOnlySearchAndCombinedFiltersNeverCrossTheServerBoundary() =
+        runTest {
+            val connections = FakeConnectionManager(available = true)
+            val repo = ControlledSearchRepository()
+            val vm = viewModel(repo, FakeBufferRepository(buffer()), connections).also { it.init(BUFFER_ID) }
+            val files = LocalSearchFilters(contentKind = SearchContentKind.FILES)
+            val date = CalendarDays(java.time.LocalDate.of(2026, 3, 8))
+            val combined = files.copy(senders = listOf("alice"), startInclusive = date.startInclusive(java.time.ZoneId.systemDefault()))
+            vm.state.test {
+                awaitStateWhere { it.serverSearchAvailable }
+                repo.emit("", BUFFER_ID, emptyList(), filters = files)
+                vm.onFiltersChange("", CalendarDays(), SearchContentKind.FILES)
+                awaitStateWhere { it.contentKind == SearchContentKind.FILES && it.coverage != null && !it.searching }
+                assertEquals(SearchRequest("", BUFFER_ID, files), repo.calls.single())
+                vm.onScopeChange(SearchScope.SERVER)
+                vm.onServerSearchSubmit()
+                repo.emit("release", BUFFER_ID, emptyList(), filters = combined)
+                vm.onFiltersChange("release from:alice", date, SearchContentKind.FILES)
+                val page = awaitStateWhere { it.dates == date && !it.searching }
+                assertEquals(SearchScope.CURRENT, page.scope)
+                assertEquals(SearchRequest("release", BUFFER_ID, combined), repo.calls.last())
+                vm.onFiltersChange("release from:alice", date, null)
+                awaitStateWhere { it.contentKind == null && it.dates == date }
+                vm.onServerSearchSubmit()
+                assertTrue(connections.requests.isEmpty())
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -414,7 +458,7 @@ class SearchViewModelTest {
             val dates = CalendarDays(day, day)
             vm.state.test {
                 enterServerScope(vm, query = "")
-                vm.onDatesChange(dates)
+                vm.onFiltersChange("", dates, null)
                 awaitStateWhere { it.dates == dates }
                 assertTrue(connections.requests.isEmpty())
                 vm.onServerSearchSubmit()
@@ -433,7 +477,7 @@ class SearchViewModelTest {
                 val rebound = connections.requests.last()
                 assertEquals(dates.startInclusive(changedZone)!! - 1, rebound.after)
                 assertEquals(dates.endExclusive(changedZone), rebound.before)
-                vm.onDatesChange(dates.copy(through = day.minusDays(1)))
+                vm.onFiltersChange("", dates.copy(through = day.minusDays(1)), null)
                 awaitStateWhere { it.dates.reversed && it.server == ServerSearchState.Idle }
                 vm.onServerSearchSubmit()
                 assertEquals(2, connections.requests.size)
@@ -986,6 +1030,15 @@ class SearchViewModelTest {
         assertEquals(LocalSearchFilters("#dev team", "Work IRC", listOf("Alice", "bob")), parsed.filters)
         assertTrue(parseSearchQuery(" \t").isEmpty)
         assertTrue(!parseSearchQuery("from:alice").isEmpty)
+    }
+
+    @Test
+    fun clearingFiltersCannotPromoteDuplicateQualifiersOrSwallowWords() {
+        val raw = "in:#first in:#second release on:work on:\"Other Network\""
+        val cleared = parseSearchQuery(raw).withQualifiers(raw, LocalSearchFilters())
+        val parsed = parseSearchQuery(cleared)
+        assertTrue(parsed.filters.isEmpty)
+        assertTrue("release" in parsed.text && "#second" in parsed.text && "Other Network" in parsed.text)
     }
 
     @Test

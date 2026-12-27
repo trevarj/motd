@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -25,34 +26,49 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import coil.EventListener
+import coil.request.CachePolicy
+import coil.request.ErrorResult
+import coil.request.ImageRequest
 import io.github.trevarj.motd.data.db.MessageKind
+import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.UiCornerStyle
 import io.github.trevarj.motd.data.prefs.decodePalette
 import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreviewKind
+import io.github.trevarj.motd.ui.components.LinkPreviewActions
 import io.github.trevarj.motd.ui.components.LinkPreviewCard
 import io.github.trevarj.motd.ui.components.LinkPreviewTransitionKey
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
+import io.github.trevarj.motd.ui.components.LocalChannelAutoLoad
+import io.github.trevarj.motd.ui.components.LocalLinkMediaConsent
+import io.github.trevarj.motd.ui.components.LocalLinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.MessageBubble
+import io.github.trevarj.motd.ui.components.RemoteMediaConsent
 import io.github.trevarj.motd.ui.components.RoutedInlineMediaFixture
 import io.github.trevarj.motd.ui.components.assertMediaCornerPixels
 import io.github.trevarj.motd.ui.components.solidMediaResponse
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.contrastRatio
+import kotlinx.coroutines.CompletableDeferred
+import okhttp3.mockwebserver.MockResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -61,6 +77,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.UUID
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
@@ -215,22 +232,21 @@ class LinkPreviewCardUiTest {
         return false
     }
 
-    @Test fun mediaCornerPresetsClipEveryStateAndLoadedAndSkeletonThumbnailsAndRestoreDefault() {
+    @Test fun mediaCornerPresetsClipEveryStateAndDecodedThumbnailsAndRestoreDefault() {
         RoutedInlineMediaFixture().use { fixture ->
             fixture.server.enqueue(solidMediaResponse())
             val state = mutableStateOf(LinkPreviewTransitionKey.AVAILABLE)
             val kind = mutableStateOf(LinkPreviewKind.WEB)
             val corners = mutableStateOf(UiCornerStyle.DEFAULT)
             val fill = Color(0xFFCCDDEE)
-            var skeletonFill = Color.Unspecified
             var pixelsPerDp = 1f
             compose.setContent {
                 pixelsPerDp = LocalDensity.current.density
                 MotdTheme(dynamicColor = false, mediaCornerStyle = corners.value) {
                     val scheme = MaterialTheme.colorScheme
-                    skeletonFill = scheme.onSurfaceVariant.copy(alpha = .18f).compositeOver(fill)
                     MaterialTheme(colorScheme = scheme.copy(surfaceContainerHighest = fill)) {
                         CompositionLocalProvider(
+                            LocalLottieMotionEnabled provides false,
                             LocalAutomaticRemoteMedia provides true,
                             LocalNetworkMediaHttp provides fixture.http,
                         ) {
@@ -271,14 +287,11 @@ class LinkPreviewCardUiTest {
                     kind.value = previewKind
                     corners.value = UiCornerStyle.DEFAULT
                 }
-                val thumbnail =
-                    if (renderState == LinkPreviewTransitionKey.AVAILABLE) {
-                        compose.onNodeWithTag(if (previewKind == LinkPreviewKind.VIDEO) "link_preview_video_thumbnail" else "link_preview_thumbnail", useUnmergedTree = true)
-                    } else {
-                        null
-                    }
+                val tag = if (previewKind == LinkPreviewKind.VIDEO) "link_preview_video_thumbnail" else "link_preview_thumbnail"
+                val thumbnail = if (renderState == LinkPreviewTransitionKey.AVAILABLE) compose.onNodeWithTag(tag, useUnmergedTree = true) else null
                 if (thumbnail != null) {
                     compose.waitUntil(10_000) {
+                        if (compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) return@waitUntil false
                         val pixels = thumbnail.captureToImage().asAndroidBitmap()
                         pixels.getPixel(pixels.width / 2, (2 * pixelsPerDp).roundToInt()) == Color.Magenta.toArgb()
                     }
@@ -301,21 +314,6 @@ class LinkPreviewCardUiTest {
                     assertMediaCornerPixels(pixels, radius * pixelsPerDp, fill, pixelsPerDp, "$label card")
                     if (thumbnail != null) {
                         assertMediaCornerPixels(thumbnail.captureToImage().asAndroidBitmap(), thumbnailRadius * pixelsPerDp, Color.Magenta, pixelsPerDp, "$label loaded thumbnail")
-                    }
-                    if (renderState == LinkPreviewTransitionKey.LOADING) {
-                        assertMediaCornerPixels(
-                            pixels,
-                            thumbnailRadius * pixelsPerDp,
-                            skeletonFill,
-                            pixelsPerDp,
-                            "$label skeleton thumbnail",
-                            IntRect(
-                                (8 * pixelsPerDp).roundToInt(),
-                                (8 * pixelsPerDp).roundToInt(),
-                                (64 * pixelsPerDp).roundToInt(),
-                                (64 * pixelsPerDp).roundToInt(),
-                            ),
-                        )
                     }
                     assertEquals("$label unchanged bounds", bounds, card.fetchSemanticsNode().boundsInRoot)
                     if (preset == UiCornerStyle.DEFAULT) assertTrue("$label restored pixels", baseline.sameAs(pixels))
@@ -416,6 +414,161 @@ class LinkPreviewCardUiTest {
                 compose.runOnIdle { failed.value = true }
                 assertEquals("$theme themed=$themed failure status", errorInk, layoutOf(failedLabel).layoutInput.style.color)
             }
+        }
+    }
+
+    @Test fun duplicateMetadataAndFailedDecodesNeverReserveAnImageOrExpand() {
+        val url = "https://example.test/guide"
+        val image = "http://media.invalid/${UUID.randomUUID()}.png"
+        val failed = CompletableDeferred<Unit>()
+        val listener =
+            object : EventListener {
+                override fun onError(
+                    request: ImageRequest,
+                    result: ErrorResult,
+                ) {
+                    if (request.data == image && request.networkCachePolicy == CachePolicy.ENABLED) failed.complete(Unit)
+                }
+            }
+        RoutedInlineMediaFixture(listener).use { fixture ->
+            fixture.server.enqueue(MockResponse().setHeader("Content-Type", "image/png").setBody("not an image"))
+            val title = "Example guide"
+            val base = LinkPreview(url, title, null, null, "Example site")
+            val preview = mutableStateOf(base)
+            val automatic = mutableStateOf(false)
+            compose.setContent {
+                MotdTheme(dynamicColor = false) {
+                    CompositionLocalProvider(LocalAutomaticRemoteMedia provides automatic.value, LocalNetworkMediaHttp provides fixture.http) {
+                        Box(Modifier.width(320.dp)) {
+                            LinkPreviewCard(preview.value, loading = false, networkId = fixture.networkId, onClick = {})
+                        }
+                    }
+                }
+            }
+            val strip = compose.onNodeWithTag("link_preview_strip", useUnmergedTree = true)
+            val baseline = strip.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val headline = compose.onNodeWithText(title, useUnmergedTree = true)
+            val start = headline.fetchSemanticsNode().boundsInRoot.left
+            for (description in listOf("", "  example   GUIDE  ", "Example site", "example.test", url, "image/png")) {
+                compose.runOnIdle { preview.value = base.copy(description = description, imageUrl = image) }
+                assertEquals(baseline, strip.fetchSemanticsNode().boundsInRoot)
+                assertEquals(start, headline.fetchSemanticsNode().boundsInRoot.left, 0f)
+                compose.onNodeWithTag("link_preview_thumbnail", true).assertDoesNotExist()
+                compose.onNodeWithTag("link_preview_expand", true).assertDoesNotExist()
+            }
+            compose.runOnIdle {
+                assertEquals(0, fixture.server.requestCount)
+                automatic.value = true
+            }
+            compose.waitUntil(10_000) {
+                compose.waitForIdle()
+                failed.isCompleted
+            }
+            assertEquals(1, fixture.server.requestCount)
+            compose.onNodeWithTag("link_preview_thumbnail", true).assertDoesNotExist()
+            compose.onNodeWithTag("link_preview_expand", true).assertDoesNotExist()
+            assertEquals(baseline, strip.fetchSemanticsNode().boundsInRoot)
+            assertEquals(start, headline.fetchSemanticsNode().boundsInRoot.left, 0f)
+            val excerpt = "A useful article excerpt"
+            compose.runOnIdle { preview.value = base.copy(description = excerpt, imageUrl = image) }
+            val body = compose.onNodeWithText(excerpt, useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("link_preview_full", true).assertIsDisplayed()
+            val bodyStart = body.fetchSemanticsNode().boundsInRoot.left
+            compose.runOnIdle { preview.value = base.copy(description = excerpt) }
+            assertEquals(bodyStart, body.fetchSemanticsNode().boundsInRoot.left, 0f)
+        }
+    }
+
+    @Test fun deniedThumbnailHasAnIndependentManualActionWithoutOpeningTheArticle() {
+        RoutedInlineMediaFixture().use { fixture ->
+            val image = "http://media.invalid/${UUID.randomUUID()}.png"
+            val article = mutableStateOf(LinkPreview("https://article.invalid/story", "Headline", null, image, "Article"))
+            val ready = mutableStateOf(true)
+            val canRequest = mutableStateOf(true)
+            var opens = 0
+            var pageGrants = 0
+            fixture.server.enqueue(solidMediaResponse())
+            compose.setContent {
+                MotdTheme(dynamicColor = false) {
+                    CompositionLocalProvider(
+                        LocalAutomaticRemoteMedia provides false,
+                        LocalChannelAutoLoad provides ChannelAutoLoad(enabled = true, images = false),
+                        LocalLinkMediaConsent provides RemoteMediaConsent(grant = { pageGrants++ }),
+                        LocalLinkPreviewActions provides LinkPreviewActions(article.value.url, null, { true }, ready, false, canRequest.value),
+                        LocalNetworkMediaHttp provides fixture.http,
+                    ) {
+                        LinkPreviewCard(article.value, loading = false, networkId = fixture.networkId, onClick = { opens++ })
+                    }
+                }
+            }
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("link_preview_load_thumbnail").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Channel auto-load is off for this media", useUnmergedTree = true).assertExists()
+            assertTrue(fixture.selectedNetworks.isEmpty())
+            compose.runOnIdle { canRequest.value = false }
+            compose.onNodeWithTag("link_preview_load_thumbnail").assertDoesNotExist()
+            compose.runOnIdle { canRequest.value = true }
+            compose.onNodeWithTag("link_preview_load_thumbnail").performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("link_preview_thumbnail", true).fetchSemanticsNodes().isNotEmpty() }
+            compose.runOnIdle { article.value = article.value.copy(imageUrl = "$image?replacement") }
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("link_preview_load_thumbnail").fetchSemanticsNodes().isNotEmpty() }
+            compose.runOnIdle {
+                assertEquals(0, pageGrants)
+                assertEquals(0, opens)
+                assertEquals(listOf(fixture.networkId), fixture.selectedNetworks.toList())
+                assertEquals(1, fixture.server.requestCount)
+            }
+        }
+    }
+
+    @Test fun loadingGlintOnlyRepaintsTheReservedStripAndHonorsReducedMotion() {
+        val motion = mutableStateOf(true)
+        val loading = mutableStateOf(false)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(LocalLottieMotionEnabled provides motion.value) {
+                    Box(Modifier.width(320.dp)) {
+                        LinkPreviewCard(null, loading.value, onClick = {}, modifier = Modifier.testTag("preview"))
+                    }
+                }
+            }
+        }
+        val card = compose.onNodeWithTag("preview", useUnmergedTree = true)
+        val glint = compose.onNodeWithTag("link_preview_glint", useUnmergedTree = true)
+        val bounds = card.fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnIdle {
+                loading.value = true
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeBy(64)
+            glint.assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(620)
+            val first = card.captureToImage().asAndroidBitmap()
+            compose.mainClock.advanceTimeBy(620)
+            assertFalse(first.sameAs(card.captureToImage().asAndroidBitmap()))
+            assertEquals(bounds, card.fetchSemanticsNode().boundsInRoot)
+            compose.runOnIdle {
+                motion.value = false
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeBy(64)
+            glint.assertDoesNotExist()
+            compose.onNodeWithTag("link_preview_loading", true).assertIsDisplayed()
+            val still = card.captureToImage().asAndroidBitmap()
+            compose.mainClock.advanceTimeBy(620)
+            assertTrue(still.sameAs(card.captureToImage().asAndroidBitmap()))
+            compose.runOnIdle {
+                motion.value = true
+                loading.value = false
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeBy(64)
+            glint.assertDoesNotExist()
+            compose.onNodeWithTag("link_preview_unavailable", true).assertIsDisplayed()
+            assertEquals(bounds, card.fetchSemanticsNode().boundsInRoot)
+        } finally {
+            compose.mainClock.autoAdvance = true
         }
     }
 

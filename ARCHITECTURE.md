@@ -269,14 +269,15 @@ flowchart TD
   Connecting and Syncing History · 100%. Visible text uses identical native wrapping parameters,
   never count caps, ellipsis, font shrinking or a line cap. At normal font scales the native
   measurement uses only the necessary extent; accessible fonts/narrow panes may wrap.
-  Natural title-column measurement drives the native app bar's expanded height, with its
-  existing minimum and a small vertical inset, independently of the app bar's current height.
-  Font, width and contextual-mode changes may enlarge the resting header; activity, issue-count
-  digits and percentage changes cannot move actions, header or chat rows. Only default wordmark
-  glyph/layout size and placement change with status; its full-size host and subtitle origin remain fixed.
-  Selection retains all four actions and reserves one actual typography line for a compact
-  native ring/warning cue instead of illegibly squeezed text; its non-live accessible cue
-  exposes the counted issue label when issues own the headline, with details in the inspector.
+  The native app bar measures its title and controls together, keeping the minimum height
+  and a small vertical title inset. Font, width and contextual-mode changes may enlarge the
+  resting header; activity, issue-count digits and percentage changes cannot move actions,
+  header or chat rows. Only default wordmark glyph/layout size and placement change with status;
+  its full-size host and subtitle origin remain fixed.
+  Selection retains all four actions, with the count on their centerline and equal space above
+  and below for the compact native ring/warning cue. On leaving selection, only the restored
+  title and actions participate in layout. The non-live cue exposes the counted issue label
+  when issues own the headline, with details in the inspector.
   Determinate history (`total > 0`) always wins over issues and Connecting: localized
   `Syncing History · n%` uses a primary-colored native done/total ring, a clamped fraction and
   overflow-safe integer-floor percentage, without labeling that ring as an issue.
@@ -577,9 +578,9 @@ flowchart TD
   The compact bar starts at 48dp with a 20dp resting avatar. Back and More stay in the header;
   Jump to newest sits beside the composer when there is room, or in the header when the editor
   needs its width. The dock opens and closes with the composer instead of snapping its width.
-  The controls never cover message text. An active draft keeps its editor width while reading
-  history, typing, or recording. Inline member counts share the title baseline when
-  there is room and keep separate text semantics. Expanded headers stack the count below the title,
+  The controls never cover message text. A docked jump exits in place and the reply and editor
+  regain full width; new jumps appear in the header while typing. Inline member counts share the
+  title baseline when there is room and keep separate text semantics. Expanded headers stack the count below the title,
   and accessibility text can grow either bar.
   Both typing placements replace the static ellipsis with the same fixed-size dot animation.
   The localized typing label remains accessible, and disabled system animations leave static dots.

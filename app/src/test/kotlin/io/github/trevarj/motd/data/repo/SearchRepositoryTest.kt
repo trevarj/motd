@@ -1,6 +1,11 @@
 package io.github.trevarj.motd.data.repo
 
 import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.DccAddressKind
+import io.github.trevarj.motd.data.db.DccDirection
+import io.github.trevarj.motd.data.db.DccTransferEntity
+import io.github.trevarj.motd.data.db.DccTransferProtocol
+import io.github.trevarj.motd.data.db.DccTransferState
 import io.github.trevarj.motd.data.db.HistoryGapEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
@@ -24,6 +29,8 @@ import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.prefs.ThemeMode
 import io.github.trevarj.motd.data.sync.BufferStore
+import io.github.trevarj.motd.search.SearchContentKind
+import io.github.trevarj.motd.search.SearchContentMatch
 import io.github.trevarj.motd.service.DeliveryMode
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +79,117 @@ class SearchRepositoryTest {
 
     @After
     fun tearDown() = db.close()
+
+    @Test
+    fun filesSearchWalksPastNewerLinksAtTheSameTimeBeforeCappingMatches() =
+        runTest {
+            val limit = SearchRepositoryImpl.LOCAL_SEARCH_LIMIT
+            val body = "release https://example.invalid/plan.pdf?token=private#key https://example.invalid/notes.txt"
+            val ids =
+                db.messageDao().insertAll(
+                    List(limit + 1) { message(b1, body, serverTime = 50, dedupKey = "file-$it") } +
+                        List(limit + 3) { message(b1, "release https://example.invalid/page/$it", serverTime = 50, dedupKey = "page-$it") } +
+                        listOf(
+                            message(b2, body, serverTime = 50, dedupKey = "other-room"),
+                            message(b1, body, serverTime = 51, dedupKey = "later"),
+                            message(b1, body, sender = "bob", serverTime = 50, dedupKey = "other-nick"),
+                        ),
+                )
+            val filters = LocalSearchFilters("#one", "Libera", listOf("Alice"), 50, 51, SearchContentKind.FILES)
+            for (scope in listOf(null, b1)) {
+                val result = repo.search("rel", scope, filters).first()
+                assertEquals(ids.subList(1, limit + 1).asReversed(), result.hits.map { it.message.id })
+                assertTrue(result.truncated)
+                assertEquals(SearchContentMatch("plan.pdf", "release"), result.content[ids[limit]])
+            }
+        }
+
+    @Test
+    fun galleryClassificationDistinguishesVoiceAudioVideoAndUnsupportedLinksWithoutProbes() =
+        runTest {
+            val bodies =
+                listOf(
+                    "[voice encrypted 0:18 audio/ogg] https://example.invalid/secret#key",
+                    "https://example.invalid/music.ogg",
+                    "https://example.invalid/clip.webm",
+                    "https://example.invalid/opaque?path=file.png",
+                    "https://example.invalid/photo.PNG https://example.invalid/clip.mov",
+                    "`https://example.invalid/code.png`",
+                    "https://example.invalid/img.png https://example.invalid/img.png",
+                    "https://example.invalid/img.png",
+                )
+            val ids = db.messageDao().insertAll(bodies.mapIndexed { i, body -> message(b1, body, serverTime = i + 10L, dedupKey = "kind-$i") })
+
+            suspend fun search(kind: SearchContentKind) = repo.search("", b1, LocalSearchFilters(contentKind = kind)).first()
+            val voice = search(SearchContentKind.VOICE)
+            assertEquals(mapOf(ids[0] to SearchContentMatch(null, durationMs = 18_000L)), voice.content)
+            assertEquals(listOf(ids[1]), search(SearchContentKind.AUDIO).hits.map { it.message.id })
+            assertEquals(listOf(ids[4], ids[2]), search(SearchContentKind.VIDEO).hits.map { it.message.id })
+            assertEquals(mapOf(ids[3] to SearchContentMatch("example.invalid")), search(SearchContentKind.LINKS).content)
+            assertEquals(listOf(ids[7], ids[6], ids[4]), search(SearchContentKind.IMAGES).hits.map { it.message.id })
+        }
+
+    @Test
+    fun contentVisibilityChangesDropTitlesAndDeletedOccurrencesFromLiveResults() =
+        runTest {
+            val ids =
+                db.messageDao().insertAll(
+                    listOf(
+                        message(b1, "https://example.invalid/one.pdf", serverTime = 20, dedupKey = "one"),
+                        message(b1, "https://example.invalid/two.pdf", sender = "bob", serverTime = 30, dedupKey = "two"),
+                        message(b1, "https://example.invalid/gone.pdf", serverTime = 40, dedupKey = "gone", kind = MessageKind.REDACTED),
+                    ),
+                )
+            val updates = Channel<LocalSearchResult>(Channel.UNLIMITED)
+            backgroundScope.launch {
+                repo.search("", null, LocalSearchFilters(contentKind = SearchContentKind.FILES)).distinctUntilChanged().collect { updates.send(it) }
+            }
+            assertEquals(setOf(ids[0], ids[1]), updates.receive().content.keys)
+            settings.state.value = Settings(fools = setOf("alice", "bob"), foolsMode = FoolsMode.BLUR)
+            val blurred = updates.receive()
+            assertTrue(blurred.hits.isEmpty() && blurred.content.isEmpty())
+            settings.state.value = Settings(fools = setOf("bob"), foolsMode = FoolsMode.HIDE)
+            assertEquals(setOf(ids[0]), updates.receive().content.keys)
+            db.messageDao().deleteById(ids[0])
+            assertTrue(updates.receive().content.isEmpty())
+        }
+
+    @Test
+    fun retainedDccOffersButNotDccControlMessagesAreFiles() =
+        runTest {
+            val room = checkNotNull(db.bufferDao().rawById(b1))
+            val ids =
+                db.messageDao().insertAll(
+                    listOf("DCC file offer: report.txt", "DCC control report.txt").mapIndexed { i, body ->
+                        message(b1, body, serverTime = 50L + i, dedupKey = "dcc-$i", kind = MessageKind.DCC_TRANSFER)
+                    },
+                )
+            db.dccTransferDao().insertIgnore(
+                DccTransferEntity(
+                    networkId = room.networkId,
+                    timelineEventId = ids.first(),
+                    offerKey = "report",
+                    direction = DccDirection.INCOMING,
+                    protocol = DccTransferProtocol.SEND,
+                    peerNick = "alice",
+                    normalizedPeer = "alice",
+                    filename = "report.txt",
+                    displayFilename = "report.txt",
+                    address = "203.0.113.1",
+                    addressKind = DccAddressKind.IPV4_DOTTED,
+                    port = 9000,
+                    sizeBytes = 123,
+                    token = null,
+                    state = DccTransferState.PARTIAL,
+                    createdAt = 1,
+                    expiresAt = null,
+                    updatedAt = 1,
+                ),
+            )
+            val result = repo.search("report", b1, LocalSearchFilters(contentKind = SearchContentKind.FILES)).first()
+            assertEquals(listOf(ids.first()), result.hits.map { it.message.id })
+            assertEquals(SearchContentMatch("report.txt"), result.content[ids.first()])
+        }
 
     @Test
     fun dateOnlyAndTextBoundsApplyBeforeTheCap() =
