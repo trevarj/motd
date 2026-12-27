@@ -696,8 +696,14 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     // Robolectric 4.17's FileDescriptor interceptor uses SharedSecrets on JDK 21.
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
-    // Native Compose state degrades paging within ten shared Robolectric classes.
-    if (name == "testDebugUnitTest") forkEvery = 5
+    if (name == "testDebugUnitTest") {
+        // Native Compose state degrades paging within ten shared Robolectric classes.
+        forkEvery = 5
+        if (providers.gradleProperty("motdParallelAppTests").map(String::toBoolean).getOrElse(false)) {
+            maxParallelForks = 2
+            jvmArgs("-XX:ActiveProcessorCount=2")
+        }
+    }
     listOf(
         "MOTD_FUZZ_PROFILE",
         "MOTD_FUZZ_SEED",

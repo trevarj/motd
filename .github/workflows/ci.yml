@@ -139,7 +139,9 @@ jobs:
           done
       - name: App unit and Robolectric component tests
         timeout-minutes: 50
-        run: ./gradlew :ai-whisper:testDebugUnitTest :ai-nemotron:testDebugUnitTest :app:testDebugUnitTest --stacktrace
+        run: >-
+          ./gradlew -PmotdParallelAppTests=true
+          :ai-whisper:testDebugUnitTest :ai-nemotron:testDebugUnitTest :app:testDebugUnitTest --stacktrace
       - name: Upload app test failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

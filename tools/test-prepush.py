@@ -29,10 +29,13 @@ with (root / "calls").open("a") as f:
 if kind == "nix":
     if a == ["develop", "-c", "bash", "-c", 'printf "%s\\n" "$BASH"']:
         print(os.environ["TEST_BASH"])
-    else:
-        text = " ".join(a)
-        if s.get("fail") and s["fail"] in text:
-            sys.exit(23)
+        sys.exit(0)
+    if a[:3] != ["develop", "-c", "bash"]:
+        raise SystemExit("Unexpected nix call: " + repr(a))
+    os.execv(os.environ["TEST_BASH"], a[2:])
+if kind != "git":
+    if s.get("fail") and s["fail"] in " ".join([kind, *a]):
+        sys.exit(23)
     sys.exit(0)
 if a[0] == "check-ref-format":
     sys.exit(0 if a[1].startswith("refs/") and ".." not in a[1] and " " not in a[1] else 1)
@@ -78,12 +81,15 @@ def main():
         root = Path(directory)
         (root / "tools").mkdir()
         (root / "bin").mkdir()
+        (root / "test/e2e").mkdir(parents=True)
         for name in ("prepush.sh", "pre-push-hook.sh", "install-pre-push-hook.sh", "ci-paths.sh"):
             shutil.copy2(SOURCE / name, root / "tools" / name)
-        for name in ("git", "nix"):
+        for name in ("git", "nix", "python3", "actionlint", "gradlew", "validate.sh"):
             path = root / "bin" / name
             path.write_text(f"#!{sys.executable}\n" + BOUNDARY)
             path.chmod(0o755)
+        (root / "gradlew").write_text('exec "$FIXTURE/bin/gradlew" "$@"\n')
+        (root / "test/e2e/validate.sh").write_text('exec "$FIXTURE/bin/validate.sh" "$@"\n')
         env = dict(os.environ, FIXTURE=str(root), TEST_BASH=BASH,
                    PATH=str(root / "bin") + os.pathsep + os.environ["PATH"])
         env.pop("MOTD_PREFLIGHT_BASE", None)
@@ -109,22 +115,19 @@ def main():
             return f"{ref} {local} refs/heads/main {old}\n"
 
         def checks(calls):
-            return [" ".join(call[1]) for call in calls if call[0] == "nix"]
+            return [" ".join([call[0], *call[1]]) for call in calls if call[0] not in ("git", "nix")]
 
         def light_gradle(calls, tasks):
-            invocations = [call for call in calls if call[0] == "nix" and "./gradlew" in call[1]]
+            invocations = [call for call in calls if call[0] == "gradlew"]
             assert len(invocations) == 1, checks(calls)
             call = invocations[0]
-            args = call[1]
-            options = args[args.index("./gradlew") + 1:]
+            options = call[1]
             assert {arg for arg in options if not arg.startswith("-")} == set(tasks), options
             assert {"--no-daemon", "--no-parallel", "--max-workers=1",
                     "-Dorg.gradle.jvmargs=-Xmx2g -XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8",
                     "-Pkotlin.compiler.execution.strategy=in-process"} <= set(options), options
-            launcher = args[:args.index("./gradlew")]
-            assert {"env", "JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=1", "bash"} <= set(launcher)
             assert call[2]["GRADLE_OPTS"] == env["GRADLE_OPTS"]
-            assert call[2]["JAVA_TOOL_OPTIONS"] == "-XX:ActiveProcessorCount=2"
+            assert call[2]["JAVA_TOOL_OPTIONS"] == "-XX:ActiveProcessorCount=1"
             assert all(call[2][key] is None for key in ("MOTD_FUZZ_PROFILE", "MOTD_FUZZ_SEED"))
             assert all(not any(banned in command for banned in
                               ("build-signed-release", "android-lint", "adb", "emulator"))
@@ -145,6 +148,11 @@ def main():
             state["paths"][OLD] = paths
             result, calls = run("pre-push-hook.sh", update())
             light_gradle(calls, tasks)
+        (root / "tools/first script.sh").write_text(":\n")
+        (root / "tools/second.sh").write_text("if true; then\n")
+        state["paths"][OLD] = ["tools/first script.sh", "tools/second.sh"]
+        result, calls = run("pre-push-hook.sh", update(), success=False)
+        assert "second.sh" in result.stderr and not any(call[0] == "nix" for call in calls)
         state["paths"][OLD] = ["palettes/index.json", "tools/palette-catalog.py", "tools/test_palette_catalog.py"]
         result, calls = run("pre-push-hook.sh", update())
         commands = checks(calls)
@@ -191,7 +199,7 @@ def main():
         state["paths"][OTHER] = ["app/src/debug/Example.kt"]
         result, calls = run("pre-push-hook.sh", update() + update(old=OTHER))
         light_gradle(calls, {"ktlintCheck", ":irc:compileKotlin", ":app:compileDebugKotlin"})
-        catalog_checks = [call[1] for call in calls if call[0] == "nix" and "tools/palette-catalog.py" in call[1]]
+        catalog_checks = [call[1] for call in calls if call[0] == "python3" and "tools/palette-catalog.py" in call[1]]
         assert len(catalog_checks) == 1
         assert catalog_checks[0].count("--base") == 2
         assert set(catalog_checks[0][-4:]) == {"--base", OLD, OTHER}
@@ -202,6 +210,7 @@ def main():
         for old in (ZERO, MISSING):
             result, calls = run("pre-push-hook.sh", update(old=old))
             commands = checks(calls)
+            assert sum(call[0] == "nix" for call in calls) == 1
             assert all(any(expected in command for command in commands) for expected in required), commands
             light_gradle(calls, {"ktlintCheck", ":irc:compileKotlin", ":app:compileDebugKotlin"})
         for failure in required:
@@ -228,6 +237,7 @@ def main():
         assert pushed.returncode == 0, pushed.stderr
         linked = root / "linked-worktree"
         shutil.copytree(root / "tools", linked / "tools")
+        shutil.copy2(root / "gradlew", linked / "gradlew")
         (root / "calls").write_text("")
         pushed = subprocess.run([str(hook), "origin", "unused"], input=update(), text=True,
                                 capture_output=True, cwd=linked, env=env)

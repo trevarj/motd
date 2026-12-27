@@ -84,6 +84,9 @@ use the x86_64 `:app:assembleE2e` APK instead.
 App test JVMs export `java.base/jdk.internal.access` to unnamed modules in
 `app/build.gradle.kts` so Robolectric 4.17's FileDescriptor interceptor can use
 `SharedSecrets` on JDK 21. No broader module opens are needed for this access.
+Required CI runs the unfiltered app test task with two workers, each using two
+processors. Workers still recycle after five classes to limit shared native
+Compose state. Local test runs still default to one test worker.
 Robolectric uses Maven Central at `repo.maven.apache.org`. The Required CI app
 job caches its instrumented SDKs and fetches missing jars with retries and
 checksum verification before tests, so a rate limit does not fail each test
@@ -134,9 +137,10 @@ endpoint diffs, not a merge-base or potentially stale `origin/main`. New refs or
 unavailable remote commits select all light checks; deletions need no build.
 
 `tools/ci-paths.sh` scopes the light local checks without changing hosted CI.
-The hook keeps shell/workflow syntax checks, palette validation and Python checker
-regressions, and applicable cheap harness validators. Kotlin/runtime changes run
-root formatting checks and affected production compilation (`:irc:compileKotlin`
+After validating the pushed paths, the hook runs the applicable tool checks in
+one pinned Nix shell. It keeps shell/workflow syntax checks, palette validation
+and its Python checker regressions, and applicable harness validators.
+Kotlin/runtime changes run root formatting checks and affected production compilation (`:irc:compileKotlin`
 and/or `:app:compileDebugKotlin`) in one Gradle invocation.
 That invocation uses one worker, no parallel execution, a 2 GiB Gradle heap,
 `ActiveProcessorCount=1`, in-process Kotlin compilation, and a single-use daemon
@@ -149,7 +153,7 @@ never builds or signs an APK, installs to a device, or starts an emulator.
 Targeted behavior tests and authorized actual-device UI smoke checks before
 handoff remain required as described above; the hook does not replace them.
 
-Manual diagnostics use `nix develop -c bash tools/prepush.sh [BASE ...]`.
+Manual diagnostics use `bash tools/prepush.sh [BASE ...]`; the script enters Nix itself.
 Without bases, `MOTD_PREFLIGHT_BASE` or `origin/main` is used; `--all` forces every
 light check. Failed checks stop the push. Fix and commit failures before trying again.
 

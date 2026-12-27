@@ -174,7 +174,7 @@ internal object SeededFuzz {
         failure: Throwable,
     ) {
         val dir = File(System.getenv("MOTD_FUZZ_FAILURE_DIR") ?: "build/fuzz-failures")
-        if (!dir.exists() && !dir.mkdirs()) return
+        if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) return
         val seedHash =
             MessageDigest
                 .getInstance("SHA-256")

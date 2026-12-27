@@ -166,7 +166,7 @@ not cap total RAM or change hosted CI. No tests, test/E2E compilation, Android l
 APK signing/builds, native verification, device installs or emulators run in the hook.
 Do not bypass it with `--no-verify`; Git hooks are local safeguards, not server policy.
 
-For manual diagnostics, use `nix develop -c bash tools/prepush.sh [BASE ...]`.
+For manual diagnostics, use `bash tools/prepush.sh [BASE ...]`; the script enters Nix itself.
 Without bases, `MOTD_PREFLIGHT_BASE` or `origin/main` is used. `--all` selects every tier.
 
 Require all applicable hosted `Required CI / gate` checks before merge. Inspect

@@ -51,21 +51,13 @@ while IFS='=' read -r tier selected; do
   esac
 done <<< "$classification"
 
-changed_shell=()
+declare -A checked_shell=()
 for path in "${changed[@]}"; do
-  [[ "$path" == *.sh && -f "$path" ]] && changed_shell+=("$path")
+  if [[ "$path" == *.sh && -f "$path" && ! ${checked_shell[$path]+checked} ]]; then
+    bash -n -- "$path"
+    checked_shell["$path"]=1
+  fi
 done
-[ "${#changed_shell[@]}" -eq 0 ] || bash -n "${changed_shell[@]}"
-catalog_args=()
-for base in "${bases[@]}"; do
-  catalog_args+=(--base "$base")
-done
-nix develop -c python3 tools/palette-catalog.py --check "${catalog_args[@]}"
-nix develop -c python3 -m unittest discover -s tools -p test_palette_catalog.py
-if "$harness"; then
-  nix develop -c actionlint
-  nix develop -c bash ./test/e2e/validate.sh
-fi
 gradle_tasks=()
 if "$runtime"; then
   gradle_tasks+=(ktlintCheck)
@@ -76,13 +68,29 @@ fi
 if "$app" || "$device"; then
   gradle_tasks+=(:app:compileDebugKotlin)
 fi
-if [ "${#gradle_tasks[@]}" -gt 0 ]; then
-  nix develop -c env JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=1 bash ./gradlew \
-    --no-daemon --no-parallel --max-workers=1 \
-    "-Dorg.gradle.jvmargs=-Xmx2g -XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8" \
-    -Pkotlin.compiler.execution.strategy=in-process \
-    "${gradle_tasks[@]}" --stacktrace
-fi
+nix develop -c bash -euo pipefail -c '
+  harness="$1"
+  shift
+  catalog_args=()
+  while [ "$1" != -- ]; do
+    catalog_args+=(--base "$1")
+    shift
+  done
+  shift
+  python3 tools/palette-catalog.py --check "${catalog_args[@]}"
+  python3 -m unittest discover -s tools -p test_palette_catalog.py
+  if "$harness"; then
+    actionlint
+    bash ./test/e2e/validate.sh
+  fi
+  if [ "$#" -gt 0 ]; then
+    JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=1 bash ./gradlew \
+      --no-daemon --no-parallel --max-workers=1 \
+      "-Dorg.gradle.jvmargs=-Xmx2g -XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8" \
+      -Pkotlin.compiler.execution.strategy=in-process \
+      "$@" --stacktrace
+  fi
+' motd-prepush "$harness" "${bases[@]}" -- "${gradle_tasks[@]}"
 [ "$(git rev-parse --verify 'HEAD^{commit}')" = "$candidate" ] || {
   echo "HEAD changed during pre-push checks" >&2
   exit 1
