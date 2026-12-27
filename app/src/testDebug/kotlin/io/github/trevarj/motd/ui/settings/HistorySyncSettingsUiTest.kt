@@ -12,12 +12,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -27,8 +29,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
@@ -72,6 +79,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -331,6 +339,47 @@ class HistorySyncSettingsUiTest {
         assertEquals(HistoryPolicy(HistoryRetention.CUSTOM, 550), runBlocking { persisted.settings.first().historyPolicy })
         compose.onNodeWithTag("settings_history_retry").assertDoesNotExist()
         compose.onNodeWithTag("settings_history_result").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "en-w411dp-h800dp")
+    fun conversationDisclosureOpensAboveNavigationAndKeepsTheLastChoiceTouchable() {
+        var selected: HistorySyncMode? = null
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                HistorySyncModeSheet(
+                    selected = null,
+                    global = HistorySyncMode.BALANCED,
+                    includeInherit = true,
+                    onSelect = { selected = it },
+                    onDismiss = {},
+                    tag = "chat_history_sync_sheet",
+                )
+            }
+        }
+
+        val lastChoice = compose.onNodeWithTag("chat_history_sync_lazy")
+        val node = lastChoice.fetchSemanticsNode()
+        val view = (checkNotNull(node.root) as ViewRootForTest).view
+        val navigationPx = with(node.layoutInfo.density) { 48.dp.roundToPx() }
+        compose.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                view,
+                WindowInsetsCompat
+                    .Builder()
+                    .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navigationPx))
+                    .setVisible(WindowInsetsCompat.Type.navigationBars(), true)
+                    .build(),
+            )
+        }
+        val footer = compose.onNodeWithText(DISCLOSURE).assertIsDisplayed().fetchSemanticsNode()
+        val bottom = footer.positionInRoot.y + footer.size.height
+        val navigationTop = view.height - navigationPx
+        assertTrue("Disclosure ends at $bottom px but navigation starts at $navigationTop px", bottom <= navigationTop)
+        val choice = lastChoice.assertIsDisplayed().fetchSemanticsNode()
+        assertTrue(choice.touchBoundsInRoot.height >= navigationPx - 1f)
+        lastChoice.performTouchInput { click() }
+        compose.runOnIdle { assertEquals(HistorySyncMode.LAZY, selected) }
     }
 
     @Test

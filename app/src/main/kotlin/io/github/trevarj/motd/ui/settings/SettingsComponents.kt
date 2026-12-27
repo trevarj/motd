@@ -475,11 +475,11 @@ internal fun <T> SingleChoiceSheet(
     dismissOnSelect: Boolean = true,
     preview: (@Composable () -> Unit)? = null,
     initiallyShowFooter: Boolean = false,
-    footer: @Composable () -> Unit = {},
+    footer: (@Composable () -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = preview != null),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = preview != null || footer != null),
         modifier = Modifier.testTag(tag),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -507,7 +507,7 @@ internal fun <T> SingleChoiceSheet(
                     modifier = option.tag?.let(Modifier::testTag) ?: Modifier,
                 )
             }
-            item { footer() }
+            if (footer != null) item { footer() }
             item { Spacer(Modifier.height(20.dp)) }
         }
     }
