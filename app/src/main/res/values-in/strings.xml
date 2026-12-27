@@ -3948,4 +3948,7 @@
         <item quantity="other">%1$d perlu perhatian</item>
     </plurals>
     <string name="settings_networks_hidden">Tersembunyi di motd</string>
+    <string name="settings_reveal_same_color_irc_text">Tampilkan teks IRC yang sewarna dengan latar</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Membuat teks IRC terbaca saat warna teks dan latarnya sama.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler teks tersembunyi latar depan latar belakang warna</string>
 </resources>

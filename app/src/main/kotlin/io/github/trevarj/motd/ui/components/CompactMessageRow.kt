@@ -157,10 +157,12 @@ internal fun CompactMessageRow(
     // Known-nick @mentions in the body are colored via the memoized resolver.
     val nickMentionStyle = LocalNickMentionStyle.current.let { if (selecting && it == NickMentionStyle.CHIP) NickMentionStyle.NONE else it }
     val mentionColor = rememberMentionColor(knownNicks, nickColors, identityRules, nickMentionStyle, onMentionClick != null)
+    val revealSameColorIrcText = LocalRevealSameColorIrcText.current
     val line =
         remember(
             selecting,
             adjustPaletteReadability,
+            revealSameColorIrcText,
             nickColors,
             sender,
             displaySender,
@@ -216,6 +218,7 @@ internal fun CompactMessageRow(
                 highlightNick = highlightNick,
                 highlightCaseMapping = highlightCaseMapping,
                 receiptNickColor = nickColors::mention,
+                revealSameColorIrcText = revealSameColorIrcText,
             ).let { if (selecting) it else it.withoutPreviewUrls(albumUrls.ifEmpty { mediaUrls }, audioPreviewUrls) }
         }
     val captionStart =
@@ -393,6 +396,7 @@ internal fun buildCompactLine(
     highlightNick: String? = null,
     highlightCaseMapping: String? = null,
     receiptNickColor: (String) -> Color = { linkColor },
+    revealSameColorIrcText: Boolean = false,
 ): AnnotatedString =
     buildAnnotatedString {
         val nickStyle =
@@ -457,6 +461,7 @@ internal fun buildCompactLine(
             highlightNick = highlightNick,
             highlightCaseMapping = highlightCaseMapping,
             receiptNickColor = receiptNickColor,
+            revealSameColorIrcText = revealSameColorIrcText,
         )
         pop()
     }

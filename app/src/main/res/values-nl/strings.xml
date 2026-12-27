@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d netwerken vereisen aandacht</item>
     </plurals>
     <string name="settings_networks_hidden">Verborgen in motd</string>
+    <string name="settings_reveal_same_color_irc_text">Toon IRC-tekst in de achtergrondkleur</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Maakt IRC-tekst leesbaar wanneer de tekst en achtergrond dezelfde kleur hebben.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler verborgen tekst voorgrond achtergrond kleur</string>
 </resources>

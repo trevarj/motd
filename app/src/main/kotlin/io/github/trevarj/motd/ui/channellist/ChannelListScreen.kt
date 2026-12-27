@@ -76,6 +76,7 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.format.plainIrcText
 import io.github.trevarj.motd.ui.components.EffectDropdownMenu
 import io.github.trevarj.motd.ui.components.EmptyState
+import io.github.trevarj.motd.ui.components.LocalRevealSameColorIrcText
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.linkifiedBody
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
@@ -546,8 +547,9 @@ private fun ChannelRow(
             }
             if (expanded) {
                 val linkInk = if (readable) scheme.primary else scheme.readableForeground(scheme.primary, fill)
+                val revealSameColorIrcText = LocalRevealSameColorIrcText.current
                 val topic =
-                    remember(listing.topic, linkInk, fill, ink, readable) {
+                    remember(listing.topic, linkInk, fill, ink, readable, revealSameColorIrcText) {
                         linkifiedBody(
                             text = listing.topic,
                             linkColor = linkInk,
@@ -555,6 +557,7 @@ private fun ChannelRow(
                             containerColor = fill,
                             contentColor = ink,
                             adjustPaletteReadability = readable,
+                            revealSameColorIrcText = revealSameColorIrcText,
                         )
                     }
                 Text(

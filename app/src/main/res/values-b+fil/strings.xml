@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d ang kailangang suriin</item>
     </plurals>
     <string name="settings_networks_hidden">Nakatago sa motd</string>
+    <string name="settings_reveal_same_color_irc_text">Ipakita ang IRC text na kakulay ng background</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Ginagawang nababasa ang IRC text kapag magkapareho ang kulay ng text at background.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler nakatagong teksto foreground background kulay</string>
 </resources>

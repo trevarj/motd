@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d nätverk kräver åtgärd</item>
     </plurals>
     <string name="settings_networks_hidden">Dolt i motd</string>
+    <string name="settings_reveal_same_color_irc_text">Visa IRC-text med samma färg som bakgrunden</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Gör IRC-text läsbar när texten och bakgrunden har samma färg.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler dold text förgrund bakgrund färg</string>
 </resources>

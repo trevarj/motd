@@ -4024,4 +4024,7 @@
         <item quantity="other">%1$d δίκτυα χρειάζονται προσοχή</item>
     </plurals>
     <string name="settings_networks_hidden">Σε απόκρυψη στο motd</string>
+    <string name="settings_reveal_same_color_irc_text">Εμφάνιση κειμένου IRC στο χρώμα του φόντου</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Κάνει ευανάγνωστο το κείμενο IRC όταν έχει το ίδιο χρώμα με το φόντο.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC σπόιλερ κρυφό κείμενο προσκήνιο φόντο χρώμα</string>
 </resources>

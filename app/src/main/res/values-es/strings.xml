@@ -4102,4 +4102,7 @@
         <item quantity="other">%1$d requieren atención</item>
     </plurals>
     <string name="settings_networks_hidden">Oculta en motd</string>
+    <string name="settings_reveal_same_color_irc_text">Mostrar texto de IRC del color del fondo</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Hace legible el texto de IRC cuando su color coincide con el del fondo.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler destripe texto oculto primer plano fondo color</string>
 </resources>

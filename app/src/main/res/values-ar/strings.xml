@@ -4333,4 +4333,7 @@
         <item quantity="other">%1$d شبكة تتطلب الانتباه</item>
     </plurals>
     <string name="settings_networks_hidden">مخفية في motd</string>
+    <string name="settings_reveal_same_color_irc_text">إظهار نص IRC ذي اللون المطابق للخلفية</string>
+    <string name="settings_reveal_same_color_irc_text_desc">يجعل نص IRC مقروءًا عندما يتطابق لونه مع لون الخلفية.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC حرق أحداث مخفي نص أمامي خلفية ألوان</string>
 </resources>

@@ -1145,18 +1145,21 @@ class ComposerEditorStateTest {
     }
 
     @Test
-    fun colorSheetAdjustsPreviewButKeepsSelectedPaletteCodes() {
+    fun colorSheetConcealsSameColorsByDefaultAndKeepsSelectedPaletteCodes() {
         val draft = mutableStateOf(TextFieldValue("sample", TextRange(0, 6)))
+        val reveal = mutableStateOf<Boolean?>(null)
         val previewBackground = Color(0xFFD2D2D2)
         compose.setContent {
             MotdTheme(dynamicColor = false, themePreset = ColorThemePreset.LIGHT) {
-                Composer(
-                    value = draft.value,
-                    onValueChange = { draft.value = it },
-                    onSend = {},
-                    enabled = true,
-                    ircFormattingEnabled = true,
-                )
+                CompositionLocalProvider(LocalRevealSameColorIrcText provides (reveal.value ?: LocalRevealSameColorIrcText.current)) {
+                    Composer(
+                        value = draft.value,
+                        onValueChange = { draft.value = it },
+                        onSend = {},
+                        enabled = true,
+                        ircFormattingEnabled = true,
+                    )
+                }
             }
         }
 
@@ -1166,11 +1169,17 @@ class ComposerEditorStateTest {
         compose.onNodeWithText("Background").performClick()
         compose.onNodeWithTag("chat_color_15").performClick().assertIsSelected()
         val preview = compose.onNodeWithTag("chat_composer_color_preview")
-        val previewColor =
+
+        fun previewColor() =
             preview
                 .textLayout()
-                .layoutInput.style.color
-        assertTrue(contrastRatio(previewColor, previewBackground) >= 4.49)
+                .layoutInput
+                .style.color
+
+        assertEquals(previewBackground, previewColor())
+
+        compose.runOnIdle { reveal.value = true }
+        assertTrue(contrastRatio(previewColor(), previewBackground) >= 4.49)
 
         compose.onNodeWithTag("chat_composer_color_apply").performClick()
         compose.runOnIdle {
@@ -1182,6 +1191,42 @@ class ComposerEditorStateTest {
                 },
             )
         }
+    }
+
+    @Test
+    fun sameColorDraftConcealsKnownNicksByDefaultWithoutChangingTheDraft() {
+        val raw = "${IRC_COLOR}04,52hidden @bob$IRC_RESET"
+        val draft = mutableStateOf(TextFieldValue(raw, TextRange(raw.length)))
+        val reveal = mutableStateOf<Boolean?>(null)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(LocalRevealSameColorIrcText provides (reveal.value ?: LocalRevealSameColorIrcText.current)) {
+                    Composer(
+                        value = draft.value,
+                        onValueChange = { draft.value = it },
+                        onSend = {},
+                        enabled = true,
+                        ircFormattingEnabled = true,
+                        knownNicks = setOf("bob"),
+                    )
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("chat_composer_field")
+
+        fun nickStyle(): SpanStyle {
+            val text = field.textLayout().layoutInput.text
+            val start = text.indexOf("@bob")
+            assertTrue(start >= 0)
+            return text.spanStyles.last { start in it.start until it.end && it.item.color != Color.Unspecified }.item
+        }
+
+        val hidden = nickStyle()
+        assertEquals(Color.Red, hidden.color)
+        assertEquals(Color.Red, hidden.background)
+        compose.runOnIdle { reveal.value = true }
+        assertNotEquals(Color.Red, nickStyle().color)
+        compose.runOnIdle { assertEquals(TextFieldValue(raw, TextRange(raw.length)), draft.value) }
     }
 
     @Test

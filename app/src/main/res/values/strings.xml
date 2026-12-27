@@ -1420,6 +1420,8 @@
     <string name="settings_presence_title">Presence Changes</string>
     <string name="settings_show_redacted_messages">Show deleted messages</string>
     <string name="settings_show_redacted_messages_desc">Keep accountability placeholders when messages are deleted</string>
+    <string name="settings_reveal_same_color_irc_text">Reveal Same-Color IRC Text</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Make IRC text readable when its text and background colors match.</string>
     <string name="settings_chat_list_messages_only">Messages only in chat-list previews</string>
     <string name="settings_chat_list_messages_only_desc">Show only chat messages in previews. Turn off to also show system events as before.</string>
     <string name="settings_presence_all">Show all</string>

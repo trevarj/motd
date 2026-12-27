@@ -3948,4 +3948,7 @@
         <item quantity="other">%1$d mạng cần kiểm tra</item>
     </plurals>
     <string name="settings_networks_hidden">Đã ẩn trong motd</string>
+    <string name="settings_reveal_same_color_irc_text">Hiện văn bản IRC trùng màu nền</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Giúp đọc được văn bản IRC khi màu chữ trùng với màu nền.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler nội dung ẩn văn bản màu chữ màu nền</string>
 </resources>

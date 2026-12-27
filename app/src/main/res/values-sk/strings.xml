@@ -4179,4 +4179,7 @@
         <item quantity="other">%1$d sietí vyžaduje pozornosť</item>
     </plurals>
     <string name="settings_networks_hidden">Skryté v motd</string>
+    <string name="settings_reveal_same_color_irc_text">Zobraziť text IRC vo farbe pozadia</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Zabezpečí čitateľnosť textu IRC, keď má rovnakú farbu ako pozadie.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler skrytý text popredie pozadie farba</string>
 </resources>

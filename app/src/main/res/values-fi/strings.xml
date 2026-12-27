@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d verkkoa vaatii huomiota</item>
     </plurals>
     <string name="settings_networks_hidden">Piilotettu motdissa</string>
+    <string name="settings_reveal_same_color_irc_text">Näytä taustan värinen IRC-teksti</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Tekee IRC-tekstistä luettavaa, kun tekstillä ja taustalla on sama väri.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC juonipaljastus piilotettu teksti edusta tausta väri</string>
 </resources>

@@ -3948,4 +3948,7 @@
         <item quantity="other">要確認 %1$d 件</item>
     </plurals>
     <string name="settings_networks_hidden">motd で非表示</string>
+    <string name="settings_reveal_same_color_irc_text">背景と同じ色のIRCテキストを表示</string>
+    <string name="settings_reveal_same_color_irc_text_desc">文字色が背景色と同じでも、IRCテキストを読めるようにします。</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC ネタバレ 隠し文字 前景色 文字色 背景色</string>
 </resources>

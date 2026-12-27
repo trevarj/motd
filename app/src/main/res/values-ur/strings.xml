@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d نیٹ ورکس پر توجہ درکار ہے</item>
     </plurals>
     <string name="settings_networks_hidden">motd میں مخفی</string>
+    <string name="settings_reveal_same_color_irc_text">پس منظر کے رنگ میں لکھا IRC متن دکھائیں</string>
+    <string name="settings_reveal_same_color_irc_text_desc">جب متن اور پس منظر کے رنگ ایک جیسے ہوں تو IRC متن کو پڑھنے کے قابل بناتا ہے۔</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC اسپائلر پوشیدہ متن پیش منظر پس منظر رنگ</string>
 </resources>

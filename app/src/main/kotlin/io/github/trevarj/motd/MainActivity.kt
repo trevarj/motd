@@ -82,6 +82,7 @@ import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalLiberaLogoNetworks
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
+import io.github.trevarj.motd.ui.components.LocalRevealSameColorIrcText
 import io.github.trevarj.motd.ui.components.LocalTransientFeedback
 import io.github.trevarj.motd.ui.components.LocalWindowFeedback
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
@@ -620,6 +621,7 @@ internal class MotdWindow
                     LocalNetworkMediaHttp provides networkMediaHttp,
                     LocalIrcProfileRepository provides ircProfileRepository,
                     LocalProfileDisplayNameFirst provides settings.profileDisplayNameFirst,
+                    LocalRevealSameColorIrcText provides settings.revealSameColorIrcText,
                     LocalRemoteAvatars provides
                         RemoteAvatarState(
                             enabled = uiState.avatarConfig.showSharedAvatars && uiState.contentPreviews.showImages,

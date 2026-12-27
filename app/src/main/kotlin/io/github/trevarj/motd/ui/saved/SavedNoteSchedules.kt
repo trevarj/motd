@@ -52,6 +52,7 @@ import io.github.trevarj.motd.ui.chat.ScheduleEdit
 import io.github.trevarj.motd.ui.chat.ScheduleMessageSheet
 import io.github.trevarj.motd.ui.chat.scheduledTimeLabel
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet
+import io.github.trevarj.motd.ui.components.LocalRevealSameColorIrcText
 import io.github.trevarj.motd.ui.components.mircFormattedText
 import kotlinx.coroutines.launch
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -224,7 +225,11 @@ private fun SavedNoteScheduleRow(
                     Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.scheduled_cancel_message))
                 }
             }
-            Text(mircFormattedText(note.text), maxLines = 5, overflow = TextOverflow.Ellipsis)
+            Text(
+                mircFormattedText(note.text, revealSameColorIrcText = LocalRevealSameColorIrcText.current),
+                maxLines = 5,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

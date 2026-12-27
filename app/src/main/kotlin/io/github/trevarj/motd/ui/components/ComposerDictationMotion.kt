@@ -59,9 +59,11 @@ internal fun rememberDictationGlint(
     val start = previewEnd - partial.length
     if (!document.text.regionMatches(start, partial, 0, partial.length)) return null
     val formatting = if (ircFormattingEnabled) document.states[start] else null
+    val revealSameColorIrcText = LocalRevealSameColorIrcText.current
     val radius = with(LocalDensity.current) { 38.dp.toPx() }
-    return remember(start, partial, formatting, background, accent, sweep, radius) {
-        val irc = formatting?.toSpanStyle()
+    return remember(start, partial, formatting, background, accent, sweep, radius, revealSameColorIrcText) {
+        val irc = formatting?.toSpanStyle(revealSameColorIrcText = revealSameColorIrcText)
+        if (!revealSameColorIrcText && irc?.hasMatchingIrcColors() == true) return@remember null
         val fill = irc?.background?.takeUnless { it == Color.Unspecified } ?: background
         val ink = dictationInk(accent, fill)
         val peak = bestOnColor(fill)

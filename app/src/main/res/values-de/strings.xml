@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d Netzwerke erfordern eine Aktion</item>
     </plurals>
     <string name="settings_networks_hidden">In motd ausgeblendet</string>
+    <string name="settings_reveal_same_color_irc_text">IRC-Text in Hintergrundfarbe sichtbar machen</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Macht IRC-Text lesbar, wenn Text und Hintergrund dieselbe Farbe haben.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC Spoiler verborgen Text Vordergrund Hintergrund Farbe</string>
 </resources>

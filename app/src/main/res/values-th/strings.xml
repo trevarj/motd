@@ -3947,4 +3947,7 @@
         <item quantity="other">ต้องตรวจสอบ %1$d เครือข่าย</item>
     </plurals>
     <string name="settings_networks_hidden">ซ่อนอยู่ใน motd</string>
+    <string name="settings_reveal_same_color_irc_text">แสดงข้อความ IRC ที่มีสีเดียวกับพื้นหลัง</string>
+    <string name="settings_reveal_same_color_irc_text_desc">ทำให้ข้อความ IRC อ่านได้เมื่อสีข้อความและสีพื้นหลังตรงกัน</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC สปอยล์ ข้อความซ่อน สีตัวอักษร พื้นหลัง สี</string>
 </resources>

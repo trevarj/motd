@@ -3948,4 +3948,7 @@
         <item quantity="other">%1$d 個網路需要處理</item>
     </plurals>
     <string name="settings_networks_hidden">已在 motd 中隱藏</string>
+    <string name="settings_reveal_same_color_irc_text">顯示與背景同色的 IRC 文字</string>
+    <string name="settings_reveal_same_color_irc_text_desc">文字與背景顏色相同時，讓 IRC 文字仍然可讀。</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC 劇透 隱藏 文字 前景色 背景色 顏色</string>
 </resources>

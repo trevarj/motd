@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d شبکه نیاز به بررسی دارند</item>
     </plurals>
     <string name="settings_networks_hidden">پنهان در motd</string>
+    <string name="settings_reveal_same_color_irc_text">نمایش متن IRC همرنگ پس‌زمینه</string>
+    <string name="settings_reveal_same_color_irc_text_desc">وقتی رنگ متن و پس‌زمینه یکسان است، متن IRC را خوانا می‌کند.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC اسپویلر متن پنهان پیش‌زمینه پس‌زمینه رنگ</string>
 </resources>

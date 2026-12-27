@@ -4101,4 +4101,7 @@
         <item quantity="other">%1$d רשתות דורשות טיפול</item>
     </plurals>
     <string name="settings_networks_hidden">מוסתר ב־motd</string>
+    <string name="settings_reveal_same_color_irc_text">הצגת טקסט IRC בצבע הרקע</string>
+    <string name="settings_reveal_same_color_irc_text_desc">הופך טקסט IRC לקריא כשצבע הטקסט זהה לצבע הרקע.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC ספוילר טקסט מוסתר קדמה רקע צבע</string>
 </resources>

@@ -117,6 +117,7 @@ fun ChatSettingsScreen(
         onPresenceMode = viewModel::setPresenceMode,
         onCustomPresenceKind = viewModel::toggleCustomPresenceKind,
         onShowRedactedMessages = viewModel::setShowRedactedMessages,
+        onRevealSameColorIrcText = viewModel::setRevealSameColorIrcText,
         onChatListMessagesOnly = viewModel::setChatListMessagesOnly,
         onChatListSwipeAction = viewModel::setChatListSwipeAction,
         onMentionsEnabled = viewModel::setMentionsEnabled,
@@ -170,6 +171,7 @@ fun ChatSettingsContent(
     onPresenceMode: (PresenceMode) -> Unit,
     onCustomPresenceKind: (io.github.trevarj.motd.data.db.MessageKind) -> Unit = {},
     onShowRedactedMessages: (Boolean) -> Unit,
+    onRevealSameColorIrcText: (Boolean) -> Unit,
     onChatListMessagesOnly: (Boolean) -> Unit,
     onChatListSwipeAction: (ChatListSwipeAction) -> Unit,
     onMentionsEnabled: (Boolean) -> Unit = {},
@@ -327,6 +329,16 @@ fun ChatSettingsContent(
                         targetName = SettingsTarget.DELETED_MESSAGES.name,
                     )
                     DeletedMessageExample(settings.showRedactedMessages, Modifier.padding(horizontal = 16.dp))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_reveal_same_color_irc_text),
+                        subtitle = stringResource(R.string.settings_reveal_same_color_irc_text_desc),
+                        checked = settings.revealSameColorIrcText,
+                        onCheckedChange = onRevealSameColorIrcText,
+                        switchTag = "settings_switch_reveal_same_color_irc_text",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.REVEAL_SAME_COLOR_IRC_TEXT.name,
+                    )
                 }
 
                 SettingsGroup(title = stringResource(R.string.settings_appearance_chat_list_section)) {
@@ -768,6 +780,7 @@ private fun SettingsTarget?.chatSection(): ChatSection? =
         SettingsTarget.PRESENCE,
         SettingsTarget.PROFILE_DISPLAY_NAME_FIRST,
         SettingsTarget.DELETED_MESSAGES,
+        SettingsTarget.REVEAL_SAME_COLOR_IRC_TEXT,
         SettingsTarget.CHAT_LIST_MESSAGES_ONLY,
         SettingsTarget.CHAT_LIST_SWIPE,
         SettingsTarget.MENTIONS,
@@ -910,6 +923,7 @@ private fun ChatSettingsPreview() {
             onOpenDirectConnections = {},
             onPresenceMode = {},
             onShowRedactedMessages = {},
+            onRevealSameColorIrcText = {},
             onChatListMessagesOnly = {},
             onChatListSwipeAction = {},
             onAutoAwayEnabled = {},

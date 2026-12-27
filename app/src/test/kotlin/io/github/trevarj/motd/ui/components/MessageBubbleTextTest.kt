@@ -14,6 +14,7 @@ import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.prefs.NickColorPalette
 import io.github.trevarj.motd.data.prefs.NickMentionStyle
 import io.github.trevarj.motd.irc.format.IRC_BOLD
+import io.github.trevarj.motd.irc.format.IRC_COLOR
 import io.github.trevarj.motd.irc.format.IRC_HEX_COLOR
 import io.github.trevarj.motd.irc.format.IRC_REVERSE
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
@@ -811,9 +812,9 @@ class MessageBubbleTextTest {
     }
 
     @Test
-    fun reverse_hex_and_equal_colors_remain_readable() {
+    fun reverse_hex_and_opt_in_equal_colors_remain_readable() {
         val reversed = mircFormattedText("$IRC_HEX_COLOR" + "ff0000,0000ff${IRC_REVERSE}text")
-        val equal = mircFormattedText("$IRC_HEX_COLOR" + "ffffff,fffffftext")
+        val equal = mircFormattedText("${IRC_HEX_COLOR}ffffff,fffffftext", revealSameColorIrcText = true)
 
         val reversedStyle = reversed.spanStyles.last().item
         val equalStyle = equal.spanStyles.last().item
@@ -822,6 +823,77 @@ class MessageBubbleTextTest {
         assertEquals(Color.Red, reversedStyle.background)
         assertEquals(Color.Black, equalStyle.color)
         assertEquals(Color.White, equalStyle.background)
+    }
+
+    @Test
+    fun sameColorIrcPreviewsPreserveResolvedColorsByDefaultAndRevealOnOptIn() {
+        val equalColors =
+            listOf(
+                "${IRC_COLOR}04,04" to Color.Red,
+                "${IRC_COLOR}04,52$IRC_REVERSE" to Color.Red,
+                "${IRC_HEX_COLOR}ffffff,FFFFFF" to Color.White,
+                "${IRC_COLOR}04,04${IRC_HEX_COLOR}ff0000$IRC_REVERSE" to Color.Red,
+            )
+        for ((control, authoredColor) in equalColors) {
+            for (container in listOf(Color.Unspecified, Color.DarkGray)) {
+                val raw = "${control}spoiler"
+                val concealed = mircFormattedText(raw, container)
+                val revealed = mircFormattedText(raw, container, revealSameColorIrcText = true).spanStyles.single().item
+                val style = concealed.spanStyles.single().item
+                assertEquals("spoiler", concealed.text)
+                assertEquals(authoredColor, style.background)
+                assertEquals(authoredColor, style.color)
+                assertTrue("Readable preview for $authoredColor", contrastRatio(revealed.color, authoredColor) >= 4.5)
+            }
+        }
+    }
+
+    @Test
+    fun hiddenIrcRunsStayHiddenAcrossRichTextSpansWithoutDisablingOtherContrastCorrections() {
+        val raw = "${IRC_COLOR}01,88https://example.com `code`\u000f ${IRC_COLOR}01,89different\u000f ${IRC_COLOR}00${IRC_REVERSE}inherited"
+        val concealed =
+            linkifiedBody(
+                raw,
+                Color.Blue,
+                codeBackground = Color.DarkGray,
+                codeColor = Color.White,
+                containerColor = Color.White,
+                contentColor = Color.White,
+                adjustPaletteReadability = true,
+            )
+        val revealed =
+            linkifiedBody(
+                raw,
+                Color.Blue,
+                codeBackground = Color.DarkGray,
+                codeColor = Color.White,
+                containerColor = Color.White,
+                contentColor = Color.White,
+                adjustPaletteReadability = true,
+                revealSameColorIrcText = true,
+            )
+
+        fun styleAt(
+            body: AnnotatedString,
+            word: String,
+        ): SpanStyle {
+            val start = body.text.indexOf(word)
+            return body.spanStyles.last { it.start <= start && it.end > start && it.item.color != Color.Unspecified }.item
+        }
+
+        assertEquals("https://example.com code different inherited", concealed.text)
+        assertEquals(revealed.getLinkAnnotations(0, revealed.length), concealed.getLinkAnnotations(0, concealed.length))
+        for (word in listOf("https://", "code")) {
+            val hidden = styleAt(concealed, word)
+            assertEquals(Color.Black, hidden.color)
+            assertEquals(Color.Black, hidden.background)
+            assertReadingContrast(word, styleAt(revealed, word).color, Color.Black)
+        }
+        for (word in listOf("different", "inherited")) {
+            val style = styleAt(concealed, word)
+            assertEquals(styleAt(revealed, word), style)
+            assertReadingContrast(word, style.color, style.background)
+        }
     }
 
     @Test

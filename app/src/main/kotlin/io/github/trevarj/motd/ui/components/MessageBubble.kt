@@ -121,6 +121,7 @@ import io.github.trevarj.motd.data.prefs.NickMentionStyle
 import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.dickord.isDickordRelayNick
+import io.github.trevarj.motd.irc.format.IrcFormatState
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
@@ -938,10 +939,12 @@ fun MessageBubble(
                 val nickMentionStyle = LocalNickMentionStyle.current.let { if (selecting && it == NickMentionStyle.CHIP) NickMentionStyle.NONE else it }
                 val mentionColor = rememberMentionColor(knownNicks, nickColors, identityRules, nickMentionStyle, onMentionClick != null)
                 val mentionsActive = knownNicks.isNotEmpty() && (nickColors.enabled || nickMentionStyle != NickMentionStyle.NONE || onMentionClick != null)
+                val revealSameColorIrcText = LocalRevealSameColorIrcText.current
                 val body =
                     remember(
                         selecting,
                         adjustPaletteReadability,
+                        revealSameColorIrcText,
                         explicitFill,
                         nickColors,
                         text,
@@ -983,6 +986,7 @@ fun MessageBubble(
                             highlightCaseMapping = highlightCaseMapping,
                             receiptNickColor = nickColors::mention,
                             includeNonWebLinks = true,
+                            revealSameColorIrcText = revealSameColorIrcText,
                         ).let { if (selecting) it else it.withoutPreviewUrls(visibleAlbumUrls.ifEmpty { mediaUrls }, audioPreviewUrls) }
                     }
                 if (body.isNotBlank()) {
@@ -1184,6 +1188,7 @@ private fun ComfortableActionBubble(
         }
 
     val hideAvatar = avatarsHidden()
+    val revealSameColorIrcText = LocalRevealSameColorIrcText.current
     val actionLine =
         remember(
             selecting,
@@ -1238,6 +1243,7 @@ private fun ComfortableActionBubble(
                 highlightCaseMapping = highlightCaseMapping,
                 receiptNickColor = nickColors::mention,
                 fitLinkColor = true,
+                revealSameColorIrcText = revealSameColorIrcText,
             ).let { if (selecting) it else it.withoutPreviewUrls(mediaUrls, audioPreviewUrls) }
         }
 
@@ -1445,6 +1451,7 @@ private fun ActionMessageRow(
     val nickMentionStyle = LocalNickMentionStyle.current.let { if (selecting && it == NickMentionStyle.CHIP) NickMentionStyle.NONE else it }
     val mentionColor = rememberMentionColor(knownNicks, nickColors, identityRules, nickMentionStyle, onMentionClick != null)
     val mentionsActive = knownNicks.isNotEmpty() && (nickColors.enabled || nickMentionStyle != NickMentionStyle.NONE || onMentionClick != null)
+    val revealSameColorIrcText = LocalRevealSameColorIrcText.current
     val senderLink =
         remember(onSenderClick, selecting) {
             onSenderClick?.takeUnless { selecting }?.let { callback ->
@@ -1459,6 +1466,7 @@ private fun ActionMessageRow(
         remember(
             selecting,
             adjustPaletteReadability,
+            revealSameColorIrcText,
             nickColors,
             sender,
             displaySender,
@@ -1506,6 +1514,7 @@ private fun ActionMessageRow(
                 highlightNick = highlightNick,
                 highlightCaseMapping = highlightCaseMapping,
                 receiptNickColor = nickColors::mention,
+                revealSameColorIrcText = revealSameColorIrcText,
             ).let { if (selecting) it else it.withoutPreviewUrls(mediaUrls, audioPreviewUrls) }
         }
     val backingInset = if (spacing.twoLine) TwoLineBackingInset else 0.dp
@@ -1636,6 +1645,7 @@ internal fun buildActionBody(
     highlightNick: String? = null,
     highlightCaseMapping: String? = null,
     receiptNickColor: (String) -> Color = { linkColor },
+    revealSameColorIrcText: Boolean = false,
 ): AnnotatedString =
     buildAnnotatedString {
         // fontSynthesis is explicit because some OEM system fonts (e.g. Nothing OS) ship no italic
@@ -1678,6 +1688,7 @@ internal fun buildActionBody(
             highlightNick = highlightNick,
             highlightCaseMapping = highlightCaseMapping,
             receiptNickColor = receiptNickColor,
+            revealSameColorIrcText = revealSameColorIrcText,
         )
     }
 
@@ -1741,6 +1752,7 @@ internal fun buildActionLine(
     highlightNick: String? = null,
     highlightCaseMapping: String? = null,
     receiptNickColor: (String) -> Color = { linkColor },
+    revealSameColorIrcText: Boolean = false,
 ): AnnotatedString =
     buildAnnotatedString {
         val nameBackground =
@@ -1782,6 +1794,7 @@ internal fun buildActionLine(
                 highlightNick = highlightNick,
                 highlightCaseMapping = highlightCaseMapping,
                 receiptNickColor = receiptNickColor,
+                revealSameColorIrcText = revealSameColorIrcText,
             ),
         )
         pop()
@@ -2232,10 +2245,12 @@ private fun TwoLineMessageRow(
                 val mentionColor = rememberMentionColor(knownNicks, nickColors, identityRules, nickMentionStyle, onMentionClick != null)
                 val mentionsActive = knownNicks.isNotEmpty() && (nickColors.enabled || nickMentionStyle != NickMentionStyle.NONE || onMentionClick != null)
                 // Memoized body build (linkify + mention coloring) so it doesn't re-run per frame.
+                val revealSameColorIrcText = LocalRevealSameColorIrcText.current
                 val richBody =
                     remember(
                         selecting,
                         adjustPaletteReadability,
+                        revealSameColorIrcText,
                         nickColors,
                         text,
                         mediaUrls,
@@ -2275,6 +2290,7 @@ private fun TwoLineMessageRow(
                             highlightCaseMapping = highlightCaseMapping,
                             receiptNickColor = nickColors::mention,
                             includeNonWebLinks = true,
+                            revealSameColorIrcText = revealSameColorIrcText,
                         ).let { if (selecting) it else it.withoutPreviewUrls(albumUrls.ifEmpty { mediaUrls }, audioPreviewUrls) }
                     }
                 if (richBody.isNotBlank()) {
@@ -2654,6 +2670,7 @@ internal fun linkifiedBody(
     highlightCaseMapping: String? = null,
     receiptNickColor: (String) -> Color = { linkColor },
     includeNonWebLinks: Boolean = false,
+    revealSameColorIrcText: Boolean = false,
 ): AnnotatedString {
     // Most chat rows are plain text. Avoid the URL regex, nick token walk, and builder allocation
     // when neither link annotations, mention styling, nor mIRC formatting can affect the result.
@@ -2689,6 +2706,7 @@ internal fun linkifiedBody(
             highlightCaseMapping = highlightCaseMapping,
             receiptNickColor = receiptNickColor,
             includeNonWebLinks = includeNonWebLinks,
+            revealSameColorIrcText = revealSameColorIrcText,
         )
     }
 }
@@ -2717,6 +2735,7 @@ internal fun AnnotatedString.Builder.appendRichText(
     highlightCaseMapping: String? = null,
     receiptNickColor: (String) -> Color = { linkStyle.color },
     includeNonWebLinks: Boolean = true,
+    revealSameColorIrcText: Boolean = false,
 ) {
     val formatted = parseIrcFormatting(text)
     val segments = parseInlineCode(formatted.visibleText)
@@ -2750,6 +2769,18 @@ internal fun AnnotatedString.Builder.appendRichText(
             }
         return style.copy(color = ink)
     }
+
+    fun ircReadingStyle(
+        state: IrcFormatState,
+        backing: Color = containerColor,
+        normalBacking: Color = normalContainerColor,
+        ink: Color = contentColor,
+    ): SpanStyle {
+        val style = state.toSpanStyle(normalBacking, ink, MESSAGE_TEXT_CONTRAST, revealSameColorIrcText)
+        // Do not reapply surface contrast to an explicitly concealed IRC span.
+        return if (!revealSameColorIrcText && style.hasMatchingIrcColors()) style else readingStyle(style, backing, normalBacking)
+    }
+
     val readingPlain = readingStyle(plainStyle, fit = adjustPaletteReadability)
     val readingLink = readingStyle(linkStyle, fit = fitLinkColor)
     val readingCode = readingStyle(codeStyle, fit = adjustPaletteReadability)
@@ -2814,7 +2845,7 @@ internal fun AnnotatedString.Builder.appendRichText(
         val end = bodyStart + renderedOffsets[run.end]
         if (start >= end || run.state.isDefault) return@forEach
         if (overlays.isEmpty() || run.state.foreground == null && run.state.background == null) {
-            addStyle(readingStyle(run.state.toSpanStyle(normalContainerColor, contentColor, MESSAGE_TEXT_CONTRAST)), start, end)
+            addStyle(ircReadingStyle(run.state), start, end)
         } else {
             val boundaries = mutableSetOf(start, end)
             overlays.forEach { overlay ->
@@ -2839,7 +2870,7 @@ internal fun AnnotatedString.Builder.appendRichText(
                         }
                     }
                 }
-                addStyle(readingStyle(run.state.toSpanStyle(normalBackground, ink, MESSAGE_TEXT_CONTRAST), background, normalBackground), from, to)
+                addStyle(ircReadingStyle(run.state, background, normalBackground, ink), from, to)
             }
         }
     }
@@ -3099,8 +3130,9 @@ internal fun ReplyMiniBubble(
 
             is ReplyPreviewData -> {
                 val formattedText = reply.ircFormattedText ?: reply.text
-                remember(formattedText, previewColor, bodyColor, dimmed) {
-                    mircFormattedText(formattedText, previewColor, bodyColor, if (dimmed) DIMMED_MESSAGE_TEXT_CONTRAST else MESSAGE_TEXT_CONTRAST)
+                val revealSameColorIrcText = LocalRevealSameColorIrcText.current
+                remember(formattedText, previewColor, bodyColor, dimmed, revealSameColorIrcText) {
+                    mircFormattedText(formattedText, previewColor, bodyColor, if (dimmed) DIMMED_MESSAGE_TEXT_CONTRAST else MESSAGE_TEXT_CONTRAST, revealSameColorIrcText)
                 }
             }
         }

@@ -4101,4 +4101,7 @@
         <item quantity="other">Potrebno je provjeriti %1$d mreža</item>
     </plurals>
     <string name="settings_networks_hidden">Skriveno u aplikaciji motd</string>
+    <string name="settings_reveal_same_color_irc_text">Prikaži IRC tekst u boji pozadine</string>
+    <string name="settings_reveal_same_color_irc_text_desc">IRC tekst postaje čitljiv kada ima istu boju kao i pozadina.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spojler skriveni tekst prednji plan pozadina boja</string>
 </resources>

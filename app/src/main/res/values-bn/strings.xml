@@ -4026,4 +4026,7 @@
         <item quantity="other">%1$dটি নেটওয়ার্কে নজর দেওয়া দরকার</item>
     </plurals>
     <string name="settings_networks_hidden">motd-এ লুকানো</string>
+    <string name="settings_reveal_same_color_irc_text">পটভূমির রঙে ঢাকা IRC লেখা দেখান</string>
+    <string name="settings_reveal_same_color_irc_text_desc">লেখা ও পটভূমির রং এক হলে IRC লেখা পড়ার উপযোগী করে।</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC স্পয়লার লুকানো লেখা পটভূমি রং</string>
 </resources>

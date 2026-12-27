@@ -108,6 +108,8 @@ class ChatSettingsViewModel
 
         fun setShowRedactedMessages(value: Boolean) = launch { settingsRepository.setShowRedactedMessages(value) }
 
+        internal fun setRevealSameColorIrcText(value: Boolean) = launch { settingsRepository.setRevealSameColorIrcText(value) }
+
         fun setChatListMessagesOnly(enabled: Boolean) = launch { settingsRepository.setChatListMessagesOnly(enabled) }
 
         fun setAutoAwayEnabled(value: Boolean) = launch { settingsRepository.setAutoAwayEnabled(value) }

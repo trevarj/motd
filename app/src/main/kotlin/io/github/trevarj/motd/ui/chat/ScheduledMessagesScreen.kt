@@ -86,6 +86,7 @@ import io.github.trevarj.motd.data.db.ScheduledMessageState
 import io.github.trevarj.motd.data.db.isSchedulableMessage
 import io.github.trevarj.motd.irc.format.plainIrcText
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet
+import io.github.trevarj.motd.ui.components.LocalRevealSameColorIrcText
 import io.github.trevarj.motd.ui.components.LocalTimeDialog
 import io.github.trevarj.motd.ui.components.mircFormattedText
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
@@ -240,7 +241,11 @@ internal fun ScheduleMessageSheet(
             Text(stringResource(if (editing == null) R.string.scheduled_open else R.string.scheduled_edit), style = MaterialTheme.typography.titleLarge)
             Text(target, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (editing == null) {
-                Text(mircFormattedText(text), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Text(
+                    mircFormattedText(text, revealSameColorIrcText = LocalRevealSameColorIrcText.current),
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
             } else {
                 OutlinedTextField(
                     value = text,
@@ -565,7 +570,11 @@ private fun ScheduledMessageRow(
                         }
                     }
                 }
-                Text(mircFormattedText(message.text), maxLines = 5, overflow = TextOverflow.Ellipsis)
+                Text(
+                    mircFormattedText(message.text, revealSameColorIrcText = LocalRevealSameColorIrcText.current),
+                    maxLines = 5,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (dueAt != null) {
                     Text(
                         scheduledTimeLabel(dueAt, message.zoneId),

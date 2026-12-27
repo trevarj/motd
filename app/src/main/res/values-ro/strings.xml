@@ -4102,4 +4102,7 @@
         <item quantity="other">%1$d de rețele necesită atenție</item>
     </plurals>
     <string name="settings_networks_hidden">Ascunsă în motd</string>
+    <string name="settings_reveal_same_color_irc_text">Afișează textul IRC de aceeași culoare cu fundalul</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Face textul IRC lizibil când culoarea textului este aceeași cu cea a fundalului.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler text ascuns prim-plan fundal culoare</string>
 </resources>

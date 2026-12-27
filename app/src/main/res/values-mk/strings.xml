@@ -4024,4 +4024,7 @@
         <item quantity="other">Потребна е проверка на %1$d мрежи</item>
     </plurals>
     <string name="settings_networks_hidden">Скриено во motd</string>
+    <string name="settings_reveal_same_color_irc_text">Прикажи IRC-текст во боја на заднината</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Го прави IRC-текстот читлив кога неговата боја е иста како бојата на заднината.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC спојлер скриен текст преден план заднина боја</string>
 </resources>

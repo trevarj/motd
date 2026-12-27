@@ -97,6 +97,7 @@ class ChatSettingsComposerToolsTest {
                     onOpenDirectConnections = {},
                     onPresenceMode = {},
                     onShowRedactedMessages = {},
+                    onRevealSameColorIrcText = {},
                     onChatListMessagesOnly = {},
                     onChatListSwipeAction = {},
                     onAutoAwayEnabled = {},
@@ -218,6 +219,7 @@ class ChatSettingsComposerToolsTest {
                     onOpenChatSounds = { opened = true },
                     onPresenceMode = {},
                     onShowRedactedMessages = {},
+                    onRevealSameColorIrcText = {},
                     onChatListMessagesOnly = {},
                     onChatListSwipeAction = {},
                     onAutoAwayEnabled = {},
@@ -282,6 +284,7 @@ class ChatSettingsComposerToolsTest {
                     onOpenDirectConnections = {},
                     onPresenceMode = {},
                     onShowRedactedMessages = {},
+                    onRevealSameColorIrcText = { settings.value = settings.value.copy(revealSameColorIrcText = it) },
                     onChatListMessagesOnly = { settings.value = settings.value.copy(chatListMessagesOnly = it) },
                     onChatListSwipeAction = {
                         selections += it
@@ -323,7 +326,14 @@ class ChatSettingsComposerToolsTest {
         compose.onNodeWithTag("settings_chat_list_swipe_picker").assertIsDisplayed()
         val previewSwitch = compose.onNodeWithTag("settings_switch_chat_list_messages_only_row").performScrollTo()
         previewSwitch.assertIsOn().performClick().assertIsOff()
-        previewSwitch.performClick().assertIsOn()
+
+        val revealSwitch = compose.onNodeWithTag("settings_switch_reveal_same_color_irc_text_row").performScrollTo()
+        revealSwitch.assertIsOff().performClick().assertIsOn()
+        previewSwitch
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+            .assertIsOn()
 
         var selected = ChatListSwipeAction.ARCHIVE
         compose.onNodeWithTag("settings_chat_list_swipe_picker").performScrollTo().performClick()
@@ -359,6 +369,7 @@ class ChatSettingsComposerToolsTest {
                     onOpenDirectConnections = {},
                     onPresenceMode = {},
                     onShowRedactedMessages = {},
+                    onRevealSameColorIrcText = {},
                     onChatListMessagesOnly = {},
                     onChatListSwipeAction = {},
                     onMentionsEnabled = { settings.value = settings.value.copy(mentionsEnabled = it) },
@@ -465,6 +476,7 @@ class ChatSettingsComposerToolsTest {
                             onOpenDirectConnections = {},
                             onPresenceMode = {},
                             onShowRedactedMessages = {},
+                            onRevealSameColorIrcText = {},
                             onChatListMessagesOnly = {},
                             onChatListSwipeAction = {},
                             onAutoAwayEnabled = {},

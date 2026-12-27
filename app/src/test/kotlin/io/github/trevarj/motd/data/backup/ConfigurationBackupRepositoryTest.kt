@@ -1987,6 +1987,37 @@ class ConfigurationBackupRepositoryTest {
         }
 
     @Test
+    fun sameColorIrcTextDefaultsOffAndRestoresExplicitReveal() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val settings = DataStoreSettingsRepository(context)
+            val key = PrefKeys.REVEAL_SAME_COLOR_IRC_TEXT
+            val original = context.settingsDataStore.data.first()[key]
+            val db = inMemoryDb()
+            try {
+                val backup = repository(db)
+                context.settingsDataStore.edit { it.remove(key) }
+                assertFalse(settings.settings.first().revealSameColorIrcText)
+
+                settings.setRevealSameColorIrcText(true)
+                assertTrue(DataStoreSettingsRepository(context).settings.first().revealSameColorIrcText)
+                val raw = backup.exportToString(mode = BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 1_000L)
+
+                settings.setRevealSameColorIrcText(false)
+                backup.import(raw, importMode = BackupImportMode.MERGE)
+                assertTrue(settings.settings.first().revealSameColorIrcText)
+
+                val legacy = raw.replace(Regex(""""revealSameColorIrcText"\s*:\s*true\s*,"""), "")
+                assertFalse(legacy.contains("\"revealSameColorIrcText\""))
+                backup.import(legacy, importMode = BackupImportMode.MERGE)
+                assertFalse(settings.settings.first().revealSameColorIrcText)
+            } finally {
+                context.settingsDataStore.edit { if (original == null) it.remove(key) else it[key] = original }
+                db.close()
+            }
+        }
+
+    @Test
     fun typingIndicatorPreferencesRestoreExplicitly() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()

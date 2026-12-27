@@ -4179,4 +4179,7 @@
         <item quantity="other">%1$d sieci wymaga uwagi</item>
     </plurals>
     <string name="settings_networks_hidden">Ukryta w motd</string>
+    <string name="settings_reveal_same_color_irc_text">Pokaż tekst IRC w kolorze tła</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Zapewnia czytelność tekstu IRC, gdy kolor tekstu i tła jest taki sam.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler ukryty tekst pierwszy plan tło kolor</string>
 </resources>

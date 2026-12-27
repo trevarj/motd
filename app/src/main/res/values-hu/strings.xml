@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d hálózat figyelmet igényel</item>
     </plurals>
     <string name="settings_networks_hidden">Elrejtve a motd alkalmazásban</string>
+    <string name="settings_reveal_same_color_irc_text">A háttérrel azonos színű IRC-szöveg megjelenítése</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Olvashatóvá teszi az IRC-szöveget, ha a szöveg és a háttér színe megegyezik.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler rejtett szöveg előtér háttér szín</string>
 </resources>

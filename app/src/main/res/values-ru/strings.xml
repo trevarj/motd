@@ -4178,4 +4178,7 @@
         <item quantity="other">Требуют внимания: %1$d</item>
     </plurals>
     <string name="settings_networks_hidden">Скрыто в motd</string>
+    <string name="settings_reveal_same_color_irc_text">Показывать текст IRC цвета фона</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Делает текст IRC читаемым, если его цвет совпадает с цветом фона.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC спойлер скрытый текст передний план фон цвет</string>
 </resources>

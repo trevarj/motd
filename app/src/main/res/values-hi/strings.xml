@@ -4026,4 +4026,7 @@
         <item quantity="other">%1$d नेटवर्क पर ध्यान देना ज़रूरी है</item>
     </plurals>
     <string name="settings_networks_hidden">motd में छिपा हुआ</string>
+    <string name="settings_reveal_same_color_irc_text">पृष्ठभूमि के रंग वाला IRC टेक्स्ट दिखाएँ</string>
+    <string name="settings_reveal_same_color_irc_text_desc">टेक्स्ट और पृष्ठभूमि के रंग एक जैसे होने पर IRC टेक्स्ट को पढ़ने लायक बनाता है।</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC स्पॉइलर छिपा टेक्स्ट अग्रभूमि पृष्ठभूमि रंग</string>
 </resources>

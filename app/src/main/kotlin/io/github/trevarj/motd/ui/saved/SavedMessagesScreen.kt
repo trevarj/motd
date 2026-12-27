@@ -98,6 +98,7 @@ import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.ComposerBottomHost
 import io.github.trevarj.motd.ui.components.EmojiSnackbarHost
 import io.github.trevarj.motd.ui.components.EmptyState
+import io.github.trevarj.motd.ui.components.LocalRevealSameColorIrcText
 import io.github.trevarj.motd.ui.components.MetadataPill
 import io.github.trevarj.motd.ui.components.mircFormattedText
 import io.github.trevarj.motd.ui.theme.readableForeground
@@ -622,8 +623,12 @@ private fun SavedNoteRow(
                     Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete))
                 }
             }
+            val revealSameColorIrcText = LocalRevealSameColorIrcText.current
             Text(
-                text = remember(note.text, scheme) { mircFormattedText(note.text, scheme.surfaceContainerLow, scheme.onSurface) },
+                text =
+                    remember(note.text, scheme, revealSameColorIrcText) {
+                        mircFormattedText(note.text, scheme.surfaceContainerLow, scheme.onSurface, revealSameColorIrcText = revealSameColorIrcText)
+                    },
                 modifier = Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 8.dp),
                 style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
             )

@@ -177,6 +177,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -217,6 +218,7 @@ import io.github.trevarj.motd.data.prefs.EffectSurface
 import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.irc.format.IrcColor
 import io.github.trevarj.motd.irc.format.IrcEditorDocument
+import io.github.trevarj.motd.irc.format.IrcFormatState
 import io.github.trevarj.motd.irc.format.IrcTextStyle
 import io.github.trevarj.motd.irc.format.containsIrcFormatting
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
@@ -2410,13 +2412,21 @@ private fun ComposerColorSheet(
                     }
                 }
                 val previewBackground = background?.toComposerColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh
-                val previewForeground =
-                    (foreground ?: background?.let(::composerBackgroundForeground))?.toComposerColor()
-                        ?: MaterialTheme.colorScheme.onSurface
+                val previewInk =
+                    if (foreground != null && background != null) {
+                        IrcFormatState(foreground = foreground, background = background)
+                            .toSpanStyle(container = previewBackground, revealSameColorIrcText = LocalRevealSameColorIrcText.current)
+                            .color
+                    } else {
+                        val previewForeground =
+                            (foreground ?: background?.let(::composerBackgroundForeground))?.toComposerColor()
+                                ?: MaterialTheme.colorScheme.onSurface
+                        ensureContrast(previewForeground, listOf(previewBackground))
+                    }
                 Surface(color = previewBackground, shape = MotdShapes.card) {
                     Text(
                         stringResource(R.string.chat_color_preview),
-                        color = ensureContrast(previewForeground, listOf(previewBackground)),
+                        color = previewInk,
                         modifier = Modifier.fillMaxWidth().padding(12.dp).testTag("chat_composer_color_preview"),
                     )
                 }
@@ -2811,6 +2821,8 @@ private fun BoxScope.ComposerTextField(
     val latestMentionColor = rememberUpdatedState(mentionColor.takeIf { mentionsActive })
     val latestBackground = rememberUpdatedState(fieldBackground)
     val latestForeground = rememberUpdatedState(fieldForeground)
+    val revealSameColorIrcText = LocalRevealSameColorIrcText.current
+    val latestRevealSameColorIrcText = rememberUpdatedState(revealSameColorIrcText)
     val outputTransformation =
         remember(ircFormattingEnabled, commandAware, commandForeground, commandFontSize) {
             // OutputTransformation identity is part of BasicTextField's input-session state.
@@ -2819,10 +2831,18 @@ private fun BoxScope.ComposerTextField(
                 val colorMention = latestMentionColor.value
                 if (ircFormattingEnabled || colorMention != null || latestEmojiRenderer.value != null) {
                     val visibleText = toString()
+                    var concealed: MutableList<AnnotatedString.Range<SpanStyle>>? = null
                     if (ircFormattingEnabled) {
                         val displayed = latestDocument.value.let { if (it.text == visibleText) it else it.replaceText(visibleText) }
+                        val reveal = latestRevealSameColorIrcText.value
                         displayed.runs.forEach { run ->
-                            addStyle(run.state.toSpanStyle(latestBackground.value, latestForeground.value), run.start, run.end)
+                            val style = run.state.toSpanStyle(latestBackground.value, latestForeground.value, revealSameColorIrcText = reveal)
+                            if (!reveal && style.hasMatchingIrcColors()) {
+                                val spans = concealed ?: mutableListOf<AnnotatedString.Range<SpanStyle>>().also { concealed = it }
+                                spans.add(AnnotatedString.Range(style, run.start, run.end))
+                            } else {
+                                addStyle(style, run.start, run.end)
+                            }
                         }
                         if (commandAware) {
                             completedCommandEnd(visibleText)?.let { end ->
@@ -2846,6 +2866,8 @@ private fun BoxScope.ComposerTextField(
                             addStyle(SpanStyle(color = color), start, i)
                         }
                     }
+                    // Mention coloring must not reveal intentionally concealed IRC text.
+                    concealed?.forEach { addStyle(it.item, it.start, it.end) }
                     latestEmojiRenderer.value?.addStyles(this)
                 }
             }
@@ -3084,6 +3106,7 @@ private fun BoxScope.ComposerTextField(
                 glint,
                 hintDirection,
                 ircFormattingEnabled,
+                revealSameColorIrcText,
                 mentionsActive,
                 mentionColor,
                 fieldForeground,
@@ -3098,7 +3121,9 @@ private fun BoxScope.ComposerTextField(
                         append(projected.text)
                     }
                     if (ircFormattingEnabled) {
-                        projected.runs.forEach { addStyle(it.state.toSpanStyle(fieldBackground, fieldForeground), it.start, it.end) }
+                        projected.runs.forEach {
+                            addStyle(it.state.toSpanStyle(fieldBackground, fieldForeground, revealSameColorIrcText = revealSameColorIrcText), it.start, it.end)
+                        }
                         completedCommandEnd(projected.text)?.let { end ->
                             addStyle(SpanStyle(color = commandForeground, fontFamily = FontFamily.Monospace, fontSize = commandFontSize), 0, end)
                         }

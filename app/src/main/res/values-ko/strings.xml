@@ -3948,4 +3948,7 @@
         <item quantity="other">%1$d개 확인 필요</item>
     </plurals>
     <string name="settings_networks_hidden">motd에서 숨겨짐</string>
+    <string name="settings_reveal_same_color_irc_text">배경과 같은 색의 IRC 텍스트 표시</string>
+    <string name="settings_reveal_same_color_irc_text_desc">텍스트와 배경의 색이 같을 때 IRC 텍스트를 읽을 수 있게 합니다.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC 스포일러 숨긴 텍스트 전경 배경 색상</string>
 </resources>

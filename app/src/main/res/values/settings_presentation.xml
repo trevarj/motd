@@ -130,6 +130,7 @@
     <string name="settings_search_keywords_composer_style">message input style layout composer default large nickname nick compact pill floating</string>
     <string name="settings_search_keywords_conversation_font_size">conversation message text scale</string>
     <string name="settings_search_keywords_deleted_messages">deleted accountability</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler hidden foreground background color</string>
     <string name="settings_search_keywords_delivery">notifications push background</string>
     <string name="settings_search_keywords_diagnostics">support logs export</string>
     <string name="settings_search_keywords_dickord"><xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> bridge relay <xliff:g id="technical_term_3">%3$s</xliff:g> attachments portal servers channels direct messages</string>

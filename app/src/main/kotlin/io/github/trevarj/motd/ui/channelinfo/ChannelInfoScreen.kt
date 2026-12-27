@@ -103,6 +103,7 @@ import io.github.trevarj.motd.ui.components.Avatar
 import io.github.trevarj.motd.ui.components.AvatarEditorSheet
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ChannelNotificationSheet
+import io.github.trevarj.motd.ui.components.LocalRevealSameColorIrcText
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.MuteBacklogUndoEffect
 import io.github.trevarj.motd.ui.components.avatarsHidden
@@ -898,6 +899,7 @@ private fun TopicText(
                 containerColor = fill,
                 contentColor = ink,
                 adjustPaletteReadability = LocalAdjustPaletteReadability.current,
+                revealSameColorIrcText = LocalRevealSameColorIrcText.current,
             )
     val displayed =
         if (linksEnabled) {

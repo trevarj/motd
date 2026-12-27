@@ -349,6 +349,7 @@ data class Settings(
     val customPresenceKinds: Set<MessageKind> = DEFAULT_CUSTOM_PRESENCE_KINDS,
     /** Keep visible accountability tombstones for messages deleted through IRCv3 redaction. */
     val showRedactedMessages: Boolean = true,
+    val revealSameColorIrcText: Boolean = false,
     /** Limit overview previews without changing chat activity or timeline visibility. */
     val chatListMessagesOnly: Boolean = true,
     /** Send IRCv3 +typing state to peers while composing. */

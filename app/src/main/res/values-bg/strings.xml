@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d мрежи изискват внимание</item>
     </plurals>
     <string name="settings_networks_hidden">Скрита в motd</string>
+    <string name="settings_reveal_same_color_irc_text">Показване на IRC текст с цвета на фона</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Прави IRC текста четлив, когато цветът му съвпада с цвета на фона.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC спойлер скрит текст преден план фон цвят</string>
 </resources>

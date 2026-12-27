@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ui.components
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -12,6 +13,8 @@ import io.github.trevarj.motd.irc.format.IrcColor
 import io.github.trevarj.motd.irc.format.IrcFormatState
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
 import io.github.trevarj.motd.ui.theme.ensureContrast
+
+internal val LocalRevealSameColorIrcText = compositionLocalOf { false }
 
 /** mIRC 0-98 palette used by current mIRC/HexChat-compatible clients. */
 internal val MIRC_COLORS =
@@ -134,12 +137,15 @@ internal fun mircFormattedText(
     container: Color = Color.Unspecified,
     inheritedColor: Color = Color.Unspecified,
     minimumContrast: Double = 4.5,
+    revealSameColorIrcText: Boolean = false,
 ): AnnotatedString {
     val parsed = parseIrcFormatting(text)
     if (parsed.runs.all { it.state.isDefault }) return AnnotatedString(parsed.visibleText)
     return buildAnnotatedString {
         append(parsed.visibleText)
-        parsed.runs.forEach { run -> addStyle(run.state.toSpanStyle(container, inheritedColor, minimumContrast), run.start, run.end) }
+        parsed.runs.forEach { run ->
+            addStyle(run.state.toSpanStyle(container, inheritedColor, minimumContrast, revealSameColorIrcText), run.start, run.end)
+        }
     }
 }
 
@@ -156,17 +162,23 @@ internal fun IrcFormatState.toSpanStyle(
     container: Color = Color.Unspecified,
     inheritedColor: Color = Color.Unspecified,
     minimumContrast: Double = 4.5,
+    revealSameColorIrcText: Boolean = false,
 ): SpanStyle {
-    var foreground = if (reverse) background else foreground
-    val effectiveBackground = if (reverse) this.foreground else background
-    if (container == Color.Unspecified && foreground != null && foreground == effectiveBackground) {
-        foreground = contrastColor(effectiveBackground)
-    }
-    val backgroundColor = ircColor(effectiveBackground) ?: container
-    val foregroundColor = ircColor(foreground)
+    val effectiveForeground = if (reverse) background else foreground
+    val effectiveBackground = if (reverse) foreground else background
+    val authoredBackground = ircColor(effectiveBackground)
+    val backgroundColor = authoredBackground ?: container
+    val foregroundColor =
+        if (revealSameColorIrcText && container == Color.Unspecified && effectiveForeground != null && effectiveForeground == effectiveBackground) {
+            contrastColor(effectiveForeground)
+        } else {
+            ircColor(effectiveForeground)
+        }
     val sourceColor = foregroundColor ?: if (effectiveBackground != null) inheritedColor else Color.Unspecified
     val color =
-        if (sourceColor != Color.Unspecified && backgroundColor != Color.Unspecified) {
+        if (!revealSameColorIrcText && foregroundColor != null && foregroundColor == authoredBackground) {
+            foregroundColor
+        } else if (sourceColor != Color.Unspecified && backgroundColor != Color.Unspecified) {
             ensureContrast(sourceColor, listOf(backgroundColor), minimumContrast)
         } else {
             sourceColor
@@ -178,7 +190,7 @@ internal fun IrcFormatState.toSpanStyle(
         }
     return SpanStyle(
         color = if (foregroundColor == null && color == inheritedColor) Color.Unspecified else color,
-        background = ircColor(effectiveBackground) ?: Color.Unspecified,
+        background = authoredBackground ?: Color.Unspecified,
         fontWeight = if (bold) FontWeight.Bold else null,
         fontStyle = if (italic) FontStyle.Italic else null,
         textDecoration = decorations.takeIf(List<TextDecoration>::isNotEmpty)?.let(TextDecoration::combine),
@@ -186,7 +198,10 @@ internal fun IrcFormatState.toSpanStyle(
     )
 }
 
-private fun contrastColor(background: IrcColor): IrcColor.Hex {
+/** Only used on IRC spans after contrast fitting; equal specified colors were left as authored. */
+internal fun SpanStyle.hasMatchingIrcColors(): Boolean = color != Color.Unspecified && color == background
+
+private fun contrastColor(background: IrcColor): Color {
     val rgb =
         when (background) {
             is IrcColor.Numeric -> MIRC_COLORS.getOrElse(background.code) { 0 }
@@ -195,5 +210,5 @@ private fun contrastColor(background: IrcColor): IrcColor.Hex {
     val red = rgb shr 16 and 0xFF
     val green = rgb shr 8 and 0xFF
     val blue = rgb and 0xFF
-    return IrcColor.Hex(if (red * 299 + green * 587 + blue * 114 > 128_000) 0x000000 else 0xFFFFFF)
+    return if (red * 299 + green * 587 + blue * 114 > 128_000) Color.Black else Color.White
 }

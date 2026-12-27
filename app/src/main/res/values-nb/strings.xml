@@ -4025,4 +4025,7 @@
         <item quantity="other">%1$d nettverk krever oppfølging</item>
     </plurals>
     <string name="settings_networks_hidden">Skjult i motd</string>
+    <string name="settings_reveal_same_color_irc_text">Vis IRC-tekst med samme farge som bakgrunnen</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Gjør IRC-tekst lesbar når teksten og bakgrunnen har samme farge.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler skjult tekst forgrunn bakgrunn farge</string>
 </resources>

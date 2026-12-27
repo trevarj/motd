@@ -4024,4 +4024,7 @@
         <item quantity="other">%1$d ağla ilgilenmeniz gerekiyor</item>
     </plurals>
     <string name="settings_networks_hidden">motd uygulamasında gizli</string>
+    <string name="settings_reveal_same_color_irc_text">Arka Planla Aynı Renkteki IRC Metnini Göster</string>
+    <string name="settings_reveal_same_color_irc_text_desc">Metin ve arka plan renkleri aynı olduğunda IRC metnini okunabilir kılar.</string>
+    <string name="settings_search_keywords_reveal_same_color_irc_text">mIRC spoiler gizli metin ön plan arka plan renk</string>
 </resources>
