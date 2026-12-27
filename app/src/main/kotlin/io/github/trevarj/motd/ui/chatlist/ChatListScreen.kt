@@ -266,6 +266,7 @@ import io.github.trevarj.motd.ui.theme.cornerRadius
 import io.github.trevarj.motd.ui.theme.ensureContrast
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -879,6 +880,9 @@ internal fun ChatListContent(
                             null
                         }
                     val seasonalPlayback = season?.let { rememberSeasonalWordmarkPlayback(it) }
+                    // Swap all three slots immediately. Only their paint transitions, never the
+                    // bar's measurements, action targets or the list's top inset.
+                    val selectionReveal = if (appContentVisible && !state.loading) Modifier.revealOnChange(selectionActive) else Modifier
                     ChatListTopBar(
                         modifier = Modifier.testTag(if (selectionActive) "chatlist_selection_top_app_bar" else "chatlist_top_app_bar"),
                         backdrop = folderBackdrop,
@@ -888,7 +892,8 @@ internal fun ChatListContent(
                                 Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = if (selectionActive) 4.dp else 8.dp)
-                                    .testTag("chatlist_header"),
+                                    .testTag("chatlist_header")
+                                    .then(selectionReveal),
                             ) {
                                 Column {
                                     when (topBarMode) {
@@ -899,7 +904,7 @@ internal fun ChatListContent(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp),
-                                                modifier = Modifier.testTag("chatlist_selection_title"),
+                                                modifier = Modifier.testTag("chatlist_selection_title").revealOnChange(selectedRows.size),
                                             )
                                         }
 
@@ -966,6 +971,7 @@ internal fun ChatListContent(
                             ) {
                                 Icon(
                                     if (selectionActive || archiveMode || invitationMode) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Menu,
+                                    modifier = selectionReveal,
                                     contentDescription =
                                         stringResource(
                                             if (selectionActive) {
@@ -981,7 +987,7 @@ internal fun ChatListContent(
                         },
                         actions = {
                             key(topBarMode) {
-                                Row {
+                                Row(selectionReveal) {
                                     when (topBarMode) {
                                         ChatListTopBarMode.SELECTION -> {
                                             val pinTarget = aggregateToggleTarget(selectedRows) { it.pinned }
@@ -1328,7 +1334,8 @@ internal fun ChatListContent(
                             bottom = padding.calculateBottomPadding(),
                         ),
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    val viewReveal = if (ordinaryList && appContentVisible && !state.loading) Modifier.revealOnChange(chatViews.activeId) else Modifier
+                    Box(modifier = Modifier.fillMaxSize().then(viewReveal)) {
                         if (showEmptyState) {
                             EmptyState(
                                 icon = if (archiveMode) Icons.Outlined.Archive else Icons.Outlined.Forum,

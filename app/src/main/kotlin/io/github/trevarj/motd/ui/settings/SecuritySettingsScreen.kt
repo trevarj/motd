@@ -69,6 +69,7 @@ import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.UiDropdownTrailingIcon
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -527,8 +528,9 @@ private fun ChannelAutoLoadControls(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(limitLabel, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.settings_channel_limit_mb, budget.limitMb))
-            UiDropdownTrailingIcon(choosingLimit)
+            val limit = Modifier.revealOnChange(choosingLimit)
+            Text(stringResource(R.string.settings_channel_limit_mb, budget.limitMb), modifier = limit)
+            UiDropdownTrailingIcon(choosingLimit, modifier = limit)
         }
     }
     if (enabled && choosingLimit) {

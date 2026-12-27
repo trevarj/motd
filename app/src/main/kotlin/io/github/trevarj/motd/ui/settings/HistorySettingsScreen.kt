@@ -61,6 +61,7 @@ import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -131,12 +132,17 @@ internal fun HistorySettingsContent(
         snackbarHostState = snackbarHostState,
         scrollState = scroll,
     ) {
+        // Replace the live region and any retry actions immediately, not at the end of
+        // an exit animation. A row-count update within a phase isn't a new status.
+        val action = progress?.action ?: maintenance.result?.action
+        val status = if (action == HistoryAction.AUTOMATIC) Modifier else Modifier.revealOnChange(progress?.phase ?: action)
         if (progress != null) {
-            HistoryRunning(progress)
+            HistoryRunning(progress, status)
         } else {
             maintenance.result?.let { result ->
                 HistoryOutcome(
                     result = result,
+                    modifier = status,
                     onRetry = {
                         if (result.failure == HistoryPhase.SAVING) {
                             retentionSheetOpen = true
@@ -182,7 +188,7 @@ internal fun HistorySettingsContent(
                         title = stringResource(R.string.settings_auto_compact),
                         value = autoCompactLabel(settings.autoCompactMb),
                         summary = stringResource(R.string.settings_auto_compact_desc),
-                        modifier = Modifier.testTag("settings_auto_compact"),
+                        modifier = Modifier.testTag("settings_auto_compact").revealOnChange(settings.autoCompactMb),
                         enabled = !running,
                         onClick = { autoCompactSheetOpen = true },
                     )
@@ -212,7 +218,7 @@ internal fun HistorySettingsContent(
                         title = stringResource(R.string.settings_history_sync_mode),
                         value = stringResource(historySyncModeLabel(settings.historySyncMode)),
                         summary = stringResource(R.string.settings_history_sync_disclosure),
-                        modifier = Modifier.testTag("settings_history_sync_mode"),
+                        modifier = Modifier.testTag("settings_history_sync_mode").revealOnChange(settings.historySyncMode),
                         onClick = { historySyncSheetOpen = true },
                     )
                 }
@@ -269,7 +275,10 @@ private fun HistoryOverview(
 ) {
     val context = LocalContext.current
     SettingsGroup(title = stringResource(R.string.history_on_device)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).revealOnChange(measurement != null),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (running && measurement != null) Text(stringResource(R.string.history_before_cleanup), style = MaterialTheme.typography.labelMedium)
             val loading = stringResource(R.string.settings_retention_planner_analyzing)
             HistoryStorageMetric(
@@ -347,9 +356,12 @@ internal fun phaseLabel(phase: HistoryPhase): String =
     )
 
 @Composable
-private fun HistoryRunning(progress: HistoryProgress) {
+private fun HistoryRunning(
+    progress: HistoryProgress,
+    modifier: Modifier,
+) {
     val motion = LocalLottieMotionEnabled.current
-    SettingsGroup(modifier = Modifier.testTag("settings_history_running")) {
+    SettingsGroup(modifier = modifier.testTag("settings_history_running")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 phaseLabel(progress.phase),
@@ -374,6 +386,7 @@ private fun HistoryRunning(progress: HistoryProgress) {
 @Composable
 private fun HistoryOutcome(
     result: HistoryResult,
+    modifier: Modifier,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -405,7 +418,7 @@ private fun HistoryOutcome(
                 }
             }
         }
-    SettingsGroup(modifier = Modifier.testTag("settings_history_result")) {
+    SettingsGroup(modifier = modifier.testTag("settings_history_result")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 stringResource(headline),

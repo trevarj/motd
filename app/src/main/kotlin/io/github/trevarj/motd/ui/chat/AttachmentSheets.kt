@@ -130,6 +130,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -169,6 +170,7 @@ import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1757,7 +1759,9 @@ private fun SourceSheet(
                 if (pinHeader) header()
                 LazyColumn(
                     state = if (library && recent.isNotEmpty()) libraryState else rememberLazyListState(),
-                    modifier = Modifier.fillMaxWidth().testTag("attachment_source_list"),
+                    // Keep one list and one set of actions. Search edits and late upload metadata
+                    // must not replay the transition or move the restored scroll anchor.
+                    modifier = Modifier.fillMaxWidth().testTag("attachment_source_list").revealOnChange(favoritesOnly.takeIf { library }),
                     contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
                     item {
@@ -2101,7 +2105,13 @@ private fun RecentUploadRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val host = remember(record.url) { Uri.parse(record.url).host?.takeIf(String::isNotBlank) }
+            val host =
+                remember(record.url) {
+                    record.url
+                        .toUri()
+                        .host
+                        ?.takeIf(String::isNotBlank)
+                }
             Text(
                 stringResource(
                     R.string.upload_library_metadata,
@@ -2142,7 +2152,7 @@ private fun RecentUploadRow(
                             .semantics { contentDescription = favoriteLabel }
                             .testTag("attachment_recent_favorite"),
                 ) {
-                    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(32.dp).revealOnChange(record.favorite), contentAlignment = Alignment.Center) {
                         Icon(if (record.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, null)
                         if (record.favorite) {
                             Icon(

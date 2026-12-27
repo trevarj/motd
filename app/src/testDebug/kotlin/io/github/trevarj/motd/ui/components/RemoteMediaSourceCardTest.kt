@@ -3,12 +3,17 @@ package io.github.trevarj.motd.ui.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -19,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -77,14 +83,16 @@ class RemoteMediaSourceCardTest {
         val reason = "The connection timed out."
         compose.setContent {
             MotdTheme(dynamicColor = false) {
-                RemoteMediaSourceCard(
-                    url = "https://media.invalid/video.mp4",
-                    icon = Icons.Filled.PlayCircle,
-                    modifier = Modifier.testTag("card"),
-                    loading = loading,
-                    reason = reason,
-                    onRetry = { loading = true },
-                )
+                CompositionLocalProvider(LocalLottieMotionEnabled provides false) {
+                    RemoteMediaSourceCard(
+                        url = "https://media.invalid/video.mp4",
+                        icon = Icons.Filled.PlayCircle,
+                        modifier = Modifier.testTag("card"),
+                        loading = loading,
+                        reason = reason,
+                        onRetry = { loading = true },
+                    )
+                }
             }
         }
 
@@ -93,7 +101,11 @@ class RemoteMediaSourceCardTest {
         compose.onNodeWithTag("remote_media_context_action").assertDoesNotExist()
         compose.runOnIdle { loading = true }
         compose.onNodeWithTag("remote_media_failure_sheet").assertDoesNotExist()
+        compose.onNodeWithTag("card").assertHasNoClickAction()
+        val progress = SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate)
+        compose.onNode(progress, useUnmergedTree = true).assertIsDisplayed()
         compose.runOnIdle { loading = false }
+        compose.onNode(progress, useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText(reason).assertDoesNotExist()
     }
 }

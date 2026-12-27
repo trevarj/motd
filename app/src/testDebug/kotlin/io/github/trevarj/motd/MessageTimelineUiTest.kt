@@ -1821,6 +1821,46 @@ class MessageTimelineUiTest {
     }
 
     @Test
+    fun reversingEventExpansionKeepsOneSummaryAnchoredAndRetiresLineActions() {
+        val neighbor = message(1003, 400, MessageKind.PRIVMSG, "newer neighbor")
+        val join = message(1002, 300, MessageKind.JOIN, "mina joined")
+        val part = message(1001, 200, MessageKind.PART, "leah left")
+        render(flowOf(PagingData.from(listOf(neighbor, join, part))))
+        val summary = compose.onNodeWithTag("chat_system_summary")
+        val line = compose.onNodeWithTag("chat_system_event_${join.id}")
+        val anchor = summary.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val neighborBounds = bounds(messageTag(neighbor.id))
+        val closed = bounds("chat_system_pill").height
+        compose.mainClock.autoAdvance = false
+
+        fun checkAnchor() {
+            compose.onAllNodesWithTag("chat_system_summary", useUnmergedTree = true).assertCountEquals(1)
+            assertEquals(anchor, summary.fetchSemanticsNode().boundsInRoot)
+            assertEquals(neighborBounds, bounds(messageTag(neighbor.id)))
+        }
+
+        summary.performClick()
+        compose.mainClock.advanceTimeBy(80)
+        val opening = bounds("chat_system_pill").height
+        checkAnchor()
+        summary.performClick()
+        compose.mainClock.advanceTimeBy(64)
+        val closing = bounds("chat_system_pill").height
+        assertTrue(closing > closed && closing < opening)
+        line.assertDoesNotExist()
+        checkAnchor()
+        summary.performClick()
+        compose.mainClock.advanceTimeBy(320)
+        checkAnchor()
+        assertTrue(bounds("chat_system_pill").height > opening)
+        line.assertIsDisplayed().performClick()
+        compose.mainClock.advanceTimeBy(320)
+        checkAnchor()
+        assertEquals(closed, bounds("chat_system_pill").height, 1f)
+        line.assertDoesNotExist()
+    }
+
+    @Test
     fun systemEventSummaryStaysUnderTheFingerAndUntranslatedRowsCloseAcrossTheirWidth() {
         val join = message(1002, 300, MessageKind.JOIN, "mina joined")
         val away = message(1001, 200, MessageKind.AWAY, "ari is away (lunch)")

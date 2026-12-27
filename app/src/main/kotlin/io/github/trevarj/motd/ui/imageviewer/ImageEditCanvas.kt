@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toOffset
+import androidx.core.graphics.withTranslation
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -46,10 +48,24 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
-private data class Pose(
-    val scale: Float,
-    val origin: Offset,
-) {
+// One pose per viewport. Panning and refitting update primitive draw state, not
+// a succession of boxed coordinates and pose objects.
+private class Pose {
+    var scale by mutableFloatStateOf(1f)
+        private set
+    private var x by mutableFloatStateOf(0f)
+    private var y by mutableFloatStateOf(0f)
+    val origin get() = Offset(x, y)
+
+    fun set(
+        scale: Float,
+        origin: Offset,
+    ) {
+        this.scale = scale
+        x = origin.x
+        y = origin.y
+    }
+
     fun local(p: Offset) = (p - origin) / scale
 
     fun screen(p: IntOffset) = p.toOffset() * scale + origin
@@ -64,9 +80,9 @@ internal class EditorViewport(
 ) {
     private var frame = EditFrame(IntRect.Zero)
     private var viewport = Size.Zero
-    private var fitted = 1f
+    private var fitted by mutableFloatStateOf(1f)
     private var animation: Job? = null
-    private var current by mutableStateOf(Pose(1f, Offset.Zero))
+    private val current = Pose()
     private var pending by mutableStateOf<Mark?>(null, neverEqualPolicy())
     private var replacing = -1
     private var interrupted = false
@@ -77,7 +93,7 @@ internal class EditorViewport(
     val canZoomOut by derivedStateOf { current.scale > fitted }
 
     fun interruptContact(): Boolean {
-        if (pending == null) return false
+        if (!drawing) return false
         interrupted = true
         pending = null
         return true
@@ -94,11 +110,16 @@ internal class EditorViewport(
         margin: Float,
     ) {
         if (size.width <= 0 || size.height <= 0) return
-        viewport = Size(size.width.toFloat(), size.height.toFloat())
+        val next = Size(size.width.toFloat(), size.height.toFloat())
+        // Updating the page also updates the onSizeChanged lambda. A repeat
+        // measurement must not reset a grabbed pose or finish a crop early.
+        if (viewport == next && frame == image) return
+        interruptContact()
+        viewport = next
         frame = image
         animation?.cancel()
         fitted = fitScale(margin)
-        current = fittedPose()
+        current.set(fitted, fitOrigin())
     }
 
     private fun fitScale(margin: Float): Float =
@@ -107,41 +128,60 @@ internal class EditorViewport(
             (viewport.height - 2f * margin).coerceAtLeast(1f) / frame.height,
         )
 
-    private fun fittedPose() = Pose(fitted, center - dimensions(fitted) / 2f)
+    private fun fitOrigin() = center - dimensions(fitted) / 2f
 
     fun reframe(
         next: EditFrame,
         margin: Float,
-        crop: IntRect? = null,
     ) {
         if (frame == next || viewport == Size.Zero) return
-        val start = current
+        val previous = frame
         frame = next
         fitted = fitScale(margin)
-        if (crop == null) {
+        if (previous.turns != next.turns) {
+            // Keep the new axes and the hit targets in lockstep.
             animation?.cancel()
-            current = fittedPose()
-        } else {
-            current = start.copy(origin = start.screen(crop.topLeft))
-            fit()
+            current.set(fitted, fitOrigin())
+            return
         }
+        // Crop and its inverse (Undo) start with all shared pixels in place,
+        // including after a quarter turn or an interrupted fit.
+        val a = previous.retained
+        val b = next.retained
+        val shift =
+            when (next.turns) {
+                0 -> b.topLeft - a.topLeft
+                1 -> IntOffset(a.bottom - b.bottom, b.left - a.left)
+                2 -> a.bottomRight - b.bottomRight
+                else -> IntOffset(b.top - a.top, a.right - b.right)
+            }
+        current.set(current.scale, current.screen(shift))
+        fit()
     }
 
-    fun fit() = settle(fittedPose())
+    fun fit() = settle(fitted, fitOrigin())
 
-    fun zoom(factor: Float) = settle(transform(center, Offset.Zero, factor))
+    fun zoom(factor: Float) = transform(center, Offset.Zero, factor, animate = true)
 
-    private fun settle(target: Pose) {
+    private fun settle(
+        scale: Float,
+        origin: Offset,
+    ) {
         animation?.cancel()
-        val from = current
-        if (target == from || scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
-            current = target
+        val fromScale = current.scale
+        val fromOrigin = current.origin
+        if ((scale == fromScale && origin == fromOrigin) || scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+            current.set(scale, origin)
             return
         }
         animation =
             scope.launch {
                 animate(0f, 1f, animationSpec = MotdMotion.fadeIn) { fraction, _ ->
-                    current = Pose(from.scale + (target.scale - from.scale) * fraction, lerp(from.origin, target.origin, fraction))
+                    if (fraction == 1f) {
+                        current.set(scale, origin)
+                    } else {
+                        current.set(fromScale + (scale - fromScale) * fraction, lerp(fromOrigin, origin, fraction))
+                    }
                 }
             }
     }
@@ -150,8 +190,21 @@ internal class EditorViewport(
         anchor: Offset,
         pan: Offset,
         factor: Float,
-    ): Pose {
-        val scale = (current.scale * factor).coerceIn(fitted, maximum)
+        animate: Boolean = false,
+    ) {
+        if (!animate && factor == 1f && pan == Offset.Zero) return
+        // A grab can catch a crop below fit, or Undo above the normal zoom
+        // ceiling. A second finger must not teleport it to the nearest limit.
+        val low = if (animate) fitted else minOf(fitted, current.scale)
+        val high = if (animate) maximum else maxOf(maximum, current.scale)
+        val scale = (current.scale * factor).coerceIn(low, high)
+        if (scale < fitted) {
+            if (scale > current.scale) {
+                val fraction = (scale - current.scale) / (fitted - current.scale)
+                current.set(scale, lerp(current.origin, fitOrigin(), fraction))
+            }
+            return
+        }
         val ideal = anchor + pan - current.local(anchor) * scale
         val size = dimensions(scale)
 
@@ -160,7 +213,8 @@ internal class EditorViewport(
             edge: Float,
             view: Float,
         ) = if (edge < view) (view - edge) / 2f else value.coerceIn(view - edge, 0f)
-        return Pose(scale, Offset(bound(ideal.x, size.x, viewport.width), bound(ideal.y, size.y, viewport.height)))
+        val origin = Offset(bound(ideal.x, size.x, viewport.width), bound(ideal.y, size.y, viewport.height))
+        if (animate) settle(scale, origin) else current.set(scale, origin)
     }
 
     suspend fun handleTouches(
@@ -178,6 +232,7 @@ internal class EditorViewport(
             val pan = doc == null || doc.tool == EditTool.PAN
             val drag = if (doc != null && !pan) Contact(doc, pose, down.position, 24.dp.toPx()) else null
             drawing = drag != null
+            pending = drag?.ink?.ink
             var navigated = false
             var moved = false
             try {
@@ -188,7 +243,7 @@ internal class EditorViewport(
                         navigated = true
                         pending = null
                         val anchor = event.calculateCentroid(useCurrent = false)
-                        if (anchor != Offset.Unspecified) current = transform(anchor, event.calculatePan(), event.calculateZoom())
+                        if (anchor != Offset.Unspecified) transform(anchor, event.calculatePan(), event.calculateZoom())
                     } else {
                         val pointer = event.changes.first()
                         val p = pointer.position
@@ -196,13 +251,13 @@ internal class EditorViewport(
                         moved = moved || (p - down.position).getDistance() > viewConfiguration.touchSlop
                         when {
                             navigated || pan -> {
-                                if (moved || navigated) current = transform(p, p - prior, 1f)
+                                if (moved || navigated) transform(p, p - prior, 1f)
                                 if (!navigated && !moved && !pointer.pressed) {
                                     val time = pointer.uptimeMillis
                                     if (lastTap > 0L && time - lastTap in 1L..viewConfiguration.doubleTapTimeoutMillis &&
                                         (p - tapAt).getDistance() < 40.dp.toPx()
                                     ) {
-                                        if (pose.scale > fitted * 1.01f) fit() else settle(transform(p, Offset.Zero, 2.5f))
+                                        if (pose.scale > fitted * 1.01f) fit() else transform(p, Offset.Zero, 2.5f, animate = true)
                                         lastTap = 0L
                                     } else {
                                         tapAt = p
@@ -244,12 +299,10 @@ internal class EditorViewport(
         val mark = pending
         val crop = doc?.tool == EditTool.CROP
         drawIntoCanvas {
-            val canvas = it.nativeCanvas
-            val checkpoint = canvas.save()
-            canvas.translate(pose.origin.x, pose.origin.y)
-            canvas.scale(pose.scale, pose.scale)
-            renderer.preview(canvas, image, page, blurs, if (crop) null else mark, if (mark == null) -1 else replacing)
-            canvas.restoreToCount(checkpoint)
+            it.nativeCanvas.withTranslation(pose.origin.x, pose.origin.y) {
+                scale(pose.scale, pose.scale)
+                renderer.preview(this, image, page, blurs, if (crop) null else mark, if (mark == null) -1 else replacing)
+            }
         }
         val active = mark as? Region ?: doc?.region
         when {

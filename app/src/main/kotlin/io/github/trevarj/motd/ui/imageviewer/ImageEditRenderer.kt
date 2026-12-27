@@ -8,6 +8,9 @@ import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.ui.unit.IntRect
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withSave
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.math.hypot
@@ -42,10 +45,10 @@ internal class EditorImage(
         frame: EditFrame,
         paint: Paint,
     ) {
-        val checkpoint = canvas.save()
-        frame.transform(canvas)
-        canvas.drawBitmap(bitmap, matrix, paint)
-        canvas.restoreToCount(checkpoint)
+        canvas.withSave {
+            frame.transform(this)
+            drawBitmap(this@EditorImage.bitmap, this@EditorImage.matrix, paint)
+        }
     }
 }
 
@@ -90,7 +93,7 @@ internal suspend fun prepareBlurs(
             val base = EditRenderer().base(source, input)
             try {
                 currentCoroutineContext().ensureActive()
-                val scaled = Bitmap.createScaledBitmap(base, width, height, true)
+                val scaled = base.scale(width, height, filter = true)
                 try {
                     IntArray(width * height).also { scaled.getPixels(it, 0, width, 0, 0, width, height) }
                 } finally {
@@ -204,15 +207,14 @@ internal class EditRenderer {
         pending: Mark?,
         replacing: Int,
     ) {
-        val checkpoint = canvas.save()
-        canvas.clipRect(0, 0, page.frame.width, page.frame.height)
-        canvas.drawColor(Color.WHITE)
-        source.draw(canvas, page.frame, photo)
-        // A tentative cover may hide information that is still present in the
-        // previous blur seed. Don't paint that seed around the moving boundary.
-        val changedMask = pending is Region && pending.tool == EditTool.COVER && pending != page.marks.getOrNull(replacing)
-        composite(canvas, page, if (changedMask) null else blurs, pending, replacing)
-        canvas.restoreToCount(checkpoint)
+        canvas.withClip(0, 0, page.frame.width, page.frame.height) {
+            drawColor(Color.WHITE)
+            source.draw(this, page.frame, photo)
+            // A tentative cover may hide information that is still present in the
+            // previous blur seed. Don't paint that seed around the moving boundary.
+            val changedMask = pending is Region && pending.tool == EditTool.COVER && pending != page.marks.getOrNull(replacing)
+            composite(this, page, if (changedMask) null else blurs, pending, replacing)
+        }
     }
 
     private fun composite(
@@ -228,23 +230,22 @@ internal class EditRenderer {
             if (mark !is Region || mark.tool != EditTool.BLUR) continue
             val layer = blurs?.images?.get(mark.strength)
             val b = mark.bounds
-            val checkpoint = canvas.save()
-            canvas.clipRect(b.left, b.top, b.right, b.bottom)
-            // While rebuilding the preview after a source mask changes, do not flash
-            // unblurred pixels or reuse a layer sampled before that mask existed.
-            if (layer != null) canvas.drawBitmap(layer, null, destination, photo) else canvas.drawColor(Color.DKGRAY)
-            canvas.restoreToCount(checkpoint)
+            canvas.withClip(b.left, b.top, b.right, b.bottom) {
+                // While rebuilding the preview after a source mask changes, do not flash
+                // unblurred pixels or reuse a layer sampled before that mask existed.
+                if (layer != null) drawBitmap(layer, null, destination, photo) else drawColor(Color.DKGRAY)
+            }
         }
         for (index in 0..page.marks.size) {
             when (val mark = markAt(page, index, pending, replacing)) {
                 is Ink -> {
-                    val checkpoint = canvas.save()
-                    page.frame.transform(canvas)
-                    stroke(mark.pen) {
-                        if (mark.path.isEmpty) canvas.drawPoint(mark.first.x, mark.first.y, pen) else canvas.drawPath(mark.path, pen)
-                        if (mark.midpoint != mark.tip) canvas.drawLine(mark.midpoint.x, mark.midpoint.y, mark.tip.x, mark.tip.y, pen)
+                    canvas.withSave {
+                        page.frame.transform(this)
+                        stroke(mark.pen) {
+                            if (mark.path.isEmpty) drawPoint(mark.first.x, mark.first.y, pen) else drawPath(mark.path, pen)
+                            if (mark.midpoint != mark.tip) drawLine(mark.midpoint.x, mark.midpoint.y, mark.tip.x, mark.tip.y, pen)
+                        }
                     }
-                    canvas.restoreToCount(checkpoint)
                 }
 
                 is Region -> {

@@ -177,6 +177,7 @@ import io.github.trevarj.motd.ui.components.LocalLinkMediaConsent
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewAwaiting
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewFailed
+import io.github.trevarj.motd.ui.components.LocalMediaMotionReady
 import io.github.trevarj.motd.ui.components.LocalTwoLineMentionShimmer
 import io.github.trevarj.motd.ui.components.MessageBubble
 import io.github.trevarj.motd.ui.components.MessagePaintedContent
@@ -846,6 +847,7 @@ fun MessageList(
                     ) { rowModifier ->
                         NetworkBatchPill(
                             message = msg,
+                            onRunningChanged = onRowMotionRunningChanged,
                             onLongPress = { onLongPress(msg) },
                             trailingContent = translationContent,
                             modifier = translationHostModifier,
@@ -909,6 +911,7 @@ fun MessageList(
                         timelineSeams = timelineSeams,
                         onLoadGap = onLoadGap,
                         expandedEventIds = expandedSystemEventIds,
+                        onRunningChanged = onRowMotionRunningChanged,
                         onLongPress = onLongPress,
                         externalTranslations = externalTranslations,
                         onDismissExternalTranslation = onDismissExternalTranslation,
@@ -1237,6 +1240,7 @@ fun MessageList(
     CompositionLocalProvider(
         LocalDayLabelFormatter provides rememberDayLabelFormatter(),
         LocalHistorySeamRepair provides seamRepair.takeIf { canRepair && timelineSeams.seams.isNotEmpty() },
+        LocalMediaMotionReady provides richContentGate,
     ) {
         val sendTravel = LocalSendTravel.current
         val sendMotion = remember(sendTravel, listState) { sendTravel?.run { Modifier.timelineMotion(listState) } ?: Modifier }
@@ -1787,6 +1791,7 @@ private fun mayContainWebUrl(text: String): Boolean = text.contains("http://", i
 @Composable
 private fun NetworkBatchPill(
     message: MessageEntity,
+    onRunningChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onLongPress: (() -> Unit)? = null,
     trailingContent: (@Composable (Color) -> Unit)? = null,
@@ -1820,6 +1825,7 @@ private fun NetworkBatchPill(
         lineCount = count,
         loadLines = { payload.nicks },
         contentKey = message.id,
+        onRunningChanged = onRunningChanged,
         forceCollapsible = count == 1,
         modifier = rootModifier.testTag("chat_network_batch_${message.kind.name.lowercase()}_${message.id}"),
         onLongPress = onLongPress,
@@ -1987,6 +1993,7 @@ private fun SystemEventRun(
     onLoadGap: (Long) -> Unit,
     expandedEventIds: Set<Long>,
     onExpandedChange: (Collection<Long>, Boolean) -> Unit,
+    onRunningChanged: (Boolean) -> Unit,
     onLongPress: ((MessageEntity) -> Unit)?,
     externalTranslations: Map<Long, InlineTranslation> = emptyMap(),
     onDismissExternalTranslation: (Long) -> Unit = {},
@@ -2059,6 +2066,7 @@ private fun SystemEventRun(
                 ),
             expanded = expanded,
             onExpandedChange = { expanded -> onExpandedChange(runIds, expanded) },
+            onRunningChanged = onRunningChanged,
             forceCollapsible = commandResponse,
             modifier = Modifier.testTag("chat_system_pill"),
             onLongPressLabel = stringResource(if (run.size == 1) R.string.chat_message_actions else R.string.system_event_expand),

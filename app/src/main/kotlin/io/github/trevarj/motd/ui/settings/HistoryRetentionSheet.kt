@@ -43,6 +43,7 @@ import io.github.trevarj.motd.data.sync.RetentionEstimate
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
@@ -109,15 +110,16 @@ internal fun HistoryRetentionSheet(
                 Text(stringResource(R.string.history_limits_saved, historyRetentionValue(saved)), style = MaterialTheme.typography.titleSmall)
                 Text(retentionLimits(saved), style = MaterialTheme.typography.bodySmall)
                 SettingsDivider()
+                val choice = Modifier.revealOnChange(selected.takeUnless { pickerOpen })
                 SettingsNavigationRow(
                     icon = Icons.Outlined.Tune,
                     title = stringResource(R.string.history_limits_draft, stringResource(historyRetentionLabel(selected))),
-                    modifier = Modifier.testTag("settings_history_retention_picker"),
+                    modifier = choice.testTag("settings_history_retention_picker"),
                     enabled = enabled,
                     onClick = { pickerOpen = !pickerOpen },
                 )
                 if (pickerOpen) {
-                    Column(Modifier.selectableGroup()) {
+                    Column(choice.selectableGroup()) {
                         for (retention in HistoryRetention.entries) {
                             RadioRow(
                                 label = stringResource(historyRetentionLabel(retention)),
@@ -146,7 +148,7 @@ internal fun HistoryRetentionSheet(
                         enabled = enabled,
                         isError = invalidRows,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().testTag("settings_retention_rows_field"),
+                        modifier = choice.fillMaxWidth().testTag("settings_retention_rows_field"),
                     )
                     if (invalidRows) {
                         Text(
@@ -164,7 +166,7 @@ internal fun HistoryRetentionSheet(
                         enabled = enabled && profile?.canPlanSize == true,
                         isError = invalidSize,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth().testTag("settings_retention_size_field"),
+                        modifier = choice.fillMaxWidth().testTag("settings_retention_size_field"),
                     )
                     if (invalidSize) {
                         Text(
@@ -180,11 +182,12 @@ internal fun HistoryRetentionSheet(
                     }
                     Text(stringResource(R.string.settings_retention_planner_note, QUERY_RETENTION_MULTIPLIER), style = MaterialTheme.typography.bodySmall)
                 }
-                draft?.let { Text(retentionLimits(it), modifier = Modifier.testTag("settings_retention_draft_limits")) }
+                draft?.let { Text(retentionLimits(it), modifier = choice.testTag("settings_retention_draft_limits")) }
                 if (selected != HistoryRetention.OFF) {
+                    val measured = Modifier.revealOnChange(selected.takeIf { measurement != null })
                     when {
                         measurement == null -> {
-                            Text(stringResource(R.string.settings_retention_planner_analyzing))
+                            Text(stringResource(R.string.settings_retention_planner_analyzing), modifier = measured)
                         }
 
                         profile == null -> {
@@ -193,7 +196,9 @@ internal fun HistoryRetentionSheet(
                         }
 
                         estimate != null -> {
-                            RetentionPreview(estimate)
+                            Column(measured, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                RetentionPreview(estimate)
+                            }
                         }
                     }
                     Text(stringResource(R.string.history_local_only), style = MaterialTheme.typography.bodyMedium)

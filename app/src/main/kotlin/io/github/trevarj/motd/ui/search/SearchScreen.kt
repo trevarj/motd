@@ -350,7 +350,10 @@ fun SearchContent(
             )
         }
     val pane = searchPane(visibleState, showsServer)
-    val paneModifier = Modifier.fillMaxSize().revealUtilityPane(state.scope.ordinal, requestedScope?.ordinal, pane)
+    // A cached result can replace another without a searching frame. Reveal the new
+    // kind in place, never key the list on the results themselves or retain old hits.
+    val resultKind = visibleState.contentKind?.takeIf { pane == SearchPane.RESULTS }
+    val paneModifier = Modifier.fillMaxSize().revealUtilityPane(state.scope.ordinal, requestedScope?.ordinal, resultKind ?: pane)
     SideEffect { if (requestedScope == state.scope) requestedScope = null }
 
     Scaffold(

@@ -475,6 +475,8 @@ class SavedMessagesScreenTest {
             }
         }
 
+        val draft = compose.onNodeWithTag("chat_composer_field")
+        draft.performTextReplacement("Unfinished note")
         compose.onNodeWithTag("saved_messages_list").performScrollToIndex(15)
         val anchor = compose.onNodeWithTag("saved_message_15")
         val before = anchor.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -482,9 +484,11 @@ class SavedMessagesScreenTest {
         filter.performClick()
         compose.onNodeWithTag("saved_source_notes").performClick()
         anchor.assertDoesNotExist()
+        draft.assertTextEquals("Unfinished note")
         filter.performClick()
         compose.onNodeWithTag("saved_source_all").performClick()
         assertEquals(before, anchor.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        draft.assertTextEquals("Unfinished note")
     }
 
     @Test

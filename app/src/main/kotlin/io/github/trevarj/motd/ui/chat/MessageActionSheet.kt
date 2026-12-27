@@ -1,7 +1,9 @@
 package io.github.trevarj.motd.ui.chat
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,9 +73,11 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.ui.components.EmojiPickerPanel
 import io.github.trevarj.motd.ui.components.ReactionChip
 import io.github.trevarj.motd.ui.components.pressClickable
+import io.github.trevarj.motd.ui.components.pressFeedback
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import java.text.DateFormat
 import java.util.Date
 import androidx.compose.foundation.lazy.items as lazyItems
@@ -160,12 +164,13 @@ fun MessageActionSheet(
                 }
             }
 
+            val tabContent = Modifier.revealOnChange(selectedTab)
             if (!hasReactions || selectedTab == 0) {
                 if (canReplyOrReact) {
                     // Quick reactions + "more".
                     Row(
                         modifier =
-                            Modifier
+                            tabContent
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -205,7 +210,7 @@ fun MessageActionSheet(
                 }
                 BoxWithConstraints(
                     modifier =
-                        Modifier
+                        tabContent
                             .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState())
                             .fillMaxWidth()
@@ -317,7 +322,7 @@ fun MessageActionSheet(
             } else {
                 LazyColumn(
                     modifier =
-                        Modifier
+                        tabContent
                             .fillMaxWidth()
                             .heightIn(max = 320.dp)
                             .testTag("message_reaction_reactors"),
@@ -333,11 +338,18 @@ fun MessageActionSheet(
                             )
                         val actionLabel = stringResource(if (reaction.mine) R.string.manage_remove else R.string.manage_add)
                         val enabled = !isServerBuffer && reactionEnabled(reaction.emoji)
+                        val interactions = remember { MutableInteractionSource() }
                         val toggleModifier =
                             if (isServerBuffer) {
                                 Modifier
                             } else {
-                                Modifier.clickable(enabled = enabled, onClickLabel = actionLabel, role = Role.Button) {
+                                Modifier.clickable(
+                                    interactionSource = interactions,
+                                    indication = LocalIndication.current,
+                                    enabled = enabled,
+                                    onClickLabel = actionLabel,
+                                    role = Role.Button,
+                                ) {
                                     if (enabled) onReact(reaction.emoji)
                                 }
                             }
@@ -356,7 +368,7 @@ fun MessageActionSheet(
                         ) {
                             Text(
                                 text = reaction.emoji,
-                                modifier = Modifier.widthIn(max = 120.dp),
+                                modifier = Modifier.widthIn(max = 120.dp).pressFeedback(interactions, enabled),
                                 fontSize = 28.sp,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -470,9 +482,11 @@ private fun ActionItem(
     modifier: Modifier = Modifier,
     tint: Color? = null,
 ) {
+    val interactions = remember { MutableInteractionSource() }
     TextButton(
         colors = readableTextButtonColors(),
         onClick = onClick,
+        interactionSource = interactions,
         modifier =
             modifier.heightIn(min = 48.dp).clearAndSetSemantics {
                 contentDescription = label
@@ -485,6 +499,7 @@ private fun ActionItem(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Surface(
+                modifier = Modifier.pressFeedback(interactions, enabled = true),
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {

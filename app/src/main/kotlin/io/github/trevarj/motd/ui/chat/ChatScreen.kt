@@ -331,6 +331,7 @@ import io.github.trevarj.motd.ui.components.LocalQuoteSelection
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
 import io.github.trevarj.motd.ui.components.LocalTransientFeedback
 import io.github.trevarj.motd.ui.components.LocalWindowFeedback
+import io.github.trevarj.motd.ui.components.PressIconButton
 import io.github.trevarj.motd.ui.components.ReadAloudPlayer
 import io.github.trevarj.motd.ui.components.ReadAloudVoiceOptions
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
@@ -379,6 +380,7 @@ import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.conversationTypographyScaleFactor
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import io.github.trevarj.motd.ui.theme.spacingFor
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -2245,10 +2247,6 @@ internal fun ChatContent(
         }
         if (shareReview != null && temporaryShare == null && directCallReview == null && !callInviteOpen) {
             DirectShareDraftConfirmation(shareReview)
-        }
-        var lastComposerReply by remember(traceBufferId) { mutableStateOf<MessageEntity?>(null) }
-        SideEffect {
-            if (composerReply != null) lastComposerReply = composerReply
         }
         val latestAttachmentRoom by rememberUpdatedState(traceBufferId)
         var pendingEbooksRequestRevision by remember(traceBufferId) { mutableStateOf<Long?>(null) }
@@ -4614,6 +4612,9 @@ internal fun ChatContent(
             standardComposer && composerEnabled && composerDraft.hydrated && !captureOrReview &&
                 !composerDraft.submittingMessage && !composerDraft.submittingReply &&
                 (selectionTarget != null || sheetRequest != null) && acceptsMessageQuote(composerText.text)
+        // Only a successful explicit insertion should reveal the editor, never a draft restore,
+        // cursor move, or the next keystroke. Both native selection and the sheet commit here.
+        var quoteInsertion by remember { mutableIntStateOf(0) }
         val insertQuote by rememberUpdatedState<(MessageEntity, String) -> Boolean>(
             insert@{ source, text ->
                 if (!scope.isActive || !mayQuote || source.bufferId != latestSelectionBufferId ||
@@ -4637,6 +4638,7 @@ internal fun ChatContent(
                     return@insert false
                 }
                 composerText = next
+                quoteInsertion++
                 true
             },
         )
@@ -4648,8 +4650,12 @@ internal fun ChatContent(
             }
         val jumpEligible =
             timelineVisible && payloadAllowed && viewportMeasured && items.itemSnapshotList.items.isNotEmpty() && !servicesExpanded
-        val jumpVisibility = remember(traceBufferId, jumpEligible) { MutableTransitionState(false) }
         val jumpVisible = jumpEligible && shouldShowNewestFab(atBottom, autoScrolling)
+        val motionEnabled = scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f
+        val jumpVisibility =
+            remember(traceBufferId, jumpEligible, jumpVisible.takeUnless { motionEnabled }) {
+                MutableTransitionState(jumpVisible)
+            }
         jumpVisibility.targetState = jumpVisible
         val showJumpControl = jumpVisible || !jumpVisibility.isIdle
         var wasDocked by remember(traceBufferId, jumpEligible) { mutableStateOf(false) }
@@ -4669,6 +4675,8 @@ internal fun ChatContent(
         val returnVisible =
             jumpEligible && initialPositionSettled && origin != null && origin.roomId == traceBufferId &&
                 jumpTarget == null && !atOrigin && !latestHasPendingJump()
+        val returnVisibility = remember(traceBufferId, returnVisible.takeUnless { motionEnabled }) { MutableTransitionState(returnVisible) }
+        returnVisibility.targetState = returnVisible
         val jumpControl: @Composable (Modifier, Boolean) -> Unit = { modifier, resizeSlot ->
             ViewportScrollToBottomFab(
                 listState = listState,
@@ -4691,7 +4699,7 @@ internal fun ChatContent(
         val portalActionStyle = MaterialTheme.typography.labelLarge
         val titleRoom =
             paneWidth - 16.dp - (if (showBack) 48.dp else 0.dp) - (if (headerJump) 48.dp else 0.dp) -
-                (if (returnVisible) 48.dp else 0.dp) - 48.dp
+                (if (returnVisible || !returnVisibility.isIdle) 48.dp else 0.dp) - 48.dp
         val showHeaderPrimaryAction = !compactHeader && titleRoom >= 168.dp
         val showHeaderPortalAction =
             !compactHeader && portalActionLabel != null && showHeaderPrimaryAction &&
@@ -5266,7 +5274,7 @@ internal fun ChatContent(
                                 }
                             }
                             AnimatedVisibility(
-                                visible = returnVisible,
+                                visibleState = returnVisibility,
                                 enter =
                                     fadeIn(MotdMotion.microFadeIn) + scaleIn(MotdMotion.microFadeIn, initialScale = 0.96f) +
                                         expandHorizontally(MotdMotion.microSize, expandFrom = Alignment.End),
@@ -5274,12 +5282,12 @@ internal fun ChatContent(
                                     fadeOut(MotdMotion.microFadeOut) + scaleOut(MotdMotion.microFadeOut, targetScale = 0.96f) +
                                         shrinkHorizontally(MotdMotion.microSize, shrinkTowards = Alignment.End),
                             ) {
-                                IconButton(
+                                PressIconButton(
                                     onClick = { if (origin != null && !latestHasPendingJump()) visit?.returnTo?.invoke(origin) },
                                     enabled = returnVisible,
                                     modifier = Modifier.size(48.dp).testTag("chat_return_to_position"),
-                                ) {
-                                    Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = stringResource(R.string.chat_return_to_position))
+                                ) { face ->
+                                    Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = stringResource(R.string.chat_return_to_position), modifier = face)
                                 }
                             }
                             if (headerJump) jumpControl(Modifier.testTag("chat_header_jump"), true)
@@ -5425,12 +5433,13 @@ internal fun ChatContent(
                                     } else {
                                         null
                                     }
+                                val laneTarget = if (reserveJumpLane) 1f else 0f
                                 val laneReveal =
-                                    animateFloatAsState(
-                                        targetValue = if (reserveJumpLane) 1f else 0f,
-                                        animationSpec = MotdMotion.microFadeIn,
-                                        label = "composer jump lane",
-                                    )
+                                    if (motionEnabled && jumpEligible) {
+                                        animateFloatAsState(laneTarget, MotdMotion.microFadeIn, label = "composer jump lane")
+                                    } else {
+                                        rememberUpdatedState(laneTarget)
+                                    }
                                 val composerJumpDock =
                                     remember(dockEditor, laneReveal, dockedControl) {
                                         ComposerJumpDock(dockEditor, laneReveal, dockedControl)
@@ -5625,6 +5634,7 @@ internal fun ChatContent(
                                     }
                                     Composer(
                                         value = composerText,
+                                        editorModifier = Modifier.revealOnChange(quoteInsertion),
                                         aiTools = aiTools,
                                         offerAiTools = dictationProjection?.toolsOffer?.takeIf { showToolsAfterDictation && aiTools != null },
                                         leadingAction =
@@ -5700,7 +5710,7 @@ internal fun ChatContent(
                                         caretTrailStyle = composerCaretTrailStyle,
                                         currentNick = state.composerNick,
                                         reply =
-                                            (composerReply ?: lastComposerReply)?.let {
+                                            composerReply?.let {
                                                 ComposerReply(dickordNickLabel(it.sender, activeDickordChannel), it.text)
                                             },
                                         replyVisible = composerReply != null && !composerDraft.submittingReply,
@@ -6598,7 +6608,8 @@ internal fun ChatContent(
             )
         }
 
-        sheetRequest?.let { (target, initialReactionsTab) ->
+        sheetRequest?.let { request ->
+            val (target, initialReactionsTab) = request
             val selectionBufferId = state.buffer?.id
             val eventInfo =
                 target.takeIf {
@@ -6626,11 +6637,22 @@ internal fun ChatContent(
                 } else {
                     null
                 }
-            // Dismiss with the M3 hide animation, clearing the target only once it settles.
+            // A second tap during hide must not cancel the first animation and run both actions.
+            var closing by remember(request) { mutableStateOf(false) }
             val hideThen: (() -> Unit) -> Unit = { after ->
-                scope.launch { sheetState.hide() }.invokeOnCompletion {
-                    sheetRequest = null
-                    after()
+                if (!closing && sheetRequest === request) {
+                    closing = true
+                    scope.launch {
+                        try {
+                            sheetState.hide()
+                            if (sheetRequest === request && !sheetState.isVisible) {
+                                sheetRequest = null
+                                after()
+                            }
+                        } finally {
+                            closing = false
+                        }
+                    }
                 }
             }
             // A sheet may outlive its snapshot. Retire both actions on claim, even during startup
@@ -6663,9 +6685,7 @@ internal fun ChatContent(
                 eventInfo = eventInfo,
                 canSelectText = eventInfo == null && canSelectMessage(target),
                 onSelectText = {
-                    scope.launch {
-                        sheetState.hide()
-                        sheetRequest = null
+                    hideThen {
                         if (selectionBufferId == latestSelectionBufferId && latestCanSelectMessage(target)) selectionTarget = target
                     }
                 },

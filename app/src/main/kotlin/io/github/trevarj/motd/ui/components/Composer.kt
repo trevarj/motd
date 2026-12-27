@@ -251,6 +251,7 @@ import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableSelectionColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.readingInk
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -583,6 +584,7 @@ fun Composer(
     readOnly: Boolean = false,
     maxDraftLength: Int? = null,
     hasStagedVoice: Boolean = false,
+    editorModifier: Modifier = Modifier,
 ) {
     val gestures = remember { VoiceGestureHost() }
     val editorDensity = LocalDensity.current
@@ -1962,12 +1964,16 @@ fun Composer(
                     HorizontalDivider(modifier = returningPill, thickness = Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 val showingReply = replyVisible && reply != null
+                // Start already settled on hydration and when system animations are disabled.
+                val replyVisibility =
+                    remember(enabled, jumpDock?.editor, showingReply.takeUnless { motionEnabled }) { MutableTransitionState(showingReply) }
+                replyVisibility.targetState = showingReply
                 val replyExitSize =
                     remember(showingReply) {
                         if (!showingReply && sendTravel?.releasingReply == true) MotdMotion.microSize else MotdMotion.contentSize
                     }
                 AnimatedVisibility(
-                    visible = showingReply,
+                    visibleState = replyVisibility,
                     modifier =
                         (if (toolsRegion != null && floatingPill) Modifier.offset { IntOffset(0, -ribbon.lift(this)) } else Modifier)
                             .reserveComposerJumpLane(jumpDock?.reveal)
@@ -1978,7 +1984,21 @@ fun Composer(
                     if (sendTravel != null) {
                         DisposableEffect(sendTravel) { onDispose { sendTravel.replyHeightPx = 0 } }
                     }
-                    reply?.let { ReplyBar(it, replyWarning, enabled = !dictating) { if (canEditDraft()) onCancelReply() } }
+                    // Retain the entire measured card only for the exit. Removing a wrapped
+                    // warning before the shrink jumps the timeline and the departing bubble.
+                    var lastReply by remember { mutableStateOf(reply) }
+                    var lastWarning by remember { mutableStateOf(replyWarning) }
+                    if (showingReply) {
+                        SideEffect {
+                            lastReply = reply
+                            lastWarning = replyWarning
+                        }
+                    }
+                    (if (showingReply) reply else lastReply)?.let {
+                        ReplyBar(it, if (showingReply) replyWarning else lastWarning, enabled = showingReply && !dictating) {
+                            if (showingReply && canEditDraft()) onCancelReply()
+                        }
+                    }
                 }
                 if (showRibbon && toolsRegion == null) Spacer(Modifier.height(ToolsRise))
 
@@ -2105,6 +2125,7 @@ fun Composer(
                                     Box(
                                         Modifier
                                             .weight(1f)
+                                            .then(editorModifier)
                                             .then(returningEditor)
                                             .layout { measurable, constraints ->
                                                 val field = measurable.measure(constraints)
@@ -3369,7 +3390,7 @@ private fun ReplyBar(
                     .clip(CircleShape)
                     .background(accent),
             )
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp).revealOnChange(reply)) {
                 Text(
                     stringResource(R.string.chat_composer_replying_to, reply.sender),
                     style = MaterialTheme.typography.labelMedium,
@@ -3398,8 +3419,8 @@ private fun ReplyBar(
                     }
                 }
             }
-            IconButton(onClick = onCancel, enabled = enabled, modifier = Modifier.size(44.dp)) {
-                Icon(Icons.Filled.Close, stringResource(R.string.chat_composer_cancel_reply))
+            PressIconButton(onClick = onCancel, enabled = enabled, modifier = Modifier.size(44.dp)) { face ->
+                Icon(Icons.Filled.Close, stringResource(R.string.chat_composer_cancel_reply), modifier = face)
             }
         }
     }

@@ -1339,6 +1339,45 @@ class ComposerMotionUiTest {
     }
 
     @Test
+    fun zeroScaleReplacesAndRetiresRepliesWithoutMovingTheFocusedEditor() {
+        scale.scaleFactor = 0f
+        var reply by mutableStateOf<ComposerReply?>(null)
+        draft = TextFieldValue("keep this", TextRange(2, 6))
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Composer(value = draft, onValueChange = { draft = it }, onSend = {}, enabled = true, reply = reply)
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("chat_composer_field")
+        field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        val anchor = field.fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        val banner = compose.onNodeWithTag("chat_composer_reply_bar", useUnmergedTree = true)
+
+        fun showReply(next: ComposerReply?) {
+            compose.runOnIdle {
+                reply = next
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeByFrame()
+        }
+
+        showReply(ComposerReply("alice", "First"))
+        val first = banner.fetchSemanticsNode().boundsInRoot
+        assertTrue(first.height > 0f)
+        showReply(ComposerReply("bob", "Replacement"))
+        compose.onNodeWithText("First").assertDoesNotExist()
+        compose.onNodeWithText("Replacement").assertExists()
+        assertEquals(first, banner.fetchSemanticsNode().boundsInRoot)
+        showReply(null)
+        banner.assertDoesNotExist()
+        assertEquals(anchor, field.assertIsFocused().fetchSemanticsNode().boundsInRoot)
+        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(2, 6)))
+    }
+
+    @Test
     fun zeroScaleShowsTheSettledFaceAndFullTrayOnTheirFirstFrame() {
         scale.scaleFactor = 0f
         mount()

@@ -144,6 +144,35 @@ class SearchScreenUiTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h700dp")
+    fun clearingAQuickFilterRestoresItsRailPositionWithoutOverlappingActions() {
+        var kind by mutableStateOf<SearchContentKind?>(null)
+        compose.setContent {
+            MotdTheme {
+                SearchContent(SearchUiState(contentKind = kind), {}, {}, {}, {}, onFiltersChange = { _, _, next -> kind = next })
+            }
+        }
+        val last = compose.onNodeWithTag("search_quick_${SearchContentKind.entries.last().name.lowercase()}")
+        val before =
+            last
+                .performScrollTo()
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+        compose.mainClock.autoAdvance = false
+        last.performClick()
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        last.assertDoesNotExist()
+        val clear = compose.onNodeWithTag("search_kind_clear")
+        clear.assertIsDisplayed().performClick()
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        clear.assertDoesNotExist()
+        assertEquals(before, last.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        compose.mainClock.autoAdvance = true
+        assertEquals(before, last.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
     fun fileSearchKeepsTokensPrivateAndOpensTheExactRowWithoutText() {
         val message = hit(9L, null, "https://example.invalid/release.pdf?token=private#secret")
         var state by mutableStateOf(SearchUiState(hasBufferScope = true, scope = SearchScope.CURRENT, serverSearchAvailable = true))

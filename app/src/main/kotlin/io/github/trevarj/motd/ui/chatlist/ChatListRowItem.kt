@@ -102,6 +102,7 @@ import io.github.trevarj.motd.ui.theme.cornerRadius
 import io.github.trevarj.motd.ui.theme.ensureContrast
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readingInk
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.flow.StateFlow
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -496,7 +497,7 @@ fun ChatListRowItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    if (showComposerSignals && (row.hasDraft || row.pendingSend != null)) {
+                    if (showComposerSignals) {
                         ComposerSignals(row, paintedRow, showSendStatus)
                     }
                     val nicks = typingNicks?.collectAsStateWithLifecycle()?.value.orEmpty()
@@ -629,29 +630,34 @@ private fun ComposerSignals(
     paintedRow: Color,
     showSendStatus: Boolean,
 ) {
+    val send = row.pendingSend
+    val queued = send?.delivery == ComposerDelivery.QUEUED
+    val uncertain = send?.delivery == ComposerDelivery.UNCERTAIN
+    val labelId =
+        when {
+            send == null -> null
+            queued -> R.string.chatlist_send_queued
+            uncertain -> R.string.chat_delivery_uncertain
+            else -> R.string.chat_not_sent
+        }
+    // Observe only the displayed cues, including the absent state. Attaching a marked
+    // row, editing an existing draft or replacing the preview isn't a transition.
+    val draftReveal = Modifier.revealOnChange(row.hasDraft)
+    val sendReveal = Modifier.revealOnChange(labelId)
+    if (!row.hasDraft && labelId == null) return
     val colors = MaterialTheme.colorScheme
     if (row.hasDraft) {
         Icon(
             Icons.Outlined.Edit,
             contentDescription = stringResource(R.string.gesture_draft_label),
             tint = colors.readableForeground(colors.primary, paintedRow),
-            modifier = Modifier.testTag("chatlist_row_draft").size(16.dp),
+            modifier = draftReveal.testTag("chatlist_row_draft").size(16.dp),
         )
         Spacer(Modifier.width(5.dp))
     }
-    val send = row.pendingSend ?: return
-    val queued = send.delivery == ComposerDelivery.QUEUED
-    val uncertain = send.delivery == ComposerDelivery.UNCERTAIN
-    val label =
-        stringResource(
-            when {
-                queued -> R.string.chatlist_send_queued
-                uncertain -> R.string.chat_delivery_uncertain
-                else -> R.string.chat_not_sent
-            },
-        )
+    val label = stringResource(labelId ?: return)
     val tint = colors.readableForeground(if (queued) colors.onSurfaceVariant else colors.error, paintedRow)
-    val modifier = Modifier.testTag("chatlist_row_send_status")
+    val modifier = sendReveal.testTag("chatlist_row_send_status")
     if (showSendStatus) {
         Text(
             text = label,

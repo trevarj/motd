@@ -1,6 +1,5 @@
 package io.github.trevarj.motd.ui.imageviewer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +47,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.components.EffectDropdownMenu
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -146,6 +146,7 @@ private fun PixelControl(
 internal fun EditOptions(
     doc: EditDocument,
     viewport: EditorViewport,
+    modifier: Modifier,
     onDismiss: () -> Unit,
 ) {
     val tool = doc.tool
@@ -193,14 +194,13 @@ internal fun EditOptions(
         Box(
             Modifier
                 .matchParentSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f))
                 .pointerInput(onDismiss) { detectTapGestures { onDismiss() } },
         )
         Surface(
             shape = MotdShapes.bubble,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier =
-                Modifier
+                modifier
                     .safeDrawingPadding()
                     .padding(16.dp)
                     .widthIn(max = 480.dp)
@@ -216,7 +216,8 @@ internal fun EditOptions(
                         .weight(1f, fill = false)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(vertical = 12.dp),
+                        .padding(vertical = 12.dp)
+                        .revealOnChange(doc.selected),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -233,9 +234,12 @@ internal fun EditOptions(
                                     indices.forEachIndexed { order, index ->
                                         DropdownMenuItem(
                                             text = { Text(stringResource(tool.numberLabel, order + 1)) },
+                                            enabled = expanded,
                                             onClick = {
-                                                expanded = false
-                                                doc.select(index)
+                                                if (expanded) {
+                                                    expanded = false
+                                                    doc.select(index)
+                                                }
                                             },
                                         )
                                     }

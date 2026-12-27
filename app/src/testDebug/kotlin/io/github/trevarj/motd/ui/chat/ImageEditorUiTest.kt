@@ -4,8 +4,15 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -28,8 +35,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
@@ -42,6 +52,11 @@ import io.github.trevarj.motd.attachment.PasteBackendConfig
 import io.github.trevarj.motd.attachment.UploadMetadataSanitizer
 import io.github.trevarj.motd.audio.MediaRouteResolver
 import io.github.trevarj.motd.testing.NoopConnectionManager
+import io.github.trevarj.motd.ui.imageviewer.EditDocument
+import io.github.trevarj.motd.ui.imageviewer.EditTool
+import io.github.trevarj.motd.ui.imageviewer.EditorImage
+import io.github.trevarj.motd.ui.imageviewer.EditorViewport
+import io.github.trevarj.motd.ui.imageviewer.ImageEditCanvas
 import io.github.trevarj.motd.ui.share.PendingShare
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -53,6 +68,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -68,7 +84,7 @@ import java.io.File
 class ImageEditorUiTest {
     private val scale =
         object : MotionDurationScale {
-            override val scaleFactor = 0f
+            override var scaleFactor by mutableFloatStateOf(0f)
         }
 
     @get:Rule(order = 1)
@@ -165,6 +181,75 @@ class ImageEditorUiTest {
         compose.onNodeWithTag("attachment_edit_image").performScrollTo().performClick()
         await("image_edit_canvas")
         compose.onNodeWithTag("attachment_upload").assertDoesNotExist()
+    }
+
+    @Test
+    fun grabbingACropRefitFreezesItsPixelMappingUntilExplicitFit() {
+        scale.scaleFactor = 1f
+        val image = EditorImage(Bitmap.createBitmap(240, 160, Bitmap.Config.ARGB_8888))
+        val doc = EditDocument(image.frame)
+        val crop = IntRect(60, 40, 180, 120)
+        val dragHalfSize = Offset(48f, 24f)
+        lateinit var viewport: EditorViewport
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                val scope = rememberCoroutineScope()
+                viewport = remember { EditorViewport(scope) }
+                ImageEditCanvas(image, viewport, doc, null, "Editor", Modifier.size(272.dp, 192.dp))
+            }
+        }
+        val canvas = compose.onNodeWithTag("image_edit_canvas")
+        canvas.assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle {
+            doc.choose(EditTool.CROP)
+            doc.crop = crop
+            doc.applyCrop()
+            viewport.reframe(doc.page.frame, 16f)
+            doc.choose(EditTool.COVER)
+        }
+        compose.mainClock.advanceTimeBy(48)
+
+        fun grab() {
+            canvas.performTouchInput {
+                down(center - dragHalfSize)
+                moveTo(center + dragHalfSize)
+            }
+        }
+        grab()
+        compose.mainClock.advanceTimeBy(400)
+        canvas.performTouchInput { up() }
+        compose.mainClock.advanceTimeByFrame()
+        val grabbed = compose.runOnIdle { checkNotNull(doc.region).bounds }
+        // Neither the old 1:1 pose nor the 2:1 target. Releasing a mark
+        // and undoing it must not finish the interrupted animation.
+        assertTrue(grabbed.width in 50..94)
+        compose.runOnIdle { doc.undo() }
+        compose.mainClock.advanceTimeByFrame()
+        // Adding and lifting a second finger cancels the mark, not the pose.
+        canvas.performTouchInput {
+            down(0, center - Offset(30f, 0f))
+            down(1, center + Offset(30f, 0f))
+            up(1)
+            up(0)
+        }
+        compose.runOnIdle { assertNull(doc.region) }
+        grab()
+        canvas.performTouchInput { up() }
+        compose.runOnIdle {
+            assertEquals(grabbed, doc.region?.bounds)
+            doc.undo()
+            scale.scaleFactor = 0f
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { viewport.fit() }
+        grab()
+        canvas.performTouchInput { up() }
+        // The 120 × 80 crop fits the 240 × 160 inset viewport at exactly 2×.
+        val cropCenter = IntOffset(crop.width / 2, crop.height / 2)
+        val fittedHalfSize = (dragHalfSize / 2f).round()
+        compose.runOnIdle { assertEquals(IntRect(cropCenter - fittedHalfSize, cropCenter + fittedHalfSize), doc.region?.bounds) }
+        compose.mainClock.autoAdvance = true
     }
 
     @Test

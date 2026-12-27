@@ -520,6 +520,54 @@ class LinkPreviewCardUiTest {
         }
     }
 
+    @Test fun loadingGlintPausesWhileScrollingAndExpansionReplacesTheStripAction() {
+        val url = "https://example.test/article"
+        val ready = mutableStateOf(true)
+        val article = mutableStateOf<LinkPreview?>(null)
+        var opens = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(
+                    LocalLinkPreviewActions provides LinkPreviewActions(url, null, { true }, ready, true, true),
+                ) {
+                    Box(Modifier.width(320.dp)) {
+                        LinkPreviewCard(article.value, loading = article.value == null, onClick = { opens++ }, modifier = Modifier.testTag("preview"))
+                    }
+                }
+            }
+        }
+        val card = compose.onNodeWithTag("preview", true)
+        val glint = compose.onNodeWithTag("link_preview_glint", true)
+        val bounds = card.fetchSemanticsNode().boundsInRoot
+        glint.assertIsDisplayed()
+        compose.runOnIdle { ready.value = false }
+        glint.assertDoesNotExist()
+        compose.onNodeWithTag("link_preview_loading", true).assertIsDisplayed()
+        compose.runOnIdle { ready.value = true }
+        glint.assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnIdle {
+                article.value = LinkPreview(url, "Headline", "A distinct article excerpt", null, "Example")
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeBy(48)
+            glint.assertDoesNotExist()
+            compose.onNodeWithTag("link_preview_loading", true).assertDoesNotExist()
+            assertEquals(bounds, card.fetchSemanticsNode().boundsInRoot)
+            compose.onNodeWithTag("link_preview_expand").performClick()
+            compose.mainClock.advanceTimeBy(48)
+            compose.onNodeWithTag("link_preview_expand", true).assertDoesNotExist()
+            compose.onNodeWithTag("link_preview_strip", true).assertDoesNotExist()
+            compose.onNodeWithText("A distinct article excerpt", useUnmergedTree = true).assertIsDisplayed()
+            assertEquals(0, opens)
+            compose.onNodeWithText("Headline").performClick()
+            compose.runOnIdle { assertEquals(1, opens) }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
     @Test fun loadingGlintOnlyRepaintsTheReservedStripAndHonorsReducedMotion() {
         val motion = mutableStateOf(true)
         val loading = mutableStateOf(false)

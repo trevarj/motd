@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -1416,6 +1417,7 @@ class ComposerUiTest {
     @Test
     fun replyBanner_keepsItsContentWhileSendExitRuns() {
         val replyVisible = mutableStateOf(true)
+        var cancellations = 0
         compose.mainClock.autoAdvance = false
         compose.setContent {
             MotdTheme {
@@ -1426,18 +1428,30 @@ class ComposerUiTest {
                     enabled = true,
                     reply = ComposerReply("alice", "original"),
                     replyVisible = replyVisible.value,
+                    replyWarning = if (replyVisible.value) "alice isn’t currently in this channel" else null,
+                    onCancelReply = { cancellations++ },
                 )
             }
         }
         compose.onNodeWithText("original").assertIsDisplayed()
 
-        compose.runOnUiThread { replyVisible.value = false }
+        compose.runOnIdle {
+            replyVisible.value = false
+            Snapshot.sendApplyNotifications()
+        }
         compose.mainClock.advanceTimeByFrame()
 
-        // Send starts the exit immediately, while the old quote remains mounted for the fade.
+        // The retiring card must keep its original height but stop accepting taps.
         compose.onNodeWithText("original").assertIsDisplayed()
+        compose.onNodeWithTag("chat_composer_reply_warning", useUnmergedTree = true).assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.chat_composer_cancel_reply))
+            .assertIsNotEnabled()
+            .performTouchInput { click() }
+        compose.runOnIdle { assertEquals(0, cancellations) }
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("original").assertDoesNotExist()
+        compose.onNodeWithTag("chat_composer_reply_warning", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

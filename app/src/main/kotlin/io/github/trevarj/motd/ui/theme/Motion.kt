@@ -1,12 +1,24 @@
 package io.github.trevarj.motd.ui.theme
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 
@@ -133,4 +145,22 @@ object MotdMotion {
             durationMillis = archiveSettleDurationMillis(remainingFraction),
             easing = archiveSettleEasing,
         )
+}
+
+private class RevealKey(
+    var value: Any?,
+)
+
+@Composable
+internal fun Modifier.revealOnChange(key: Any?): Modifier {
+    if (rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return this
+    val previous = remember { RevealKey(key) }
+    val reveal = remember(key) { if (previous.value == key) null else Animatable(0.6f) } ?: return this
+    var revealing by remember(reveal) { mutableStateOf(true) }
+    SideEffect { previous.value = key }
+    LaunchedEffect(reveal) {
+        reveal.animateTo(1f, MotdMotion.microFadeIn)
+        revealing = false
+    }
+    return if (revealing) graphicsLayer { alpha = reveal.value } else this
 }

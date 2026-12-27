@@ -1,9 +1,8 @@
 package io.github.trevarj.motd.ui.imageviewer
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -63,9 +64,11 @@ import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.components.EffectDropdownMenu
 import io.github.trevarj.motd.ui.components.PressIconButton
+import io.github.trevarj.motd.ui.components.pressClickable
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -171,7 +174,7 @@ internal fun ImageEditTools(
     }
     val more: @Composable RowScope.() -> Unit = {
         val rotate = stringResource(R.string.image_edit_rotate)
-        ToolCell(Icons.Outlined.Rotate90DegreesCw, stringResource(R.string.image_edit_rotate_short), "rotate", description = rotate) {
+        ToolCell(Icons.Outlined.Rotate90DegreesCw, stringResource(R.string.image_edit_rotate_short), "rotate", chosen = null, description = rotate) {
             doc.rotate()
             viewport.reframe(doc.page.frame, margin)
         }
@@ -185,7 +188,8 @@ internal fun ImageEditTools(
                     label,
                     "more",
                     advanced,
-                    if (advanced) "$label · ${stringResource(mode.label)}" else null,
+                    modifier = Modifier.revealOnChange(mode.takeIf { advanced }),
+                    description = if (advanced) "$label · ${stringResource(mode.label)}" else null,
                 ) { expanded = true }
             }
             EffectDropdownMenu(expanded, { expanded = false }, shape = MotdShapes.bubble, modifier = Modifier.widthIn(min = 200.dp)) {
@@ -194,9 +198,12 @@ internal fun ImageEditTools(
                         text = { Text(stringResource(tool.label)) },
                         leadingIcon = { Icon(tool.icon, null) },
                         trailingIcon = { if (tool == mode) Icon(Icons.Filled.Check, null) },
+                        enabled = expanded,
                         onClick = {
-                            expanded = false
-                            choose(tool)
+                            if (expanded) {
+                                expanded = false
+                                choose(tool)
+                            }
                         },
                         modifier = Modifier.heightIn(min = 56.dp).testTag("image_edit_${tool.name.lowercase()}"),
                     )
@@ -205,7 +212,7 @@ internal fun ImageEditTools(
         }
     }
     val hintText: @Composable () -> Unit = {
-        Box(Modifier.fillMaxWidth().heightIn(min = 42.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 42.dp).revealOnChange(mode), contentAlignment = Alignment.Center) {
             Text(
                 if (mode == EditTool.BLUR && doc.full) "$hint ${stringResource(R.string.image_edit_limit)}" else hint,
                 style = MaterialTheme.typography.bodySmall,
@@ -217,7 +224,7 @@ internal fun ImageEditTools(
     }
     val choices: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp),
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).revealOnChange(mode),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -283,7 +290,12 @@ internal fun ImageEditTools(
                 EditTool.BLUR -> {
                     val strength = stringResource(R.string.image_edit_strength)
                     StepButton(strength, false, doc.strength > 1) { doc.changeStrength(doc.strength - 1) }
-                    Text("$strength ${doc.strength}", modifier = Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "$strength ${doc.strength}",
+                        modifier = Modifier.weight(1f).revealOnChange(doc.strength),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                     StepButton(strength, true, doc.strength < BLUR_LEVELS) { doc.changeStrength(doc.strength + 1) }
                     AddRegionButton(doc)
                     OptionButton(onOptions)
@@ -311,9 +323,8 @@ internal fun ImageEditTools(
             title = { Text(stringResource(R.string.image_edit_apply_crop)) },
             confirmButton = {
                 TextButton(onClick = {
-                    val area = doc.crop
                     doc.applyCrop()
-                    viewport.reframe(doc.page.frame, margin, area)
+                    viewport.reframe(doc.page.frame, margin)
                     doc.choose(target)
                     switchAfterCrop = null
                 }) { Text(stringResource(R.string.image_edit_apply_crop)) }
@@ -338,20 +349,21 @@ private fun RowScope.ToolCell(
     icon: ImageVector,
     label: String,
     tag: String,
-    chosen: Boolean? = null,
+    chosen: Boolean?,
+    modifier: Modifier = Modifier,
     description: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val fill by animateColorAsState(if (chosen == true) colors.secondaryContainer else Color.Transparent, MotdMotion.colorFade)
+    val selection by animateFloatAsState(if (chosen == true) 1f else 0f, MotdMotion.microFadeIn)
     val textColor = if (chosen == true) colors.onSecondaryContainer else colors.onSurface
     Column(
         Modifier
             .weight(1f)
             .heightIn(min = 64.dp)
             .clip(MotdShapes.card)
-            .background(fill)
-            .clickable(role = Role.Button, onClick = onClick)
+            .drawBehind { drawRect(colors.secondaryContainer, alpha = selection) }
+            .pressClickable(role = Role.Button, onClick = onClick)
             .semantics {
                 if (chosen != null) selected = chosen
                 if (description != null) contentDescription = description
@@ -361,12 +373,16 @@ private fun RowScope.ToolCell(
         verticalArrangement = Arrangement.Center,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(24.dp), textColor)
+            Icon(icon, null, modifier.size(24.dp), textColor)
             if (chosen == true) {
                 Icon(
                     Icons.Filled.Check,
                     null,
-                    Modifier.align(Alignment.BottomEnd).background(colors.secondaryContainer, CircleShape).size(12.dp),
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .graphicsLayer { alpha = selection }
+                        .background(colors.secondaryContainer, CircleShape)
+                        .size(12.dp),
                     textColor,
                 )
             }
@@ -441,6 +457,7 @@ internal fun Swatches(
                 }
             val name = stringResource(label)
             val checked = selectedColor == ink
+            val selection by animateFloatAsState(if (checked) 1f else 0f, MotdMotion.microFadeIn)
             Box(
                 Modifier
                     .size(48.dp)
@@ -452,12 +469,15 @@ internal fun Swatches(
             ) {
                 Box(
                     Modifier
-                        .size(if (checked) 34.dp else 28.dp)
-                        .background(Color(ink.argb), CircleShape)
+                        .size(34.dp)
+                        .graphicsLayer {
+                            scaleX = (28f + 6f * selection) / 34f
+                            scaleY = scaleX
+                        }.background(Color(ink.argb), CircleShape)
                         .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (checked) Icon(Icons.Filled.Check, null, tint = if (ink == InkColor.WHITE) Color.Black else Color.White)
+                    if (checked) Icon(Icons.Filled.Check, null, Modifier.graphicsLayer { alpha = selection }, if (ink == InkColor.WHITE) Color.Black else Color.White)
                 }
             }
         }

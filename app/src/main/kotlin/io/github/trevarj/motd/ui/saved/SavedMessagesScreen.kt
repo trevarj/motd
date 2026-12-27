@@ -125,6 +125,7 @@ import io.github.trevarj.motd.ui.components.mircFormattedText
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -295,6 +296,16 @@ internal fun SavedMessagesContent(
     val clipboard = LocalClipboard.current
     var showSources by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf(ALL_SOURCES) }
+    // Restores and canonical room redirects are not source selections.
+    var sourceChange by remember { mutableIntStateOf(0) }
+    val sourceReveal = Modifier.revealOnChange(sourceChange)
+
+    fun selectSource(id: String) {
+        if (source == id) return
+        source = id
+        sourceChange++
+    }
+
     val allList = rememberLazyListState()
     val list = if (source == ALL_SOURCES) allList else key(source) { rememberLazyListState() }
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -331,7 +342,7 @@ internal fun SavedMessagesContent(
     LaunchedEffect(scrollToVoice, entries, source) {
         val id = scrollToVoice ?: return@LaunchedEffect
         if (filteringRoom) {
-            source = MY_NOTES
+            selectSource(MY_NOTES)
             return@LaunchedEffect
         }
         val index = entries?.indexOfFirst { it is SavedEntry.Voice && it.value.id == id } ?: return@LaunchedEffect
@@ -350,7 +361,7 @@ internal fun SavedMessagesContent(
         is SavedNoteAction.Added -> {
             LaunchedEffect(pending, entries, source) {
                 if (filteringRoom) {
-                    source = MY_NOTES
+                    selectSource(MY_NOTES)
                     return@LaunchedEffect
                 }
                 val index = entries?.indexOfFirst { it is SavedEntry.Note && it.value.id == pending.id } ?: return@LaunchedEffect
@@ -385,6 +396,7 @@ internal fun SavedMessagesContent(
                 title = {
                     Text(
                         if (source == ALL_SOURCES) stringResource(R.string.saved_messages_title) else sourceLabel,
+                        modifier = sourceReveal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content),
@@ -529,8 +541,9 @@ internal fun SavedMessagesContent(
             }
         },
     ) { padding ->
+        val timeline = Modifier.fillMaxSize().padding(padding).then(sourceReveal)
         if (entries?.isEmpty() == true) {
-            BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            BoxWithConstraints(timeline) {
                 EmptyState(
                     icon = Icons.Outlined.Description,
                     title = stringResource(R.string.saved_messages_empty_title),
@@ -546,7 +559,7 @@ internal fun SavedMessagesContent(
                     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(zone)
                 }
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding).testTag("saved_messages_list"),
+                modifier = timeline.testTag("saved_messages_list"),
                 state = list,
                 reverseLayout = true,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -611,7 +624,7 @@ internal fun SavedMessagesContent(
             entries = allEntries.orEmpty(),
             selected = source,
             onSelect = {
-                source = it
+                selectSource(it)
                 showSources = false
             },
             onDismiss = { showSources = false },

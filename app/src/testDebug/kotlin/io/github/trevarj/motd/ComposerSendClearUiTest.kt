@@ -191,6 +191,7 @@ import io.github.trevarj.motd.ui.chat.ChatVisitActions
 import io.github.trevarj.motd.ui.chat.ComposerDraftState
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import io.github.trevarj.motd.ui.chat.ConversationLayoutState
+import io.github.trevarj.motd.ui.chat.ENTRY_VEIL_TIMEOUT_MS
 import io.github.trevarj.motd.ui.chat.EntryPositionState
 import io.github.trevarj.motd.ui.chat.ExternalTranslationRequest
 import io.github.trevarj.motd.ui.chat.LocalChatVisitActions
@@ -734,14 +735,20 @@ class ComposerSendClearUiTest {
         compose.waitUntil(5_000) { compose.onAllNodes(handles, useUnmergedTree = true).fetchSemanticsNodes().size == 2 }
         val start = source.text.indexOf(selection)
         native.performSemanticsAction(SemanticsActions.SetSelection) { assertTrue(it(start, start + selection.length, false)) }
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val editorId = field.fetchSemanticsNode().id
         val controller = compose.onNodeWithTag("message_selection", useUnmergedTree = true)
         val quote = controller.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == application.getString(R.string.chat_action_quote) }
-        compose.runOnIdle { assertTrue(quote.action()) }
+        compose.runOnIdle {
+            assertTrue(quote.action())
+            assertFalse("The native selection was already consumed", quote.action())
+        }
         controller.assertDoesNotExist()
         compose.onAllNodes(handles, useUnmergedTree = true).assertCountEquals(0)
         val expected = "Draft\n> /join #other\n>   println(42)\n"
-        val field = compose.onNodeWithTag("chat_composer_field")
-        field.assertTextEquals(expected)
+        // Native selection may hand focus back to the editor on dismissal. The reveal must
+        // preserve that editor and its installed caret, not create another input session.
+        assertEquals(editorId, field.assertTextEquals(expected).fetchSemanticsNode().id)
         field.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(expected.length)))
         compose.runOnIdle {
             assertEquals(expected, saved.last())
@@ -752,6 +759,37 @@ class ComposerSendClearUiTest {
         compose.runOnIdle { assertTrue(submitted.isEmpty()) }
         confirm.performClick()
         compose.runOnIdle { assertEquals(listOf(expected), submitted) }
+    }
+
+    @Test
+    fun secondSheetActionDuringQuoteDismissalCannotAlsoStartAReply() {
+        val source = translationMessage().copy(text = "An ordinary message", ircFormattedText = null)
+        var reply by mutableStateOf<MessageEntity?>(null)
+        val edits = mutableListOf<String>()
+        setContent(
+            draft = { ComposerDraftState("Draft", hydrated = true, revision = 1) },
+            pages = flowOf(PagingData.from(listOf(source))),
+            onDraftChanged = { edits += it },
+            replyTo = { reply },
+            onSetReply = { reply = it },
+            onSubmit = { _, _ -> error("Quoting must not submit") },
+        )
+        holdMessageBubble(source)
+        val quote = compose.onNodeWithTag("message_action_quote").performScrollTo()
+        val secondAction = compose.onNodeWithTag("message_action_reply")
+        compose.mainClock.autoAdvance = false
+        quote.performClick()
+        compose.mainClock.advanceTimeBy(48)
+        // Deliver the second action even if the sheet has slid out from under a pointer.
+        secondAction.performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("message_action_sheet").assertDoesNotExist()
+        val expected = "Draft\n> An ordinary message\n"
+        compose.onNodeWithTag("chat_composer_field").assertTextEquals(expected)
+        compose.runOnIdle {
+            assertNull(reply)
+            assertEquals(listOf(expected), edits)
+        }
     }
 
     @Test
@@ -1162,6 +1200,18 @@ class ComposerSendClearUiTest {
             showLinkPreviews = false,
         ) { _, _ -> }
 
+        // Direct audio URLs are parsed during composition, even beneath the entry veil. Only the
+        // merged timeline signals that rows are visible and input has been released.
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val veil = compose.onNodeWithTag(CHAT_ENTRY_VEIL_TAG)
+        if (entryState is EntryPositionState.Pending) {
+            veil.assertIsDisplayed()
+            timeline.assertDoesNotExist()
+            compose.mainClock.advanceTimeBy(ENTRY_VEIL_TIMEOUT_MS)
+        }
+        compose.waitForIdle()
+        veil.assertDoesNotExist()
+        timeline.assertIsDisplayed()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("audio_player", useUnmergedTree = true).fetchSemanticsNodes().size == 2
         }
@@ -1177,7 +1227,6 @@ class ComposerSendClearUiTest {
                 hasTestTag("audio_player") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick),
                 useUnmergedTree = true,
             ).assertCountEquals(2)
-        val timeline = compose.onNodeWithTag("chat_timeline")
         val title = compose.onNodeWithTag("chat_title")
         title.assertHeightIsAtLeast(48.dp)
         timeline.performScrollToIndex(50)
@@ -3390,7 +3439,13 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("chat_composer_jump_dock", useUnmergedTree = true).assertIsDisplayed()
         assertAligned(56.dp)
 
+        compose.mainClock.autoAdvance = false
         timeline.performScrollToIndex(0)
+        compose.mainClock.advanceTimeBy(80)
+        val remaining = full.width - pill.getUnclippedBoundsInRoot().width
+        assertTrue("The focused card and field reclaim the lane together", remaining > 0.dp && remaining < 56.dp)
+        assertAligned(remaining)
+        compose.mainClock.autoAdvance = true
         compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertDoesNotExist()
         assertAligned(0.dp)
         timeline.performScrollToIndex(50)

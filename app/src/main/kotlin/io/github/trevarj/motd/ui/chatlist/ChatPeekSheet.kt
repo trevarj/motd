@@ -20,7 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -42,6 +45,7 @@ import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +53,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiText as Text
@@ -107,16 +112,42 @@ private fun ChatPeekDialog(
 ) {
     val header = rows?.firstOrNull()
     val colors = MaterialTheme.colorScheme
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var closing by remember { mutableStateOf(false) }
+
+    // The request owns both the animation and its action. Replacing or removing this
+    // room cancels the hide without launching an obsolete destination.
+    fun closeThen(action: () -> Unit) {
+        if (closing) return
+        closing = true
+        scope.launch {
+            try {
+                sheet.hide()
+                action()
+            } finally {
+                closing = false
+            }
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheet,
+        sheetGesturesEnabled = !closing,
         containerColor = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
         modifier = Modifier.testTag("chat_peek_sheet"),
     ) {
         SheetSystemBars()
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
-            Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .revealOnChange(header != null)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     header?.displayName ?: stringResource(R.string.chat_peek),
                     style = MaterialTheme.typography.titleLarge,
@@ -156,13 +187,14 @@ private fun ChatPeekDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
                 TextButton(
-                    onClick = onDismiss,
+                    onClick = { closeThen(onDismiss) },
+                    enabled = !closing,
                     colors = readableTextButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp).testTag("chat_peek_dismiss"),
                 ) { Text(stringResource(R.string.action_dismiss)) }
                 Button(
-                    onClick = { header?.let { onOpenBuffer(it.roomId) } },
-                    enabled = header != null,
+                    onClick = { header?.let { closeThen { onOpenBuffer(it.roomId) } } },
+                    enabled = header != null && !closing,
                     modifier = Modifier.heightIn(min = 48.dp).testTag("chat_peek_open"),
                 ) { Text(stringResource(R.string.network_activity_open_chat)) }
             }

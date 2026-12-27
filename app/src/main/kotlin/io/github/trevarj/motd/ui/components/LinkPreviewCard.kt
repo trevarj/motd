@@ -1,6 +1,5 @@
 package io.github.trevarj.motd.ui.components
 
-import android.net.Uri
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -77,6 +76,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
+import androidx.core.net.toUri
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.imageLoader
@@ -99,6 +99,7 @@ import io.github.trevarj.motd.ui.theme.ensureContrast
 import io.github.trevarj.motd.ui.theme.paletteColorScheme
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readingInk
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import io.github.trevarj.motd.ui.theme.toRawColorScheme
 import kotlinx.coroutines.flow.first
 import io.github.trevarj.motd.ui.components.EmojiText as Text
@@ -227,7 +228,7 @@ fun LinkPreviewCard(
         remember(available, actions?.url) {
             available?.description?.takeIf {
                 !it.trim().equals(actions?.url, ignoreCase = true) &&
-                    usefulPreviewText(it, available.url, Uri.parse(available.url).host, available.title, available.siteName) != null
+                    usefulPreviewText(it, available.url, available.url.toUri().host, available.title, available.siteName) != null
             }
         }
     val rich = excerpt != null || thumbnail != null || available?.palette != null
@@ -244,13 +245,33 @@ fun LinkPreviewCard(
         with(LocalDensity.current) {
             maxOf(48.dp, typography.labelSmall.lineHeight.toDp() + typography.bodyMedium.lineHeight.toDp() + 8.dp)
         }
+    // A cached row or one promoted offscreen starts settled. Never animate the footprint
+    // or retain the old tap target while revealing the newly available content.
+    val ready by remember(actions?.ready, actions?.visible) {
+        derivedStateOf { actions == null || (actions.ready.value && actions.visible()) }
+    }
+    val reveal =
+        if (actions != null && ready && actions.canRequest && LocalLottieMotionEnabled.current) {
+            key(actions.url, networkId) {
+                val phase =
+                    when {
+                        full -> null
+                        renderState == LinkPreviewRenderState.Awaiting && networkAllowed -> LinkPreviewTransitionKey.LOADING
+                        else -> renderState.transitionKey
+                    }
+                Modifier.revealOnChange(phase)
+            }
+        } else {
+            Modifier
+        }
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .then(if (full) Modifier else Modifier.height(stripHeight))
                 .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(12.dp)))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .then(reveal),
         propagateMinConstraints = true,
     ) {
         when (renderState) {
@@ -293,11 +314,10 @@ fun LinkPreviewCard(
             }
         }
         val fetchingImage = thumbnailAllowed && (painter as? AsyncImagePainter)?.state is AsyncImagePainter.State.Loading
-        if ((renderState is LinkPreviewRenderState.Loading && actions?.networkAllowed != false) || fetchingImage) {
-            val visible by remember(actions?.visible) { derivedStateOf { actions?.visible?.invoke() != false } }
-            if (visible && LocalLottieMotionEnabled.current) {
+        if (ready && ((renderState is LinkPreviewRenderState.Loading && actions?.networkAllowed != false) || fetchingImage)) {
+            if (LocalLottieMotionEnabled.current) {
                 LoadingGlint(Modifier.matchParentSize())
-            } else if (visible && fetchingImage) {
+            } else if (fetchingImage) {
                 Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomStart) {
                     Spacer(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.primary))
                 }
@@ -419,7 +439,7 @@ private fun LinkPreviewContent(
                 ?: if (preview.kind == LinkPreviewKind.FILE || preview.kind == LinkPreviewKind.TEXT) {
                     preview.url
                 } else {
-                    val uri = Uri.parse(preview.url)
+                    val uri = preview.url.toUri()
                     uri.lastPathSegment ?: uri.host ?: preview.siteName.orEmpty()
                 }
         }

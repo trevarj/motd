@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -68,6 +70,57 @@ class PressFeedbackUiTest {
             val color = image[x, image.height / 2]
             color.red - color.green > 0.5f
         }
+    }
+
+    @Test
+    fun changingContentRevealsOnlyTheNewPaneWithoutMovingItOrFadingWhenMotionIsOff() {
+        var pane by mutableStateOf("original" to Color.Red)
+        mount {
+            Box(
+                Modifier
+                    .testTag("target")
+                    .size(48.dp)
+                    .revealOnChange(pane.first)
+                    .background(pane.second),
+            ) {
+                Box(Modifier.size(24.dp).testTag(pane.first))
+            }
+        }
+
+        fun pixel(): Color {
+            val pixels = target.captureToImage().toPixelMap()
+            return pixels[pixels.width / 2, pixels.height / 2]
+        }
+
+        fun replace(
+            tag: String,
+            color: Color,
+            animatorScale: Float = 1f,
+        ) {
+            compose.runOnUiThread {
+                scale.scaleFactor = animatorScale
+                pane = tag to color
+                Snapshot.sendApplyNotifications()
+            }
+            repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        }
+
+        val bounds = target.fetchSemanticsNode().boundsInRoot
+        assertTrue(pixel().red > 0.95f)
+        replace("next", Color.Green)
+        compose.onNodeWithTag("original").assertDoesNotExist()
+        assertTrue(pixel().green in 0.2f..0.95f)
+        assertEquals(bounds, target.fetchSemanticsNode().boundsInRoot)
+
+        replace("latest", Color.Blue)
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("next").assertDoesNotExist()
+        assertTrue(pixel().blue > 0.95f)
+        assertEquals(bounds, target.fetchSemanticsNode().boundsInRoot)
+
+        replace("no-motion", Color.Green, animatorScale = 0f)
+        assertTrue(pixel().green > 0.95f)
+        assertEquals(bounds, target.fetchSemanticsNode().boundsInRoot)
     }
 
     @Test

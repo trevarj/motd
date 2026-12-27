@@ -115,6 +115,7 @@ import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.UiDropdownTrailingIcon
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -328,7 +329,19 @@ internal fun ChatViewsSheet(
     ) {
         SheetSystemBars()
         BackHandler(enabled = !picking, onBack = ::back)
-        Column(Modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = if (picking) 0.dp else 12.dp, bottom = 12.dp)) {
+        val page =
+            when {
+                editing != null -> R.string.chatlist_views_edit
+                managing -> R.string.chatlist_views_manage
+                else -> R.string.chatlist_views_title
+            }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .padding(start = 16.dp, end = 16.dp, top = if (picking) 0.dp else 12.dp, bottom = 12.dp)
+                .revealOnChange(page),
+        ) {
             when {
                 editing != null -> {
                     ViewEditor(editing, presets, state.custom, scopes[editing.networkId], state.botOverrides, previewRows, list.networks, ::back) { view, use ->
@@ -564,6 +577,7 @@ private fun ColumnScope.ViewEditor(
     val scopeLabel = stringResource(R.string.chatlist_views_scope_pair, networkName(networks, draft.networkId), folderScope.folderName())
     val count = rememberMatchCount(rows, rules, botOverrides)
     val preview = remember(previewRows, rows, rules, locale, botOverrides) { previewRows(rows, rules, locale).take(3) }
+    val previewReveal = Modifier.revealOnChange(remember(rules, draft.networkId) { rules to draft.networkId })
     val focus = LocalFocusManager.current
 
     fun save(use: Boolean) {
@@ -606,6 +620,7 @@ private fun ColumnScope.ViewEditor(
                 .fillMaxWidth()
                 .padding(top = 8.dp)
                 .testTag("chatlist_views_preview")
+                .then(previewReveal)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
                 .padding(12.dp),
         ) {
@@ -623,7 +638,7 @@ private fun ColumnScope.ViewEditor(
         pluralStringResource(R.plurals.chatlist_views_matches, count, count),
         style = MaterialTheme.typography.labelLarge,
         color = viewAccent(),
-        modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp).testTag("chatlist_views_match_count").semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = previewReveal.padding(start = 8.dp, top = 8.dp, bottom = 4.dp).testTag("chatlist_views_match_count").semantics { liveRegion = LiveRegionMode.Polite },
     )
     val padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -759,7 +774,7 @@ private fun <T> ChoiceMenu(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(stringResource(title), modifier = Modifier.weight(0.42f))
-            Text(label(value), modifier = Modifier.weight(0.58f), textAlign = TextAlign.End, color = viewAccent(), style = MaterialTheme.typography.titleSmall)
+            Text(label(value), modifier = Modifier.weight(0.58f).revealOnChange(value), textAlign = TextAlign.End, color = viewAccent(), style = MaterialTheme.typography.titleSmall)
             UiDropdownTrailingIcon(open)
         }
         DropdownMenu(open, { open = false }, modifier = Modifier.semantics { testTagsAsResourceId = true }.selectableGroup()) {

@@ -83,6 +83,34 @@ class ChatPeekSheetUiTest {
     }
 
     @Test
+    fun replacingThePreviewDuringOpenCancelsNavigationAndDropsTheOldRoom() {
+        var requested by mutableStateOf(7L)
+        val firstRows = MutableStateFlow(listOf(first))
+        val nextRows = MutableStateFlow(listOf(empty))
+        val opened = mutableListOf<Long>()
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                ChatPeekSheet(requested, if (requested == 7L) firstRows else nextRows, {}, { opened += it })
+            }
+        }
+        compose.onNodeWithText("#seven").assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("chat_peek_open").performClick()
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("chat_peek_open").assertIsNotEnabled()
+        compose.onNodeWithTag("chat_peek_dismiss").assertIsNotEnabled()
+        compose.runOnIdle { requested = 8L }
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText(checkNotNull(first.text), useUnmergedTree = true).assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("#empty").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(0, firstRows.subscriptionCount.value)
+            assertEquals(emptyList<Long>(), opened)
+        }
+    }
+
+    @Test
     fun dialogBackDismissAndRoomRemovalAllReleaseThePreviewWithoutOpening() {
         var showing by mutableStateOf(true)
         val rows = MutableStateFlow(listOf(first))

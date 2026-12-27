@@ -24,13 +24,16 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,21 +42,48 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.LocalMediaCornerStyle
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.cornerRadius
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
+
+// Share the timeline's idle gate without making every message observe scrolling.
+internal val LocalMediaMotionReady = staticCompositionLocalOf<State<Boolean>?> { null }
+
+@Composable
+internal fun mediaMotionEnabled(): Boolean = LocalLottieMotionEnabled.current && LocalMediaMotionReady.current?.value != false
+
+@Composable
+internal fun MediaLoadProgress(
+    modifier: Modifier,
+    strokeWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+) {
+    if (mediaMotionEnabled()) {
+        CircularProgressIndicator(modifier = modifier, strokeWidth = strokeWidth)
+    } else {
+        CircularProgressIndicator(
+            progress = { 0.75f },
+            modifier = modifier.clearAndSetSemantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+            strokeWidth = strokeWidth,
+        )
+    }
+}
 
 @Composable
 internal fun RemoteMediaSourceCard(
@@ -259,7 +289,8 @@ private fun MediaSourceCard(
                     )
                 }
             }
-            Box(contentAlignment = Alignment.Center) {
+            val actionMotion = if (mediaMotionEnabled()) Modifier.revealOnChange(loading) else Modifier
+            Box(modifier = actionMotion, contentAlignment = Alignment.Center) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -275,7 +306,7 @@ private fun MediaSourceCard(
                     }
                 }
                 if (loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    MediaLoadProgress(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
             }
         }

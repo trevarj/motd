@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,6 +21,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -29,13 +32,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -44,8 +51,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.LocalSpacing
+import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 /**
@@ -76,6 +86,7 @@ fun SystemEventPill(
     lineTrailingContent: (@Composable (index: Int, parentColor: Color) -> Unit)? = null,
     trailingContent: (@Composable (Color) -> Unit)? = null,
     containerModifier: Modifier = Modifier,
+    onRunningChanged: (Boolean) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
     SystemEventPill(
@@ -85,6 +96,7 @@ fun SystemEventPill(
         contentKey = contentKey,
         expanded = expanded,
         onExpandedChange = { expanded = it },
+        onRunningChanged = onRunningChanged,
         modifier = modifier,
         forceCollapsible = forceCollapsible,
         onLongPress = onLongPress,
@@ -114,13 +126,33 @@ internal fun SystemEventPill(
     lineTrailingContent: (@Composable (index: Int, parentColor: Color) -> Unit)? = null,
     trailingContent: (@Composable (Color) -> Unit)? = null,
     containerModifier: Modifier = Modifier,
+    onRunningChanged: (Boolean) -> Unit = {},
 ) {
     // Materializing every line of a large JOIN/PART burst while scrolling is expensive. Keep the
     // collapsed path to its bounded summary and build lines only if the user opens the pill.
     val collapsible = forceCollapsible || lineCount > 1
     val showLines = expanded && collapsible
+    // A reassembled Paging chunk starts settled. Only the reveal changes height; the
+    // summary stays at the bottom of its reversed-list slot throughout a reversal.
+    val target = if (showLines) 1f else 0f
+    val reveal =
+        if (collapsible && LocalLottieMotionEnabled.current) {
+            key(lineCount) {
+                animateFloatAsState(target, if (showLines) MotdMotion.fadeIn else MotdMotion.microFadeOut, label = "system event lines")
+            }
+        } else {
+            null
+        }
+    val moving = reveal != null && remember(reveal, target) { derivedStateOf { reveal.value != target } }.value
+    if (moving) {
+        // Don't spring neighboring rows toward a different placement every frame.
+        DisposableEffect(onRunningChanged) {
+            onRunningChanged(true)
+            onDispose { onRunningChanged(false) }
+        }
+    }
     val colors = MaterialTheme.colorScheme
-    val pillShape = RoundedCornerShape(if (showLines || trailingContent != null) 14.dp else 24.dp)
+    val pillShape = RoundedCornerShape(if (showLines || moving || trailingContent != null) 14.dp else 24.dp)
     val groupWidth = if (collapsible) Modifier.width(264.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) else Modifier
     Row(
         modifier =
@@ -137,38 +169,62 @@ internal fun SystemEventPill(
             // Keep exactly one content tree mounted. AnimatedContent briefly layered the collapsed
             // summary over the expanding lines while LazyColumn remeasured a tall JOIN/PART run,
             // producing a full-row flash on physical devices.
-            if (showLines) {
+            if (showLines || moving) {
                 val lines = remember(contentKey) { loadLines() }
                 val collapseLabel = stringResource(R.string.system_event_collapse)
                 val actionsLabel = stringResource(R.string.chat_message_actions)
-                lines.forEachIndexed { index, line ->
-                    val id = lineKey?.invoke(index)
-                    key(id ?: index) {
-                        val hold = onLineLongPress?.let { callback -> { callback(index) } } ?: onLongPress
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .then(if (id != null) Modifier.testTag("chat_system_event_$id") else Modifier)
-                                    .combinedClickable(
-                                        role = Role.Button,
-                                        onClickLabel = collapseLabel,
-                                        onClick = { onExpandedChange(false) },
-                                        onLongClickLabel = actionsLabel,
-                                        onLongClick = hold,
-                                    ).heightIn(min = 48.dp)
-                                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = line,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSecondaryContainer,
-                                textAlign = TextAlign.Center,
-                            )
+                val height =
+                    if (moving && reveal != null) {
+                        Modifier.layout { measurable, constraints ->
+                            val full = measurable.measure(constraints)
+                            val visible = (full.height * reveal.value).roundToInt()
+                            layout(full.width, visible) { full.placeRelative(0, visible - full.height) }
                         }
-                        if (lineTrailingContent != null) {
-                            Box(Modifier.padding(horizontal = 14.dp)) { lineTrailingContent(index, colors.secondaryContainer) }
+                    } else {
+                        Modifier
+                    }
+                val retiring =
+                    if (showLines) {
+                        Modifier
+                    } else {
+                        // This includes inline translation actions, not just the line's own click.
+                        Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                Column(height.then(retiring), horizontalAlignment = Alignment.CenterHorizontally) {
+                    lines.forEachIndexed { index, line ->
+                        val id = lineKey?.invoke(index)
+                        key(id ?: index) {
+                            val hold = onLineLongPress?.let { callback -> { callback(index) } } ?: onLongPress
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .then(if (id != null) Modifier.testTag("chat_system_event_$id") else Modifier)
+                                        .combinedClickable(
+                                            enabled = showLines,
+                                            role = Role.Button,
+                                            onClickLabel = collapseLabel,
+                                            onClick = { onExpandedChange(false) },
+                                            onLongClickLabel = actionsLabel,
+                                            onLongClick = hold,
+                                        ).heightIn(min = 48.dp)
+                                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = line,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSecondaryContainer,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            if (lineTrailingContent != null) {
+                                Box(Modifier.padding(horizontal = 14.dp)) { lineTrailingContent(index, colors.secondaryContainer) }
+                            }
                         }
                     }
                 }
@@ -193,7 +249,7 @@ internal fun SystemEventPill(
                 Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { trailingContent(colors.secondaryContainer) }
             }
             if (collapsible) {
-                if (showLines) {
+                if (showLines || moving) {
                     HorizontalDivider(Modifier.padding(horizontal = 14.dp), thickness = Dp.Hairline, color = colors.outlineVariant)
                 }
                 val state = stringResource(if (showLines) R.string.system_event_expanded else R.string.system_event_collapsed)
@@ -222,9 +278,12 @@ internal fun SystemEventPill(
                         textAlign = TextAlign.Center,
                     )
                     Icon(
-                        if (showLines) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        if (showLines && !moving) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier =
+                            Modifier.size(18.dp).then(
+                                if (moving && reveal != null) Modifier.graphicsLayer { rotationZ = 180f * reveal.value } else Modifier,
+                            ),
                         tint = colors.onSecondaryContainer,
                     )
                 }

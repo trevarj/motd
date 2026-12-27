@@ -1,7 +1,9 @@
 package io.github.trevarj.motd.ui.imageviewer
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,9 +46,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -62,9 +71,11 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.chat.formatBytes
 import io.github.trevarj.motd.ui.components.PressIconButton
+import io.github.trevarj.motd.ui.components.pressFeedback
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
@@ -75,12 +86,15 @@ internal fun ImageEditorDialog(
 ) {
     var discard by remember(session) { mutableStateOf(false) }
     var options by remember(session) { mutableStateOf(false) }
-    var retry by remember(session) { mutableStateOf(0) }
+    var retry by remember(session) { mutableIntStateOf(0) }
     var exiting by remember(session) { mutableStateOf<Boolean?>(null) }
     val doc = session.document
     val result = session.result
-    val scope = rememberCoroutineScope()
-    val viewport = remember(session, result) { EditorViewport(scope) }
+    val viewport =
+        key(session, result) {
+            val scope = rememberCoroutineScope()
+            remember { EditorViewport(scope) }
+        }
 
     fun back() {
         when {
@@ -97,29 +111,46 @@ internal fun ImageEditorDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
     ) {
         LocalReviewSystemBars()
-        val chrome = remember { Animatable(0f) }
-        LaunchedEffect(exiting) {
+        val motion = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor != 0f
+        val chrome = remember(session) { Animatable(if (motion) 0f else 1f) }
+        LaunchedEffect(session, exiting) {
             val accept = exiting
             if (accept == null) {
-                chrome.animateTo(1f, MotdMotion.navigationFade)
+                if (motion) chrome.animateTo(1f, MotdMotion.navigationFade)
             } else {
-                chrome.animateTo(0f, MotdMotion.microFadeOut)
+                if (motion) chrome.animateTo(0f, MotdMotion.microFadeOut)
                 onExit(accept)
             }
         }
         // Only chrome fades. Never crossfade a mask, composite the original under a
         // result, or let the confirmation sheet supply the dialog's backdrop.
-        val fade = Modifier.graphicsLayer { alpha = chrome.value }
+        val stage =
+            when {
+                result != null -> R.string.image_edit_review_title
+                session.rendering -> R.string.image_edit_working
+                else -> R.string.image_edit_title
+            }
+        val fade = Modifier.graphicsLayer { alpha = chrome.value }.revealOnChange(stage)
+        val optionsFace = Modifier.revealOnChange(options)
+        val dim = if (motion) animateFloatAsState(if (options) 0.55f else 0f, MotdMotion.microFadeIn) else null
+        val scrim = MaterialTheme.colorScheme.scrim
         val image = result?.image ?: session.image
         val error = session.error
         Column(
             Modifier
                 .fillMaxSize()
                 .background(Color.Black)
+                // The scrim alone can outlast dismissal. Never retain editable
+                // fields, callbacks or focus while Options closes.
+                .drawWithContent {
+                    drawContent()
+                    val opacity = dim?.value ?: if (options) 0.55f else 0f
+                    if (opacity > 0f) drawRect(scrim, alpha = opacity)
+                }
                 // Only the foreground number panel follows the IME. Resizing the
                 // canvas under it would discard the user's zoom and pan.
                 .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
-                .then(if (options) Modifier.clearAndSetSemantics { }.focusProperties { canFocus = false } else Modifier)
+                .then(if (options || exiting != null) Modifier.clearAndSetSemantics { }.focusProperties { canFocus = false }.blockEditorInput() else Modifier)
                 .semantics { testTagsAsResourceId = true }
                 .testTag("image_editor"),
         ) {
@@ -144,11 +175,15 @@ internal fun ImageEditorDialog(
             }
             if (image == null || doc == null || session.rendering) {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                    Modifier
+                        .fillMaxSize()
+                        .then(fade)
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (error == null && rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+                    if (error == null && motion) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                     Text(
@@ -177,7 +212,7 @@ internal fun ImageEditorDialog(
             }
         }
         if (options && doc != null) {
-            EditOptions(doc, viewport) { options = false }
+            EditOptions(doc, viewport, optionsFace) { options = false }
         }
         if (error != null && doc != null) {
             AlertDialog(
@@ -214,21 +249,31 @@ internal fun ImageEditorDialog(
     }
 }
 
+private fun Modifier.blockEditorInput() =
+    onPreviewKeyEvent { it.key != Key.Back && it.key != Key.Escape }.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }
+
 @Composable
 private fun EditorUndo(
     doc: EditDocument,
     viewport: EditorViewport,
 ) {
     val margin = with(LocalDensity.current) { 16.dp.toPx() }
+    val enabled = !viewport.drawing && (doc.canUndo || doc.cropping)
+    val interactions = remember { MutableInteractionSource() }
     TextButton(
-        enabled = doc.canUndo || doc.cropping,
+        enabled = enabled,
+        interactionSource = interactions,
         colors = readableTextButtonColors(),
         onClick = {
             doc.undo()
             viewport.reframe(doc.page.frame, margin)
         },
         modifier = Modifier.widthIn(max = 144.dp).heightIn(min = 48.dp).testTag("image_edit_undo"),
-    ) { Text(stringResource(R.string.image_edit_undo)) }
+    ) { Text(stringResource(R.string.image_edit_undo), modifier = Modifier.pressFeedback(interactions, enabled)) }
 }
 
 @Composable
@@ -238,7 +283,7 @@ private fun EditorWorkspace(
     doc: EditDocument,
     result: EditedImage?,
     viewport: EditorViewport,
-    fade: Modifier,
+    modifier: Modifier,
     active: Boolean,
     retry: Int,
     onOptions: () -> Unit,
@@ -254,7 +299,6 @@ private fun EditorWorkspace(
     if (result == null) {
         LaunchedEffect(blurInput, levels, retry) { session.updateBlurs(blurInput, levels) }
     }
-    LaunchedEffect(frame) { viewport.reframe(frame, margin) }
     val dimensions = stringResource(R.string.image_edit_dimensions, frame.width, frame.height)
     val count = stringResource(R.string.image_edit_cover_count, doc.page.covers.size)
     val mode = stringResource(if (result == null) doc.tool.label else R.string.image_edit_review_title)
@@ -279,7 +323,8 @@ private fun EditorWorkspace(
         modifier: Modifier,
         compact: Boolean,
     ) {
-        Surface(modifier.then(fade), shape = MotdShapes.bubble, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        val dock = if (viewport.drawing) modifier.blockEditorInput() else modifier
+        Surface(dock, shape = MotdShapes.bubble, color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (result != null) {
@@ -300,9 +345,8 @@ private fun EditorWorkspace(
                             }
 
                             crop -> {
-                                val area = doc.crop
                                 doc.applyCrop()
-                                viewport.reframe(doc.page.frame, margin, area)
+                                viewport.reframe(doc.page.frame, margin)
                             }
 
                             else -> {
@@ -328,6 +372,7 @@ private fun EditorWorkspace(
                                 else -> R.string.image_edit_review
                             },
                         ),
+                        modifier = Modifier.revealOnChange(crop),
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -343,7 +388,7 @@ private fun EditorWorkspace(
         if (height < 410.dp && width >= 600.dp) {
             Row(Modifier.fillMaxSize()) {
                 WorkspaceCanvas(Modifier.weight(1f).fillMaxHeight())
-                WorkspaceDock(Modifier.width(minOf(380.dp, width * 0.53f)).fillMaxHeight(), true)
+                WorkspaceDock(Modifier.width(minOf(380.dp, width * 0.53f)).fillMaxHeight().then(modifier), true)
             }
         } else {
             val desired =
@@ -355,7 +400,14 @@ private fun EditorWorkspace(
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 WorkspaceCanvas(Modifier.weight(1f).fillMaxWidth())
                 val available = maxOf(height * 0.53f, minOf(148.dp, height * 0.75f))
-                WorkspaceDock(Modifier.widthIn(max = 620.dp).fillMaxWidth().height(minOf(desired, available)), compact)
+                WorkspaceDock(
+                    Modifier
+                        .widthIn(max = 620.dp)
+                        .fillMaxWidth()
+                        .height(minOf(desired, available))
+                        .then(modifier),
+                    compact,
+                )
             }
         }
     }

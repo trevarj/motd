@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.search
 import android.icu.text.DateFormat
 import android.icu.util.TimeZone
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,14 +43,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -68,8 +70,10 @@ import io.github.trevarj.motd.ui.components.CalendarDayPicker
 import io.github.trevarj.motd.ui.components.EffectDropdownMenu
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField
+import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import java.util.Date
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -133,7 +137,10 @@ internal fun SearchFilterRail(
                     selected = true,
                     onClick = { menu = true },
                     label = { Text(stringResource(state.scope.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    trailingIcon = { Icon(Icons.Filled.ExpandMore, null, Modifier.size(18.dp)) },
+                    trailingIcon = {
+                        val angle by animateFloatAsState(if (menu) 180f else 0f, MotdMotion.microFadeIn, label = "search scope")
+                        Icon(Icons.Filled.ExpandMore, null, Modifier.size(18.dp).graphicsLayer { rotationZ = angle })
+                    },
                     modifier = Modifier.widthIn(max = 144.dp).testTag("search_scope"),
                 )
                 EffectDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -157,10 +164,16 @@ internal fun SearchFilterRail(
                 }
             }
         }
-        val scroll = rememberScrollState()
-        LaunchedEffect(kind, state.scope) { scroll.scrollTo(0) }
+        // The selected chip starts at the leading edge on its very first frame. Keep the
+        // choices parked separately so clearing it returns to the same part of the rail.
+        val choices = key(state.scope) { rememberScrollState() }
+        val scroll = if (kind == null) choices else key(kind) { rememberScrollState() }
         Row(
-            Modifier.weight(1f).horizontalScroll(scroll).padding(end = 16.dp),
+            Modifier
+                .weight(1f)
+                .revealOnChange(kind)
+                .horizontalScroll(scroll)
+                .padding(end = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -338,7 +351,7 @@ private fun ContentChoices(
                 FilterChip(
                     selected = selected,
                     onClick = { onSelect(choice.takeUnless { selected }) },
-                    leadingIcon = { Icon(if (selected) Icons.Filled.Check else choice.icon, null, Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(if (selected) Icons.Filled.Check else choice.icon, null, Modifier.size(18.dp).revealOnChange(selected)) },
                     label = { Text(stringResource(choice.label)) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("search_kind_${choice.name.lowercase()}"),
                 )
@@ -375,7 +388,7 @@ private fun SearchDateFields(
                     keyboard?.hide()
                     pickingFrom = from
                 },
-                modifier = Modifier.testTag(if (from) "search_from_date" else "search_through_date"),
+                modifier = Modifier.testTag(if (from) "search_from_date" else "search_through_date").revealOnChange(date),
             )
         }
     }

@@ -12,11 +12,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +47,7 @@ import coil.request.ImageRequest
 import coil.request.videoFrameMillis
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.chat.isVideoUrl
+import io.github.trevarj.motd.ui.theme.revealOnChange
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
 import io.github.trevarj.motd.ui.components.EmojiText as Text
@@ -183,6 +184,14 @@ internal fun InlineImagePreview(
     photoDescription: String? = null,
 ) {
     val networkAllowed = LocalAutomaticRemoteMedia.current || load.networkConsent
+    // Consent survives recycling; only a request made in this composition gets a reveal.
+    val alreadyGranted = remember(load) { load.networkConsent }
+    val reveal =
+        if (load.networkConsent && (!alreadyGranted || load.attempt > 0) && mediaMotionEnabled()) {
+            key(load) { Modifier.revealOnChange(load.state == RemoteMediaLoadState.LOADED) }
+        } else {
+            Modifier
+        }
     if (load.compact) {
         Box(modifier = if (photoDescription != null) modifier else Modifier) {
             val restriction = load.failure?.takeIf { it.channelRestriction }
@@ -236,7 +245,7 @@ internal fun InlineImagePreview(
         onState = load::update,
         thumbnail = photoDescription != null,
         modifier =
-            modifier.remoteMediaClicks(
+            modifier.then(reveal).remoteMediaClicks(
                 state = load.state,
                 loadedLabel = stringResource(R.string.chat_image_open),
                 onLoaded = onImageClick,
@@ -379,7 +388,7 @@ private fun RemoteMediaImage(
 
             RemoteMediaLoadState.LOADING -> {
                 val progress = Modifier.testTag("inline_media_progress")
-                CircularProgressIndicator(if (thumbnail) progress.size(24.dp) else progress)
+                MediaLoadProgress(if (thumbnail) progress.size(24.dp) else progress)
             }
 
             RemoteMediaLoadState.FAILED, RemoteMediaLoadState.LOADED -> {}
