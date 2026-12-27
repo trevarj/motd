@@ -392,22 +392,31 @@ class RequiredHeadlessE2eTest {
         assertEquals("The real message viewport continues behind the floating input", bottomHostBounds.bottom, timelineBounds.bottom)
         assertTrue(timelineBounds.bottom > pillBounds.top)
         val chat = ChatRobot(compose)
-        chat.send("/part :detach")
-        chat.awaitTag("chat_parted_banner")
-        val detachedStatus =
-            try {
-                awaitWhileComposing("BouncerServ reports channel status", 20_000) {
+        val channel = bootstrap.args.channel
+        val connections = bootstrap.seams.connections()
+        val client = checkNotNull(connections.clientFor(network.childId))
+        assertTrue("Fixture channel must start joined", client.joinedChannels.value.any { it.equals(channel, ignoreCase = true) })
+        assertTrue("Downstream JOIN saves the upstream-only fixture channel in Soju", runBlocking { connections.joinChannel(network.childId, channel) })
+        try {
+            chat.send("/part :detach")
+            val detachedStatus =
+                awaitWhileComposing("Soju acknowledges the PART and BouncerServ reports channel status", 20_000) {
                     withTimeout(20_000) {
+                        client.joinedChannels.first { channels -> channels.none { it.equals(channel, ignoreCase = true) } }
                         bootstrap.seams.bouncerServ().execute(network.rootId, BouncerServCommands.channelStatus("libera"))
                     }
                 }
-            } finally {
-                chat.click("chat_parted_rejoin")
-                chat.awaitTagGone("chat_parted_banner")
+            check(detachedStatus is BouncerServResult.Success) { "BouncerServ channel status failed: $detachedStatus" }
+            val expectedDetached = "$channel [joined, detached]"
+            assertTrue("Expected $expectedDetached in ${detachedStatus.replies}", expectedDetached in detachedStatus.replies)
+        } finally {
+            assertTrue("Reattach the fixture channel", runBlocking { connections.joinChannel(network.childId, channel) })
+            awaitWhileComposing("Soju reattaches the fixture channel", 20_000) {
+                withTimeout(20_000) {
+                    client.joinedChannels.first { channels -> channels.any { it.equals(channel, ignoreCase = true) } }
+                }
             }
-        check(detachedStatus is BouncerServResult.Success) { "BouncerServ channel status failed: $detachedStatus" }
-        val expectedDetached = "${bootstrap.args.channel} [joined, detached]"
-        assertTrue("Expected $expectedDetached in ${detachedStatus.replies}", expectedDetached in detachedStatus.replies)
+        }
         milestones.record("channel_detached_and_reattached", "buffer=$bufferId")
 
         val token = "required${bootstrap.args.runId.filter(Char::isLetterOrDigit).takeLast(16)}"
