@@ -371,6 +371,10 @@ class RequiredHeadlessE2eTest {
         }
         ChatListRobot(compose).open(bufferId)
         compose.onNodeWithTag("chat_composer_field", useUnmergedTree = true).assertIsDisplayed()
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        compose.waitUntil("entry placement exposes the interactive timeline", 20_000) {
+            runCatching { timeline.assertIsDisplayed() }.isSuccess
+        }
         val pillBounds =
             compose.onNodeWithTag("chat_composer_pill", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val primaryActionBounds =
@@ -381,7 +385,7 @@ class RequiredHeadlessE2eTest {
         assertTrue("Primary action must meet the minimum touch height", primaryActionHeight >= 48.dp)
         assertTrue(primaryActionBounds.left >= pillBounds.left && primaryActionBounds.right <= pillBounds.right)
         assertTrue(primaryActionBounds.top >= pillBounds.top && primaryActionBounds.bottom <= pillBounds.bottom)
-        val timelineBounds = compose.onNodeWithTag("chat_timeline").getUnclippedBoundsInRoot()
+        val timelineBounds = timeline.getUnclippedBoundsInRoot()
         val bottomHostBounds = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot()
         assertEquals("The real message viewport continues behind the floating input", bottomHostBounds.bottom, timelineBounds.bottom)
         assertTrue(timelineBounds.bottom > pillBounds.top)
