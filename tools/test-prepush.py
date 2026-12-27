@@ -93,6 +93,7 @@ def main():
         env = dict(os.environ, FIXTURE=str(root), TEST_BASH=BASH,
                    PATH=str(root / "bin") + os.pathsep + os.environ["PATH"])
         env.pop("MOTD_PREFLIGHT_BASE", None)
+        env.pop("MOTD_PREPUSH_HOSTED_GRADLE", None)
         env.update(GRADLE_OPTS='-Dorg.gradle.project.android.aapt2FromMavenOverride=/nix/sdk/aapt2 '
                    '"-Dorg.gradle.jvmargs=-Xmx4g -XX:ActiveProcessorCount=2" '
                    '"-Dorg.gradle.project.kotlin.daemon.jvmargs=-Xmx4g -XX:ActiveProcessorCount=2"',
@@ -218,6 +219,20 @@ def main():
             result, calls = run("pre-push-hook.sh", update(old=ZERO), success=False)
             assert result.returncode == 23
         del state["fail"]
+        env["MOTD_PREPUSH_HOSTED_GRADLE"] = "1"
+        result, calls = run("pre-push-hook.sh", update(old=ZERO))
+        commands = checks(calls)
+        assert not any(call[0] == "gradlew" for call in calls), commands
+        assert all(any(expected in command for command in commands) for expected in
+                   ("tools/palette-catalog.py --check", "test_palette_catalog.py", "actionlint", "validate.sh")), commands
+        state["fail"] = "actionlint"
+        result, calls = run("pre-push-hook.sh", update(old=ZERO), success=False)
+        assert result.returncode == 23 and not any(call[0] == "gradlew" for call in calls)
+        del state["fail"]
+        env["MOTD_PREPUSH_HOSTED_GRADLE"] = ""
+        result, calls = run("pre-push-hook.sh", update(old=ZERO), success=False)
+        assert result.returncode == 2 and not checks(calls)
+        del env["MOTD_PREPUSH_HOSTED_GRADLE"]
         for mutation in ("head_after_checks", "dirty_after_checks"):
             state[mutation] = True
             result, calls = run("pre-push-hook.sh", update(), success=False)

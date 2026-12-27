@@ -147,6 +147,12 @@ That invocation uses one worker, no parallel execution, a 2 GiB Gradle heap,
 with no persistent Gradle or separate Kotlin daemon. These hook-only overrides
 retain the Nix SDK/aapt2 flags; the heap cap is not a total-RAM guarantee.
 
+Set `MOTD_PREPUSH_HOSTED_GRADLE=1` on a push or manual preflight to run those
+Gradle checks only in GitHub Actions. The installed hook still checks refs,
+whitespace, shell and workflow syntax, palettes, and applicable harnesses.
+Dispatch full Required CI on the pushed branch if its normal push does not
+run all required checks. Verify the exact commit before promotion to `main`.
+
 Full tests, Android lint, APK/native packaging and verification, test/E2E source
 compilation, and emulator journeys remain hosted CI responsibilities. The hook
 never builds or signs an APK, installs to a device, or starts an emulator.

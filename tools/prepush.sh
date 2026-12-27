@@ -59,15 +59,28 @@ for path in "${changed[@]}"; do
   fi
 done
 gradle_tasks=()
-if "$runtime"; then
-  gradle_tasks+=(ktlintCheck)
-fi
-if "$irc"; then
-  gradle_tasks+=(:irc:compileKotlin)
-fi
-if "$app" || "$device"; then
-  gradle_tasks+=(:app:compileDebugKotlin)
-fi
+case "${MOTD_PREPUSH_HOSTED_GRADLE-0}" in
+  0)
+    if "$runtime"; then
+      gradle_tasks+=(ktlintCheck)
+    fi
+    if "$irc"; then
+      gradle_tasks+=(:irc:compileKotlin)
+    fi
+    if "$app" || "$device"; then
+      gradle_tasks+=(:app:compileDebugKotlin)
+    fi
+    ;;
+  1)
+    if "$runtime"; then
+      echo "Gradle checks delegated to GitHub Required CI"
+    fi
+    ;;
+  *)
+    echo "MOTD_PREPUSH_HOSTED_GRADLE must be 0 or 1" >&2
+    exit 2
+    ;;
+esac
 nix develop -c bash -euo pipefail -c '
   harness="$1"
   shift
