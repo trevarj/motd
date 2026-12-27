@@ -964,7 +964,7 @@ fun Composer(
         ).coerceAtLeast(148.dp)
 
     fun selectedRange(): TextRange? {
-        val allowed = if (ircFormattingEnabled) composerFormattingRange(editorValue.text, commandAware) else null
+        val allowed = if (ircFormattingEnabled) composerFormattingRange(editorValue.text, commandAware, identityRules) else null
         val selection = editorValue.selection
         val allowedEnd = allowed?.last?.plus(1) ?: return null
         return selection.takeIf {
@@ -1812,6 +1812,7 @@ fun Composer(
             showEmoji = showEmojiTool,
             showFormatting = formattingToolsVisible,
             commandAware = commandAware,
+            identityRules = identityRules,
             onEmoji = {
                 closeTools()
                 openEmojiPicker()
@@ -2738,7 +2739,7 @@ private fun BoxScope.ComposerTextField(
 ) {
     fun allowedSelection(): TextRange? {
         val text = state.text.toString()
-        val allowed = if (ircFormattingEnabled) composerFormattingRange(text, commandContextIsChannel != null) else null
+        val allowed = if (ircFormattingEnabled) composerFormattingRange(text, commandContextIsChannel != null, identityRules) else null
         val selection = state.selection
         val end = allowed?.last?.plus(1) ?: return null
         return selection.takeIf {

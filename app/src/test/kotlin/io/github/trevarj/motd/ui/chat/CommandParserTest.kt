@@ -5,6 +5,7 @@ import io.github.trevarj.motd.irc.format.IRC_BOLD
 import io.github.trevarj.motd.irc.format.IRC_RESET
 import io.github.trevarj.motd.irc.format.IrcTextStyle
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
+import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.IrcMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -92,6 +93,24 @@ class CommandParserTest {
     @Test fun part_with_and_without_reason() {
         assertEquals(ChatCommand.Part(null), parseCommand("/part"))
         assertEquals(ChatCommand.Part("bye all"), parseCommand("/part bye all"))
+    }
+
+    @Test fun part_disambiguates_channels_and_reasons_using_chantypes_and_trailing_marker() {
+        val rules = IrcIdentityRules(advertisedChanTypes = "+!")
+        assertEquals(ChatCommand.Part("detach", "+other,!elsewhere"), parseCommand("/part +other,!elsewhere :detach", rules))
+        assertEquals(ChatCommand.Part(null, "+other"), parseCommand("/part +other", rules))
+        assertEquals(ChatCommand.Part("#other is nice"), parseCommand("/part #other is nice", rules))
+        assertEquals(ChatCommand.Part("+other is nice"), parseCommand("/part :+other is nice", rules))
+        assertEquals(ChatCommand.Part("+other,#room see you"), parseCommand("/part +other,#room see you", rules))
+        assertEquals(ChatCommand.Part(":literal"), parseCommand("/part ::literal", rules))
+    }
+
+    @Test fun part_formats_only_the_reason_after_the_target_and_trailing_marker() {
+        val rules = IrcIdentityRules(advertisedChanTypes = "+")
+        val prefix = "/part +other :"
+        val reason = "${IRC_BOLD}see you$IRC_BOLD"
+        assertEquals(ChatCommand.Part(reason, "+other"), parseCommand(prefix + reason, rules))
+        assertEquals(prefix.length until prefix.length + reason.length, messageFormattingRange(prefix + reason, rules))
     }
 
     @Test fun msg_needs_nick_and_text() {

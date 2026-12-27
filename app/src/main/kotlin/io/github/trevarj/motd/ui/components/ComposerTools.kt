@@ -110,6 +110,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.EffectSurface
 import io.github.trevarj.motd.irc.format.IrcEditorDocument
 import io.github.trevarj.motd.irc.format.IrcTextStyle
+import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.ui.chat.messageFormattingRange
 import io.github.trevarj.motd.ui.theme.LocalInputCornerStyle
 import io.github.trevarj.motd.ui.theme.LocalSurfaceEffects
@@ -331,7 +332,8 @@ internal fun BoxScope.ComposerRibbon(
 internal fun composerFormattingRange(
     text: String,
     commandAware: Boolean,
-): IntRange? = if (commandAware) messageFormattingRange(text) else text.indices
+    identityRules: IrcIdentityRules,
+): IntRange? = if (commandAware) messageFormattingRange(text, identityRules) else text.indices
 
 @Composable
 private fun ToolRibbonArrow(
@@ -486,6 +488,7 @@ internal fun ComposerToolsToolbar(
     showEmoji: Boolean,
     showFormatting: Boolean,
     commandAware: Boolean,
+    identityRules: IrcIdentityRules,
     onEmoji: () -> Unit,
     onToggle: (IrcEditorDocument, TextRange, IrcTextStyle) -> Unit,
     onColor: (IrcEditorDocument, TextRange) -> Unit,
@@ -679,7 +682,7 @@ internal fun ComposerToolsToolbar(
             }
         }
 
-        val allowed = if (showFormatting) composerFormattingRange(value.text, commandAware) else null
+        val allowed = if (showFormatting) composerFormattingRange(value.text, commandAware, identityRules) else null
         if (showFormatting) {
             val selection =
                 value.selection.takeIf {

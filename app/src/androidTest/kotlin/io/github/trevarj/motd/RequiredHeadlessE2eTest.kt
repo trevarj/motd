@@ -70,6 +70,8 @@ import io.github.trevarj.motd.attachment.assertVideoPipeFailureRemovesStagedInpu
 import io.github.trevarj.motd.attachment.forBackend
 import io.github.trevarj.motd.audio.VoiceSendProgress
 import io.github.trevarj.motd.audio.VoiceSendRequest
+import io.github.trevarj.motd.bouncer.BouncerServCommands
+import io.github.trevarj.motd.bouncer.BouncerServResult
 import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.NetworkRole
@@ -389,6 +391,25 @@ class RequiredHeadlessE2eTest {
         val bottomHostBounds = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot()
         assertEquals("The real message viewport continues behind the floating input", bottomHostBounds.bottom, timelineBounds.bottom)
         assertTrue(timelineBounds.bottom > pillBounds.top)
+        val chat = ChatRobot(compose)
+        chat.send("/part :detach")
+        chat.awaitTag("chat_parted_banner")
+        val detachedStatus =
+            try {
+                awaitWhileComposing("BouncerServ reports channel status", 20_000) {
+                    withTimeout(20_000) {
+                        bootstrap.seams.bouncerServ().execute(network.rootId, BouncerServCommands.channelStatus("libera"))
+                    }
+                }
+            } finally {
+                chat.click("chat_parted_rejoin")
+                chat.awaitTagGone("chat_parted_banner")
+            }
+        check(detachedStatus is BouncerServResult.Success) { "BouncerServ channel status failed: $detachedStatus" }
+        val expectedDetached = "${bootstrap.args.channel} [joined, detached]"
+        assertTrue("Expected $expectedDetached in ${detachedStatus.replies}", expectedDetached in detachedStatus.replies)
+        milestones.record("channel_detached_and_reattached", "buffer=$bufferId")
+
         val token = "required${bootstrap.args.runId.filter(Char::isLetterOrDigit).takeLast(16)}"
         val probe = MessageLifecycleProbe(bootstrap.seams.search(), milestones)
         val canonical =
@@ -453,7 +474,6 @@ class RequiredHeadlessE2eTest {
 
         val queued = "${token}queued"
         val scheduled = "$token scheduled"
-        val chat = ChatRobot(compose)
         runBlocking { bootstrap.seams.connections().disconnect(network.childId) }
         chat.send(queued)
         val pendingRow =

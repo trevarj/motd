@@ -4,6 +4,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.irc.format.IrcEditorDocument
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
 import io.github.trevarj.motd.irc.format.plainIrcText
+import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 
 /**
  * Pure translation of a composer line into a [ChatCommand]. No side effects, no Android/IRC deps,
@@ -37,9 +38,10 @@ sealed interface ChatCommand {
         val keys: String? = null,
     ) : ChatCommand
 
-    /** `/part [reason]` — parts the current buffer. */
+    /** `/part [channels] [reason]` — parts the current buffer when no channels are given. */
     data class Part(
         val reason: String?,
+        val channels: String? = null,
     ) : ChatCommand
 
     /** `/hop [reason]` — part the current channel and immediately rejoin it. */
@@ -231,11 +233,18 @@ internal fun remainingCommandParameters(
     return if (supplied == 0) parameters else parameters.drop(supplied)
 }
 
+private val defaultCommandIdentityRules = IrcIdentityRules()
+
 /** Parse [raw] composer input into a [ChatCommand]. See the type doc for the rules. */
-fun parseCommand(raw: String): ChatCommand {
+fun parseCommand(raw: String): ChatCommand = parseCommand(raw, defaultCommandIdentityRules)
+
+internal fun parseCommand(
+    raw: String,
+    identityRules: IrcIdentityRules,
+): ChatCommand {
     val trimmed = raw.trimAsciiWhitespace()
     val formatted = parseIrcFormatting(trimmed)
-    val command = parsePlainCommand(formatted.visibleText)
+    val command = parsePlainCommand(formatted.visibleText, identityRules)
     if (formatted.visibleText == trimmed) return command
 
     fun rawSuffix(plain: String): String {
@@ -266,7 +275,7 @@ fun parseCommand(raw: String): ChatCommand {
         }
     }
     return when (command) {
-        is ChatCommand.Part -> command.copy(reason = command.reason?.let(::rawSuffix))
+        is ChatCommand.Part -> command.copy(reason = command.reason?.let { if (it.isEmpty()) it else rawSuffix(it) })
         is ChatCommand.Hop -> command.copy(reason = command.reason?.let(::rawSuffix))
         is ChatCommand.Msg -> command.copy(text = rawSuffix(command.text))
         is ChatCommand.Notice -> command.copy(text = rawSuffix(command.text))
@@ -282,14 +291,17 @@ fun parseCommand(raw: String): ChatCommand {
 }
 
 /** Raw range where IRC formatting is valid; command names and routing parameters stay plain. */
-internal fun messageFormattingRange(raw: String): IntRange? {
+internal fun messageFormattingRange(
+    raw: String,
+    identityRules: IrcIdentityRules = defaultCommandIdentityRules,
+): IntRange? {
     if (plainIrcText(raw).isBlank()) return 0 until raw.length
     val first = raw.indexOfFirst { it != ' ' && it != '\t' && it != '\r' && it != '\n' }
     if (first < 0) return null
     val last = raw.indexOfLast { it != ' ' && it != '\t' && it != '\r' && it != '\n' }
     val trimmed = raw.substring(first, last + 1)
     val formatted = parseIrcFormatting(trimmed)
-    val command = parsePlainCommand(formatted.visibleText)
+    val command = parsePlainCommand(formatted.visibleText, identityRules)
     if (command is ChatCommand.Message && !formatted.visibleText.trimAsciiWhitespace().startsWith("/")) {
         return 0 until raw.length
     }
@@ -315,7 +327,10 @@ internal fun messageFormattingRange(raw: String): IntRange? {
     return first + rawStart until raw.length
 }
 
-private fun parsePlainCommand(raw: String): ChatCommand {
+private fun parsePlainCommand(
+    raw: String,
+    identityRules: IrcIdentityRules,
+): ChatCommand {
     val trimmed = raw.trimAsciiWhitespace()
     if (trimmed.isEmpty()) return ChatCommand.None
 
@@ -345,7 +360,15 @@ private fun parsePlainCommand(raw: String): ChatCommand {
         }
 
         "part" -> {
-            ChatCommand.Part(rest.ifEmpty { null })
+            val channels =
+                rest.firstWord().takeIf { target ->
+                    !target.startsWith(':') &&
+                        target.splitToSequence(',').all { name ->
+                            name.length > 1 && identityRules.isChannel(name) && name.none { it.isWhitespace() || it.isISOControl() }
+                        }
+                }
+            val reason = if (channels == null) rest else rest.afterFirstWord()
+            ChatCommand.Part(reason.ifEmpty { null }?.removePrefix(":"), channels)
         }
 
         "hop" -> {

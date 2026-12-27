@@ -4592,6 +4592,88 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `part sends detach and free-text reasons and honors advertised channel targets`() =
+        runTest {
+            val transport = RecordingTransport()
+            val client = testClient(transport)
+            client.start()
+            try {
+                runCurrent()
+                val ready = IrcClientState.Ready("me", emptySet(), mapOf("CHANTYPES" to "#+!"))
+                val manager = FakeConnectionManager(network.id, state = ready, client = client)
+                val vm = viewModel(channel, manager)
+                vm.state.first { it.buffer != null }
+                transport.sent.clear()
+
+                listOf(
+                    "/part",
+                    "/part detach",
+                    "/part :detach",
+                    "/part #other :detach",
+                    "/part +other detach",
+                    "/leave !other,+other",
+                    "/part see you later",
+                    "/part &other is not a channel here",
+                    "/part :+other is a reason",
+                ).forEach { vm.submit(it, {}).join() }
+
+                assertEquals(
+                    listOf(
+                        "PART #room",
+                        "PART #room detach",
+                        "PART #room detach",
+                        "PART #other detach",
+                        "PART +other detach",
+                        "PART !other,+other",
+                        "PART #room :see you later",
+                        "PART #room :&other is not a channel here",
+                        "PART #room :+other is a reason",
+                    ),
+                    transport.sent,
+                )
+            } finally {
+                client.stop()
+                runCurrent()
+            }
+        }
+
+    @Test
+    fun `part in a query stays a no-op while the server buffer sends raw PART`() =
+        runTest {
+            val server =
+                BufferEntity(
+                    networkId = network.id,
+                    name = "*",
+                    displayName = "test",
+                    type = BufferType.SERVER,
+                ).let { it.copy(id = db.bufferDao().insert(it)) }
+            val transport = RecordingTransport()
+            val client = testClient(transport)
+            client.start()
+            try {
+                runCurrent()
+                val manager = FakeConnectionManager(network.id, client = client)
+                val queryVm = viewModel(query, manager)
+                val serverVm = viewModel(server, manager)
+                queryVm.state.first { it.buffer != null }
+                serverVm.state.first { it.buffer != null }
+                serverVm.composerDraft.first { it.hydrated }
+                transport.sent.clear()
+
+                queryVm.submit("/part detach", {}).join()
+                queryVm.submit("/part #room :detach", {}).join()
+                val raw = "/part #room :see you"
+                serverVm.saveDraft(raw)
+                serverVm.submit(raw, {}).join()
+
+                assertEquals(listOf("PART #room :see you"), transport.sent)
+            } finally {
+                client.stop()
+                runCurrent()
+            }
+        }
+
+    @Test
     fun `hop parts the current channel then rejoins it`() =
         runTest {
             val manager = FakeConnectionManager(network.id)
@@ -8976,7 +9058,7 @@ class ChatViewModelTest {
 
                 "PART" -> {
                     partChannel(originBufferId, message.params.getOrNull(1))
-                    true
+                    currentClient?.sendIfConnected(message) ?: true
                 }
 
                 else -> {

@@ -10746,9 +10746,10 @@ PLio/github/trevarj/motd/ui/chat/CommandParameter;-><init>(IZILkotlin/jvm/intern
 PLio/github/trevarj/motd/ui/chat/CommandParameter;->copy$default(Lio/github/trevarj/motd/ui/chat/CommandParameter;IZILjava/lang/Object;)Lio/github/trevarj/motd/ui/chat/CommandParameter;
 PLio/github/trevarj/motd/ui/chat/CommandParameter;->copy(IZ)Lio/github/trevarj/motd/ui/chat/CommandParameter;
 PLio/github/trevarj/motd/ui/chat/CommandParserKt;-><clinit>()V
-PLio/github/trevarj/motd/ui/chat/CommandParserKt;->messageFormattingRange(Ljava/lang/String;)Lkotlin/ranges/IntRange;
+PLio/github/trevarj/motd/ui/chat/CommandParserKt;->messageFormattingRange(Ljava/lang/String;Lio/github/trevarj/motd/irc/proto/IrcIdentityRules;)Lkotlin/ranges/IntRange;
 PLio/github/trevarj/motd/ui/chat/CommandParserKt;->parseCommand(Ljava/lang/String;)Lio/github/trevarj/motd/ui/chat/ChatCommand;
-PLio/github/trevarj/motd/ui/chat/CommandParserKt;->parsePlainCommand(Ljava/lang/String;)Lio/github/trevarj/motd/ui/chat/ChatCommand;
+PLio/github/trevarj/motd/ui/chat/CommandParserKt;->parseCommand(Ljava/lang/String;Lio/github/trevarj/motd/irc/proto/IrcIdentityRules;)Lio/github/trevarj/motd/ui/chat/ChatCommand;
+PLio/github/trevarj/motd/ui/chat/CommandParserKt;->parsePlainCommand(Ljava/lang/String;Lio/github/trevarj/motd/irc/proto/IrcIdentityRules;)Lio/github/trevarj/motd/ui/chat/ChatCommand;
 PLio/github/trevarj/motd/ui/chat/CommandParserKt;->remainingCommandParameters(Ljava/lang/String;Z)Ljava/util/List;
 PLio/github/trevarj/motd/ui/chat/CommandParserKt;->trimAsciiWhitespace(Ljava/lang/String;)Ljava/lang/String;
 PLio/github/trevarj/motd/ui/chat/ComposableSingletons$ChatScreenKt;-><clinit>()V

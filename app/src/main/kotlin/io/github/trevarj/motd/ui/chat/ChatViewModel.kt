@@ -3078,7 +3078,12 @@ class ChatViewModel
                 submitRawLine(networkId, raw)
                 return@launch
             }
-            when (val cmd = parseCommand(raw)) {
+            val commandIdentityRules =
+                timelineIdentityRules(
+                    networkId?.let { connectionManager.connectionStates.value[it] },
+                    persistedIdentity.value?.takeIf { it.networkId == networkId },
+                )
+            when (val cmd = parseCommand(raw, commandIdentityRules)) {
                 is ChatCommand.None -> {}
 
                 is ChatCommand.Message -> {
@@ -3189,14 +3194,11 @@ class ChatViewModel
                 }
 
                 is ChatCommand.Part -> {
-                    networkId?.let { nid ->
-                        val channel =
-                            state.value.buffer
-                                ?.takeIf { it.type == BufferType.CHANNEL }
-                                ?.ircTarget
-                                ?: return@let
-                        sendCommand(nid, IrcMessage(command = "PART", params = listOfNotNull(channel, cmd.reason)))
-                    }
+                    val channel = current?.takeIf { it.type == BufferType.CHANNEL } ?: return@launch
+                    sendCommand(
+                        channel.networkId,
+                        IrcMessage(command = "PART", params = listOfNotNull(cmd.channels ?: channel.ircTarget, cmd.reason)),
+                    )
                 }
 
                 is ChatCommand.Hop -> {
