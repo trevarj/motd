@@ -53,19 +53,20 @@ tests, scripts, and GitHub workflows take precedence over descriptions of their 
 
 ## Build and verification
 
-- Run Gradle only on GitHub Actions, never locally, including through MCP or Git
-  hooks. Set `MOTD_PREPUSH_HOSTED_GRADLE=1` on pushes to keep the repository hook
-  without starting Gradle. Use the [testing and pre-push matrix](.agents/testing.md)
-  to choose coverage. If the hosted checks need an unauthorized commit or push,
-  report them as pending.
+- Use GitHub Actions for full Gradle verification. Lightweight local checks
+  such as formatting or scoped lint, and targeted debug builds for connected
+  devices, are allowed when needed. Stop local Gradle daemons afterward. Set
+  `MOTD_PREPUSH_HOSTED_GRADLE=1` to keep the push hook without starting Gradle.
+  Use the [testing and pre-push matrix](.agents/testing.md) to choose coverage.
 - For changed behavior, add or update a regression, or name the existing test
   that exercises the changed branch. Compilation or source review is not
   behavior evidence. Report which checks completed and what remains unverified.
-- For UI changes, install a CI-built debug APK on the selected device, perform
-  a quick ADB check, and inspect a fresh screencapture when a suitable device
-  and APK are available. Otherwise report visual testing as unverified; do not
-  start an emulator solely for routine checks. Get explicit maintainer approval
-  for physical-device testing beyond this smoke check.
+- For UI changes, use a matching CI-built APK or a [serial-targeted debug
+  install](docs/human-developing.md#debug-device-install). Perform a quick ADB
+  check and inspect a fresh screencapture when a suitable device is available.
+  Otherwise report visual testing as unverified; do not start an emulator solely
+  for routine checks. Get explicit maintainer approval for physical-device
+  testing beyond this smoke check.
 - Cover a large new feature's main journey with an emulator test and update
   affected `RequiredHeadlessE2eTest` journeys. Hosted CI runs routine E2E coverage.
 - Install the repository-local hook before direct pushes; never bypass it with
