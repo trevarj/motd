@@ -1209,22 +1209,27 @@ class MessageTimelineUiTest {
             }
         val original = systemRun + messages
         val pages = MutableStateFlow(PagingData.from(original))
-        render(pages)
+        val listState = LazyListState()
+        render(pages, listState = listState)
         scrollTo("chat_system_pill")
         compose.onNodeWithTag("chat_system_summary").performTouchInput { click() }
         compose.onNodeWithText("alice joined", useUnmergedTree = true).assertIsDisplayed()
-        scrollTo(messageTag(25))
+        compose.runOnIdle { listState.requestScrollToItem(original.indexOfFirst { it.id == 27L }) }
+        for (id in 24L..26L) {
+            compose.onNodeWithTag(messageTag(id), useUnmergedTree = true).assertIsDisplayed()
+        }
         val before = bounds(messageTag(25))
+        val beforeCount = listState.layoutInfo.totalItemsCount
 
-        pages.value =
-            PagingData.from(
-                listOf(message(1_003, 73_000, MessageKind.PRIVMSG, "row 71")) +
-                    systemRun +
-                    message(1_000, 70_500, MessageKind.QUIT, "carol quit") +
-                    messages,
-            )
-        compose.waitUntil(10_000) {
-            runCatching { compose.onNodeWithTag(messageTag(25), useUnmergedTree = true).assertIsDisplayed() }.isSuccess
+        val replacement =
+            listOf(message(1_003, 73_000, MessageKind.PRIVMSG, "row 71")) +
+                systemRun +
+                message(1_000, 70_500, MessageKind.QUIT, "carol quit") +
+                messages
+        compose.runOnIdle { pages.value = PagingData.from(replacement) }
+        compose.waitUntil("the replacement page was laid out", 10_000) {
+            compose.waitForIdle()
+            listState.layoutInfo.totalItemsCount == beforeCount + replacement.size - original.size
         }
         val after = bounds(messageTag(25))
         assertTrue("Paging replacement moved the visible keyed row", abs(after.top - before.top) <= 2f)
