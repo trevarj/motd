@@ -1,7 +1,6 @@
 package io.github.trevarj.motd.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +78,7 @@ data class SystemEvent(
 )
 
 /**
- * Pill (or Two-line presence card) summarizing system events. A single event shows its text; a
+ * Pill (or Two-line card) summarizing system events. A single event shows its text; a
  * run expands inline above its summary ("3 joined · 1 left"). Lines remain lazy until
  * expansion, while content refreshes keep the user's current
  * expanded/collapsed choice.
@@ -93,7 +92,6 @@ fun SystemEventPill(
     contentKey: Any,
     modifier: Modifier = Modifier,
     forceCollapsible: Boolean = false,
-    presenceEvent: Boolean = false,
     onLongPress: (() -> Unit)? = null,
     onLineLongPress: ((Int) -> Unit)? = null,
     lineKey: ((Int) -> Any)? = null,
@@ -113,7 +111,6 @@ fun SystemEventPill(
         onRunningChanged = onRunningChanged,
         modifier = modifier,
         forceCollapsible = forceCollapsible,
-        presenceEvent = presenceEvent,
         onLongPress = onLongPress,
         onLineLongPress = onLineLongPress,
         lineKey = lineKey,
@@ -134,7 +131,6 @@ internal fun SystemEventPill(
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     forceCollapsible: Boolean = false,
-    presenceEvent: Boolean = false,
     onLongPressLabel: String = stringResource(R.string.chat_message_actions),
     onLongPress: (() -> Unit)? = null,
     onLineLongPress: ((Int) -> Unit)? = null,
@@ -169,17 +165,16 @@ internal fun SystemEventPill(
     }
     val colors = MaterialTheme.colorScheme
     val spacing = LocalSpacing.current
-    val twoLineCard = presenceEvent && spacing.twoLine
-    val matchLayout = presenceEvent && !twoLineCard && LocalEventPillStyle.current == EventPillStyle.MATCH_LAYOUT
+    val twoLineCard = spacing.twoLine
+    val matchLayout = !twoLineCard && LocalEventPillStyle.current == EventPillStyle.MATCH_LAYOUT
     val alignStart = matchLayout && spacing.compact
     val container = if (twoLineCard) colors.surfaceContainerHigh else colors.secondaryContainer
-    val fill = if (presenceEvent) messageBackingFill(container, LocalMessageBackgroundOpacityPercent.current / 100f) else container
-    val parentColor = if (presenceEvent && (trailingContent != null || lineTrailingContent != null)) fill.compositeOver(colors.background) else container
+    val fill = messageBackingFill(container, LocalMessageBackgroundOpacityPercent.current / 100f)
+    val parentColor = if (trailingContent != null || lineTrailingContent != null) fill.compositeOver(colors.background) else container
     val gutter = if (twoLineCard) TimelineCardInset else spacing.messageOuterHPad
-    val inset = if (presenceEvent) minOf(spacing.systemPillVPad, if (spacing.compact) 2.dp else 4.dp) else 0.dp
+    val inset = minOf(spacing.systemPillVPad, if (spacing.compact) 2.dp else 4.dp)
     val outerGap = spacing.systemPillVPad - inset
-    val details = showLines || moving || trailingContent != null
-    val capsule = presenceEvent && !twoLineCard && !details
+    val capsule = !twoLineCard && !showLines && !moving && trailingContent == null
     Box(
         modifier = modifier.fillMaxWidth().padding(horizontal = gutter, vertical = outerGap),
         contentAlignment = if (alignStart) Alignment.CenterStart else Alignment.Center,
@@ -203,8 +198,7 @@ internal fun SystemEventPill(
                 if (capsule) {
                     width
                 } else {
-                    val clipped = width.clip(RoundedCornerShape(if (details) 14.dp else 24.dp))
-                    if (presenceEvent) clipped.messageBacking(fill) else clipped.background(container)
+                    width.clip(RoundedCornerShape(14.dp)).messageBacking(fill)
                 }
             }
         Column(
@@ -314,7 +308,7 @@ internal fun SystemEventPill(
             Box(
                 modifier =
                     targetModifier
-                        .sizeIn(minWidth = if (presenceEvent) 48.dp else Dp.Unspecified, minHeight = 48.dp)
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         .padding(vertical = inset),
                 contentAlignment = if (alignStart) Alignment.CenterStart else Alignment.Center,
             ) summary@{
@@ -328,30 +322,25 @@ internal fun SystemEventPill(
                     )
                     return@summary
                 }
-                val labelModifier =
-                    if (presenceEvent) {
-                        val singleHeight =
-                            when {
-                                !matchLayout -> 24.dp
-                                spacing.compact -> 22.dp
-                                else -> 26.dp
-                            }
-                        val paint =
-                            if (capsule) {
-                                Modifier
-                                    .testTag(if (collapsible) "chat_presence_group" else "chat_presence_single")
-                                    .messageBacking(fill, shape = RoundedCornerShape(15.dp))
-                            } else {
-                                Modifier
-                            }
-                        paint
-                            .heightIn(min = if (collapsible) singleHeight + 4.dp else singleHeight)
-                            .padding(horizontal = 12.dp, vertical = 2.dp)
+                val singleHeight =
+                    when {
+                        !matchLayout -> 24.dp
+                        spacing.compact -> 22.dp
+                        else -> 26.dp
+                    }
+                val paint =
+                    if (capsule) {
+                        Modifier
+                            .testTag(if (collapsible) "chat_presence_group" else "chat_presence_single")
+                            .messageBacking(fill, shape = RoundedCornerShape(15.dp))
                     } else {
-                        Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        Modifier
                     }
                 Row(
-                    modifier = labelModifier,
+                    modifier =
+                        paint
+                            .heightIn(min = if (collapsible) singleHeight + 4.dp else singleHeight)
+                            .padding(horizontal = 12.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -432,7 +421,6 @@ private fun SystemEventPillSinglePreview() {
             lineCount = 1,
             loadLines = { listOf("alice joined") },
             contentKey = "alice",
-            presenceEvent = true,
         )
     }
 }
@@ -446,7 +434,6 @@ private fun SystemEventPillCollapsedPreview() {
             lineCount = 4,
             loadLines = { listOf("alice joined", "bob joined", "carol joined", "dave left") },
             contentKey = "preview",
-            presenceEvent = true,
         )
     }
 }

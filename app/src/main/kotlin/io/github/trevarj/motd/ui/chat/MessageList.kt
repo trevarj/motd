@@ -149,7 +149,6 @@ import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.sync.COMMAND_RESPONSE_PAYLOAD_PREFIX
 import io.github.trevarj.motd.data.sync.InvitePayloadV1
 import io.github.trevarj.motd.data.sync.NetworkBatchPayloadV1
-import io.github.trevarj.motd.data.visibility.ACTOR_PRESENCE_KINDS
 import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.dcc.DccEndpointRisk
@@ -2070,7 +2069,6 @@ private fun SystemEventRun(
             onExpandedChange = { expanded -> onExpandedChange(runIds, expanded) },
             onRunningChanged = onRunningChanged,
             forceCollapsible = commandResponse,
-            presenceEvent = !commandResponse && run.all { it.kind in ACTOR_PRESENCE_KINDS },
             modifier = Modifier.testTag("chat_system_pill"),
             onLongPressLabel = stringResource(if (run.size == 1) R.string.chat_message_actions else R.string.system_event_expand),
             onLongPress =

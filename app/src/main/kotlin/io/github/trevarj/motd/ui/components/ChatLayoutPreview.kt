@@ -151,13 +151,12 @@ internal fun ChatLayoutSample(
                         if (showPresenceEvents) {
                             val away = stringResource(R.string.chat_system_self_away)
                             val run = remember { presenceExample.filter { it.kind == MessageKind.JOIN || it.kind == MessageKind.QUIT } }
-                            SystemEventPill(away, 1, { listOf(away) }, away, presenceEvent = true)
+                            SystemEventPill(away, 1, { listOf(away) }, away)
                             SystemEventPill(
                                 summary = LocalResources.current.summarizeSystemRun(run),
                                 lineCount = run.size,
                                 loadLines = { run.map { it.text } },
                                 contentKey = run,
-                                presenceEvent = true,
                             )
                         }
                         Spacer(Modifier.height(spacing.bubbleBreakGap))

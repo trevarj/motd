@@ -465,7 +465,6 @@ class MessageBubbleFooterUiTest {
                         lineCount = if (group.value) lines.size else 1,
                         loadLines = { lines },
                         contentKey = lines,
-                        presenceEvent = true,
                         containerModifier = Modifier.testTag("event_container"),
                     )
                 }
