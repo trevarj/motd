@@ -1,0 +1,1 @@
+Channel mode and topic changes, kicks, netsplits, and other system events now match join and away events: compact pills in Compact and Comfortable, and full-width cards in Two-Line. They follow your message transparency and blur settings.
