@@ -1,0 +1,3 @@
+Choose how join, leave, and away events appear. Compact and Comfortable use smaller pills; Two-Line uses compact expandable cards. Event backgrounds follow message transparency and blur.
+
+Fix Soju channel detaching when using /part :detach or specifying a channel.
