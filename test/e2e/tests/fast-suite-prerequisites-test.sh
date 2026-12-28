@@ -49,12 +49,14 @@ case "$*" in
     [ "$FAIL" != clear ] || exit 27
     if [ "$FAIL" = clear-output ]; then echo Failed; else echo Success; fi ;;
   'shell am instrument '*'-e log true '*)
-    for i in 1 2 3 4; do
+    for i in 4 2 4 3 1; do
       printf 'INSTRUMENTATION_STATUS: class=Test\nINSTRUMENTATION_STATUS: test=case%s\n' "$i"
     done
     [ "$FAIL" != discovery ] || exit 28 ;;
   'shell am instrument '*)
     echo RUN >>"$CALLS"
+    while [ "$1" != class ]; do shift; done
+    printf 'METHOD %s\n' "$2" >>"$CALLS"
     if [ "$FAIL" = journey-stderr ]; then echo 'INSTRUMENTATION_FAILED: private runner output' >&2; fi
     printf 'INSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_CODE: -1\n' ;;
   exec-out*) exit 1 ;;
@@ -118,11 +120,20 @@ fi
 FAIL=none
 run pass "$launcher" direct
 [ "$(grep -cx RUN "$CALLS")" = 4 ]
+[ "$(grep '^METHOD ' "$CALLS")" = "$(printf 'METHOD Test#case%s\n' 4 2 3 1)" ]
+
+rm "$work/repo/gradlew"
+export FAST_E2E_APP_APK="$work/prebuilt app.apk" FAST_E2E_TEST_APK="$work/prebuilt androidTest.apk"
+printf 'app APK\n' >"$FAST_E2E_APP_APK"
+printf 'test APK\n' >"$FAST_E2E_TEST_APK"
 
 for PACKAGES in installed absent; do
   export PACKAGES
   run pass "$cleanup" emulator-5554
+  grep -Fxq "ADB install -r -g $FAST_E2E_APP_APK" "$CALLS"
+  grep -Fxq "ADB install -r $FAST_E2E_TEST_APK" "$CALLS"
   [ "$(grep -cx RUN "$CALLS")" = 4 ]
+  grep -q '"mode":"direct","result":"pass"' "$FAST_E2E_OUT_DIR/summary.json"
   if [ "$PACKAGES" = installed ]; then
     [ "$(grep -c '^ADB uninstall ' "$CALLS")" = 2 ]
     grep -qx 'ADB uninstall io.github.trevarj.motd.debug.test' "$CALLS"
@@ -131,6 +142,16 @@ for PACKAGES in installed absent; do
     ! grep -q '^ADB uninstall ' "$CALLS"
   fi
 done
+
+FAST_E2E_TEST_APK="$work/missing.apk" run fail "$cleanup" emulator-5554
+if grep -q '^ADB install ' "$CALLS"; then
+  echo 'ADB install ran despite a missing prebuilt APK' >&2
+  exit 1
+fi
+no_run
+grep -q 'readable, non-empty prebuilt test APK' "$work/stderr"
+grep -q '"mode":"direct","result":"fail","exitCode":2,"testsStarted":false' "$FAST_E2E_OUT_DIR/summary.json"
+
 PACKAGES=installed
 for FAIL in qemu non-emulator packages uninstall uninstall-output; do
   export FAIL

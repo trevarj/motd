@@ -17,4 +17,4 @@ for package in io.github.trevarj.motd.debug.test io.github.trevarj.motd.debug; d
   fi
 done
 export SERIAL
-exec bash "$E2E_DIR/fast-suite.sh" direct
+exec bash "$E2E_DIR/fast-suite.sh" direct --prebuilt
