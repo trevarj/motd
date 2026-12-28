@@ -3,18 +3,20 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#151513">
+    <meta name="color-scheme" content="light dark">
     <meta name="description" content="motd is a free, open-source IRC client for Android. View the app, install it, or connect to a network or bouncer.">
     <title>motd — IRC client for Android</title>
     <link rel="icon" href="assets/brand/motd-favicon.png" type="image/png">
+    <script src="site.js"></script>
     <link rel="stylesheet" href="styles.css">
+    <script src="spotlight.js" defer></script>
     <script src="gallery.js" defer></script>
   </head>
   <body class="home">
     <a class="skip-link" href="#top">Skip to content</a>
     <header class="site-header">
       <div class="header-inner">
-        <a class="brand" href="index.html" aria-label="motd home"><img src="assets/brand/motd-lockup-dark.png" alt="" width="109" height="40"></a>
+        <a class="brand" href="index.html" aria-label="motd home">motd</a>
         <nav class="header-links" aria-label="Project">
           <a href="#screenshots">Screenshots</a>
           <a href="#documentation">Docs</a>
@@ -25,23 +27,44 @@
     <main id="top" tabindex="-1">
       <section class="hero" aria-labelledby="product">
         <div class="hero-copy">
-          <p class="label"><span class="signal" aria-hidden="true"></span>Open source</p>
-          <h1 id="product"><img src="assets/brand/motd-wordmark.png" alt="motd" width="1096" height="356"></h1>
-          <p class="hero-title">IRC for Android.</p>
-          <p class="hero-intro">Join channels, follow conversations and sync message history through your bouncer.</p>
-          <div class="actions">
-            <a class="primary" href="installation.html">Install motd <span aria-hidden="true">↓</span></a>
-            <a class="secondary" href="getting-started.html">Getting started <span aria-hidden="true">→</span></a>
+          <h1 id="product">IRC for <span>Android<span class="period">.</span></span></h1>
+          <p class="hero-intro">Join channels and chat one-on-one.<br>Connect directly or through a bouncer.</p>
+          <a class="primary" href="installation.html">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>
+            Install motd
+          </a>
+          <p class="requirements">Free and open source &nbsp;·&nbsp; Android 8.0+</p>
+        </div>
+        <div class="spotlight" role="group" aria-roledescription="carousel" aria-label="motd in action">
+          <div class="dots" role="toolbar" aria-label="Choose a preview" hidden>
+            <button type="button" aria-controls="phone" aria-label="Conversation in #motd" aria-pressed="true"></button>
+            <button type="button" aria-controls="phone" aria-label="Switch chats" aria-pressed="false" tabindex="-1"></button>
+            <button type="button" aria-controls="phone" aria-label="Record a voice message" aria-pressed="false" tabindex="-1"></button>
+            <button type="button" aria-controls="phone" aria-label="Dictate on device" aria-pressed="false" tabindex="-1"></button>
+          </div>
+          <div class="frame">
+            <div class="phone" id="phone">
+              <div id="conversation" role="img" aria-label="A conversation in the #motd IRC channel on Android"></div>
+              <video playsinline preload="none" hidden></video>
+              <button type="button" class="play" hidden></button>
+            </div>
           </div>
         </div>
-        <div class="exposure">
-          <div class="orbit" aria-hidden="true"></div>
-          <div class="devices">
-            <img class="rear-phone" src="media/chat-list-light-preview.webp" alt="Chat list in Ayu Light" width="480" height="1067">
-            <img class="front-phone" src="media/chat-dark-preview.webp" alt="Conversation in #guix in Ayu Dark" width="480" height="1067" fetchpriority="high">
-          </div>
-          <div class="meter" aria-hidden="true"></div>
-        </div>
+      </section>
+      <section class="demos" aria-labelledby="demos-title">
+        <h2 id="demos-title">Short demos</h2>
+        <a href="media/spotlight/chats.mp4">
+          Switch chats
+          <small id="chats-description">Open another conversation from the chat list.</small>
+        </a>
+        <a href="media/spotlight/voice.mp4">
+          Record a voice message
+          <small id="voice-description">Use the microphone to record a message for the channel.</small>
+        </a>
+        <a href="media/spotlight/dictation.mp4">
+          Dictate on device
+          <small id="dictation-description">Turn speech into text with a local AI model.</small>
+        </a>
       </section>
       <dl class="specs" id="features">
         <div><dt>Platform</dt><dd>Android 8.0+</dd></div>
@@ -50,37 +73,40 @@
         <div><dt>License</dt><dd><a href="https://github.com/trevarj/motd/blob/main/LICENSE">GPL-3.0-or-later</a></dd></div>
       </dl>
       <section class="gallery section" id="screenshots" aria-labelledby="gallery-title">
-        <div class="section-heading"><span class="section-number" aria-hidden="true">01 / 03</span><h2 id="gallery-title">Screenshots</h2></div>
+        <h2 id="gallery-title">Screenshots</h2>
         <div class="gallery-grid">
           <nav class="shot-menu" aria-label="Choose a screenshot">
             <h3>Ayu Dark</h3>
-            <a href="media/chat-dark.webp" aria-current="true" data-alt="Conversation in #guix in Ayu Dark"><small>01</small> Conversation</a>
+            <a href="media/spotlight/motd-dark.webp" aria-current="true" data-alt="Conversation in #motd in dark mode"><small>01</small> Conversation</a>
             <a href="media/chat-list-dark.webp" data-alt="Chat list in Ayu Dark"><small>02</small> Chat list</a>
             <a href="media/appearance-dark.webp" data-alt="Palettes in Ayu Dark"><small>03</small> Palettes</a>
             <h3>Ayu Light</h3>
-            <a href="media/chat-light.webp" data-alt="Conversation in #guix in Ayu Light"><small>04</small> Conversation</a>
+            <a href="media/spotlight/motd-light.webp" data-alt="Conversation in #motd in light mode"><small>04</small> Conversation</a>
             <a href="media/chat-list-light.webp" data-alt="Chat list in Ayu Light"><small>05</small> Chat list</a>
             <a href="media/links-light.webp" data-alt="Shared links in #rust in Ayu Light"><small>06</small> Links</a>
           </nav>
           <figure class="viewer">
-            <a class="screen-link" href="media/chat-dark.webp" aria-label="Open full-size screenshot: Conversation in #guix in Ayu Dark">
-              <img id="screen" src="media/chat-dark.webp" alt="Conversation in #guix in Ayu Dark" width="1080" height="2400" loading="lazy">
+            <a class="screen-link" href="media/spotlight/motd-dark.webp" aria-label="Open full-size screenshot: Conversation in #motd in dark mode">
+              <img id="screen" src="media/spotlight/motd-dark.webp" alt="Conversation in #motd in dark mode" width="1080" height="2400" loading="lazy" fetchpriority="low">
             </a>
-            <figcaption><span id="caption" aria-live="polite">Conversation in #guix in Ayu Dark</span><span id="preview-status" role="status"></span></figcaption>
+            <figcaption><span id="caption" aria-live="polite">Conversation in #motd in dark mode</span><span id="preview-status" role="status"></span></figcaption>
           </figure>
         </div>
       </section>
       <section class="manual section" id="documentation" aria-labelledby="manual-title">
-        <div class="section-heading"><span class="section-number" aria-hidden="true">02 / 03</span><h2 id="manual-title">Documentation</h2></div>
+        <div class="section-heading">
+          <h2 id="manual-title">Documentation</h2>
+          <a href="getting-started.html">Getting started <span aria-hidden="true">→</span></a>
+        </div>
         <div class="manual-grid">
-          <a href="installation.html"><span class="label">01 / Install</span><h3>Installation</h3><p>F-Droid, GitHub APKs, Obtainium and OpenAPK.</p><span class="corner" aria-hidden="true">↗</span></a>
-          <a href="getting-started.html#history-and-delivery" id="ircv3"><span class="label">02 / Connect</span><h3>IRCv3 and bouncers</h3><p>Message history, read markers and push notifications on supported networks.</p><span class="corner" aria-hidden="true">↗</span></a>
-          <a href="configuration.html" id="customization"><span class="label">03 / Configure</span><h3>Configuration</h3><p>Set your theme, message layout, uploads and backups.</p><span class="corner" aria-hidden="true">↗</span></a>
-          <a href="guides.html"><span class="label">04 / Reference</span><h3>Guides</h3><p>Set up push notifications, CLoak and proxy connections.</p><span class="corner" aria-hidden="true">↗</span></a>
+          <a href="installation.html"><h3>Installation</h3><p>F-Droid, GitHub APKs, Obtainium and OpenAPK.</p></a>
+          <a href="getting-started.html#history-and-delivery" id="ircv3"><h3>IRCv3 and bouncers</h3><p>Message history, read markers and push notifications on supported networks.</p></a>
+          <a href="configuration.html" id="customization"><h3>Configuration</h3><p>Set your theme, message layout, uploads and backups.</p></a>
+          <a href="guides.html"><h3>Guides</h3><p>Set up push notifications, CLoak and proxy connections.</p></a>
         </div>
       </section>
       <section class="community section" id="open-source" aria-labelledby="community-title">
-        <div class="section-heading"><span class="section-number" aria-hidden="true">03 / 03</span><h2 id="community-title">Community</h2></div>
+        <h2 id="community-title">Community</h2>
         <div class="community-links">
           <a href="https://web.libera.chat/#motd"><span class="label">Libera.Chat</span><strong>#motd</strong><span aria-hidden="true">↗</span></a>
           <a href="https://github.com/trevarj/motd/issues"><span class="label">Support</span><strong>Report an issue</strong><span aria-hidden="true">↗</span></a>
@@ -89,7 +115,7 @@
       </section>
     </main>
     <footer class="home-footer">
-      <img src="assets/brand/motd-lockup-dark.png" alt="motd" width="109" height="40">
+      <a class="brand" href="index.html" aria-label="motd home">motd</a>
       <a href="https://github.com/trevarj/motd/releases/latest">Latest release</a>
       <a href="#top">Back to top ↑</a>
     </footer>

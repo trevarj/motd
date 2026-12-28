@@ -34,13 +34,3 @@ for (const link of menu.querySelectorAll('a')) {
     caption.textContent = description;
   });
 }
-
-const stage = document.querySelector('.exposure');
-const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (min-width: 48.01rem)');
-stage.addEventListener('pointermove', event => {
-  if (!motion.matches) return;
-  const x = event.offsetX / stage.clientWidth - 0.5;
-  const y = event.offsetY / stage.clientHeight - 0.5;
-  stage.style.setProperty('--tilt', `rotateY(${x * 10}deg) rotateX(${-y * 7}deg)`);
-});
-stage.addEventListener('pointerleave', () => stage.style.removeProperty('--tilt'));
