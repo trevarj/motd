@@ -243,7 +243,7 @@ version, seed, case, and fixture in that module's
   live in [release preflight](releases.md#preflight). Routine UI work uses the
   serial-targeted ADB check above, not a local `fast` or `full` suite.
 - `.github/workflows/ci.yml` owns the complete required gate. Its `headless` job runs exactly
-  four isolated `@FastHeadlessE2e` methods on API34 Pixel 6 AOSP, while the parallel
+  four isolated `@FastHeadlessE2e` methods on API 36 Pixel 6 AOSP, while the parallel
   component tier runs fixture-free Compose/UI tests through `:app:testDebugUnitTest` under
   Robolectric. Documentation-only
   changes run the path classifier and stable gate without booting Android jobs.

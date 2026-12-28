@@ -262,7 +262,7 @@ jobs:
       - name: Run required isolated journeys
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
+          api-level: 36
           target: default
           arch: x86_64
           profile: pixel_6

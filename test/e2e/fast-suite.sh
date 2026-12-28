@@ -82,10 +82,13 @@ discover_direct_methods() {
   local runner="$1"
   # Keep only fixed test identifiers; raw instrumentation output is neither retained nor uploaded.
   direct_adb "discover methods" shell am instrument -w -r -e log true -e annotation "$FAST_E2E_ANNOTATION" "$runner" \
-    | awk -F= '
+    | tr -d '\r' | awk -F= '
         /^INSTRUMENTATION_STATUS: class=/ { klass=$2 }
-        /^INSTRUMENTATION_STATUS: test=/ && klass != "" { print klass "#" $2 }
-      ' | tr -d '\r' | sort -u
+        /^INSTRUMENTATION_STATUS: test=/ && klass != "" {
+          method=klass "#" $2
+          if (!seen[method]++) print method
+        }
+      '
 }
 
 # Only fixed phase names and case ordinals go to CI, never adb arguments or test output.
@@ -106,9 +109,16 @@ run_direct_suite() {
   local -a methods
   app_apk="${FAST_E2E_APP_APK:-$REPO/app/build/outputs/apk/e2e/app-e2e.apk}"
   test_apk="${FAST_E2E_TEST_APK:-$REPO/app/build/outputs/apk/androidTest/e2e/app-e2e-androidTest.apk}"
-  # Daemon on for warm rebuilds; --max-workers=2 because the emulator + native
-  # stack are already resident and competing for the 14 GiB box's RAM.
-  "$REPO/gradlew" :app:assembleE2e :app:assembleE2eAndroidTest --stacktrace --max-workers=2 || return $?
+  if [ "${1:-}" = --prebuilt ]; then
+    [ -f "$app_apk" ] && [ -r "$app_apk" ] && [ -s "$app_apk" ] ||
+      { echo "required fast suite needs a readable, non-empty prebuilt app APK" >&2; return 2; }
+    [ -f "$test_apk" ] && [ -r "$test_apk" ] && [ -s "$test_apk" ] ||
+      { echo "required fast suite needs a readable, non-empty prebuilt test APK" >&2; return 2; }
+  else
+    # Daemon on for warm rebuilds; --max-workers=2 because the emulator + native
+    # stack are already resident and competing for the 14 GiB box's RAM.
+    "$REPO/gradlew" :app:assembleE2e :app:assembleE2eAndroidTest --stacktrace --max-workers=2 || return $?
+  fi
   direct_adb "install app" install -r -g "$app_apk" >/dev/null || return $?
   direct_adb "install tests" install -r "$test_apk" >/dev/null || return $?
   runner="$(direct_adb "find runner" shell pm list instrumentation | sed -n "s#^instrumentation:\([^ ]*\) (target=${FAST_E2E_TARGET_PACKAGE})#\1#p" | head -1 | tr -d '\r')" || return $?
@@ -147,8 +157,8 @@ run_direct_suite() {
 run_attempt() {
   case "$MODE" in
     connected) run_gradle_suite :app:connectedE2eAndroidTest "$@" ;;
-    direct) run_direct_suite ;;
-    *) echo "usage: $0 {connected|direct} [Gradle arguments...]" >&2; return 2 ;;
+    direct) run_direct_suite "$@" ;;
+    *) echo "usage: $0 connected [Gradle arguments...] | $0 direct [--prebuilt]" >&2; return 2 ;;
   esac
 }
 
