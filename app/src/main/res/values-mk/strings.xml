@@ -2465,6 +2465,12 @@
     <string name="settings_message_spacing_compact">Збиено</string>
     <string name="settings_message_spacing_default">Растојание 1×</string>
     <string name="settings_message_spacing_relaxed">Пошироко</string>
+    <string name="settings_event_pill_style">Ознаки за настани</string>
+    <string name="settings_event_pill_small_capsule">Мала капсула</string>
+    <string name="settings_event_pill_small_capsule_desc">Прикажи мали ознаки на средина во „Збиено“ и „Удобно“.</string>
+    <string name="settings_event_pill_match_layout">Приспособи на распоредот</string>
+    <string name="settings_event_pill_match_layout_desc">Порамни со текстот во „Збиено“, а во „Удобно“ постави на средина.</string>
+    <string name="settings_event_pill_card_note">Во „Во два реда“ промените на присутноста секогаш се прикажуваат на картички со целосна ширина.</string>
     <string name="settings_bubble_corners">Облик на облачињата</string>
     <string name="settings_bubble_corner_rounded">Заоблено</string>
     <string name="settings_bubble_corner_subtle">Благо заоблено</string>

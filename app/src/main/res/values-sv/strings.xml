@@ -2464,6 +2464,12 @@
     <string name="settings_message_spacing_compact">Kompakt</string>
     <string name="settings_message_spacing_default">1× avstånd</string>
     <string name="settings_message_spacing_relaxed">Luftigt</string>
+    <string name="settings_event_pill_style">Händelsemärken</string>
+    <string name="settings_event_pill_small_capsule">Liten kapsel</string>
+    <string name="settings_event_pill_small_capsule_desc">Centrera små märken i Kompakt och Luftig.</string>
+    <string name="settings_event_pill_match_layout">Följ layouten</string>
+    <string name="settings_event_pill_match_layout_desc">Justera efter texten i Kompakt. Centrera i Luftig.</string>
+    <string name="settings_event_pill_card_note">I Tvåradig visas närvaroändringar alltid på kort i full bredd.</string>
     <string name="settings_bubble_corners">Bubblornas form</string>
     <string name="settings_bubble_corner_rounded">Rundade hörn</string>
     <string name="settings_bubble_corner_subtle">Lätt rundade hörn</string>

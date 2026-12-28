@@ -2419,6 +2419,12 @@
     <string name="settings_message_spacing_compact">紧凑</string>
     <string name="settings_message_spacing_default">1 倍间距</string>
     <string name="settings_message_spacing_relaxed">宽松</string>
+    <string name="settings_event_pill_style">事件标签</string>
+    <string name="settings_event_pill_small_capsule">小胶囊</string>
+    <string name="settings_event_pill_small_capsule_desc">在紧凑和舒适布局中居中显示小标签。</string>
+    <string name="settings_event_pill_match_layout">匹配布局</string>
+    <string name="settings_event_pill_match_layout_desc">在紧凑布局中与正文对齐，在舒适布局中居中显示。</string>
+    <string name="settings_event_pill_card_note">双行布局始终使用全宽卡片显示在线状态变化。</string>
     <string name="settings_bubble_corners">气泡形状</string>
     <string name="settings_bubble_corner_rounded">圆角</string>
     <string name="settings_bubble_corner_subtle">小圆角</string>

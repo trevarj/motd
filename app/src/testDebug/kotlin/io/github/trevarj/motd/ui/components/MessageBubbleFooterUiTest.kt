@@ -442,6 +442,90 @@ class MessageBubbleFooterUiTest {
 
     @Test
     @Config(sdk = [35])
+    fun presenceCapsulesAndCardsTintAndBlurTheWallpaperOnceAcrossExpansion() {
+        val density = mutableStateOf(LayoutDensity.COMPACT)
+        val group = mutableStateOf(false)
+        val opacity = mutableStateOf(100)
+        val blur = mutableStateOf(0)
+        val readable = mutableStateOf(false)
+        val lines = listOf("Mina joined the channel", "Leah left the channel")
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                BlurSample(
+                    density.value,
+                    MessageKind.JOIN,
+                    nicknameBackgrounds = false,
+                    opacity = opacity.value,
+                    blur = blur.value,
+                    showMessage = false,
+                    readableBacking = readable.value,
+                ) {
+                    SystemEventPill(
+                        summary = if (group.value) "1 joined · 1 left" else lines.first(),
+                        lineCount = if (group.value) lines.size else 1,
+                        loadLines = { lines },
+                        contentKey = lines,
+                        presenceEvent = true,
+                        containerModifier = Modifier.testTag("event_container"),
+                    )
+                }
+            }
+        }
+
+        fun checkSurface(tag: String) {
+            val label = "${density.value} $tag"
+            val surface = compose.onNodeWithTag(tag, useUnmergedTree = true)
+
+            fun band(): List<Color> {
+                val image = surface.captureToImage().asAndroidBitmap()
+                return (16 until image.width - 16).map { Color(image.getPixel(it, 2)) }
+            }
+
+            val opaque = band()
+            assertEquals("$label covers the wallpaper", 1, opaque.distinct().size)
+            compose.runOnIdle { opacity.value = 0 }
+            val wallpaper = band()
+            assertEquals("$label clears to the wallpaper", setOf(Color.Black, Color.White), wallpaper.toSet())
+            compose.runOnIdle { opacity.value = 37 }
+            val tinted = band()
+            for (i in tinted.indices) {
+                val expected = opaque[i].copy(alpha = 0.37f).compositeOver(wallpaper[i])
+                assertEquals("$label applies a single tint", expected.red, tinted[i].red, 0.01f)
+            }
+            compose.runOnIdle {
+                opacity.value = 0
+                blur.value = 100
+            }
+            val blurred = band()
+            assertTrue("$label blurs even at zero tint", blurred.maxOf { it.red } - blurred.minOf { it.red } < 0.9f)
+            compose.runOnIdle { readable.value = true }
+            assertEquals("$label respects the wallpaper readability fallback", opaque, band())
+            compose.runOnIdle {
+                readable.value = false
+                opacity.value = 100
+                blur.value = 0
+            }
+        }
+
+        val summary = compose.onNodeWithTag("chat_system_summary")
+        for (layout in LayoutDensity.entries) {
+            compose.runOnIdle {
+                density.value = layout
+                group.value = false
+            }
+            val card = layout == LayoutDensity.TWO_LINE
+            checkSurface(if (card) "chat_presence_single_card" else "chat_presence_single")
+            compose.runOnIdle { group.value = true }
+            checkSurface(if (card) "chat_presence_group_card" else "chat_presence_group")
+            summary.performClick()
+            compose.onNodeWithText(lines.last(), useUnmergedTree = true).assertIsDisplayed()
+            checkSurface(if (card) "chat_presence_group_card" else "event_container")
+            summary.performClick()
+        }
+    }
+
+    @Test
+    @Config(sdk = [35])
     fun inlineAudioWallpaperTintAndBlurApplyOnceAndKeepThePlayGlyphSharp() {
         val opacity = mutableStateOf(100)
         val blur = mutableStateOf(0)
@@ -3210,6 +3294,7 @@ class MessageBubbleFooterUiTest {
         effectsEnabled: Boolean = true,
         readableBacking: Boolean = false,
         viewportHeight: Int = 260,
+        content: (@Composable () -> Unit)? = null,
     ) {
         MotdTheme(
             dynamicColor = false,
@@ -3258,6 +3343,7 @@ class MessageBubbleFooterUiTest {
                             },
                     ) {
                         Spacer(Modifier.height(80.dp))
+                        content?.invoke()
                         if (showMessage) {
                             MessageBubble(
                                 sender = "alice",

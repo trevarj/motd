@@ -2464,6 +2464,12 @@
     <string name="settings_message_spacing_compact">Tiiviit</string>
     <string name="settings_message_spacing_default">1× väli</string>
     <string name="settings_message_spacing_relaxed">Väljät</string>
+    <string name="settings_event_pill_style">Tapahtumamerkit</string>
+    <string name="settings_event_pill_small_capsule">Pieni kapseli</string>
+    <string name="settings_event_pill_small_capsule_desc">Keskitä pienet merkit tiiviissä ja väljässä asettelussa.</string>
+    <string name="settings_event_pill_match_layout">Mukauta asetteluun</string>
+    <string name="settings_event_pill_match_layout_desc">Tasaa tekstin kanssa tiiviissä asettelussa. Keskitä väljässä asettelussa.</string>
+    <string name="settings_event_pill_card_note">Kaksirivisessä asettelussa läsnäolomuutokset näkyvät aina koko leveydelle ulottuvissa korteissa.</string>
     <string name="settings_bubble_corners">Viestikuplan muoto</string>
     <string name="settings_bubble_corner_rounded">Pyöristetty</string>
     <string name="settings_bubble_corner_subtle">Hieman pyöristetty</string>

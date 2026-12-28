@@ -2465,6 +2465,12 @@
     <string name="settings_message_spacing_compact">فشرده</string>
     <string name="settings_message_spacing_default">فاصلهٔ ۱×</string>
     <string name="settings_message_spacing_relaxed">باز</string>
+    <string name="settings_event_pill_style">نشان‌های رویداد</string>
+    <string name="settings_event_pill_small_capsule">کپسول کوچک</string>
+    <string name="settings_event_pill_small_capsule_desc">نشان‌های کوچک را در چیدمان‌های فشرده و راحت در وسط نمایش دهید.</string>
+    <string name="settings_event_pill_match_layout">هماهنگ با چیدمان</string>
+    <string name="settings_event_pill_match_layout_desc">در چیدمان فشرده با متن تراز کنید و در چیدمان راحت در وسط نمایش دهید.</string>
+    <string name="settings_event_pill_card_note">در چیدمان دوخطی تغییرات وضعیت حضور همیشه در کارت‌های تمام‌عرض نمایش داده می‌شوند.</string>
     <string name="settings_bubble_corners">شکل حباب پیام</string>
     <string name="settings_bubble_corner_rounded">گرد</string>
     <string name="settings_bubble_corner_subtle">کمی گرد</string>

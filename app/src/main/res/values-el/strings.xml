@@ -2465,6 +2465,12 @@
     <string name="settings_message_spacing_compact">Μικρή</string>
     <string name="settings_message_spacing_default">Απόσταση 1×</string>
     <string name="settings_message_spacing_relaxed">Μεγάλη</string>
+    <string name="settings_event_pill_style">Ετικέτες συμβάντων</string>
+    <string name="settings_event_pill_small_capsule">Μικρή κάψουλα</string>
+    <string name="settings_event_pill_small_capsule_desc">Μικρές ετικέτες στο κέντρο στις διατάξεις «Συμπαγής» και «Ευρύχωρη».</string>
+    <string name="settings_event_pill_match_layout">Προσαρμογή στη διάταξη</string>
+    <string name="settings_event_pill_match_layout_desc">Στοίχιση με το κείμενο στη «Συμπαγή» και κεντράρισμα στην «Ευρύχωρη».</string>
+    <string name="settings_event_pill_card_note">Στη διάταξη «Δύο γραμμών», οι αλλαγές παρουσίας εμφανίζονται πάντα σε κάρτες πλήρους πλάτους.</string>
     <string name="settings_bubble_corners">Σχήμα φυσαλίδων μηνυμάτων</string>
     <string name="settings_bubble_corner_rounded">Στρογγυλεμένες</string>
     <string name="settings_bubble_corner_subtle">Ελαφρώς στρογγυλεμένες</string>

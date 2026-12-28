@@ -2554,6 +2554,12 @@
     <string name="settings_message_spacing_compact">Úzke</string>
     <string name="settings_message_spacing_default">Rozostup 1×</string>
     <string name="settings_message_spacing_relaxed">Široké</string>
+    <string name="settings_event_pill_style">Štítky udalostí</string>
+    <string name="settings_event_pill_small_capsule">Malá kapsula</string>
+    <string name="settings_event_pill_small_capsule_desc">V kompaktnom a pohodlnom rozložení zobrazovať malé štítky v strede.</string>
+    <string name="settings_event_pill_match_layout">Podľa rozloženia</string>
+    <string name="settings_event_pill_match_layout_desc">V kompaktnom rozložení zarovnať s textom, v pohodlnom na stred.</string>
+    <string name="settings_event_pill_card_note">V dvojriadkovom rozložení sa zmeny prítomnosti vždy zobrazujú na kartách po celej šírke.</string>
     <string name="settings_bubble_corners">Tvar bublín</string>
     <string name="settings_bubble_corner_rounded">Zaoblené</string>
     <string name="settings_bubble_corner_subtle">Mierne zaoblené</string>

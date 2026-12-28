@@ -593,6 +593,7 @@ internal class MotdWindow
                 emojiSequenceCatalog = emojiSequenceCatalog,
                 timestampConfig = TimestampConfig(appearance.showTimestamps, appearance.timeFormat, appearance.customTimeFormatPattern),
                 messageSpacing = appearance.messageSpacing,
+                eventPillStyle = appearance.eventPillStyle,
                 bubbleCornerStyle = appearance.bubbleCornerStyle,
                 twoLineMessageBorders = appearance.twoLineMessageBorders,
                 inputCornerStyle = appearance.inputCornerStyle,

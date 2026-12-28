@@ -2419,6 +2419,12 @@
     <string name="settings_message_spacing_compact">กะทัดรัด</string>
     <string name="settings_message_spacing_default">ระยะห่าง 1×</string>
     <string name="settings_message_spacing_relaxed">โปร่ง</string>
+    <string name="settings_event_pill_style">ป้ายเหตุการณ์</string>
+    <string name="settings_event_pill_small_capsule">แคปซูลเล็ก</string>
+    <string name="settings_event_pill_small_capsule_desc">แสดงป้ายขนาดเล็กตรงกลางในแบบกะทัดรัดและสบายตา</string>
+    <string name="settings_event_pill_match_layout">ปรับตามเลย์เอาต์</string>
+    <string name="settings_event_pill_match_layout_desc">จัดให้ตรงกับข้อความในแบบกะทัดรัด และจัดกึ่งกลางในแบบสบายตา</string>
+    <string name="settings_event_pill_card_note">แบบสองบรรทัดจะแสดงการเปลี่ยนสถานะเป็นการ์ดเต็มความกว้างเสมอ</string>
     <string name="settings_bubble_corners">รูปทรงกรอบข้อความ</string>
     <string name="settings_bubble_corner_rounded">มุมมน</string>
     <string name="settings_bubble_corner_subtle">มนเล็กน้อย</string>

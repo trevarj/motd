@@ -2510,6 +2510,12 @@
     <string name="settings_message_spacing_compact">Мали</string>
     <string name="settings_message_spacing_default">Размак 1×</string>
     <string name="settings_message_spacing_relaxed">Велики</string>
+    <string name="settings_event_pill_style">Ознаке догађаја</string>
+    <string name="settings_event_pill_small_capsule">Мала капсула</string>
+    <string name="settings_event_pill_small_capsule_desc">Прикажи мале ознаке на средини у распоредима „Збијено“ и „Пространо“.</string>
+    <string name="settings_event_pill_match_layout">Прилагоди распореду</string>
+    <string name="settings_event_pill_match_layout_desc">У распореду „Збијено“ поравнај са текстом, а у распореду „Пространо“ центрирај.</string>
+    <string name="settings_event_pill_card_note">У распореду „Дворедно“ промене присутности се увек приказују на картицама пуне ширине.</string>
     <string name="settings_bubble_corners">Облик облачића</string>
     <string name="settings_bubble_corner_rounded">Заобљен</string>
     <string name="settings_bubble_corner_subtle">Благо заобљен</string>

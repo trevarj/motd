@@ -294,6 +294,7 @@ private val STATIC_SEARCH_SPECS =
         spec(R.string.settings_surface_effects, R.string.settings_surface_effects_desc, R.string.settings_search_keywords_surface_effects, SettingsSearchPage.APPEARANCE, SettingsTarget.SURFACE_EFFECTS),
         spec(R.string.settings_time_format, R.string.settings_time_format_custom_help, R.string.settings_search_keywords_time_format, SettingsSearchPage.APPEARANCE, SettingsTarget.TIME_FORMAT),
         spec(R.string.settings_message_spacing, R.string.settings_appearance_messages_section, R.string.settings_search_keywords_message_spacing, SettingsSearchPage.APPEARANCE, SettingsTarget.MESSAGE_SPACING),
+        spec(R.string.settings_event_pill_style, R.string.settings_appearance_messages_section, R.string.settings_search_keywords_presence, SettingsSearchPage.APPEARANCE, SettingsTarget.EVENT_PILL_STYLE),
         spec(R.string.settings_bubble_corners, R.string.settings_bubble_corners_desc, R.string.settings_search_keywords_bubble_corners, SettingsSearchPage.APPEARANCE, SettingsTarget.BUBBLE_CORNERS),
         spec(R.string.settings_bubble_colors, R.string.settings_bubble_colors_desc, R.string.settings_search_keywords_bubble_colors, SettingsSearchPage.APPEARANCE, SettingsTarget.BUBBLE_COLORS),
         spec(R.string.settings_wallpaper, R.string.settings_appearance_summary, R.string.settings_search_keywords_wallpaper, SettingsSearchPage.APPEARANCE, SettingsTarget.WALLPAPER, "svg"),

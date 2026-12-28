@@ -2464,6 +2464,12 @@
     <string name="settings_message_spacing_compact">Compact</string>
     <string name="settings_message_spacing_default">1× afstand</string>
     <string name="settings_message_spacing_relaxed">Ruim</string>
+    <string name="settings_event_pill_style">Gebeurtenislabels</string>
+    <string name="settings_event_pill_small_capsule">Kleine capsule</string>
+    <string name="settings_event_pill_small_capsule_desc">Centreer kleine labels in Compact en Ruim.</string>
+    <string name="settings_event_pill_match_layout">Aanpassen aan indeling</string>
+    <string name="settings_event_pill_match_layout_desc">Lijn uit met de tekst in Compact. Centreer in Ruim.</string>
+    <string name="settings_event_pill_card_note">In Twee regels staan aanwezigheidswijzigingen altijd op kaarten over de volle breedte.</string>
     <string name="settings_bubble_corners">Vorm van berichtballonnen</string>
     <string name="settings_bubble_corner_rounded">Afgerond</string>
     <string name="settings_bubble_corner_subtle">Licht afgerond</string>

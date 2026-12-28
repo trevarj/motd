@@ -102,6 +102,7 @@ import io.github.trevarj.motd.data.history.TimelineSeam
 import io.github.trevarj.motd.data.prefs.*
 import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
+import io.github.trevarj.motd.data.prefs.EventPillStyle
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.MessageSpacing
@@ -1821,11 +1822,207 @@ class MessageTimelineUiTest {
     }
 
     @Test
-    fun reversingEventExpansionKeepsOneSummaryAnchoredAndRetiresLineActions() {
+    fun presenceCapsulesFollowEffectiveLayoutWithoutShrinkingTargets() {
+        val join = message(1002, 300, MessageKind.JOIN, "mina joined")
+        val part = message(1001, 200, MessageKind.PART, "leah left")
+        val away = message(1004, 500, MessageKind.AWAY, "ari is away")
+        val neighbor = message(1003, 400, MessageKind.PRIVMSG, "hello")
+        var density by mutableStateOf(LayoutDensity.COMPACT)
+        var style by mutableStateOf(EventPillStyle.SMALL_CAPSULE)
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        var spacing by mutableStateOf(MessageSpacing.DEFAULT)
+        var held: MessageEntity? = null
+        render(
+            flowOf(PagingData.from(listOf(away, neighbor, join, part))),
+            layoutDensity = { density },
+            eventPillStyle = { style },
+            layoutDirection = { direction },
+            messageSpacing = { spacing },
+            onLongPress = { held = it },
+        )
+
+        fun px(dp: Int) = with(compose.density) { dp.dp.toPx() }
+
+        fun checkCapsules(
+            singleHeight: Int,
+            start: Int?,
+        ) {
+            val single = bounds("chat_presence_single")
+            val group = bounds("chat_presence_group")
+            val target = bounds("chat_system_summary")
+            val row =
+                compose
+                    .onNode(hasTestTag("chat_system_pill") and hasAnyDescendant(hasTestTag("chat_presence_single")), useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+            val neighborBounds = bounds(messageTag(neighbor.id))
+            assertEquals(px(48), row.height, 1f)
+            assertEquals(px(singleHeight), single.height, 1f)
+            assertEquals(px(singleHeight + 4), group.height, 1f)
+            assertEquals(px(48), target.height, 1f)
+            assertTrue(group.width < target.width)
+            assertTrue(target.bottom <= neighborBounds.top)
+            assertTrue(neighborBounds.bottom <= row.top)
+            for (paint in listOf(single, group)) {
+                when {
+                    start == null -> assertEquals(row.center.x, paint.center.x, 1f)
+                    direction == LayoutDirection.Rtl -> assertEquals(row.right - px(start), paint.right, 1f)
+                    else -> assertEquals(row.left + px(start), paint.left, 1f)
+                }
+            }
+        }
+
+        for (layout in listOf(LayoutDensity.COMPACT, LayoutDensity.COMFORTABLE)) {
+            compose.runOnIdle {
+                density = layout
+                style = EventPillStyle.SMALL_CAPSULE
+            }
+            checkCapsules(24, null)
+            compose.runOnIdle { style = EventPillStyle.MATCH_LAYOUT }
+            if (layout == LayoutDensity.COMPACT) checkCapsules(22, 12) else checkCapsules(26, null)
+        }
+        compose.runOnIdle {
+            density = LayoutDensity.COMPACT
+            direction = LayoutDirection.Rtl
+        }
+        checkCapsules(22, 12)
+        val summary = compose.onNodeWithTag("chat_system_summary")
+        summary.performTouchInput { click(Offset(centerX, 2.dp.toPx())) }
+        compose.onNodeWithTag("chat_system_event_${join.id}").assertIsDisplayed()
+        summary.performTouchInput { click() }
+        compose.onNodeWithTag("chat_system_event_${join.id}").assertDoesNotExist()
+        val single = compose.onNodeWithText(away.text).assertHeightIsAtLeast(48.dp)
+        single.performTouchInput { longClick(Offset(centerX, 2.dp.toPx())) }
+        compose.runOnIdle { assertEquals(away, held) }
+        val normalGap = bounds("chat_presence_single").top - bounds(messageTag(neighbor.id)).bottom
+        compose.runOnIdle { spacing = MessageSpacing.RELAXED }
+        assertTrue(bounds("chat_presence_single").top - bounds(messageTag(neighbor.id)).bottom > normalGap)
+    }
+
+    @Test
+    fun twoLinePresenceCardsIgnorePillStyleAndKeepFullWidthTargets() {
+        val join = message(1002, 300, MessageKind.JOIN, "mina joined")
+        val part = message(1001, 200, MessageKind.PART, "leah left")
+        val away = message(1004, 500, MessageKind.AWAY, "ari is away")
+        val neighbor = message(1003, 400, MessageKind.PRIVMSG, "hello")
+        var style by mutableStateOf(EventPillStyle.SMALL_CAPSULE)
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        var held: MessageEntity? = null
+        render(
+            flowOf(PagingData.from(listOf(away, neighbor, join, part))),
+            layoutDensity = { LayoutDensity.TWO_LINE },
+            eventPillStyle = { style },
+            layoutDirection = { direction },
+            onLongPress = { held = it },
+        )
+        val target = compose.onNodeWithTag("chat_system_summary")
+        val single = compose.onNodeWithText(away.text)
+        val frame = bounds("chat_presence_single_card")
+        val page = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val inset = with(compose.density) { 4.dp.toPx() }
+        for (choice in EventPillStyle.entries) {
+            compose.runOnIdle {
+                style = choice
+                direction = if (choice == EventPillStyle.MATCH_LAYOUT) LayoutDirection.Rtl else LayoutDirection.Ltr
+            }
+            assertEquals(frame, bounds("chat_presence_single_card"))
+            for ((paint, action) in listOf(frame to single, bounds("chat_presence_group_card") to target)) {
+                val hit = action.assertHeightIsAtLeast(48.dp).fetchSemanticsNode().boundsInRoot
+                assertEquals(page.left + inset, paint.left, 1f)
+                assertEquals(page.right - inset, paint.right, 1f)
+                assertEquals(with(compose.density) { 40.dp.toPx() }, paint.height, 1f)
+                assertEquals(hit.width, paint.width, 1f)
+                assertEquals(hit.top + inset, paint.top, 1f)
+                assertEquals(hit.bottom - inset, paint.bottom, 1f)
+            }
+            val label = compose.onNodeWithText(away.text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val start = if (direction == LayoutDirection.Rtl) frame.right - label.right else label.left - frame.left
+            assertEquals(with(compose.density) { 12.dp.toPx() }, start, 1f)
+        }
+        single.performTouchInput { longClick(Offset(centerX, 2.dp.toPx())) }
+        compose.runOnIdle {
+            assertEquals(away, held)
+            held = null
+        }
+        target.performTouchInput { click(Offset(3.dp.toPx(), 2.dp.toPx())) }
+        val card = bounds("chat_presence_group_card")
+        val first = bounds("chat_system_event_${part.id}")
+        val last = bounds("chat_system_event_${join.id}")
+        val summary = target.assertHeightIsAtLeast(48.dp).fetchSemanticsNode().boundsInRoot
+        assertEquals(card.top, first.top, 1f)
+        assertEquals(first.bottom, last.top, 1f)
+        assertEquals(last.bottom, summary.top, with(compose.density) { 2.dp.toPx() })
+        for (row in listOf(first, last)) {
+            assertEquals(card.left, row.left, 1f)
+            assertEquals(card.right, row.right, 1f)
+            assertTrue(with(compose.density) { row.height in (28.dp.toPx() - 1f)..(32.dp.toPx() + 1f) })
+        }
+        compose.onRoot().performTouchInput { longClick(Offset(first.center.x, first.top - 2.dp.toPx())) }
+        compose.runOnIdle { assertEquals(null, held) }
+        compose.onNodeWithTag("chat_system_event_${part.id}").performTouchInput { longClick(Offset(3.dp.toPx(), height - 2.dp.toPx())) }
+        compose.runOnIdle { assertEquals(part, held) }
+        val line = compose.onNodeWithTag("chat_system_event_${join.id}")
+        line.performTouchInput { longClick(Offset(width - 3.dp.toPx(), 2.dp.toPx())) }
+        compose.runOnIdle { assertEquals(join, held) }
+        line.performTouchInput { click(Offset(3.dp.toPx(), centerY)) }
+        line.assertDoesNotExist()
+        target.performClick()
+        target.performTouchInput { click(Offset(width - 3.dp.toPx(), centerY)) }
+        line.assertDoesNotExist()
+    }
+
+    @Test
+    fun largePresenceTextGrowsItsPaintAndPressTarget() {
+        val away = message(1001, 100, MessageKind.AWAY, "ari is away\nback after lunch\nat the usual time")
+        val pages = MutableStateFlow(PagingData.from(listOf(away)))
+        var density by mutableStateOf(LayoutDensity.COMPACT)
+        render(
+            pages,
+            layoutDensity = { density },
+            eventPillStyle = { EventPillStyle.MATCH_LAYOUT },
+            fontScale = 1.8f,
+            paneWidth = 200.dp,
+        )
+        for (layout in LayoutDensity.entries) {
+            compose.runOnIdle { density = layout }
+            val target = compose.onNodeWithText(away.text).fetchSemanticsNode().boundsInRoot
+            val paint = bounds(if (layout == LayoutDensity.TWO_LINE) "chat_presence_single_card" else "chat_presence_single")
+            assertTrue(paint.height > with(compose.density) { 48.dp.toPx() })
+            assertTrue(target.top <= paint.top && target.bottom >= paint.bottom)
+            val layouts = mutableListOf<TextLayoutResult>()
+            val label = compose.onNodeWithText(away.text, useUnmergedTree = true)
+            label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertFalse(layouts.single().hasVisualOverflow)
+            val text = label.fetchSemanticsNode().boundsInRoot
+            assertTrue(text.top >= paint.top && text.bottom <= paint.bottom)
+            assertTrue(layouts.single().size.height <= text.height + 1f)
+        }
+        val join = message(1002, 200, MessageKind.JOIN, "mina joined")
+        compose.runOnIdle {
+            density = LayoutDensity.TWO_LINE
+            pages.value = PagingData.from(listOf(join, away))
+        }
+        compose.onNodeWithTag("chat_system_summary").performClick()
+        val detail = bounds("chat_system_event_${away.id}")
+        val label = compose.onNodeWithText(away.text, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertFalse(layouts.single().hasVisualOverflow)
+        assertTrue(detail.height >= layouts.single().size.height + with(compose.density) { 8.dp.toPx() } - 1f)
+        assertTrue(detail.bottom <= bounds("chat_system_event_${join.id}").top)
+    }
+
+    @Test
+    fun reversingEventExpansionKeepsOneSummaryAnchoredAndRetiresLineActions() = checkEventReversal(LayoutDensity.COMFORTABLE)
+
+    @Test
+    fun reversingTwoLineCardKeepsOneSummaryAnchoredAndRetiresLineActions() = checkEventReversal(LayoutDensity.TWO_LINE)
+
+    private fun checkEventReversal(layout: LayoutDensity) {
         val neighbor = message(1003, 400, MessageKind.PRIVMSG, "newer neighbor")
         val join = message(1002, 300, MessageKind.JOIN, "mina joined")
         val part = message(1001, 200, MessageKind.PART, "leah left")
-        render(flowOf(PagingData.from(listOf(neighbor, join, part))))
+        render(flowOf(PagingData.from(listOf(neighbor, join, part))), layoutDensity = { layout })
         val summary = compose.onNodeWithTag("chat_system_summary")
         val line = compose.onNodeWithTag("chat_system_event_${join.id}")
         val anchor = summary.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -1841,7 +2038,22 @@ class MessageTimelineUiTest {
 
         summary.performClick()
         compose.mainClock.advanceTimeBy(80)
-        val opening = bounds("chat_system_pill").height
+        if (layout == LayoutDensity.TWO_LINE) {
+            val slot = bounds("chat_system_pill")
+            compose.onRoot().performTouchInput { click(Offset(slot.center.x, slot.top + 2.dp.toPx())) }
+            compose.mainClock.advanceTimeByFrame()
+            val expanded = RuntimeEnvironment.getApplication().getString(R.string.system_event_expanded)
+            assertEquals(expanded, summary.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        }
+        val openingSlot = bounds("chat_system_pill")
+        val opening = openingSlot.height
+        compose
+            .onAllNodesWithTag("chat_system_event_${part.id}", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .forEach { node ->
+                val revealed = node.boundsInRoot
+                assertTrue(revealed.height == 0f || revealed.top >= openingSlot.top)
+            }
         checkAnchor()
         summary.performClick()
         compose.mainClock.advanceTimeBy(64)
@@ -2054,7 +2266,13 @@ class MessageTimelineUiTest {
 
     @Test
     @Config(sdk = [26], qualifiers = "w411dp-h891dp")
-    fun externalTranslationGroupedSystemAppearsOnlyBelowExpandedExactLineAcrossPaging() {
+    fun externalTranslationGroupedSystemAppearsOnlyBelowExpandedExactLineAcrossPaging() = checkGroupedTranslation(LayoutDensity.COMFORTABLE)
+
+    @Test
+    @Config(sdk = [26], qualifiers = "w411dp-h891dp")
+    fun twoLineCardTranslationBelongsOnlyToTheExpandedSourceLine() = checkGroupedTranslation(LayoutDensity.TWO_LINE)
+
+    private fun checkGroupedTranslation(layout: LayoutDensity) {
         val newer = message(1002, 300, MessageKind.JOIN, "duplicate")
         val source = message(1001, 200, MessageKind.PART, "duplicate")
         val older = message((900L until source.id).last { !isSystemRunChunkBoundary(it) }, 100, MessageKind.QUIT, "older")
@@ -2063,6 +2281,7 @@ class MessageTimelineUiTest {
         var holds = 0
         render(
             pages,
+            layoutDensity = { layout },
             externalTranslations = { translations },
             onDismissExternalTranslation = { translations = translations - it },
             onLongPress = { holds++ },
@@ -2077,6 +2296,7 @@ class MessageTimelineUiTest {
         val resultText = compose.onNodeWithText("Exact older line translation", useUnmergedTree = true)
         assertNoSourceActions(resultText.fetchSemanticsNode())
         resultText.performTouchInput { longClick() }
+        compose.onNodeWithTag("message_translation_1001", useUnmergedTree = true).performTouchInput { longClick(Offset(centerX, 2.dp.toPx())) }
         compose.runOnIdle { assertEquals(0, holds) }
         compose.onNodeWithTag("message_translation_1002").assertDoesNotExist()
         compose.runOnIdle { pages.value = PagingData.from(listOf(newer, source, older)) }
@@ -2540,6 +2760,7 @@ class MessageTimelineUiTest {
         avatarStyle: () -> AvatarStyle = { AvatarStyle.IRC_SPRITE },
         bubbleCornerStyle: () -> BubbleCornerStyle = { BubbleCornerStyle.ROUNDED },
         messageSpacing: () -> MessageSpacing = { MessageSpacing.DEFAULT },
+        eventPillStyle: () -> EventPillStyle = { EventPillStyle.SMALL_CAPSULE },
         paneWidth: Dp? = null,
         onReply: (MessageEntity) -> Unit = {},
         layoutDirection: () -> LayoutDirection = { LayoutDirection.Ltr },
@@ -2593,6 +2814,7 @@ class MessageTimelineUiTest {
                     avatarStyle = avatarStyle(),
                     bubbleCornerStyle = bubbleCornerStyle(),
                     messageSpacing = messageSpacing(),
+                    eventPillStyle = eventPillStyle(),
                 ) {
                     val collected = pages.collectAsLazyPagingItems(context = Dispatchers.Unconfined)
                     val timelineState = listState ?: rememberLazyListState()

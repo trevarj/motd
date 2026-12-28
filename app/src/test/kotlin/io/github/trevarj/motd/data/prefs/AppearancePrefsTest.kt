@@ -200,6 +200,7 @@ class AppearancePrefsTest {
             prefs.setShowTimestamps(false)
             prefs.setTimeFormat(TimeFormat.H24)
             prefs.setMessageSpacing(MessageSpacing.RELAXED)
+            prefs.setEventPillStyle(EventPillStyle.MATCH_LAYOUT)
             prefs.setBubbleCornerStyle(BubbleCornerStyle.SQUARE)
             prefs.setLauncherIcon(LauncherIcon.GRUVBOX)
             prefs.setSplashScreenAnimation(SplashScreenAnimation.TRAVELING_PULSE)
@@ -209,6 +210,7 @@ class AppearancePrefsTest {
             assertEquals(false, config.showTimestamps)
             assertEquals(TimeFormat.H24, config.timeFormat)
             assertEquals(MessageSpacing.RELAXED, config.messageSpacing)
+            assertEquals(EventPillStyle.MATCH_LAYOUT, config.eventPillStyle)
             assertEquals(BubbleCornerStyle.SQUARE, config.bubbleCornerStyle)
             assertEquals(LauncherIcon.GRUVBOX, config.launcherIcon)
             assertEquals(SplashScreenAnimation.TRAVELING_PULSE, config.splashScreenAnimation)
@@ -616,6 +618,7 @@ class AppearancePrefsTest {
                 it[stringPreferencesKey("font_choice_v1")] = "not-a-font"
                 it[stringPreferencesKey("time_format_v1")] = "not-a-format"
                 it[stringPreferencesKey("message_spacing_v1")] = "not-a-spacing"
+                it[stringPreferencesKey("event_pill_style_v1")] = "unknown-style"
                 it[stringPreferencesKey("bubble_corner_style_v1")] = "not-a-style"
                 it[stringPreferencesKey("launcher_icon_v1")] = "not-an-icon"
                 it[stringPreferencesKey("splash_screen_animation_v1")] = "not-an-animation"
@@ -625,6 +628,7 @@ class AppearancePrefsTest {
             assertEquals(FontChoice.SYSTEM, config.fontChoice)
             assertEquals(TimeFormat.AUTO, config.timeFormat)
             assertEquals(MessageSpacing.DEFAULT, config.messageSpacing)
+            assertEquals(EventPillStyle.SMALL_CAPSULE, config.eventPillStyle)
             assertEquals(BubbleCornerStyle.ROUNDED, config.bubbleCornerStyle)
             assertEquals(LauncherIcon.MONO, config.launcherIcon)
             assertEquals(SplashScreenAnimation.EDGE_TRACE, config.splashScreenAnimation)

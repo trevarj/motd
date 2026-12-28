@@ -2645,6 +2645,12 @@
     <string name="settings_message_spacing_compact">متقارب</string>
     <string name="settings_message_spacing_default">تباعد 1×</string>
     <string name="settings_message_spacing_relaxed">متباعد</string>
+    <string name="settings_event_pill_style">شارات الأحداث</string>
+    <string name="settings_event_pill_small_capsule">كبسولة صغيرة</string>
+    <string name="settings_event_pill_small_capsule_desc">إبقاء الشارات صغيرة وفي الوسط في «مضغوط» و«مريح».</string>
+    <string name="settings_event_pill_match_layout">مطابقة التخطيط</string>
+    <string name="settings_event_pill_match_layout_desc">محاذاة الشارات مع النص في «مضغوط» وتوسيطها في «مريح».</string>
+    <string name="settings_event_pill_card_note">يعرض تخطيط «سطران» تغيّرات الحضور دائمًا في بطاقات بعرض الشاشة.</string>
     <string name="settings_bubble_corners">شكل الفقاعات</string>
     <string name="settings_bubble_corner_rounded">بزوايا مستديرة</string>
     <string name="settings_bubble_corner_subtle">بزوايا مستديرة قليلًا</string>

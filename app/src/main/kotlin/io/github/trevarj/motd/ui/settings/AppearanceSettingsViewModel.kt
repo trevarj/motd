@@ -16,6 +16,7 @@ import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.data.prefs.EventPillStyle
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.FontChoice
 import io.github.trevarj.motd.data.prefs.LauncherIcon
@@ -288,6 +289,8 @@ class AppearanceSettingsViewModel
         fun setCustomTimeFormatPattern(value: String) = launch { appearancePrefs.setCustomTimeFormatPattern(value) }
 
         fun setMessageSpacing(value: MessageSpacing) = launch { appearancePrefs.setMessageSpacing(value) }
+
+        fun setEventPillStyle(value: EventPillStyle) = launch { appearancePrefs.setEventPillStyle(value) }
 
         fun setBubbleCornerStyle(value: BubbleCornerStyle) = launch { appearancePrefs.setBubbleCornerStyle(value) }
 

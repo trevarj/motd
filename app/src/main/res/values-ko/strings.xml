@@ -2419,6 +2419,12 @@
     <string name="settings_message_spacing_compact">좁게</string>
     <string name="settings_message_spacing_default">1× 간격</string>
     <string name="settings_message_spacing_relaxed">넓게</string>
+    <string name="settings_event_pill_style">이벤트 배지</string>
+    <string name="settings_event_pill_small_capsule">작은 캡슐</string>
+    <string name="settings_event_pill_small_capsule_desc">‘간결하게’와 ‘여유롭게’에서 작은 배지를 가운데에 표시합니다.</string>
+    <string name="settings_event_pill_match_layout">레이아웃에 맞추기</string>
+    <string name="settings_event_pill_match_layout_desc">‘간결하게’에서는 본문에 맞추고 ‘여유롭게’에서는 가운데에 표시합니다.</string>
+    <string name="settings_event_pill_card_note">‘두 줄’에서는 사용자 상태 변경을 항상 전체 너비 카드로 표시합니다.</string>
     <string name="settings_bubble_corners">말풍선 모양</string>
     <string name="settings_bubble_corner_rounded">둥글게</string>
     <string name="settings_bubble_corner_subtle">살짝 둥글게</string>

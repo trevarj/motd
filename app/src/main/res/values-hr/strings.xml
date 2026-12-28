@@ -2509,6 +2509,12 @@
     <string name="settings_message_spacing_compact">Zbijeno</string>
     <string name="settings_message_spacing_default">Razmak 1×</string>
     <string name="settings_message_spacing_relaxed">Prozračno</string>
+    <string name="settings_event_pill_style">Oznake događaja</string>
+    <string name="settings_event_pill_small_capsule">Mala kapsula</string>
+    <string name="settings_event_pill_small_capsule_desc">Centriraj male oznake u sažetom i prostranom rasporedu.</string>
+    <string name="settings_event_pill_match_layout">Prilagodi rasporedu</string>
+    <string name="settings_event_pill_match_layout_desc">U sažetom rasporedu poravnaj s tekstom, a u prostranom postavi u sredinu.</string>
+    <string name="settings_event_pill_card_note">U dvorednom rasporedu promjene prisutnosti uvijek se prikazuju na karticama pune širine.</string>
     <string name="settings_bubble_corners">Oblik oblačića</string>
     <string name="settings_bubble_corner_rounded">Zaobljeni</string>
     <string name="settings_bubble_corner_subtle">Blago zaobljeni</string>

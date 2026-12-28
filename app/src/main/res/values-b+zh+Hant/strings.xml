@@ -2419,6 +2419,12 @@
     <string name="settings_message_spacing_compact">緊湊</string>
     <string name="settings_message_spacing_default">1 倍間距</string>
     <string name="settings_message_spacing_relaxed">寬鬆</string>
+    <string name="settings_event_pill_style">事件標籤</string>
+    <string name="settings_event_pill_small_capsule">小膠囊</string>
+    <string name="settings_event_pill_small_capsule_desc">在精簡和舒適版面中置中顯示小標籤。</string>
+    <string name="settings_event_pill_match_layout">配合版面</string>
+    <string name="settings_event_pill_match_layout_desc">在精簡版面中與內文對齊，在舒適版面中置中顯示。</string>
+    <string name="settings_event_pill_card_note">雙行版面一律以全寬卡片顯示上線狀態變更。</string>
     <string name="settings_bubble_corners">訊息泡泡形狀</string>
     <string name="settings_bubble_corner_rounded">圓角</string>
     <string name="settings_bubble_corner_subtle">微圓角</string>

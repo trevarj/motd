@@ -2465,6 +2465,12 @@
     <string name="settings_message_spacing_compact">کم فاصلہ</string>
     <string name="settings_message_spacing_default">1× فاصلہ</string>
     <string name="settings_message_spacing_relaxed">زیادہ فاصلہ</string>
+    <string name="settings_event_pill_style">واقعات کے بیج</string>
+    <string name="settings_event_pill_small_capsule">چھوٹا کیپسول</string>
+    <string name="settings_event_pill_small_capsule_desc">مختصر اور کشادہ لے آؤٹس میں چھوٹے بیج درمیان میں دکھائیں۔</string>
+    <string name="settings_event_pill_match_layout">لے آؤٹ کے مطابق</string>
+    <string name="settings_event_pill_match_layout_desc">مختصر لے آؤٹ میں متن کے ساتھ سیدھ میں رکھیں۔ کشادہ لے آؤٹ میں درمیان میں دکھائیں۔</string>
+    <string name="settings_event_pill_card_note">دو سطری لے آؤٹ میں موجودگی کی تبدیلیاں ہمیشہ پوری چوڑائی والے کارڈز میں دکھائی دیتی ہیں۔</string>
     <string name="settings_bubble_corners">پیغام کے بلبلے کی شکل</string>
     <string name="settings_bubble_corner_rounded">گول کونے</string>
     <string name="settings_bubble_corner_subtle">ہلکے گول کونے</string>

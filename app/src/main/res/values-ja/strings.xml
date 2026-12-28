@@ -2419,6 +2419,12 @@
     <string name="settings_message_spacing_compact">コンパクト</string>
     <string name="settings_message_spacing_default">標準（1 倍）</string>
     <string name="settings_message_spacing_relaxed">広め</string>
+    <string name="settings_event_pill_style">イベントのラベル</string>
+    <string name="settings_event_pill_small_capsule">小さなカプセル</string>
+    <string name="settings_event_pill_small_capsule_desc">「コンパクト」と「ゆったり」で小さなラベルを中央に表示します。</string>
+    <string name="settings_event_pill_match_layout">レイアウトに合わせる</string>
+    <string name="settings_event_pill_match_layout_desc">「コンパクト」では本文の先頭に揃え、「ゆったり」では中央に表示します。</string>
+    <string name="settings_event_pill_card_note">「2 行」では在席状況の変化を常に横幅いっぱいのカードで表示します。</string>
     <string name="settings_bubble_corners">吹き出しの形</string>
     <string name="settings_bubble_corner_rounded">角丸</string>
     <string name="settings_bubble_corner_subtle">ゆるい角丸</string>

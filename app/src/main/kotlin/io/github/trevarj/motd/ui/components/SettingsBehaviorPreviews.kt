@@ -20,6 +20,7 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.PresenceMode
+import io.github.trevarj.motd.data.visibility.ACTOR_PRESENCE_KINDS
 import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.service.prepareReplyDelivery
@@ -81,7 +82,7 @@ internal fun PresenceExample(
             if (row.kind == MessageKind.PRIVMSG) {
                 MessageBubble(row.sender, row.text, row.serverTime, false, row.kind, true)
             } else {
-                SystemEventPill(row.text, 1, { listOf(row.text) }, row.id)
+                SystemEventPill(row.text, 1, { listOf(row.text) }, row.id, presenceEvent = row.kind in ACTOR_PRESENCE_KINDS)
             }
         }
     }

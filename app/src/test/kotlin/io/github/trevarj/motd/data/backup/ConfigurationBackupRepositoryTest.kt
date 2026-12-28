@@ -44,6 +44,7 @@ import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefsImpl
 import io.github.trevarj.motd.data.prefs.CustomWallpaperStore
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
+import io.github.trevarj.motd.data.prefs.EventPillStyle
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.FontChoice
 import io.github.trevarj.motd.data.prefs.FoolPreferences
@@ -1595,6 +1596,7 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setTimeFormat(TimeFormat.CUSTOM)
             appearancePrefs.setCustomTimeFormatPattern("yyyy-MM-dd HH:mm:ss")
             appearancePrefs.setMessageSpacing(MessageSpacing.RELAXED)
+            appearancePrefs.setEventPillStyle(EventPillStyle.MATCH_LAYOUT)
             appearancePrefs.setComposerStyle(ComposerStyle.COMPACT)
             appearancePrefs.setComposerCaretTrailEnabled(true)
             appearancePrefs.setComposerCaretTrailStyle(ComposerCaretTrailStyle.LIGHTNING)
@@ -1640,6 +1642,7 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setTimeFormat(TimeFormat.AUTO)
             appearancePrefs.setCustomTimeFormatPattern("HH:mm")
             appearancePrefs.setMessageSpacing(MessageSpacing.DEFAULT)
+            appearancePrefs.setEventPillStyle(EventPillStyle.SMALL_CAPSULE)
             appearancePrefs.setComposerStyle(ComposerStyle.COMFORTABLE)
             appearancePrefs.setComposerCaretTrailEnabled(false)
             appearancePrefs.setComposerCaretTrailStyle(ComposerCaretTrailStyle.CLASSIC)
@@ -1674,6 +1677,7 @@ class ConfigurationBackupRepositoryTest {
             assertEquals(TimeFormat.CUSTOM, config.timeFormat)
             assertEquals("yyyy-MM-dd HH:mm:ss", config.customTimeFormatPattern)
             assertEquals(MessageSpacing.RELAXED, config.messageSpacing)
+            assertEquals(EventPillStyle.MATCH_LAYOUT, config.eventPillStyle)
             assertEquals(ComposerStyle.COMPACT, config.composerStyle)
             assertEquals(true, config.composerCaretTrailEnabled)
             assertEquals(ComposerCaretTrailStyle.LIGHTNING, config.composerCaretTrailStyle)

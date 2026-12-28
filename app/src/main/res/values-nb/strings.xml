@@ -2464,6 +2464,12 @@
     <string name="settings_message_spacing_compact">Kompakt</string>
     <string name="settings_message_spacing_default">1× avstand</string>
     <string name="settings_message_spacing_relaxed">Luftig</string>
+    <string name="settings_event_pill_style">Hendelsesmerker</string>
+    <string name="settings_event_pill_small_capsule">Liten kapsel</string>
+    <string name="settings_event_pill_small_capsule_desc">Vis små merker i midten i Kompakt og Romslig.</string>
+    <string name="settings_event_pill_match_layout">Følg oppsettet</string>
+    <string name="settings_event_pill_match_layout_desc">Juster etter teksten i Kompakt. Midtstill i Romslig.</string>
+    <string name="settings_event_pill_card_note">I To linjer vises statusendringer alltid på kort i full bredde.</string>
     <string name="settings_bubble_corners">Form på meldingsbobler</string>
     <string name="settings_bubble_corner_rounded">Avrundet</string>
     <string name="settings_bubble_corner_subtle">Lett avrundet</string>

@@ -2510,6 +2510,12 @@
     <string name="settings_message_spacing_compact">צפוף</string>
     <string name="settings_message_spacing_default">ריווח 1×</string>
     <string name="settings_message_spacing_relaxed">מרווח</string>
+    <string name="settings_event_pill_style">תגי אירועים</string>
+    <string name="settings_event_pill_small_capsule">כמוסה קטנה</string>
+    <string name="settings_event_pill_small_capsule_desc">הצגת תגים קטנים במרכז בפריסות ״צפופה״ ו״מרווחת״.</string>
+    <string name="settings_event_pill_match_layout">התאמה לפריסה</string>
+    <string name="settings_event_pill_match_layout_desc">יישור לטקסט בפריסה ״צפופה״ ומרכוז בפריסה ״מרווחת״.</string>
+    <string name="settings_event_pill_card_note">בפריסה ״שתי שורות״ שינויי הנוכחות תמיד מוצגים בכרטיסים ברוחב מלא.</string>
     <string name="settings_bubble_corners">צורת בועות ההודעות</string>
     <string name="settings_bubble_corner_rounded">מעוגלת</string>
     <string name="settings_bubble_corner_subtle">מעוגלת מעט</string>

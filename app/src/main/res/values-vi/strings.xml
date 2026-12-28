@@ -2419,6 +2419,12 @@
     <string name="settings_message_spacing_compact">Gọn</string>
     <string name="settings_message_spacing_default">Khoảng cách 1×</string>
     <string name="settings_message_spacing_relaxed">Rộng rãi</string>
+    <string name="settings_event_pill_style">Nhãn sự kiện</string>
+    <string name="settings_event_pill_small_capsule">Viên nang nhỏ</string>
+    <string name="settings_event_pill_small_capsule_desc">Căn giữa các nhãn nhỏ ở bố cục Gọn và Thoáng.</string>
+    <string name="settings_event_pill_match_layout">Theo bố cục</string>
+    <string name="settings_event_pill_match_layout_desc">Căn theo văn bản ở bố cục Gọn. Căn giữa ở bố cục Thoáng.</string>
+    <string name="settings_event_pill_card_note">Ở bố cục Hai dòng, các thay đổi trạng thái hiện diện luôn được hiển thị trong thẻ rộng hết hàng.</string>
     <string name="settings_bubble_corners">Hình dạng bong bóng tin nhắn</string>
     <string name="settings_bubble_corner_rounded">Bo tròn</string>
     <string name="settings_bubble_corner_subtle">Bo nhẹ</string>

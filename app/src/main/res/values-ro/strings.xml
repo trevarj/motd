@@ -2509,6 +2509,12 @@
     <string name="settings_message_spacing_compact">Compactă</string>
     <string name="settings_message_spacing_default">Spațiere 1×</string>
     <string name="settings_message_spacing_relaxed">Aerată</string>
+    <string name="settings_event_pill_style">Etichete de evenimente</string>
+    <string name="settings_event_pill_small_capsule">Capsulă mică</string>
+    <string name="settings_event_pill_small_capsule_desc">Centrează etichetele mici în modurile Compact și Confortabil.</string>
+    <string name="settings_event_pill_match_layout">Adaptează la aspect</string>
+    <string name="settings_event_pill_match_layout_desc">Aliniază la text în modul Compact. Centrează în modul Confortabil.</string>
+    <string name="settings_event_pill_card_note">În modul Pe două rânduri, schimbările de prezență apar întotdeauna pe carduri care ocupă toată lățimea.</string>
     <string name="settings_bubble_corners">Forma bulelor de mesaj</string>
     <string name="settings_bubble_corner_rounded">Rotunjite</string>
     <string name="settings_bubble_corner_subtle">Ușor rotunjite</string>

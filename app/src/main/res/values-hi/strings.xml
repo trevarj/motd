@@ -2464,6 +2464,12 @@
     <string name="settings_message_spacing_compact">कम</string>
     <string name="settings_message_spacing_default">1× दूरी</string>
     <string name="settings_message_spacing_relaxed">ज़्यादा</string>
+    <string name="settings_event_pill_style">इवेंट बैज</string>
+    <string name="settings_event_pill_small_capsule">छोटा कैप्सूल</string>
+    <string name="settings_event_pill_small_capsule_desc">कॉम्पैक्ट और खुले लेआउट में छोटे बैज बीच में दिखाएँ।</string>
+    <string name="settings_event_pill_match_layout">लेआउट के अनुसार</string>
+    <string name="settings_event_pill_match_layout_desc">कॉम्पैक्ट में टेक्स्ट के साथ संरेखित करें। खुले लेआउट में बीच में दिखाएँ।</string>
+    <string name="settings_event_pill_card_note">दो लाइन वाले लेआउट में मौजूदगी में बदलाव हमेशा पूरी चौड़ाई वाले कार्ड में दिखते हैं।</string>
     <string name="settings_bubble_corners">संदेश बबल का आकार</string>
     <string name="settings_bubble_corner_rounded">गोल कोने</string>
     <string name="settings_bubble_corner_subtle">हल्के गोल कोने</string>

@@ -2554,6 +2554,12 @@
     <string name="settings_message_spacing_compact">Małe</string>
     <string name="settings_message_spacing_default">Odstęp 1×</string>
     <string name="settings_message_spacing_relaxed">Duże</string>
+    <string name="settings_event_pill_style">Etykiety zdarzeń</string>
+    <string name="settings_event_pill_small_capsule">Mała kapsułka</string>
+    <string name="settings_event_pill_small_capsule_desc">Wyśrodkuj małe etykiety w układzie zwartym i wygodnym.</string>
+    <string name="settings_event_pill_match_layout">Dopasuj do układu</string>
+    <string name="settings_event_pill_match_layout_desc">W układzie zwartym wyrównaj do tekstu, a w wygodnym wyśrodkuj.</string>
+    <string name="settings_event_pill_card_note">W układzie dwuwierszowym zmiany obecności są zawsze wyświetlane na kartach o pełnej szerokości.</string>
     <string name="settings_bubble_corners">Kształt dymków</string>
     <string name="settings_bubble_corner_rounded">Zaokrąglone</string>
     <string name="settings_bubble_corner_subtle">Lekko zaokrąglone</string>

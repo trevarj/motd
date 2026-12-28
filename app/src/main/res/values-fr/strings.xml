@@ -2509,6 +2509,12 @@
     <string name="settings_message_spacing_compact">Compact</string>
     <string name="settings_message_spacing_default">Espacement 1×</string>
     <string name="settings_message_spacing_relaxed">Aéré</string>
+    <string name="settings_event_pill_style">Pastilles d’événements</string>
+    <string name="settings_event_pill_small_capsule">Petite capsule</string>
+    <string name="settings_event_pill_small_capsule_desc">Centrer les petites pastilles en modes Compact et Confortable.</string>
+    <string name="settings_event_pill_match_layout">Adapter à la disposition</string>
+    <string name="settings_event_pill_match_layout_desc">Aligner sur le texte en mode Compact. Centrer en mode Confortable.</string>
+    <string name="settings_event_pill_card_note">En mode Deux lignes, les changements de présence s’affichent toujours dans des cartes de pleine largeur.</string>
     <string name="settings_bubble_corners">Forme des bulles</string>
     <string name="settings_bubble_corner_rounded">Arrondies</string>
     <string name="settings_bubble_corner_subtle">Légèrement arrondies</string>

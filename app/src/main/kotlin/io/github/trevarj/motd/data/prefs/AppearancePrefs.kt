@@ -290,6 +290,8 @@ const val DEFAULT_CUSTOM_TIME_FORMAT = "dd/MM/yyyy - HH:mm:ss"
 
 enum class MessageSpacing { COMPACT, DEFAULT, RELAXED }
 
+enum class EventPillStyle { SMALL_CAPSULE, MATCH_LAYOUT }
+
 enum class ComposerStyle { COMFORTABLE, LARGE, COMPACT }
 
 enum class BubbleCornerStyle { ROUNDED, SUBTLE, SQUARE }
@@ -457,6 +459,7 @@ data class AppearanceConfig(
     val composerCaretTrailEnabled: Boolean = false,
     val composerCaretTrailStyle: ComposerCaretTrailStyle = ComposerCaretTrailStyle.TORPEDO,
     val twoLineMessageBorders: Boolean = true,
+    val eventPillStyle: EventPillStyle = EventPillStyle.SMALL_CAPSULE,
 )
 
 interface AppearancePrefs {
@@ -502,6 +505,8 @@ interface AppearancePrefs {
     suspend fun setCustomTimeFormatPattern(pattern: String)
 
     suspend fun setMessageSpacing(spacing: MessageSpacing)
+
+    suspend fun setEventPillStyle(style: EventPillStyle)
 
     suspend fun setComposerStyle(style: ComposerStyle)
 

@@ -2465,6 +2465,12 @@
     <string name="settings_message_spacing_compact">Kompakt</string>
     <string name="settings_message_spacing_default">1× térköz</string>
     <string name="settings_message_spacing_relaxed">Tágas</string>
+    <string name="settings_event_pill_style">Eseményjelvények</string>
+    <string name="settings_event_pill_small_capsule">Kis kapszula</string>
+    <string name="settings_event_pill_small_capsule_desc">Kis jelvények középen a tömör és a kényelmes elrendezésben.</string>
+    <string name="settings_event_pill_match_layout">Igazodás az elrendezéshez</string>
+    <string name="settings_event_pill_match_layout_desc">Tömör elrendezésben a szöveghez, kényelmes elrendezésben középre igazít.</string>
+    <string name="settings_event_pill_card_note">Kétsoros elrendezésben a jelenléti állapot változásai mindig teljes szélességű kártyákon jelennek meg.</string>
     <string name="settings_bubble_corners">Üzenetbuborék alakja</string>
     <string name="settings_bubble_corner_rounded">Lekerekített</string>
     <string name="settings_bubble_corner_subtle">Enyhén lekerekített</string>

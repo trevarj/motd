@@ -2509,6 +2509,12 @@
     <string name="settings_message_spacing_compact">Compacto</string>
     <string name="settings_message_spacing_default">Espaçamento de 1×</string>
     <string name="settings_message_spacing_relaxed">Amplo</string>
+    <string name="settings_event_pill_style">Etiquetas de eventos</string>
+    <string name="settings_event_pill_small_capsule">Cápsula pequena</string>
+    <string name="settings_event_pill_small_capsule_desc">Centralize as etiquetas pequenas nos layouts Compacto e Confortável.</string>
+    <string name="settings_event_pill_match_layout">Ajustar ao layout</string>
+    <string name="settings_event_pill_match_layout_desc">Alinhe ao texto no layout Compacto. Centralize no layout Confortável.</string>
+    <string name="settings_event_pill_card_note">No layout Duas linhas, as alterações de presença sempre aparecem em cartões de largura total.</string>
     <string name="settings_bubble_corners">Forma dos balões</string>
     <string name="settings_bubble_corner_rounded">Arredondados</string>
     <string name="settings_bubble_corner_subtle">Ligeiramente arredondados</string>

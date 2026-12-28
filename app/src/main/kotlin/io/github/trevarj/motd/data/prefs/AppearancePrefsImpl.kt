@@ -51,6 +51,7 @@ private val SHOW_TIMESTAMPS = booleanPreferencesKey("show_timestamps_v1")
 private val TIME_FORMAT = stringPreferencesKey("time_format_v1")
 private val CUSTOM_TIME_FORMAT_PATTERN = stringPreferencesKey("custom_time_format_pattern_v1")
 private val MESSAGE_SPACING = stringPreferencesKey("message_spacing_v1")
+private val EVENT_PILL_STYLE = stringPreferencesKey("event_pill_style_v1")
 private val COMPOSER_STYLE = stringPreferencesKey("composer_style_v1")
 private val COMPOSER_CARET_TRAIL_ENABLED = booleanPreferencesKey("composer_caret_trail_enabled_v1")
 private val COMPOSER_CARET_TRAIL_STYLE = stringPreferencesKey("composer_caret_trail_style_v1")
@@ -355,6 +356,9 @@ class AppearancePrefsImpl
                     messageSpacing =
                         prefs[MESSAGE_SPACING]?.let { runCatching { MessageSpacing.valueOf(it) }.getOrNull() }
                             ?: MessageSpacing.DEFAULT,
+                    eventPillStyle =
+                        prefs[EVENT_PILL_STYLE]?.let { saved -> EventPillStyle.entries.find { it.name == saved } }
+                            ?: EventPillStyle.SMALL_CAPSULE,
                     composerStyle =
                         prefs[COMPOSER_STYLE]?.let { runCatching { ComposerStyle.valueOf(it) }.getOrNull() }
                             ?: ComposerStyle.COMFORTABLE,
@@ -543,6 +547,10 @@ class AppearancePrefsImpl
 
         override suspend fun setMessageSpacing(spacing: MessageSpacing) {
             store.edit { it[MESSAGE_SPACING] = spacing.name }
+        }
+
+        override suspend fun setEventPillStyle(style: EventPillStyle) {
+            store.edit { it[EVENT_PILL_STYLE] = style.name }
         }
 
         override suspend fun setComposerStyle(style: ComposerStyle) {

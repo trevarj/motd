@@ -50,7 +50,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -86,7 +85,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -151,6 +149,7 @@ import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.sync.COMMAND_RESPONSE_PAYLOAD_PREFIX
 import io.github.trevarj.motd.data.sync.InvitePayloadV1
 import io.github.trevarj.motd.data.sync.NetworkBatchPayloadV1
+import io.github.trevarj.motd.data.visibility.ACTOR_PRESENCE_KINDS
 import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.dcc.DccEndpointRisk
@@ -188,12 +187,15 @@ import io.github.trevarj.motd.ui.components.ReplyPreviewData
 import io.github.trevarj.motd.ui.components.ReplyPreviewState
 import io.github.trevarj.motd.ui.components.SwipeToReplyContainer
 import io.github.trevarj.motd.ui.components.SystemEventPill
+import io.github.trevarj.motd.ui.components.TimelineCardInset
+import io.github.trevarj.motd.ui.components.TimelineCardLabel
 import io.github.trevarj.motd.ui.components.botDisplayName
 import io.github.trevarj.motd.ui.components.dayStart
 import io.github.trevarj.motd.ui.components.linkifiedBody
 import io.github.trevarj.motd.ui.components.rememberCallLinkOpener
 import io.github.trevarj.motd.ui.components.rememberDayLabelFormatter
 import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
+import io.github.trevarj.motd.ui.components.timelineCardFrame
 import io.github.trevarj.motd.ui.components.withoutPreviewUrls
 import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.LocalSpacing
@@ -2068,6 +2070,7 @@ private fun SystemEventRun(
             onExpandedChange = { expanded -> onExpandedChange(runIds, expanded) },
             onRunningChanged = onRunningChanged,
             forceCollapsible = commandResponse,
+            presenceEvent = !commandResponse && run.all { it.kind in ACTOR_PRESENCE_KINDS },
             modifier = Modifier.testTag("chat_system_pill"),
             onLongPressLabel = stringResource(if (run.size == 1) R.string.chat_message_actions else R.string.system_event_expand),
             onLongPress =
@@ -2973,8 +2976,6 @@ internal fun FoolPlaceholder(
     }
 }
 
-private val FoolCardShape = RoundedCornerShape(8.dp)
-
 @Composable
 internal fun FoolMessageCard(
     sender: String,
@@ -2990,12 +2991,14 @@ internal fun FoolMessageCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(4.dp)
+            .padding(TimelineCardInset)
             .then(modifier)
-            .clip(FoolCardShape)
-            .border(1.dp, colors.outlineVariant, FoolCardShape),
+            .timelineCardFrame(colors.outlineVariant),
     ) {
-        Row(
+        TimelineCardLabel(
+            text = stringResource(if (expanded) R.string.chat_fool_collapse else R.string.chat_fool_hidden, sender),
+            expanded = expanded,
+            singleLine = true,
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -3003,30 +3006,13 @@ internal fun FoolMessageCard(
                     .testTag(tag)
                     .combinedClickable(role = Role.Button, onClick = onToggle, onLongClick = onToggle.takeUnless { expanded })
                     .background(colors.surfaceContainerHigh)
-                    .then(headerModifier)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                    .then(headerModifier),
         ) {
             Icon(
                 Icons.Filled.VisibilityOff,
                 contentDescription = null,
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = stringResource(if (expanded) R.string.chat_fool_collapse else R.string.chat_fool_hidden, sender),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = colors.onSurface,
-            )
-            Icon(
-                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
             )
         }
         val sizeMotion =

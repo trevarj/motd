@@ -2465,6 +2465,12 @@
     <string name="settings_message_spacing_compact">Kompakt</string>
     <string name="settings_message_spacing_default">1× aralık</string>
     <string name="settings_message_spacing_relaxed">Ferah</string>
+    <string name="settings_event_pill_style">Etkinlik rozetleri</string>
+    <string name="settings_event_pill_small_capsule">Küçük kapsül</string>
+    <string name="settings_event_pill_small_capsule_desc">Kompakt ve Rahat düzenlerde küçük rozetleri ortala.</string>
+    <string name="settings_event_pill_match_layout">Düzene uyarla</string>
+    <string name="settings_event_pill_match_layout_desc">Kompakt düzende metinle hizala. Rahat düzende ortala.</string>
+    <string name="settings_event_pill_card_note">İki satırlı düzende durum değişiklikleri her zaman tam genişlikte kartlarda gösterilir.</string>
     <string name="settings_bubble_corners">Mesaj balonu şekli</string>
     <string name="settings_bubble_corner_rounded">Yuvarlatılmış</string>
     <string name="settings_bubble_corner_subtle">Hafif yuvarlatılmış</string>

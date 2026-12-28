@@ -2555,6 +2555,12 @@
     <string name="settings_message_spacing_compact">Малый</string>
     <string name="settings_message_spacing_default">Интервал 1×</string>
     <string name="settings_message_spacing_relaxed">Большой</string>
+    <string name="settings_event_pill_style">Метки событий</string>
+    <string name="settings_event_pill_small_capsule">Маленькая капсула</string>
+    <string name="settings_event_pill_small_capsule_desc">Небольшие метки по центру в режимах «Компактный» и «Комфортный».</string>
+    <string name="settings_event_pill_match_layout">По макету</string>
+    <string name="settings_event_pill_match_layout_desc">В режиме «Компактный» выравнивать по тексту, в режиме «Комфортный» — по центру.</string>
+    <string name="settings_event_pill_card_note">В режиме «В две строки» события присутствия всегда отображаются на карточках во всю ширину.</string>
     <string name="settings_bubble_corners">Форма пузырьков сообщений</string>
     <string name="settings_bubble_corner_rounded">Скруглённые</string>
     <string name="settings_bubble_corner_subtle">Слегка скруглённые</string>

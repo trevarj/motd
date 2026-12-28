@@ -2464,6 +2464,12 @@
     <string name="settings_message_spacing_compact">Kompakt</string>
     <string name="settings_message_spacing_default">1-facher Abstand</string>
     <string name="settings_message_spacing_relaxed">Locker</string>
+    <string name="settings_event_pill_style">Ereignismarkierungen</string>
+    <string name="settings_event_pill_small_capsule">Kleine Kapsel</string>
+    <string name="settings_event_pill_small_capsule_desc">Kleine Kapseln in „Kompakt“ und „Komfortabel“ zentrieren.</string>
+    <string name="settings_event_pill_match_layout">An Layout anpassen</string>
+    <string name="settings_event_pill_match_layout_desc">In „Kompakt“ am Text ausrichten, in „Komfortabel“ zentrieren.</string>
+    <string name="settings_event_pill_card_note">„Zweizeilig“ zeigt Aktivitätsmeldungen immer als Karten über die gesamte Breite an.</string>
     <string name="settings_bubble_corners">Form der Sprechblasen</string>
     <string name="settings_bubble_corner_rounded">Abgerundet</string>
     <string name="settings_bubble_corner_subtle">Leicht abgerundet</string>

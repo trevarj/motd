@@ -98,6 +98,7 @@ import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.DEFAULT_FONT_SCALE_PERCENT
+import io.github.trevarj.motd.data.prefs.EventPillStyle
 import io.github.trevarj.motd.data.prefs.FONT_SCALE_STEP_PERCENT
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.FontChoice
@@ -238,6 +239,7 @@ fun AppearanceSettingsScreen(
         onTimeFormat = viewModel::setTimeFormat,
         onCustomTimeFormatPattern = viewModel::setCustomTimeFormatPattern,
         onMessageSpacing = viewModel::setMessageSpacing,
+        onEventPillStyle = viewModel::setEventPillStyle,
         onBubbleCornerStyle = viewModel::setBubbleCornerStyle,
         onChatShadowsEnabled = viewModel::setChatShadowsEnabled,
         onNicknameBackgroundsEnabled = viewModel::setNicknameBackgroundsEnabled,
@@ -289,6 +291,7 @@ fun AppearanceSettingsContent(
     onTimeFormat: (TimeFormat) -> Unit,
     onCustomTimeFormatPattern: (String) -> Unit,
     onMessageSpacing: (io.github.trevarj.motd.data.prefs.MessageSpacing) -> Unit,
+    onEventPillStyle: (EventPillStyle) -> Unit,
     onBubbleCornerStyle: (io.github.trevarj.motd.data.prefs.BubbleCornerStyle) -> Unit,
     onChatShadowsEnabled: (Boolean) -> Unit = {},
     onNicknameBackgroundsEnabled: (Boolean) -> Unit = {},
@@ -835,6 +838,16 @@ fun AppearanceSettingsContent(
                         )
                     }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.EVENT_PILL_STYLE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_event_pill_style),
+                            summary = if (previewDensity == LayoutDensity.TWO_LINE) stringResource(R.string.settings_event_pill_card_note) else null,
+                            value = eventPillStyleLabel(previewAppearance.eventPillStyle),
+                            modifier = targetModifier.testTag("settings_event_pill_style_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.EVENT_PILL_STYLE },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     AppearanceChatLayoutPreview(
                         settings = previewSettings,
                         appearance = previewAppearance,
@@ -1082,6 +1095,10 @@ fun AppearanceSettingsContent(
                 previewSpacing = it
                 previewAppearance = previewAppearance.copy(messageSpacing = it)
                 onMessageSpacing(it)
+            },
+            onEventPillStyle = {
+                previewAppearance = previewAppearance.copy(eventPillStyle = it)
+                onEventPillStyle(it)
             },
             onBubbles = {
                 previewCorners = it
@@ -1356,6 +1373,7 @@ private fun SettingsTarget?.appearanceSection(): AppearanceSection? =
         SettingsTarget.TIMESTAMPS,
         SettingsTarget.TIME_FORMAT,
         SettingsTarget.MESSAGE_SPACING,
+        SettingsTarget.EVENT_PILL_STYLE,
         -> AppearanceSection.MESSAGES
 
         SettingsTarget.CHANNEL_PREFIXES,
@@ -1383,7 +1401,7 @@ private fun appearanceFontSummary(appearance: AppearanceConfig): String =
         fontChoiceLabel(appearance.fontChoice)
     }
 
-private enum class AppearanceChoice { PALETTE, NICK_MENTION_STYLE, TYPING_INDICATOR_PLACEMENT, ICONS, FOLDER_LAYOUT, CHAT_CARD_SHAPE, DENSITY, COMPOSER_STYLE, CARET_TRAIL_STYLE, INPUT_SHAPE, MEDIA_SHAPE, AVATAR, AVATAR_SHAPE, TIME, SPACING, BUBBLES, LAUNCHER }
+private enum class AppearanceChoice { PALETTE, NICK_MENTION_STYLE, TYPING_INDICATOR_PLACEMENT, ICONS, FOLDER_LAYOUT, CHAT_CARD_SHAPE, DENSITY, COMPOSER_STYLE, CARET_TRAIL_STYLE, INPUT_SHAPE, MEDIA_SHAPE, AVATAR, AVATAR_SHAPE, TIME, SPACING, EVENT_PILL_STYLE, BUBBLES, LAUNCHER }
 
 @Composable
 internal fun appearancePaletteSummary(appearance: AppearanceConfig): String {
@@ -1406,6 +1424,7 @@ internal fun AppearanceChatLayoutPreview(
     chatShadowsEnabled: Boolean,
     tagPrefix: String,
     modifier: Modifier = Modifier,
+    showPresenceEvents: Boolean = false,
 ) {
     AppearanceChatPreviewTheme(settings, appearance, customFontFile, density, messageSpacing, bubbleCorners, chatShadowsEnabled) {
         ChatLayoutPreview(
@@ -1417,6 +1436,7 @@ internal fun AppearanceChatLayoutPreview(
             chatShadowsEnabled = chatShadowsEnabled,
             tagPrefix = tagPrefix,
             modifier = modifier,
+            showPresenceEvents = showPresenceEvents,
         )
     }
 }
@@ -1464,6 +1484,7 @@ internal fun AppearanceChatPreviewTheme(
         messageSpacing = messageSpacing,
         bubbleCornerStyle = bubbleCorners,
         twoLineMessageBorders = appearance.twoLineMessageBorders,
+        eventPillStyle = appearance.eventPillStyle,
         inputCornerStyle = appearance.inputCornerStyle,
         avatarShape = appearance.avatarShape,
         chatCardCornerStyle = appearance.chatCardCornerStyle,
@@ -1593,6 +1614,7 @@ private fun AppearanceChoiceSheet(
     onAvatar: (AvatarStyle) -> Unit,
     onTime: (TimeFormat) -> Unit,
     onSpacing: (MessageSpacing) -> Unit,
+    onEventPillStyle: (EventPillStyle) -> Unit,
     onBubbles: (BubbleCornerStyle) -> Unit,
     onLauncher: (LauncherIcon) -> Unit,
     onDismiss: () -> Unit,
@@ -1946,6 +1968,45 @@ private fun AppearanceChoiceSheet(
             )
         }
 
+        AppearanceChoice.EVENT_PILL_STYLE -> {
+            SingleChoiceSheet(
+                title = stringResource(R.string.settings_event_pill_style),
+                selected = appearance.eventPillStyle,
+                options =
+                    EventPillStyle.entries.map {
+                        val description =
+                            when (it) {
+                                EventPillStyle.SMALL_CAPSULE -> R.string.settings_event_pill_small_capsule_desc
+                                EventPillStyle.MATCH_LAYOUT -> R.string.settings_event_pill_match_layout_desc
+                            }
+                        ChoiceOption(it, eventPillStyleLabel(it), stringResource(description), "settings_event_pill_style_${it.name.lowercase()}")
+                    },
+                onSelect = onEventPillStyle,
+                onDismiss = onDismiss,
+                tag = "settings_event_pill_style_sheet",
+                dismissOnSelect = false,
+                preview = {
+                    AppearanceChatLayoutPreview(
+                        settings,
+                        appearance,
+                        customFontFile,
+                        previewDensity,
+                        previewSpacing,
+                        previewCorners,
+                        previewShadows,
+                        "settings_event_pill_preview",
+                        showPresenceEvents = true,
+                    )
+                    Text(
+                        stringResource(R.string.settings_event_pill_card_note),
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+        }
+
         AppearanceChoice.BUBBLES -> {
             SingleChoiceSheet(
                 title = stringResource(R.string.settings_bubble_corners),
@@ -2163,6 +2224,15 @@ private fun messageSpacingLabel(value: io.github.trevarj.motd.data.prefs.Message
             io.github.trevarj.motd.data.prefs.MessageSpacing.COMPACT -> R.string.settings_message_spacing_compact
             io.github.trevarj.motd.data.prefs.MessageSpacing.DEFAULT -> R.string.settings_message_spacing_default
             io.github.trevarj.motd.data.prefs.MessageSpacing.RELAXED -> R.string.settings_message_spacing_relaxed
+        },
+    )
+
+@Composable
+private fun eventPillStyleLabel(value: EventPillStyle): String =
+    stringResource(
+        when (value) {
+            EventPillStyle.SMALL_CAPSULE -> R.string.settings_event_pill_small_capsule
+            EventPillStyle.MATCH_LAYOUT -> R.string.settings_event_pill_match_layout
         },
     )
 
@@ -2445,6 +2515,7 @@ private fun AppearanceSettingsPreview() {
             onTimeFormat = {},
             onCustomTimeFormatPattern = {},
             onMessageSpacing = {},
+            onEventPillStyle = {},
             onBubbleCornerStyle = {},
             onLauncherIcon = {},
         )
@@ -2482,6 +2553,7 @@ private fun AppearanceSettingsMinTextPreview() {
             onTimeFormat = {},
             onCustomTimeFormatPattern = {},
             onMessageSpacing = {},
+            onEventPillStyle = {},
             onBubbleCornerStyle = {},
             onLauncherIcon = {},
         )
@@ -2519,6 +2591,7 @@ private fun AppearanceSettingsMaxTextPreview() {
             onTimeFormat = {},
             onCustomTimeFormatPattern = {},
             onMessageSpacing = {},
+            onEventPillStyle = {},
             onBubbleCornerStyle = {},
             onLauncherIcon = {},
         )

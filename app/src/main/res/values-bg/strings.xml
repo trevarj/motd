@@ -2465,6 +2465,12 @@
     <string name="settings_message_spacing_compact">Компактно</string>
     <string name="settings_message_spacing_default">Разстояние 1×</string>
     <string name="settings_message_spacing_relaxed">Просторно</string>
+    <string name="settings_event_pill_style">Етикети за събития</string>
+    <string name="settings_event_pill_small_capsule">Малка капсула</string>
+    <string name="settings_event_pill_small_capsule_desc">Малки етикети в центъра при „Компактно“ и „Удобно“.</string>
+    <string name="settings_event_pill_match_layout">Според оформлението</string>
+    <string name="settings_event_pill_match_layout_desc">Подравняване с текста при „Компактно“ и центриране при „Удобно“.</string>
+    <string name="settings_event_pill_card_note">При „На два реда“ промените в присъствието винаги се показват в карти с пълна ширина.</string>
     <string name="settings_bubble_corners">Форма на балончетата</string>
     <string name="settings_bubble_corner_rounded">Заоблени</string>
     <string name="settings_bubble_corner_subtle">Леко заоблени</string>

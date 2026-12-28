@@ -1821,6 +1821,12 @@
     <string name="settings_message_spacing_compact">Compact</string>
     <string name="settings_message_spacing_default">1× spacing</string>
     <string name="settings_message_spacing_relaxed">Relaxed</string>
+    <string name="settings_event_pill_style">Event Pills</string>
+    <string name="settings_event_pill_small_capsule">Small Capsule</string>
+    <string name="settings_event_pill_small_capsule_desc">Keep pills small and centered in Compact and Comfortable.</string>
+    <string name="settings_event_pill_match_layout">Match the Layout</string>
+    <string name="settings_event_pill_match_layout_desc">Align pills with text in Compact. Center them in Comfortable.</string>
+    <string name="settings_event_pill_card_note">Two-line always shows presence changes in full-width cards.</string>
     <string name="settings_bubble_corners">Bubble Shape</string>
     <string name="settings_bubble_corner_rounded">Rounded</string>
     <string name="settings_bubble_corner_subtle">Subtle</string>

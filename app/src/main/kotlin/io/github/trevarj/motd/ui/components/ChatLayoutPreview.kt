@@ -15,6 +15,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.ui.chat.ChatWallpaperBackground
 import io.github.trevarj.motd.ui.chat.LocalWallpaperNeedsReadableBacking
 import io.github.trevarj.motd.ui.chat.rememberWallpaperPhotoLoaded
+import io.github.trevarj.motd.ui.chat.summarizeSystemRun
 import io.github.trevarj.motd.ui.chat.wallpaperNeedsReadableBacking
 import io.github.trevarj.motd.ui.theme.ConversationTypography
 import io.github.trevarj.motd.ui.theme.LocalChatShadowsEnabled
@@ -52,6 +54,7 @@ internal fun ChatLayoutPreview(
     modifier: Modifier = Modifier,
     chatShadowsEnabled: Boolean = LocalChatShadowsEnabled.current,
     compactNickBrackets: CompactNickBrackets = LocalCompactNickBrackets.current,
+    showPresenceEvents: Boolean = false,
 ) {
     val spacing = remember(density, messageSpacing, bubbleCorners) { spacingFor(density, messageSpacing, bubbleCorners) }
     CompositionLocalProvider(
@@ -71,7 +74,7 @@ internal fun ChatLayoutPreview(
                 shape = MotdShapes.card,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                ChatLayoutSample(wallpaper, conversationFontScalePercent, tagPrefix)
+                ChatLayoutSample(wallpaper, conversationFontScalePercent, tagPrefix, short = showPresenceEvents, showPresenceEvents = showPresenceEvents)
             }
         }
     }
@@ -85,6 +88,7 @@ internal fun ChatLayoutSample(
     tagPrefix: String,
     modifier: Modifier = Modifier,
     short: Boolean = false,
+    showPresenceEvents: Boolean = false,
     canvasColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     photoLoaded: MutableState<Boolean> = rememberWallpaperPhotoLoaded(wallpaper),
     readableBacking: Boolean = wallpaperNeedsReadableBacking(wallpaper, photoLoaded.value),
@@ -142,6 +146,18 @@ internal fun ChatLayoutSample(
                                 kind = MessageKind.PRIVMSG,
                                 showSender = false,
                                 knownNicks = knownNicks,
+                            )
+                        }
+                        if (showPresenceEvents) {
+                            val away = stringResource(R.string.chat_system_self_away)
+                            val run = remember { presenceExample.filter { it.kind == MessageKind.JOIN || it.kind == MessageKind.QUIT } }
+                            SystemEventPill(away, 1, { listOf(away) }, away, presenceEvent = true)
+                            SystemEventPill(
+                                summary = LocalResources.current.summarizeSystemRun(run),
+                                lineCount = run.size,
+                                loadLines = { run.map { it.text } },
+                                contentKey = run,
+                                presenceEvent = true,
                             )
                         }
                         Spacer(Modifier.height(spacing.bubbleBreakGap))

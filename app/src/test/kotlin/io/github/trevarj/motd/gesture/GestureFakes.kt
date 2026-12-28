@@ -19,6 +19,7 @@ import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.data.prefs.EventPillStyle
 import io.github.trevarj.motd.data.prefs.FontChoice
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.HistorySyncDepth
@@ -385,6 +386,10 @@ internal class FakeAppearance(
     }
 
     override suspend fun setMessageSpacing(spacing: MessageSpacing) = Unit
+
+    override suspend fun setEventPillStyle(style: EventPillStyle) {
+        state.value = state.value.copy(eventPillStyle = style)
+    }
 
     override suspend fun setComposerStyle(style: ComposerStyle) {
         state.value = state.value.copy(composerStyle = style)

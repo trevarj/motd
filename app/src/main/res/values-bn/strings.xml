@@ -2464,6 +2464,12 @@
     <string name="settings_message_spacing_compact">কম ফাঁক</string>
     <string name="settings_message_spacing_default">১× ফাঁক</string>
     <string name="settings_message_spacing_relaxed">বেশি ফাঁক</string>
+    <string name="settings_event_pill_style">ইভেন্টের ব্যাজ</string>
+    <string name="settings_event_pill_small_capsule">ছোট ক্যাপসুল</string>
+    <string name="settings_event_pill_small_capsule_desc">ঘন ও আরামদায়ক লেআউটে ছোট ব্যাজ মাঝখানে দেখান।</string>
+    <string name="settings_event_pill_match_layout">লেআউট অনুযায়ী</string>
+    <string name="settings_event_pill_match_layout_desc">ঘন লেআউটে লেখার সঙ্গে সারিবদ্ধ করুন। আরামদায়ক লেআউটে মাঝখানে দেখান।</string>
+    <string name="settings_event_pill_card_note">দুই লাইন লেআউটে উপস্থিতির পরিবর্তন সব সময় পুরো প্রস্থের কার্ডে দেখানো হয়।</string>
     <string name="settings_bubble_corners">বার্তার বাবলের আকৃতি</string>
     <string name="settings_bubble_corner_rounded">গোল কোণ</string>
     <string name="settings_bubble_corner_subtle">সামান্য গোল কোণ</string>

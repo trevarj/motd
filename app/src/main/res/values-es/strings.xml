@@ -2509,6 +2509,12 @@
     <string name="settings_message_spacing_compact">Compacto</string>
     <string name="settings_message_spacing_default">Espaciado 1×</string>
     <string name="settings_message_spacing_relaxed">Amplio</string>
+    <string name="settings_event_pill_style">Etiquetas de eventos</string>
+    <string name="settings_event_pill_small_capsule">Cápsula pequeña</string>
+    <string name="settings_event_pill_small_capsule_desc">Muestra etiquetas pequeñas y centradas en Compacto y Cómodo.</string>
+    <string name="settings_event_pill_match_layout">Adaptar al diseño</string>
+    <string name="settings_event_pill_match_layout_desc">Alinea las etiquetas con el texto en Compacto. Céntralas en Cómodo.</string>
+    <string name="settings_event_pill_card_note">En Dos líneas, los cambios de presencia siempre se muestran en tarjetas que ocupan todo el ancho.</string>
     <string name="settings_bubble_corners">Forma de las burbujas</string>
     <string name="settings_bubble_corner_rounded">Redondeadas</string>
     <string name="settings_bubble_corner_subtle">Ligeramente redondeadas</string>

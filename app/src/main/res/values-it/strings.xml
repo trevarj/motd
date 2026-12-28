@@ -2509,6 +2509,12 @@
     <string name="settings_message_spacing_compact">Compatta</string>
     <string name="settings_message_spacing_default">Spaziatura 1×</string>
     <string name="settings_message_spacing_relaxed">Ampia</string>
+    <string name="settings_event_pill_style">Etichette degli eventi</string>
+    <string name="settings_event_pill_small_capsule">Capsula piccola</string>
+    <string name="settings_event_pill_small_capsule_desc">Centra le piccole etichette nei layout Compatto e Comodo.</string>
+    <string name="settings_event_pill_match_layout">Adatta al layout</string>
+    <string name="settings_event_pill_match_layout_desc">Allinea al testo nel layout Compatto. Centra nel layout Comodo.</string>
+    <string name="settings_event_pill_card_note">Nel layout A due righe i cambiamenti di presenza appaiono sempre in schede a tutta larghezza.</string>
     <string name="settings_bubble_corners">Forma dei fumetti</string>
     <string name="settings_bubble_corner_rounded">Arrotondati</string>
     <string name="settings_bubble_corner_subtle">Appena arrotondati</string>

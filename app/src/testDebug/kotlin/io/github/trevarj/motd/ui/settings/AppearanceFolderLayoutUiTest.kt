@@ -75,6 +75,7 @@ import io.github.trevarj.motd.data.prefs.ComfortableBubbleColorRole
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.data.prefs.EventPillStyle
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.FontChoice
 import io.github.trevarj.motd.data.prefs.InstalledPalette
@@ -1235,6 +1236,50 @@ class AppearanceFolderLayoutUiTest {
     }
 
     @Test
+    fun eventPillSheetPreviewsTheChosenStyle() {
+        var selected: EventPillStyle? = null
+        setContent(settings = Settings(layoutDensity = LayoutDensity.COMPACT), onEventPillStyle = { selected = it })
+        openAppearancePanel("messages")
+        compose.onNodeWithTag("settings_event_pill_style_picker").performScrollTo().performClick()
+        val sheet = "settings_event_pill_style_sheet"
+        scrollToSheetNode(sheet, "settings_event_pill_style_small_capsule").assertIsSelected()
+        scrollToSheetNode(sheet, "settings_event_pill_style_match_layout").performClick().assertIsSelected()
+        assertEquals(EventPillStyle.MATCH_LAYOUT, selected)
+        scrollToSheetNode(sheet, "settings_event_pill_preview_configuration")
+        val single = compose.onNodeWithTag("chat_presence_single", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val group = compose.onNodeWithTag("chat_presence_group", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(single.left, group.left, 1f)
+        assertEquals(with(compose.density) { 22.dp.toPx() }, single.height, 1f)
+        assertEquals(with(compose.density) { 26.dp.toPx() }, group.height, 1f)
+    }
+
+    @Test
+    fun twoLinePreviewKeepsCardsWhenChangingTheOtherLayoutsPills() {
+        setContent(settings = Settings(layoutDensity = LayoutDensity.TWO_LINE))
+        openAppearancePanel("messages")
+        compose.onNodeWithTag("settings_event_pill_style_picker").performScrollTo().performClick()
+        val sheet = "settings_event_pill_style_sheet"
+        val preview = "settings_event_pill_preview_configuration"
+        val single = "chat_presence_single_card"
+        val group = "chat_presence_group_card"
+
+        fun width(tag: String) =
+            compose
+                .onNodeWithTag(tag, useUnmergedTree = true)
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot.width
+
+        scrollToSheetNode(sheet, preview)
+        val initialWidth = width(single)
+        assertEquals(initialWidth, width(group), 1f)
+        scrollToSheetNode(sheet, "settings_event_pill_style_match_layout").performClick().assertIsSelected()
+        scrollToSheetNode(sheet, preview)
+        assertEquals(initialWidth, width(single), 1f)
+        assertEquals(initialWidth, width(group), 1f)
+    }
+
+    @Test
     fun composerStyleSelectionUpdatesLivePreviewWithoutDismissingSheet() {
         val persistedAppearance = mutableStateOf(AppearanceConfig())
         var selected: ComposerStyle? = null
@@ -1971,6 +2016,7 @@ class AppearanceFolderLayoutUiTest {
         onUiIconSet: (UiIconSet) -> Unit = {},
         onFontChoice: (FontChoice) -> Unit = {},
         onMessageSpacing: (MessageSpacing) -> Unit = {},
+        onEventPillStyle: (EventPillStyle) -> Unit = {},
         onBubbleCornerStyle: (BubbleCornerStyle) -> Unit = {},
         onChatShadowsEnabled: (Boolean) -> Unit = {},
         onNicknameBackgroundsEnabled: (Boolean) -> Unit = {},
@@ -2051,6 +2097,7 @@ class AppearanceFolderLayoutUiTest {
                         onTimeFormat = onTimeFormat,
                         onCustomTimeFormatPattern = {},
                         onMessageSpacing = onMessageSpacing,
+                        onEventPillStyle = onEventPillStyle,
                         onBubbleCornerStyle = onBubbleCornerStyle,
                         onChatShadowsEnabled = onChatShadowsEnabled,
                         onNicknameBackgroundsEnabled = onNicknameBackgroundsEnabled,

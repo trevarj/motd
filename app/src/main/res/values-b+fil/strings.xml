@@ -2464,6 +2464,12 @@
     <string name="settings_message_spacing_compact">Siksik</string>
     <string name="settings_message_spacing_default">1× na agwat</string>
     <string name="settings_message_spacing_relaxed">Maluwag</string>
+    <string name="settings_event_pill_style">Mga badge ng kaganapan</string>
+    <string name="settings_event_pill_small_capsule">Maliit na kapsula</string>
+    <string name="settings_event_pill_small_capsule_desc">Igitna ang maliliit na badge sa Siksik at Komportable.</string>
+    <string name="settings_event_pill_match_layout">Itugma sa layout</string>
+    <string name="settings_event_pill_match_layout_desc">Ihanay sa teksto sa Siksik. Igitna sa Komportable.</string>
+    <string name="settings_event_pill_card_note">Sa Dalawang linya, laging nasa mga card na sakop ang buong lapad ang mga pagbabago sa status.</string>
     <string name="settings_bubble_corners">Hugis ng bubble</string>
     <string name="settings_bubble_corner_rounded">Bilugan</string>
     <string name="settings_bubble_corner_subtle">Bahagyang bilugan</string>

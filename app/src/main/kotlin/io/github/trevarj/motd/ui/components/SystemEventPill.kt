@@ -7,11 +7,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -21,6 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -31,7 +34,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -39,6 +46,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,9 +58,13 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.prefs.EventPillStyle
+import io.github.trevarj.motd.ui.theme.LocalEventPillStyle
 import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
+import io.github.trevarj.motd.ui.theme.LocalMessageBackgroundOpacityPercent
 import io.github.trevarj.motd.ui.theme.LocalSpacing
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -66,7 +79,7 @@ data class SystemEvent(
 )
 
 /**
- * Centered pill summarizing a consecutive run of system events. A single event shows its text; a
+ * Pill (or Two-line presence card) summarizing system events. A single event shows its text; a
  * run expands inline above its summary ("3 joined · 1 left"). Lines remain lazy until
  * expansion, while content refreshes keep the user's current
  * expanded/collapsed choice.
@@ -80,6 +93,7 @@ fun SystemEventPill(
     contentKey: Any,
     modifier: Modifier = Modifier,
     forceCollapsible: Boolean = false,
+    presenceEvent: Boolean = false,
     onLongPress: (() -> Unit)? = null,
     onLineLongPress: ((Int) -> Unit)? = null,
     lineKey: ((Int) -> Any)? = null,
@@ -99,6 +113,7 @@ fun SystemEventPill(
         onRunningChanged = onRunningChanged,
         modifier = modifier,
         forceCollapsible = forceCollapsible,
+        presenceEvent = presenceEvent,
         onLongPress = onLongPress,
         onLineLongPress = onLineLongPress,
         lineKey = lineKey,
@@ -119,6 +134,7 @@ internal fun SystemEventPill(
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     forceCollapsible: Boolean = false,
+    presenceEvent: Boolean = false,
     onLongPressLabel: String = stringResource(R.string.chat_message_actions),
     onLongPress: (() -> Unit)? = null,
     onLineLongPress: ((Int) -> Unit)? = null,
@@ -152,18 +168,47 @@ internal fun SystemEventPill(
         }
     }
     val colors = MaterialTheme.colorScheme
-    val pillShape = RoundedCornerShape(if (showLines || moving || trailingContent != null) 14.dp else 24.dp)
-    val groupWidth = if (collapsible) Modifier.width(264.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) else Modifier
-    Row(
-        modifier =
-            modifier.fillMaxWidth().padding(
-                vertical = LocalSpacing.current.systemPillVPad,
-                horizontal = LocalSpacing.current.messageOuterHPad,
-            ),
-        horizontalArrangement = Arrangement.Center,
+    val spacing = LocalSpacing.current
+    val twoLineCard = presenceEvent && spacing.twoLine
+    val matchLayout = presenceEvent && !twoLineCard && LocalEventPillStyle.current == EventPillStyle.MATCH_LAYOUT
+    val alignStart = matchLayout && spacing.compact
+    val container = if (twoLineCard) colors.surfaceContainerHigh else colors.secondaryContainer
+    val fill = if (presenceEvent) messageBackingFill(container, LocalMessageBackgroundOpacityPercent.current / 100f) else container
+    val parentColor = if (presenceEvent && (trailingContent != null || lineTrailingContent != null)) fill.compositeOver(colors.background) else container
+    val gutter = if (twoLineCard) TimelineCardInset else spacing.messageOuterHPad
+    val inset = if (presenceEvent) minOf(spacing.systemPillVPad, if (spacing.compact) 2.dp else 4.dp) else 0.dp
+    val outerGap = spacing.systemPillVPad - inset
+    val details = showLines || moving || trailingContent != null
+    val capsule = presenceEvent && !twoLineCard && !details
+    Box(
+        modifier = modifier.fillMaxWidth().padding(horizontal = gutter, vertical = outerGap),
+        contentAlignment = if (alignStart) Alignment.CenterStart else Alignment.Center,
     ) {
+        val surface =
+            if (twoLineCard) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .padding(vertical = TimelineCardInset)
+                        .testTag(if (collapsible) "chat_presence_group_card" else "chat_presence_single_card")
+                        .timelineCardFrame(colors.outlineVariant)
+                        .messageBacking(fill),
+                )
+                Modifier.fillMaxWidth().drawWithContent {
+                    val edge = TimelineCardInset.toPx()
+                    clipRect(top = edge, bottom = size.height - edge) { this@drawWithContent.drawContent() }
+                }
+            } else {
+                val width = if (collapsible) Modifier.width(264.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) else Modifier
+                if (capsule) {
+                    width
+                } else {
+                    val clipped = width.clip(RoundedCornerShape(if (details) 14.dp else 24.dp))
+                    if (presenceEvent) clipped.messageBacking(fill) else clipped.background(container)
+                }
+            }
         Column(
-            modifier = groupWidth.clip(pillShape).background(colors.secondaryContainer).then(containerModifier),
+            modifier = surface.then(containerModifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Keep exactly one content tree mounted. AnimatedContent briefly layered the collapsed
@@ -175,11 +220,13 @@ internal fun SystemEventPill(
                 val actionsLabel = stringResource(R.string.chat_message_actions)
                 val height =
                     if (moving && reveal != null) {
-                        Modifier.layout { measurable, constraints ->
-                            val full = measurable.measure(constraints)
-                            val visible = (full.height * reveal.value).roundToInt()
-                            layout(full.width, visible) { full.placeRelative(0, visible - full.height) }
-                        }
+                        Modifier
+                            .clipToBounds()
+                            .layout { measurable, constraints ->
+                                val full = measurable.measure(constraints)
+                                val visible = (full.height * reveal.value).roundToInt()
+                                layout(full.width, visible) { full.placeRelative(0, visible - full.height) }
+                            }
                     } else {
                         Modifier
                     }
@@ -194,7 +241,8 @@ internal fun SystemEventPill(
                             }
                         }
                     }
-                Column(height.then(retiring), horizontalAlignment = Alignment.CenterHorizontally) {
+                val translationConfiguration = if (twoLineCard && lineTrailingContent != null) LocalViewConfiguration.current else null
+                ExpandedEventLines(twoLineCard, height.then(retiring)) {
                     lines.forEachIndexed { index, line ->
                         val id = lineKey?.invoke(index)
                         key(id ?: index) {
@@ -211,84 +259,145 @@ internal fun SystemEventPill(
                                             onClick = { onExpandedChange(false) },
                                             onLongClickLabel = actionsLabel,
                                             onLongClick = hold,
-                                        ).heightIn(min = 48.dp)
-                                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center,
+                                        ).heightIn(min = if (twoLineCard) 28.dp else 48.dp)
+                                        .padding(horizontal = if (twoLineCard) 12.dp else 14.dp, vertical = if (twoLineCard) 4.dp else 6.dp),
+                                contentAlignment = if (twoLineCard) Alignment.CenterStart else Alignment.Center,
                             ) {
                                 Text(
                                     text = line,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSecondaryContainer,
-                                    textAlign = TextAlign.Center,
+                                    color = if (twoLineCard) colors.onSurface else colors.onSecondaryContainer,
+                                    textAlign = if (twoLineCard) TextAlign.Start else TextAlign.Center,
                                 )
                             }
                             if (lineTrailingContent != null) {
-                                Box(Modifier.padding(horizontal = 14.dp)) { lineTrailingContent(index, colors.secondaryContainer) }
+                                if (translationConfiguration == null) {
+                                    Box(Modifier.padding(horizontal = 14.dp)) { lineTrailingContent(index, parentColor) }
+                                } else {
+                                    CompositionLocalProvider(LocalViewConfiguration provides translationConfiguration) {
+                                        Box(Modifier.padding(horizontal = 14.dp)) { lineTrailingContent(index, parentColor) }
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            } else if (!collapsible) {
-                Box(
-                    modifier =
-                        (if (trailingContent == null) Modifier else Modifier.fillMaxWidth())
-                            .systemEventHold(onLongPressLabel, onLongPress)
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = summary,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSecondaryContainer,
-                        textAlign = TextAlign.Center,
-                    )
-                }
             }
-            if (trailingContent != null) {
-                Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { trailingContent(colors.secondaryContainer) }
+            if (collapsible && trailingContent != null) {
+                Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { trailingContent(parentColor) }
             }
-            if (collapsible) {
-                if (showLines || moving) {
+            if (showLines || moving) {
+                if (twoLineCard) {
+                    HorizontalDivider(color = colors.outlineVariant)
+                } else {
                     HorizontalDivider(Modifier.padding(horizontal = 14.dp), thickness = Dp.Hairline, color = colors.outlineVariant)
                 }
-                val state = stringResource(if (showLines) R.string.system_event_expanded else R.string.system_event_collapsed)
+            }
+            val targetModifier =
+                if (collapsible) {
+                    val state = stringResource(if (showLines) R.string.system_event_expanded else R.string.system_event_collapsed)
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("chat_system_summary")
+                        .semantics { stateDescription = state }
+                        .combinedClickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(if (showLines) R.string.system_event_collapse else R.string.system_event_expand),
+                            onClick = { onExpandedChange(!showLines) },
+                            onLongClickLabel = onLongPressLabel,
+                            onLongClick = onLongPress,
+                        )
+                } else {
+                    (if (twoLineCard || trailingContent != null) Modifier.fillMaxWidth() else Modifier)
+                        .systemEventHold(onLongPressLabel, onLongPress)
+                }
+            Box(
+                modifier =
+                    targetModifier
+                        .sizeIn(minWidth = if (presenceEvent) 48.dp else Dp.Unspecified, minHeight = 48.dp)
+                        .padding(vertical = inset),
+                contentAlignment = if (alignStart) Alignment.CenterStart else Alignment.Center,
+            ) summary@{
+                val rotation = if (moving && reveal != null) Modifier.graphicsLayer { rotationZ = 180f * reveal.value } else Modifier
+                if (twoLineCard) {
+                    TimelineCardLabel(
+                        text = summary,
+                        expanded = if (collapsible) showLines && !moving else null,
+                        modifier = Modifier.fillMaxWidth(),
+                        disclosureModifier = rotation,
+                    )
+                    return@summary
+                }
+                val labelModifier =
+                    if (presenceEvent) {
+                        val singleHeight =
+                            when {
+                                !matchLayout -> 24.dp
+                                spacing.compact -> 22.dp
+                                else -> 26.dp
+                            }
+                        val paint =
+                            if (capsule) {
+                                Modifier
+                                    .testTag(if (collapsible) "chat_presence_group" else "chat_presence_single")
+                                    .messageBacking(fill, shape = RoundedCornerShape(15.dp))
+                            } else {
+                                Modifier
+                            }
+                        paint
+                            .heightIn(min = if (collapsible) singleHeight + 4.dp else singleHeight)
+                            .padding(horizontal = 12.dp, vertical = 2.dp)
+                    } else {
+                        Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    }
                 Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .testTag("chat_system_summary")
-                            .semantics { stateDescription = state }
-                            .combinedClickable(
-                                role = Role.Button,
-                                onClickLabel = stringResource(if (showLines) R.string.system_event_collapse else R.string.system_event_expand),
-                                onClick = { onExpandedChange(!showLines) },
-                                onLongClickLabel = onLongPressLabel,
-                                onLongClick = onLongPress,
-                            ).heightIn(min = 48.dp)
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = labelModifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = summary,
                         modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = if (collapsible) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
                         color = colors.onSecondaryContainer,
                         textAlign = TextAlign.Center,
                     )
-                    Icon(
-                        if (showLines && !moving) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null,
-                        modifier =
-                            Modifier.size(18.dp).then(
-                                if (moving && reveal != null) Modifier.graphicsLayer { rotationZ = 180f * reveal.value } else Modifier,
-                            ),
-                        tint = colors.onSecondaryContainer,
-                    )
+                    if (collapsible) {
+                        Icon(
+                            if (showLines && !moving) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp).then(rotation),
+                            tint = colors.onSecondaryContainer,
+                        )
+                    }
                 }
             }
+            if (!collapsible && trailingContent != null) {
+                Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { trailingContent(parentColor) }
+            }
         }
+    }
+}
+
+@Composable
+private fun ExpandedEventLines(
+    twoLineCard: Boolean,
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (!twoLineCard) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, content = content)
+        return
+    }
+    val configuration = LocalViewConfiguration.current
+    val boundedTargets =
+        remember(configuration) {
+            object : ViewConfiguration by configuration {
+                override val minimumTouchTargetSize = DpSize.Zero
+            }
+        }
+    CompositionLocalProvider(LocalViewConfiguration provides boundedTargets) {
+        Column(Modifier.padding(top = TimelineCardInset).then(modifier), horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }
 }
 
@@ -323,6 +432,7 @@ private fun SystemEventPillSinglePreview() {
             lineCount = 1,
             loadLines = { listOf("alice joined") },
             contentKey = "alice",
+            presenceEvent = true,
         )
     }
 }
@@ -336,6 +446,7 @@ private fun SystemEventPillCollapsedPreview() {
             lineCount = 4,
             loadLines = { listOf("alice joined", "bob joined", "carol joined", "dave left") },
             contentKey = "preview",
+            presenceEvent = true,
         )
     }
 }

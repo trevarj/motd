@@ -37,6 +37,7 @@ import io.github.trevarj.motd.data.prefs.ComfortableBubbleColorRole
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.DEFAULT_CUSTOM_TIME_FORMAT
 import io.github.trevarj.motd.data.prefs.DEFAULT_FONT_SCALE_PERCENT
+import io.github.trevarj.motd.data.prefs.EventPillStyle
 import io.github.trevarj.motd.data.prefs.FontChoice
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.MessageSpacing
@@ -179,6 +180,8 @@ val LocalMessageBackgroundBlur: ProvidableCompositionLocal<Int> = staticComposit
 
 val LocalTwoLineMessageBorders: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { true }
 
+val LocalEventPillStyle: ProvidableCompositionLocal<EventPillStyle> = staticCompositionLocalOf { EventPillStyle.SMALL_CAPSULE }
+
 val LocalSurfaceEffects: ProvidableCompositionLocal<SurfaceEffects> = staticCompositionLocalOf { SurfaceEffects() }
 
 /** Apply the master at the final draw alpha, after layout-specific baselines. */
@@ -305,6 +308,7 @@ fun MotdTheme(
     messageBackgroundOpacityPercent: Int = 100,
     messageBackgroundBlur: Int = 0,
     twoLineMessageBorders: Boolean = LocalTwoLineMessageBorders.current,
+    eventPillStyle: EventPillStyle = LocalEventPillStyle.current,
     surfaceEffects: SurfaceEffects = LocalSurfaceEffects.current,
     sentBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
     receivedBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
@@ -469,6 +473,7 @@ fun MotdTheme(
             LocalSurfaceEffects provides surfaceEffects,
             LocalMessageBackgroundBlur provides messageBackgroundBlur.coerceIn(0, 100),
             LocalTwoLineMessageBorders provides twoLineMessageBorders,
+            LocalEventPillStyle provides eventPillStyle,
             LocalComfortableBubbleColors provides comfortableBubbleColors,
             LocalMotdDark provides dark,
             LocalNickColors provides nickColorScheme,

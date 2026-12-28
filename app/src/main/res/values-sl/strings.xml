@@ -2554,6 +2554,12 @@
     <string name="settings_message_spacing_compact">Strnjen</string>
     <string name="settings_message_spacing_default">Razmik 1×</string>
     <string name="settings_message_spacing_relaxed">Večji</string>
+    <string name="settings_event_pill_style">Oznake dogodkov</string>
+    <string name="settings_event_pill_small_capsule">Majhna kapsula</string>
+    <string name="settings_event_pill_small_capsule_desc">V strnjeni in udobni postavitvi prikaži majhne oznake na sredini.</string>
+    <string name="settings_event_pill_match_layout">Prilagodi postavitvi</string>
+    <string name="settings_event_pill_match_layout_desc">V strnjeni postavitvi poravnaj z besedilom, v udobni pa postavi na sredino.</string>
+    <string name="settings_event_pill_card_note">V dvovrstični postavitvi so spremembe prisotnosti vedno prikazane na karticah čez celotno širino.</string>
     <string name="settings_bubble_corners">Oblika oblačkov</string>
     <string name="settings_bubble_corner_rounded">Zaobljena</string>
     <string name="settings_bubble_corner_subtle">Rahlo zaobljena</string>

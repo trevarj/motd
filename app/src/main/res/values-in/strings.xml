@@ -2419,6 +2419,12 @@
     <string name="settings_message_spacing_compact">Rapat</string>
     <string name="settings_message_spacing_default">Jarak 1×</string>
     <string name="settings_message_spacing_relaxed">Renggang</string>
+    <string name="settings_event_pill_style">Lencana peristiwa</string>
+    <string name="settings_event_pill_small_capsule">Kapsul kecil</string>
+    <string name="settings_event_pill_small_capsule_desc">Tampilkan lencana kecil di tengah pada tata letak Ringkas dan Nyaman.</string>
+    <string name="settings_event_pill_match_layout">Sesuaikan dengan tata letak</string>
+    <string name="settings_event_pill_match_layout_desc">Sejajarkan dengan teks pada tata letak Ringkas. Letakkan di tengah pada tata letak Nyaman.</string>
+    <string name="settings_event_pill_card_note">Pada tata letak Dua baris, perubahan status kehadiran selalu ditampilkan di kartu selebar layar.</string>
     <string name="settings_bubble_corners">Bentuk gelembung pesan</string>
     <string name="settings_bubble_corner_rounded">Membulat</string>
     <string name="settings_bubble_corner_subtle">Sedikit membulat</string>
