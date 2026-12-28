@@ -1,0 +1,111 @@
+name: APKSim benchmark
+on:
+  push:
+    branches: [benchmark/apksim]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-apksim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { submodules: recursive, persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with: { cache-read-only: true }
+      - uses: ./.github/actions/setup-native-toolchain
+      - name: Assemble shared app and instrumentation APKs
+        run: ./gradlew :app:assembleE2e :app:assembleE2eAndroidTest --stacktrace
+      - name: Fingerprint the APK pair
+        run: |
+          mkdir -p benchmark-apks
+          cp app/build/outputs/apk/e2e/app-e2e.apk \
+             app/build/outputs/apk/androidTest/e2e/app-e2e-androidTest.apk benchmark-apks/
+          cd benchmark-apks
+          sha256sum app-e2e.apk app-e2e-androidTest.apk > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apksim-benchmark-apks
+          path: benchmark-apks/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  journeys:
+    name: ${{ matrix.engine }}
+    needs: apks
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [emulator-api36, apksim]
+    env:
+      APKSIM_IMAGE: ghcr.io/aglose/apksim:0.109.0@sha256:ad9f0f5b9ed614f973fedb362cb98e87bb9efb13c47a89011eb89847084b6997
+      FAST_E2E_APP_APK: ${{ github.workspace }}/benchmark-apks/app-e2e.apk
+      FAST_E2E_TEST_APK: ${{ github.workspace }}/benchmark-apks/app-e2e-androidTest.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apksim-benchmark-apks
+          path: benchmark-apks
+      - name: Verify identical benchmark inputs
+        working-directory: benchmark-apks
+        run: sha256sum --check SHA256SUMS
+      - name: Start hermetic bouncer stack
+        run: ./test/e2e/hermetic-stack.sh up
+      - name: Enable KVM
+        if: matrix.engine == 'emulator-api36'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot API 36 and run the four isolated journeys
+        if: matrix.engine == 'emulator-api36'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          FAST_E2E_OUT_DIR: ${{ runner.temp }}/benchmark-emulator
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-build: '15507667'
+          disk-size: 3G
+          emulator-port: 5554
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
+          script: bash ./test/e2e/ci-emulator-suite.sh emulator-5554
+      - name: Pull pinned APKSim image
+        if: matrix.engine == 'apksim'
+        run: docker pull "$APKSIM_IMAGE"
+      - name: Run the four isolated journeys on APKSim
+        if: matrix.engine == 'apksim'
+        run: |
+          sudo ip address add 10.0.2.2/32 dev lo
+          trap 'sudo ip address del 10.0.2.2/32 dev lo' EXIT
+          bash ./test/e2e/apksim-suite.sh "$GITHUB_WORKSPACE/benchmark-apks" "$RUNNER_TEMP/benchmark-apksim" "$APKSIM_IMAGE"
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apksim-benchmark-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/benchmark-emulator/summary.json
+            ${{ runner.temp }}/benchmark-apksim/result.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Tear down hermetic stack
+        if: always()
+        run: ./test/e2e/hermetic-stack.sh down
