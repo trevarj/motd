@@ -1,0 +1,1 @@
+Pin saved Views as tabs and choose whether each View includes, excludes, or shows only bot chats. Muted and unmuted chats show separate numeric mention badges, with a customizable color under Appearance. Activity's Mentions filter can hide bot senders.
