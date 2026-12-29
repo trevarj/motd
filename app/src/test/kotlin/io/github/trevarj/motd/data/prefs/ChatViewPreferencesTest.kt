@@ -134,10 +134,40 @@ class ChatViewPreferencesTest {
         }
 
     @Test
+    fun `legacy bot views keep their scope and rules alongside independent filters and invalid siblings`() =
+        withViews { views ->
+            store.edit {
+                it[CHAT_VIEWS_KEY] =
+                    """
+                    {
+                      "defaultId":"services",
+                      "builtIns":["all","bots","unread"],
+                      "custom":[
+                        {"id":"bad","name":"Invalid","rules":{"type":"BOTS","activity":"UNKNOWN"}},
+                        {"id":"services","name":"Services","networkId":42,"rules":{"type":"BOTS","activity":"UNREAD","order":"NAME","groupByType":true}},
+                        {"id":"unknown","name":"Unknown","rules":{"bots":"UNKNOWN"}},
+                        {"id":"other","name":"Other","rules":{"type":"DMS"}}
+                      ],
+                      "botOverrides":{"2":false,"3":true}
+                    }
+                    """.trimIndent()
+            }
+            val migrated = views.state.first()
+            val rules = ChatViewRules(bots = ChatViewBots.ONLY, activity = ChatViewActivity.UNREAD, order = ChatViewOrder.NAME, groupByType = true)
+            assertEquals("services", migrated.defaultId)
+            assertEquals(listOf("all", "bots", "unread"), migrated.builtIns.take(3).map { it.id })
+            assertEquals(ChatViewRules(bots = ChatViewBots.ONLY), migrated.rulesFor("bots"))
+            assertEquals(listOf(SavedChatView("services", "Services", rules, 42), SavedChatView("other", "Other", BuiltInChatView.DMS_ONLY.rules)), migrated.custom)
+            assertEquals(mapOf(2L to false, 3L to true), migrated.botOverrides)
+            views.update { it.copy(defaultId = "bots") }
+            assertEquals(migrated.copy(defaultId = "bots"), ChatViewPreferences(context).state.first())
+        }
+
+    @Test
     fun `bot additions and exclusions survive changing the default`() =
         withViews { views ->
             val overrides = mapOf(9L to true, 7L to false)
-            val saved = SavedChatView("bots-unread", "Unread Bots", ChatViewRules(type = ChatViewType.BOTS, activity = ChatViewActivity.UNREAD))
+            val saved = SavedChatView("dms-unread", "Unread DMs", ChatViewRules(type = ChatViewType.DMS, bots = ChatViewBots.EXCLUDE, activity = ChatViewActivity.UNREAD))
             views.update {
                 it.copy(custom = listOf(saved), botOverrides = overrides + (0L to true), defaultId = BuiltInChatView.BOTS.id)
             }

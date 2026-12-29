@@ -26,7 +26,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Serializable
-enum class ChatViewType { ALL, DMS, CHANNELS, BOTS }
+enum class ChatViewType { ALL, DMS, CHANNELS }
+
+@Serializable
+enum class ChatViewBots { INCLUDE, EXCLUDE, ONLY }
 
 @Serializable
 enum class ChatViewActivity { ANY, UNREAD, MENTIONS, NEEDS_ATTENTION, NEEDS_SENDING_ATTENTION, DRAFTS }
@@ -49,6 +52,7 @@ enum class ChatViewLatest { ANY, VOICE }
 @Serializable
 data class ChatViewRules(
     val type: ChatViewType = ChatViewType.ALL,
+    val bots: ChatViewBots = ChatViewBots.INCLUDE,
     val activity: ChatViewActivity = ChatViewActivity.ANY,
     val order: ChatViewOrder = ChatViewOrder.RECENT,
     val mute: ChatViewMute = ChatViewMute.ANY,
@@ -68,7 +72,7 @@ enum class BuiltInChatView(
     CHANNELS_ONLY("channels_only", ChatViewRules(type = ChatViewType.CHANNELS)),
     UNREAD("unread", ChatViewRules(activity = ChatViewActivity.UNREAD)),
     NEEDS_ATTENTION("needs_attention", ChatViewRules(activity = ChatViewActivity.NEEDS_ATTENTION)),
-    BOTS("bots", ChatViewRules(type = ChatViewType.BOTS)),
+    BOTS("bots", ChatViewRules(bots = ChatViewBots.ONLY)),
     NEEDS_SENDING_ATTENTION("needs_sending_attention", ChatViewRules(activity = ChatViewActivity.NEEDS_SENDING_ATTENTION)),
     DRAFTS("drafts", ChatViewRules(activity = ChatViewActivity.DRAFTS)),
 }
@@ -144,6 +148,15 @@ private fun decodeBotOverrides(element: JsonElement?): Map<Long, Boolean> {
     }
 }
 
+private fun JsonObject.migrateBotType(): JsonObject {
+    val rules = this["rules"] as? JsonObject ?: return this
+    if (rules["type"].stringValue != "BOTS") return this
+    val migrated = rules.toMutableMap()
+    migrated["type"] = JsonPrimitive(ChatViewType.ALL.name)
+    migrated["bots"] = JsonPrimitive(ChatViewBots.ONLY.name)
+    return JsonObject(this + ("rules" to JsonObject(migrated)))
+}
+
 private fun decodeChatViews(raw: String?): ChatViewsState {
     if (raw == null) return ChatViewsState()
     val root =
@@ -157,7 +170,7 @@ private fun decodeChatViews(raw: String?): ChatViewsState {
         (root["custom"] as? JsonArray).orEmpty().mapNotNull { element ->
             if (element !is JsonObject) return@mapNotNull null
             try {
-                viewsJson.decodeFromJsonElement<SavedChatView>(element)
+                viewsJson.decodeFromJsonElement<SavedChatView>(element.migrateBotType())
             } catch (_: SerializationException) {
                 null
             }

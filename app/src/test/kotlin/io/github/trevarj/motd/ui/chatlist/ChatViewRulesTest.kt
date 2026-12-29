@@ -6,6 +6,7 @@ import io.github.trevarj.motd.data.db.ChatListSend
 import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.ChatViewActivity
+import io.github.trevarj.motd.data.prefs.ChatViewBots
 import io.github.trevarj.motd.data.prefs.ChatViewFolder
 import io.github.trevarj.motd.data.prefs.ChatViewLatest
 import io.github.trevarj.motd.data.prefs.ChatViewMute
@@ -79,6 +80,23 @@ class ChatViewRulesTest {
         val unreadBots = bots.copy(activity = ChatViewActivity.UNREAD)
         assertFalse(unreadBots.matches(dm, overrides))
         assertTrue(unreadBots.matches(dm.copy(unreadCount = 1), overrides))
+    }
+
+    @Test
+    fun `excluding bot chats keeps channels and honors both kinds of query overrides before filtering unread DMs`() {
+        val exclude = ChatViewRules(bots = ChatViewBots.EXCLUDE)
+        val room = channel.copy(lastMessageSender = "NickServ")
+        val service = dm.copy(bufferId = 3, displayName = "nIcKsErV", unreadCount = 1)
+        val manual = dm.copy(bufferId = 4, displayName = "build-helper", unreadCount = 1)
+        val rows = listOf(room, dm, service, manual)
+        assertTrue(exclude.restrictsMembership)
+        assertEquals(listOf(room, dm, manual), rows.filter(exclude::matches))
+        val overrides = mapOf(room.bufferId to true, service.bufferId to false, manual.bufferId to true)
+        assertEquals(listOf(room, dm, service), rows.filter { exclude.matches(it, overrides) })
+        val unreadDms = exclude.copy(type = ChatViewType.DMS, activity = ChatViewActivity.UNREAD)
+        assertEquals(listOf(service), rows.filter { unreadDms.matches(it, overrides) })
+        val unreadBots = unreadDms.copy(bots = ChatViewBots.ONLY)
+        assertEquals(listOf(manual), rows.filter { unreadBots.matches(it, overrides) })
     }
 
     @Test

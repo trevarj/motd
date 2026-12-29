@@ -1975,6 +1975,10 @@
     <string name="chatlist_views_unread">Unread Messages</string>
     <string name="chatlist_views_attention">Needs Attention</string>
     <string name="chatlist_views_bots">Bots</string>
+    <string name="chatlist_views_bot_chats">Bot Chats</string>
+    <string name="chatlist_views_bots_include">Include</string>
+    <string name="chatlist_views_bots_exclude">Exclude</string>
+    <string name="chatlist_views_bots_only">Only</string>
     <string name="chatlist_views_bots_add">Add to Bots View</string>
     <string name="chatlist_views_bots_remove">Remove from Bots View</string>
     <string name="chatlist_views_bots_hint">Long-press a direct message to add it to Bots.</string>

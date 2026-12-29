@@ -100,6 +100,7 @@ import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.CHAT_VIEW_NAME_LIMIT
 import io.github.trevarj.motd.data.prefs.ChatViewActivity
+import io.github.trevarj.motd.data.prefs.ChatViewBots
 import io.github.trevarj.motd.data.prefs.ChatViewFolder
 import io.github.trevarj.motd.data.prefs.ChatViewLatest
 import io.github.trevarj.motd.data.prefs.ChatViewMute
@@ -197,7 +198,7 @@ private class ViewDraft(
                     if (draft == null) {
                         emptyList()
                     } else {
-                        with(draft.rules) { listOf(draft.editingId, draft.name, type, activity, order, mute, priority, folder, latest, groupByType, draft.networkId) }
+                        with(draft.rules) { listOf(draft.editingId, draft.name, type, activity, order, mute, priority, folder, latest, groupByType, draft.networkId, bots) }
                     }
                 },
                 restore = {
@@ -206,6 +207,7 @@ private class ViewDraft(
                         it[1] as String,
                         ChatViewRules(
                             type = it[2] as ChatViewType,
+                            bots = it.getOrNull(11) as? ChatViewBots ?: ChatViewBots.INCLUDE,
                             activity = it[3] as ChatViewActivity,
                             order = it[4] as ChatViewOrder,
                             mute = it[5] as ChatViewMute,
@@ -664,8 +666,13 @@ private fun ViewRuleFields(
         mutableStateOf(rules.mute != ChatViewMute.ANY || rules.priority != ChatViewPriority.ANY || rules.folder != ChatViewFolder.ANY || rules.latest != ChatViewLatest.ANY || rules.groupByType)
     }
     val focus = LocalFocusManager.current
-    RuleMenu("type", R.string.network_activity_show, rules.type, ChatViewType.entries, ChatViewType::label) { onChange(rules.copy(type = it)) }
-    if (rules.type == ChatViewType.BOTS) {
+    RuleMenu("type", R.string.network_activity_show, rules.type, ChatViewType.entries, ChatViewType::label, enabled = { it != ChatViewType.CHANNELS || rules.bots != ChatViewBots.ONLY }) {
+        onChange(rules.copy(type = it))
+    }
+    RuleMenu("bots", R.string.chatlist_views_bot_chats, rules.bots, ChatViewBots.entries, ChatViewBots::label, enabled = { it != ChatViewBots.ONLY || rules.type != ChatViewType.CHANNELS }) {
+        onChange(rules.copy(bots = it))
+    }
+    if (rules.bots == ChatViewBots.ONLY) {
         Text(stringResource(R.string.chatlist_views_bots_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     RuleMenu("activity", R.string.activity_title, rules.activity, ChatViewActivity.entries, ChatViewActivity::label, enabled = { it != ChatViewActivity.UNREAD || rules.mute != ChatViewMute.MUTED }) {
@@ -805,7 +812,13 @@ private fun ChatViewType.label(): Int =
         ChatViewType.ALL -> R.string.chatlist_views_all
         ChatViewType.DMS -> R.string.dickord_dms
         ChatViewType.CHANNELS -> R.string.bouncer_tab_channels
-        ChatViewType.BOTS -> R.string.chatlist_views_bots
+    }
+
+private fun ChatViewBots.label(): Int =
+    when (this) {
+        ChatViewBots.INCLUDE -> R.string.chatlist_views_bots_include
+        ChatViewBots.EXCLUDE -> R.string.chatlist_views_bots_exclude
+        ChatViewBots.ONLY -> R.string.chatlist_views_bots_only
     }
 
 private fun ChatViewActivity.label(): Int =

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
@@ -587,6 +588,52 @@ class ChatFolderUiTest {
     }
 
     @Test
+    fun duplicateBotsCanExcludeServicesFromUnreadChatsOnOneNetwork() {
+        val base = scopedDefault()
+        val service = row(4, "NickServ", folderId = null).copy(type = BufferType.QUERY, networkName = "First", unreadCount = 1)
+        val rows = base.source.rows.map { if (it.bufferId == 2L) it.copy(unreadCount = 1) else it } + service
+        setContent(mutableStateOf(base.copy(rows = rows.filter { it.networkId == 1L }, source = ChatListSource(rows, emptyList()))))
+        openViews()
+        compose.onNodeWithTag("chatlist_views_manage").performClick()
+        compose.onNodeWithTag("chatlist_views_more_bots").performScrollTo().performClick()
+        compose.onNodeWithTag("chatlist_views_duplicate").performClick()
+
+        val type = compose.onNodeWithTag("chatlist_views_type")
+        val bots = compose.onNodeWithTag("chatlist_views_bots")
+        val count = compose.onNodeWithTag("chatlist_views_match_count")
+        count.assert(hasText("1 matching chat"))
+        bots.assert(hasText("Bot Chats")).assert(hasText("Only"))
+        type.assert(hasText("All Chats")).performClick()
+        compose.onNodeWithTag("chatlist_views_type_channels").assertIsNotEnabled()
+        compose.onNodeWithTag("chatlist_views_type_all").performClick()
+        bots.performClick()
+        compose.onNodeWithTag("chatlist_views_bots_include").performClick()
+        count.assert(hasText("4 matching chats"))
+        type.performClick()
+        compose.onNodeWithTag("chatlist_views_type_channels").performClick()
+        bots.performClick()
+        compose.onNodeWithTag("chatlist_views_bots_only").assertIsNotEnabled()
+        compose.onNodeWithTag("chatlist_views_bots_exclude").performClick()
+        type.performClick()
+        compose.onNodeWithTag("chatlist_views_type_all").performClick()
+        count.assert(hasText("3 matching chats"))
+
+        compose.onNodeWithTag("chatlist_views_network").performClick()
+        compose.onNodeWithTag("chatlist_views_network_1").performClick()
+        compose.onNodeWithTag("chatlist_views_activity").performScrollTo().performClick()
+        compose.onNodeWithTag("chatlist_views_activity_unread").performClick()
+        count.assert(hasText("1 matching chat"))
+        val underPreview = hasAnyAncestor(hasTestTag("chatlist_views_preview"))
+        compose.onNode(hasText("#work") and underPreview, true).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("NickServ") and underPreview, true).assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_save_use").performClick()
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_1").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_4").assertDoesNotExist()
+    }
+
+    @Test
     fun smartViewPreviewDoesNotShowChatsInsideCollapsedFolders() {
         val state =
             mutableStateOf(
@@ -601,7 +648,7 @@ class ChatFolderUiTest {
         compose.onNodeWithTag("chatlist_views_create").performScrollTo().performClick()
 
         val underPreview = hasAnyAncestor(hasTestTag("chatlist_views_preview"))
-        compose.onNode(hasText("#visible") and underPreview, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNode(hasText("#visible") and underPreview, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNode(hasText("#nested") and underPreview, useUnmergedTree = true).assertDoesNotExist()
     }
 

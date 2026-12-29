@@ -2,7 +2,9 @@ package io.github.trevarj.motd.ui.chatlist
 
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.isServiceBotNick
 import io.github.trevarj.motd.data.prefs.ChatViewActivity
+import io.github.trevarj.motd.data.prefs.ChatViewBots
 import io.github.trevarj.motd.data.prefs.ChatViewFolder
 import io.github.trevarj.motd.data.prefs.ChatViewLatest
 import io.github.trevarj.motd.data.prefs.ChatViewMute
@@ -10,29 +12,21 @@ import io.github.trevarj.motd.data.prefs.ChatViewOrder
 import io.github.trevarj.motd.data.prefs.ChatViewPriority
 import io.github.trevarj.motd.data.prefs.ChatViewRules
 import io.github.trevarj.motd.data.prefs.ChatViewType
-import io.github.trevarj.motd.irc.client.IrcService
 import io.github.trevarj.motd.service.isUnreadChat
 import java.text.Collator
 import java.util.Locale
 
 internal val ChatViewRules.restrictsMembership: Boolean
     get() =
-        type != ChatViewType.ALL || activity != ChatViewActivity.ANY || mute != ChatViewMute.ANY ||
+        type != ChatViewType.ALL || bots != ChatViewBots.INCLUDE || activity != ChatViewActivity.ANY || mute != ChatViewMute.ANY ||
             priority != ChatViewPriority.ANY || folder != ChatViewFolder.ANY || latest != ChatViewLatest.ANY
 
 private fun hasMentions(row: ChatListRow): Boolean = row.type != BufferType.SERVER && row.mentionCount > 0
 
-private val botNicks = IrcService.entries.map { it.nick } + listOf("BotServ", "HostServ", "OperServ", "HelpServ", "BouncerServ", "GroupServ")
-
 internal fun isBotChat(
     row: ChatListRow,
     botOverrides: Map<Long, Boolean>,
-): Boolean {
-    if (row.type != BufferType.QUERY) return false
-    botOverrides[row.bufferId]?.let { return it }
-    val nick = row.displayName
-    return nick.all { it < '\u0080' } && botNicks.any { it.equals(nick, ignoreCase = true) }
-}
+): Boolean = row.type == BufferType.QUERY && (botOverrides[row.bufferId] ?: isServiceBotNick(row.displayName))
 
 internal fun ChatViewRules.matches(
     row: ChatListRow,
@@ -40,7 +34,11 @@ internal fun ChatViewRules.matches(
 ): Boolean {
     if (type == ChatViewType.DMS && row.type != BufferType.QUERY) return false
     if (type == ChatViewType.CHANNELS && row.type != BufferType.CHANNEL) return false
-    if (type == ChatViewType.BOTS && !isBotChat(row, botOverrides)) return false
+    when (bots) {
+        ChatViewBots.INCLUDE -> Unit
+        ChatViewBots.EXCLUDE -> if (isBotChat(row, botOverrides)) return false
+        ChatViewBots.ONLY -> if (!isBotChat(row, botOverrides)) return false
+    }
     if (mute == ChatViewMute.UNMUTED && row.muted) return false
     if (mute == ChatViewMute.MUTED && !row.muted) return false
     if (folder == ChatViewFolder.IN_FOLDER && row.folderId == null) return false
