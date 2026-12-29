@@ -460,6 +460,7 @@ data class AppearanceConfig(
     val composerCaretTrailStyle: ComposerCaretTrailStyle = ComposerCaretTrailStyle.TORPEDO,
     val twoLineMessageBorders: Boolean = true,
     val eventPillStyle: EventPillStyle = EventPillStyle.SMALL_CAPSULE,
+    val mentionBadgeColor: Int? = null,
 )
 
 interface AppearancePrefs {
@@ -560,6 +561,8 @@ interface AppearancePrefs {
     suspend fun setSentBubbleColor(color: ComfortableBubbleColor)
 
     suspend fun setReceivedBubbleColor(color: ComfortableBubbleColor)
+
+    suspend fun setMentionBadgeColor(color: Int?)
 
     suspend fun setLauncherIcon(icon: LauncherIcon)
 

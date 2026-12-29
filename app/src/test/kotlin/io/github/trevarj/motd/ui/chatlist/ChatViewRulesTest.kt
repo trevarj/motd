@@ -100,7 +100,7 @@ class ChatViewRulesTest {
     }
 
     @Test
-    fun `attention keeps eligible muted channel mentions but unread excludes muted chats`() {
+    fun `attention keeps eligible muted mentions but unread excludes muted chats`() {
         val plain = channel.copy(unreadCount = 3)
         val mention = channel.copy(bufferId = 3, muted = true, unreadCount = 1, mentionCount = 1, mentionCountIncomplete = true)
         val unread = dm.copy(unreadCount = 1, unreadCountIncomplete = true)
@@ -115,8 +115,9 @@ class ChatViewRulesTest {
                 dm.copy(bufferId = 6, unreadCountIncomplete = true),
                 dm.copy(bufferId = 7, advertisedUnread = true),
                 channel.copy(bufferId = 8, type = BufferType.SERVER, unreadCount = 2, mentionCount = 1),
+                dm.copy(bufferId = 9, muted = true, unreadCount = 1),
             )
-        assertEquals(listOf(unread, mention), rows.filter(BuiltInChatView.NEEDS_ATTENTION.rules::matches))
+        assertEquals(listOf(unread, mention, muted), rows.filter(BuiltInChatView.NEEDS_ATTENTION.rules::matches))
         assertEquals(listOf(plain, unread), rows.filter(BuiltInChatView.UNREAD.rules::matches))
         assertEquals(listOf(mention, muted), rows.filter(ChatViewRules(activity = ChatViewActivity.MENTIONS)::matches))
         val triage = ChatViewRules(type = ChatViewType.CHANNELS, activity = ChatViewActivity.MENTIONS, mute = ChatViewMute.MUTED)

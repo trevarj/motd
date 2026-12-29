@@ -74,6 +74,7 @@ private val SENT_BUBBLE_COLOR_ROLE = stringPreferencesKey("sent_bubble_color_rol
 private val SENT_BUBBLE_COLOR_CUSTOM = intPreferencesKey("sent_bubble_color_custom_v1")
 private val RECEIVED_BUBBLE_COLOR_ROLE = stringPreferencesKey("received_bubble_color_role_v1")
 private val RECEIVED_BUBBLE_COLOR_CUSTOM = intPreferencesKey("received_bubble_color_custom_v1")
+private val MENTION_BADGE_COLOR = intPreferencesKey("mention_badge_color_v1")
 private val LAUNCHER_ICON = stringPreferencesKey("launcher_icon_v1")
 private val SPLASH_SCREEN_ANIMATION = stringPreferencesKey("splash_screen_animation_v1")
 private val CUSTOM_FONT_NAME = stringPreferencesKey("custom_font_name_v1")
@@ -396,6 +397,7 @@ class AppearancePrefsImpl
                     linkGlobalBlur = prefs[LINK_GLOBAL_BLUR] ?: false,
                     sentBubbleColor = storedComfortableBubbleColor(prefs[SENT_BUBBLE_COLOR_ROLE], prefs[SENT_BUBBLE_COLOR_CUSTOM]),
                     receivedBubbleColor = storedComfortableBubbleColor(prefs[RECEIVED_BUBBLE_COLOR_ROLE], prefs[RECEIVED_BUBBLE_COLOR_CUSTOM]),
+                    mentionBadgeColor = prefs[MENTION_BADGE_COLOR]?.or(0xff000000.toInt()),
                     launcherIcon =
                         prefs[LAUNCHER_ICON]?.let { runCatching { LauncherIcon.valueOf(it) }.getOrNull() }
                             ?: LauncherIcon.MONO,
@@ -670,6 +672,12 @@ class AppearancePrefsImpl
 
         override suspend fun setReceivedBubbleColor(color: ComfortableBubbleColor) {
             store.edit { it.storeComfortableBubbleColor(RECEIVED_BUBBLE_COLOR_ROLE, RECEIVED_BUBBLE_COLOR_CUSTOM, color) }
+        }
+
+        override suspend fun setMentionBadgeColor(color: Int?) {
+            store.edit { prefs ->
+                if (color == null) prefs.remove(MENTION_BADGE_COLOR) else prefs[MENTION_BADGE_COLOR] = color.or(0xff000000.toInt())
+            }
         }
 
         override suspend fun setLauncherIcon(icon: LauncherIcon) {

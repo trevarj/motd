@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,9 +29,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.ui.theme.LocalMentionBadgeColor
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
@@ -112,30 +115,37 @@ fun HistoryIncompleteBadge(
     )
 }
 
-/** Mention badge (secondary, "@" glyph). */
+@Composable
+internal fun mentionBadgeDescription(
+    count: Int,
+    lowerBound: Boolean,
+): String =
+    pluralStringResource(
+        if (lowerBound) R.plurals.badge_mention_at_least else R.plurals.badge_mention,
+        count,
+        count,
+    )
+
 @Composable
 fun MentionBadge(
     count: Int,
     modifier: Modifier = Modifier,
     lowerBound: Boolean = false,
 ) {
-    val cd =
-        pluralStringResource(
-            if (lowerBound) R.plurals.badge_mention_at_least else R.plurals.badge_mention,
-            count,
-            count,
-        )
+    val scheme = MaterialTheme.colorScheme
+    val custom = LocalMentionBadgeColor.current
+    val fill = custom?.let(::Color) ?: scheme.secondary
     CountBadge(
         text =
             when {
+                count > 99 -> "@99+"
                 lowerBound -> "@$count+"
-                count > 1 -> "@$count"
-                else -> "@"
+                else -> "@$count"
             },
-        background = MaterialTheme.colorScheme.secondary,
-        foreground = MaterialTheme.colorScheme.onSecondary,
+        background = fill,
+        foreground = if (custom == null) scheme.onSecondary else remember(scheme, fill) { scheme.readableForeground(scheme.onSecondary, fill) },
         modifier = modifier,
-        contentDescription = cd,
+        contentDescription = mentionBadgeDescription(count, lowerBound),
     )
 }
 
@@ -252,7 +262,7 @@ private fun CountBadge(
                 .background(background, CircleShape)
                 .padding(horizontal = 6.dp, vertical = 1.dp)
                 // Expose the real count as one CD node ("N unread"/"N mentions") for the e2e harness,
-                // replacing the visually-capped inner Text ("99+", "@") in the a11y tree.
+                // replacing the visually-capped inner Text ("99+", "@99+") in the a11y tree.
                 .then(
                     if (contentDescription != null) {
                         Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }

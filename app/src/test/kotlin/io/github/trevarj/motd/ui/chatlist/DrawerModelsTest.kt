@@ -75,15 +75,38 @@ class DrawerModelsTest {
     }
 
     @Test
-    fun `muted rows are excluded from unread and mention rollups`() {
+    fun `muted rows contribute only to mention rollups and their lower bounds`() {
         val rows =
             listOf(
                 row(1, networkId = 1, muted = false, unread = 3, mentions = 1),
-                row(2, networkId = 1, muted = true, unread = 5, mentions = 2),
+                row(2, networkId = 1, muted = true, unread = 5, mentions = 2).copy(mentionCountIncomplete = true, unreadCountIncomplete = true),
             )
         val drawer = buildDrawerRows(listOf(net(1)), rows, emptyMap())
         assertEquals(3, drawer[0].unread)
-        assertEquals(1, drawer[0].mentions)
+        assertEquals(3, drawer[0].mentions)
+        assertTrue(drawer[0].mentionsIncomplete)
+        assertEquals(false, drawer[0].unreadIncomplete)
+    }
+
+    @Test
+    fun `global badges count active source rows once across drawer and portal scopes`() {
+        val networks = listOf(net(1, role = NetworkRole.BOUNCER_ROOT), net(2, role = NetworkRole.BOUNCER_CHILD, parentId = 1), net(3))
+        val active = row(1, 1, mentions = 1)
+        val portal = row(2, 2, muted = true, mentions = 3).copy(displayName = "#discord.guild.general", mentionCountIncomplete = true)
+        val archived = row(3, 3, mentions = 5).copy(archived = true, mentionCountIncomplete = true)
+        val server = row(4, 3, mentions = 7, type = BufferType.SERVER).copy(mentionCountIncomplete = true)
+        val rows = listOf(active, portal, archived, server)
+        val source = ChatListSource(rows, emptyList())
+        val drawer = buildDrawerRows(networks, rows, emptyMap())
+        val state = ChatListState(rows = source.project(1, networks, dickordEnabled = true).active, source = source, drawerRows = drawer)
+        assertEquals(listOf(active), state.rows)
+        assertEquals(listOf(4, 3, 0), drawer.map { it.mentions })
+        assertEquals(listOf(true, true, false), drawer.map { it.mentionsIncomplete })
+        assertEquals(4, state.allMentions)
+        assertTrue(state.copy(drawerRows = emptyList()).allMentionsIncomplete)
+        val exact = state.copy(source = ChatListSource(listOf(active, archived, server), emptyList()))
+        assertEquals(1, exact.allMentions)
+        assertEquals(false, exact.allMentionsIncomplete)
     }
 
     @Test

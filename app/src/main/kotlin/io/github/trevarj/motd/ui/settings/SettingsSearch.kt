@@ -278,6 +278,7 @@ private val STATIC_SEARCH_SPECS =
         spec(R.string.settings_folder_layout, R.string.settings_folder_layout_desc, R.string.settings_search_keywords_folder_layout, SettingsSearchPage.APPEARANCE, SettingsTarget.FOLDER_LAYOUT),
         spec(R.string.settings_show_folder_chats_in_all, R.string.settings_show_folder_chats_in_all_desc, R.string.settings_search_keywords_show_folder_chats_in_all, SettingsSearchPage.APPEARANCE, SettingsTarget.SHOW_FOLDER_CHATS_IN_ALL),
         spec(R.string.settings_chat_card_shape, R.string.settings_chat_card_shape_desc, R.string.settings_search_keywords_chat_card_shape, SettingsSearchPage.APPEARANCE, SettingsTarget.CHAT_CARD_SHAPE),
+        spec(R.string.settings_mention_badge_color, R.string.settings_mention_badge_color_desc, R.string.settings_search_keywords_mention_badge_color, SettingsSearchPage.APPEARANCE, SettingsTarget.MENTION_BADGE_COLOR),
         spec(R.string.settings_seasonal_wordmarks, R.string.settings_seasonal_wordmarks_desc, R.string.settings_search_keywords_seasonal_wordmarks, SettingsSearchPage.APPEARANCE, SettingsTarget.SEASONAL_WORDMARKS),
         spec(R.string.settings_collapse_title_bar, R.string.settings_collapse_title_bar_desc, R.string.settings_search_keywords_collapse_title_bar, SettingsSearchPage.APPEARANCE, SettingsTarget.COLLAPSE_TITLE_BAR),
         spec(R.string.settings_density, R.string.settings_density_comfortable_desc, R.string.settings_search_keywords_message_style, SettingsSearchPage.APPEARANCE, SettingsTarget.MESSAGE_STYLE),

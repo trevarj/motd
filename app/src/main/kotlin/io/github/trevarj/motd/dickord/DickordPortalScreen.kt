@@ -81,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.ui.chatlist.ChatBadgeTotals
 import io.github.trevarj.motd.ui.chatlist.ChatListRowItem
 import io.github.trevarj.motd.ui.chatlist.DeleteConfirmDialog
 import io.github.trevarj.motd.ui.chatlist.chatListBadgeState
@@ -259,23 +260,12 @@ private fun DickordServerRail(
         modifier = Modifier.width(72.dp).fillMaxHeight().testTag("dickord_server_rail"),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            var dmUnreadCount = 0L
-            var dmUnreadIncomplete = false
-            var dmAdvertisedUnread = false
-            for (conversation in groups.firstOrNull { it.key == DICKORD_PORTAL_DMS_KEY }?.conversations.orEmpty()) {
-                if (conversation.row.muted) continue
-                dmUnreadCount += conversation.row.unreadCount
-                dmUnreadIncomplete = dmUnreadIncomplete || conversation.row.unreadCountIncomplete
-                dmAdvertisedUnread = dmAdvertisedUnread || conversation.row.advertisedUnread
-            }
             PortalRailAction(
                 label = dmsLabel,
                 tag = "dickord_group_dms",
                 selected = selectedKey == DICKORD_PORTAL_DMS_KEY,
                 onClick = { onSelectGroup(DICKORD_PORTAL_DMS_KEY) },
-                unreadCount = dmUnreadCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                unreadIncomplete = dmUnreadIncomplete,
-                advertisedUnread = dmAdvertisedUnread,
+                conversations = groups.firstOrNull { it.key == DICKORD_PORTAL_DMS_KEY }?.conversations.orEmpty(),
             ) {
                 Icon(Icons.Outlined.Forum, contentDescription = null)
             }
@@ -286,23 +276,12 @@ private fun DickordServerRail(
             ) {
                 items(groups.filter { it.guildId != null }, key = DickordPortalGroup::key) { group ->
                     val label = group.serverLabel(duplicateServerNames)
-                    var unreadCount = 0L
-                    var unreadIncomplete = false
-                    var advertisedUnread = false
-                    for (conversation in group.conversations) {
-                        if (conversation.row.muted) continue
-                        unreadCount += conversation.row.unreadCount
-                        unreadIncomplete = unreadIncomplete || conversation.row.unreadCountIncomplete
-                        advertisedUnread = advertisedUnread || conversation.row.advertisedUnread
-                    }
                     PortalRailAction(
                         label = label,
                         tag = "dickord_server_${group.networkId}_${group.guildId}",
                         selected = selectedKey == group.key,
                         onClick = { onSelectGroup(group.key) },
-                        unreadCount = unreadCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                        unreadIncomplete = unreadIncomplete,
-                        advertisedUnread = advertisedUnread,
+                        conversations = group.conversations,
                     ) {
                         DickordServerArtwork(group = group, label = group.displayName.orEmpty())
                     }
@@ -331,11 +310,15 @@ private fun PortalRailAction(
     tag: String,
     selected: Boolean,
     onClick: () -> Unit,
-    unreadCount: Int = 0,
-    unreadIncomplete: Boolean = false,
-    advertisedUnread: Boolean = false,
+    conversations: List<DickordPortalConversation> = emptyList(),
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val badges =
+        remember(conversations) {
+            ChatBadgeTotals().apply {
+                for (conversation in conversations) add(conversation.row)
+            }
+        }
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(label) } },
@@ -374,17 +357,24 @@ private fun PortalRailAction(
             ) {
                 Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center, content = content)
             }
-            if (unreadCount > 0) {
+            if (badges.mentions > 0) {
+                MentionBadge(
+                    count = badges.mentions,
+                    lowerBound = badges.mentionsIncomplete,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 4.dp),
+                )
+            }
+            if (badges.unread > 0) {
                 UnreadBadge(
-                    count = unreadCount,
-                    lowerBound = unreadIncomplete,
+                    count = badges.unread,
+                    lowerBound = badges.unreadIncomplete,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
                 )
-            } else if (advertisedUnread) {
+            } else if (badges.advertisedUnread) {
                 AdvertisedActivityDot(
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
                 )
-            } else if (unreadIncomplete) {
+            } else if (badges.unreadIncomplete) {
                 HistoryIncompleteBadge(
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
                 )

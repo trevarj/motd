@@ -88,7 +88,7 @@ class ChatFoldersTest {
     }
 
     @Test
-    fun collapsedSummaryUsesNewestPreviewWithoutChangingMutedBadgePolicy() {
+    fun collapsedSummaryIncludesMutedMentionsButNotTheirOrdinaryUnread() {
         val mutedLatest = row(1, "#one", folderId = 7, muted = true, time = 20, unread = 9, mentions = 3)
         val newerActivity = row(2, "#two", folderId = 7, time = 30, unread = 2, incomplete = true).copy(previewTime = 10)
         val eventsOnly = row(3, "#three", folderId = 7, time = 40).copy(lastMessageText = null, lastMessageSender = null, previewTime = null)
@@ -100,9 +100,21 @@ class ChatFoldersTest {
         assertEquals("alice", summary.previewSender)
         assertEquals(20L, summary.previewTime)
         assertEquals(2, summary.unreadCount)
-        assertEquals(0, summary.mentionCount)
+        assertEquals(3, summary.mentionCount)
         assertTrue(summary.unreadIncomplete)
         assertFalse(summary.advertisedActivity)
+    }
+
+    @Test
+    fun mutedCoverageQualifiesOtherMentionsWithoutAddingHistoryOrActivityCues() {
+        val muted = row(1, "#quiet", muted = true, incomplete = true).copy(mentionCountIncomplete = true, advertisedUnread = true)
+        val quiet = summarizeFolder(listOf(muted))
+        assertFalse(quiet.advertisedActivity)
+        assertFalse(quiet.historyIncomplete)
+        assertFalse(quiet.unreadIncomplete)
+        val combined = summarizeFolder(listOf(muted, row(2, "#other", mentions = 1)))
+        assertTrue(combined.mentionIncomplete)
+        assertEquals(1, combined.mentionCount)
     }
 
     @Test

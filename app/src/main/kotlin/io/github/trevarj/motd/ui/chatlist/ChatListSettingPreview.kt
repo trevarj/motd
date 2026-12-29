@@ -97,7 +97,7 @@ internal fun MentionsPlacementExample(placement: MentionsPlacement) {
             MentionsPlacement.DRAWER -> {
                 Text(stringResource(R.string.settings_mentions_drawer))
                 val label = stringResource(R.string.activity_title)
-                DrawerActionTile(Icons.Outlined.Bolt, label, label, { opened = !opened }, Modifier)
+                DrawerActionTile(Icons.Outlined.Bolt, label, label, { opened = !opened }, Modifier, mentions = 1)
             }
 
             MentionsPlacement.CHAT_LIST -> {

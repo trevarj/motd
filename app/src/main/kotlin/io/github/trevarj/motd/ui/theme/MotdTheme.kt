@@ -202,6 +202,8 @@ data class ComfortableBubbleColors(
 val LocalComfortableBubbleColors: ProvidableCompositionLocal<ComfortableBubbleColors> =
     staticCompositionLocalOf { ComfortableBubbleColors() }
 
+internal val LocalMentionBadgeColor = staticCompositionLocalOf<Int?> { null }
+
 internal fun resolveComfortableBubbleColor(
     selection: ComfortableBubbleColor,
     scheme: androidx.compose.material3.ColorScheme,
@@ -312,6 +314,7 @@ fun MotdTheme(
     surfaceEffects: SurfaceEffects = LocalSurfaceEffects.current,
     sentBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
     receivedBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
+    mentionBadgeColor: Int? = LocalMentionBadgeColor.current,
     // Nested previews can render a different palette from the app shell without restyling its bars.
     syncSystemBars: Boolean = true,
     content: @Composable () -> Unit,
@@ -475,6 +478,7 @@ fun MotdTheme(
             LocalTwoLineMessageBorders provides twoLineMessageBorders,
             LocalEventPillStyle provides eventPillStyle,
             LocalComfortableBubbleColors provides comfortableBubbleColors,
+            LocalMentionBadgeColor provides mentionBadgeColor,
             LocalMotdDark provides dark,
             LocalNickColors provides nickColorScheme,
             LocalAvatarStyle provides avatarStyle,

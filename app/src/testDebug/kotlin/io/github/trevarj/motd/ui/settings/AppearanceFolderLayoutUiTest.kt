@@ -1929,6 +1929,37 @@ class AppearanceFolderLayoutUiTest {
         if (selected) assertIsSelected() else assertIsNotSelected()
     }
 
+    @Test
+    fun mentionBadgeSearchOpensLiveContrastingPreviewAndOnlyApplyCommits() {
+        val context = RuntimeEnvironment.getApplication()
+        val entries = buildSettingsSearchEntries(emptyList(), { context.getString(it) }, { network, section -> "$network · $section" })
+        val target = SettingsSearchDestination.Page(SettingsSearchPage.APPEARANCE, SettingsTarget.MENTION_BADGE_COLOR)
+        val match = searchSettings("mention badge color", entries).single { it.destination == target }
+        val changes = mutableListOf<Int?>()
+        setContent(targetProvider = { (match.destination as SettingsSearchDestination.Page).target }, onMentionBadgeColor = changes::add)
+        val picker = compose.onNodeWithTag("settings_target_highlight_MENTION_BADGE_COLOR")
+        val prefix = "settings_mention_badge_color"
+        picker.assertIsDisplayed().performClick()
+        val hex = compose.onNodeWithTag("${prefix}_hex")
+        val preview = compose.onNodeWithTag("${prefix}_preview")
+        hex.performScrollTo().performTextReplacement("#FFFFFF")
+        preview.performScrollTo().assertIsDisplayed()
+        assertTrue(contrastRatio(inkOf("@2", "${prefix}_preview"), Color.White) >= 4.5)
+        hex.performScrollTo().performTextReplacement("#000000")
+        preview.performScrollTo().assertIsDisplayed()
+        assertTrue(contrastRatio(inkOf("@2", "${prefix}_preview"), Color.Black) >= 4.5)
+        compose.onNodeWithTag("${prefix}_cancel").performClick()
+        assertTrue(changes.isEmpty())
+        picker.performClick()
+        hex.performScrollTo().performTextReplacement("#F01234")
+        compose.onNodeWithTag("${prefix}_apply").performClick()
+        assertEquals(listOf(0xfff01234.toInt()), changes)
+        picker.performClick()
+        compose.onNodeWithTag("${prefix}_default").performScrollTo().performClick()
+        compose.onNodeWithTag("${prefix}_apply").performClick()
+        assertEquals(listOf(0xfff01234.toInt(), null), changes)
+    }
+
     private fun openAppearancePanel(panel: String) {
         compose.onNodeWithTag("appearance_settings_$panel").performScrollTo().performClick()
     }
@@ -2012,6 +2043,7 @@ class AppearanceFolderLayoutUiTest {
         onInputCornerStyle: (UiCornerStyle) -> Unit = {},
         onAvatarShape: (AvatarShape) -> Unit = {},
         onChatCardCornerStyle: (UiCornerStyle) -> Unit = {},
+        onMentionBadgeColor: (Int?) -> Unit = {},
         onMediaCornerStyle: (UiCornerStyle) -> Unit = {},
         onUiIconSet: (UiIconSet) -> Unit = {},
         onFontChoice: (FontChoice) -> Unit = {},
@@ -2077,6 +2109,7 @@ class AppearanceFolderLayoutUiTest {
                         onInputCornerStyle = onInputCornerStyle,
                         onAvatarShape = onAvatarShape,
                         onChatCardCornerStyle = onChatCardCornerStyle,
+                        onMentionBadgeColor = onMentionBadgeColor,
                         onMediaCornerStyle = onMediaCornerStyle,
                         onUiIconSet = onUiIconSet,
                         onFolderDisplayMode = onFolderDisplayMode,

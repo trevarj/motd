@@ -456,7 +456,7 @@ internal fun unreadActivityBeforeDisplayIndex(
             if (displayIndex >= firstVisibleItemIndex) break
             // The projected mention count already applies the app's unread mention policy.
             // For unmuted chats retain mention-only activity without adding overlapping counts.
-            val eligibleCount = if (row.muted) row.mentionCount else maxOf(row.unreadCount, row.mentionCount)
+            val eligibleCount = if (row.muted) row.eligibleMentionCount else maxOf(row.unreadCount, row.eligibleMentionCount)
             unread += eligibleCount.coerceAtLeast(0)
             displayIndex++
         }

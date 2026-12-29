@@ -21,7 +21,10 @@ internal val ChatViewRules.restrictsMembership: Boolean
         type != ChatViewType.ALL || bots != ChatViewBots.INCLUDE || activity != ChatViewActivity.ANY || mute != ChatViewMute.ANY ||
             priority != ChatViewPriority.ANY || folder != ChatViewFolder.ANY || latest != ChatViewLatest.ANY
 
-private fun hasMentions(row: ChatListRow): Boolean = row.type != BufferType.SERVER && row.mentionCount > 0
+internal val ChatListRow.eligibleMentionCount: Int get() = if (type == BufferType.SERVER) 0 else mentionCount
+internal val ChatListRow.eligibleMentionIncomplete: Boolean get() = type != BufferType.SERVER && mentionCountIncomplete
+
+private fun hasMentions(row: ChatListRow): Boolean = row.eligibleMentionCount > 0
 
 internal fun isBotChat(
     row: ChatListRow,
@@ -72,11 +75,7 @@ internal fun ChatViewRules.matches(
             }
 
             ChatViewActivity.NEEDS_ATTENTION -> {
-                when (row.type) {
-                    BufferType.QUERY -> isUnreadChat(row)
-                    BufferType.CHANNEL -> hasMentions(row)
-                    BufferType.SERVER -> false
-                }
+                hasMentions(row) || (row.type == BufferType.QUERY && isUnreadChat(row))
             }
         }
     return active && (latest == ChatViewLatest.ANY || chatListMessagePreview(row.lastMessageText) is ChatListMessagePreview.Voice)

@@ -1354,6 +1354,9 @@
     <string name="settings_avatar_shape_desc">Shape of people, channel, and network avatars.</string>
     <string name="settings_chat_card_shape">Chat card shape</string>
     <string name="settings_chat_card_shape_desc">Corners for chats and the archive card.</string>
+    <string name="settings_mention_badge_color">Mention Badge Color</string>
+    <string name="settings_mention_badge_color_desc">Background for unread mention counts, including in muted chats.</string>
+    <string name="settings_mention_badge_preview">Mention Badge Preview</string>
     <string name="settings_media_shape">Media Preview Shape</string>
     <string name="settings_media_shape_desc">Corners for images, videos, links, and audio messages.</string>
     <string name="settings_shape_radius">Rounded · %1$d dp</string>
@@ -1965,7 +1968,7 @@
     <string name="chatlist_views_scope">Applies to %1$s</string>
     <string name="chatlist_views_mark_all">This includes unmuted chats outside “%1$s” and in other folders. Muted and archived chats are excluded.</string>
     <string name="chatlist_views_caught_up">You’re caught up</string>
-    <string name="chatlist_views_empty_attention">No unread DMs or channel mentions here.</string>
+    <string name="chatlist_views_empty_attention">No unread DMs or mentions here.</string>
     <string name="chatlist_views_empty_hint">Try another view or choose a different folder.</string>
     <string name="chatlist_views_all">All Chats</string>
     <string name="chatlist_views_chats">Chats</string>

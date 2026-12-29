@@ -1,10 +1,15 @@
 package io.github.trevarj.motd.ui.chatlist
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
@@ -18,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -68,6 +74,7 @@ class ActivityEntryPointsTest {
     fun pinnedPlacementOpensActivityAboveChatsWithoutAddingATab() {
         var opened = 0
         setChatList(enabled = true, placement = MentionsPlacement.CHAT_LIST) { opened++ }
+        assertGlobalCount("chatlist_pinned_activity")
         compose.onNodeWithTag("chatlist_pinned_activity").assertIsDisplayed().performClick()
         assertEquals(0, compose.onAllNodesWithTag("chatlist_folder_tab_activity").fetchSemanticsNodes().size)
         compose.runOnIdle { assertEquals(1, opened) }
@@ -78,9 +85,17 @@ class ActivityEntryPointsTest {
         var opened = 0
         setChatList(enabled = true, placement = MentionsPlacement.FOLDER_TAB) { opened++ }
         compose.onNodeWithTag("chatlist_folder_tab_all").assertIsDisplayed()
+        assertGlobalCount("chatlist_folder_tab_activity")
         compose.onNodeWithTag("chatlist_folder_tab_activity").assertIsDisplayed().performClick()
         assertEquals(0, compose.onAllNodesWithTag("chatlist_pinned_activity").fetchSemanticsNodes().size)
         compose.runOnIdle { assertEquals(1, opened) }
+    }
+
+    private fun assertGlobalCount(tag: String) {
+        val description = RuntimeEnvironment.getApplication().resources.getQuantityString(R.plurals.badge_mention_at_least, 102, 102)
+        val withinShortcut = hasAnyAncestor(hasTestTag(tag))
+        compose.onNode(hasContentDescription(description) and withinShortcut, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNode(hasText("@99+") and withinShortcut, useUnmergedTree = true).assertIsDisplayed()
     }
 
     private fun setChatList(
@@ -94,11 +109,15 @@ class ActivityEntryPointsTest {
                     state =
                         ChatListState(
                             rows = listOf(row()),
+                            source =
+                                ChatListSource(
+                                    listOf(row(), row().copy(bufferId = 2, networkId = 2, muted = true, mentionCount = 100, mentionCountIncomplete = true)),
+                                    emptyList(),
+                                ),
                             networks = listOf(network()),
                             loading = false,
                             mentionsEnabled = enabled,
                             mentionsPlacement = placement,
-                            allMentions = 2,
                         ),
                     onOpenBuffer = {},
                     onOpenSettings = {},

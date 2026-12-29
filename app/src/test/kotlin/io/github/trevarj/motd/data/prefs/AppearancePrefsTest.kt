@@ -524,6 +524,21 @@ class AppearancePrefsTest {
             }
         }
 
+    @Test fun mentionBadgeDefaultsToThemeAndPersistsOpaqueRgbUntilReset() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val original = prefs.config.first().mentionBadgeColor
+            try {
+                assertEquals(null, Json.decodeFromString<AppearanceConfig>("{}").mentionBadgeColor)
+                prefs.setMentionBadgeColor(0x003412ab)
+                assertEquals(0xff3412ab.toInt(), AppearancePrefsImpl(context).config.first().mentionBadgeColor)
+                prefs.setMentionBadgeColor(null)
+                assertEquals(null, AppearancePrefsImpl(context).config.first().mentionBadgeColor)
+            } finally {
+                prefs.setMentionBadgeColor(original)
+            }
+        }
+
     @Test fun comfortableBubbleColors_roundTripWithCustomOpaqueColorAndDefaultFallback() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()

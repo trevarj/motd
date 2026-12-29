@@ -530,7 +530,6 @@ class ChatFolderUiTest {
                 folderDisplayMode = FolderDisplayMode.TABS,
                 views = ChatViewSession(ChatViewsState(pinnedIds = listOf("dms_only", "unread"))),
                 mentionsPlacement = MentionsPlacement.FOLDER_TAB,
-                allMentions = 2,
                 dickordEnabled = true,
                 dickordUnreadSummary = summarizeFolder(listOf(row(3, mentions = 1))),
                 loading = false,
@@ -1008,12 +1007,11 @@ class ChatFolderUiTest {
         val state =
             mutableStateOf(
                 ChatListState(
-                    rows = (1L..20L).map { id -> row(id, "#room$id", folderId = if (id % 2 == 1L) 7L else null).copy(unreadCount = if (id == 1L) 1 else 0) },
+                    rows = (1L..20L).map { id -> row(id, "#room$id", folderId = if (id % 2 == 1L) 7L else null, mentions = if (id == 1L) 2 else 0).copy(unreadCount = if (id == 1L) 1 else 0) },
                     folders = listOf(folder()),
                     folderDisplayMode = FolderDisplayMode.TABS,
                     mentionsEnabled = true,
                     mentionsPlacement = MentionsPlacement.CHAT_LIST,
-                    allMentions = 2,
                     loading = false,
                 ),
             )

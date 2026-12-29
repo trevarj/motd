@@ -170,6 +170,11 @@ data class ChatListSource(
     val rows: List<ChatListRow>,
     val invitations: List<ChatListInvitation>,
 ) {
+    internal val activeBadges =
+        ChatBadgeTotals().also { totals ->
+            for (row in rows) if (!row.archived) totals.add(row)
+        }
+
     internal fun project(
         networkId: Long?,
         networks: List<NetworkEntity>,
@@ -217,7 +222,6 @@ data class ChatListState(
     val views: ChatViewSession = ChatViewSession(),
     val source: ChatListSource = ChatListSource(rows, invitations),
     val drawerRows: List<DrawerRow> = emptyList(),
-    val allMentions: Int = 0, // "All chats" mention rollup
     /** Global Feed lab flag; off hides both entry points into the feed. */
     val globalFeedEnabled: Boolean = false,
     val mentionsEnabled: Boolean = true,
@@ -227,10 +231,8 @@ data class ChatListState(
     val dickordUnreadSummary: ChatFolderSummary? = null,
     val showTypingIndicators: Boolean = true,
 ) {
-    val allMentionsIncomplete: Boolean
-        get() =
-            drawerRows.takeIf(List<DrawerRow>::isNotEmpty)?.any(DrawerRow::mentionsIncomplete)
-                ?: rows.any { !it.muted && it.mentionCountIncomplete }
+    val allMentions: Int get() = source.activeBadges.mentions
+    val allMentionsIncomplete: Boolean get() = source.activeBadges.mentionsIncomplete
 
     /** Effective unread count for the current drawer scope; muted activity stays row-local. */
     val scopedUnreadCount: Int
@@ -650,7 +652,7 @@ class ChatListViewModel
                 val (settings, onboardingComplete, globalFeedEnabled) = settingsAndOnboarding
                 val (session, pending) = viewsAndOrder
 
-                val storedDrawerRows = buildDrawerRows(networks, rows.filterNot(ChatListRow::archived), connection, zncNetworkIds)
+                val storedDrawerRows = buildDrawerRows(networks, rows, connection, zncNetworkIds)
                 // The stored rows already display the pending arrangement: drop the overlay so stored
                 // state is authoritative again. The settled check tolerates rows that differ from what
                 // the write predicted (a network deleted or added in between) — the overlay must always
@@ -690,7 +692,6 @@ class ChatListViewModel
                     views = session,
                     source = source,
                     drawerRows = applyDrawerOrder(storedDrawerRows, pending),
-                    allMentions = rows.filterNot { it.muted || it.archived }.sumOf { it.mentionCount },
                     globalFeedEnabled = globalFeedEnabled,
                     mentionsEnabled = settings.mentionsEnabled,
                     mentionsPlacement = settings.mentionsPlacement,

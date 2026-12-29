@@ -2106,7 +2106,7 @@ private fun FolderActivityBadge(
         summary.mentionCount > 0 -> MentionBadge(count = summary.mentionCount, lowerBound = summary.mentionIncomplete)
         summary.unreadCount > 0 -> UnreadBadge(count = summary.unreadCount, lowerBound = summary.unreadIncomplete)
         summary.advertisedActivity -> AdvertisedActivityDot(color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary)
-        summary.unreadIncomplete || summary.mentionIncomplete -> HistoryIncompleteBadge(color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+        summary.historyIncomplete -> HistoryIncompleteBadge(color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -231,12 +231,7 @@ class DickordPortalUiTest {
                         if (flags.second > 0) {
                             assertBadgeInk("$label activity/unread badge ink", resources.getQuantityString(R.plurals.badge_unread, 2, 2), badgeInk)
                         }
-                        val mention = compose.onNode(rowMatcher and hasContentDescription(resources.getQuantityString(R.plurals.badge_mention, 1, 1)), useUnmergedTree = true)
-                        if (flags.first) {
-                            mention.assertDoesNotExist()
-                        } else {
-                            assertBadgeInk("$label mention badge ink", resources.getQuantityString(R.plurals.badge_mention, 1, 1), mentionInk)
-                        }
+                        assertBadgeInk("$label mention badge ink", resources.getQuantityString(R.plurals.badge_mention, 1, 1), mentionInk)
                     }
                 }
             }
@@ -317,7 +312,7 @@ class DickordPortalUiTest {
         val server = initial.groups.first { it.guildId == "100" }
         val muted =
             channel(13, 7, "Bridge A", "muted", "103", muted = true)
-                .let { it.copy(row = it.row.copy(unreadCountIncomplete = true, advertisedUnread = true)) }
+                .let { it.copy(row = it.row.copy(unreadCountIncomplete = true, mentionCountIncomplete = true, advertisedUnread = true)) }
         val state =
             render(
                 initial.copy(
@@ -326,6 +321,9 @@ class DickordPortalUiTest {
             )
         val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
         val serverMatcher = hasAnyAncestor(hasTestTag("dickord_server_7_100"))
+        compose
+            .onNode(serverMatcher and hasContentDescription(resources.getQuantityString(R.plurals.badge_mention_at_least, 3, 3)), useUnmergedTree = true)
+            .assertIsDisplayed()
         compose
             .onNode(serverMatcher and hasContentDescription(resources.getQuantityString(R.plurals.badge_unread, 4, 4)), useUnmergedTree = true)
             .assertIsDisplayed()
@@ -428,6 +426,9 @@ class DickordPortalUiTest {
         }
         val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
         val dmMatcher = hasAnyAncestor(hasTestTag("dickord_group_dms"))
+        compose
+            .onNode(dmMatcher and hasContentDescription(resources.getQuantityString(R.plurals.badge_mention, 3, 3)), useUnmergedTree = true)
+            .assertIsDisplayed()
         val countMatcher = dmMatcher and hasContentDescription(resources.getQuantityString(R.plurals.badge_unread, 4, 4))
         val lowerBoundMatcher = dmMatcher and hasContentDescription(resources.getQuantityString(R.plurals.badge_unread_at_least, 4, 4))
         val incompleteMatcher = dmMatcher and hasContentDescription(resources.getString(R.string.chat_history_partial_chip))

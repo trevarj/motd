@@ -119,6 +119,7 @@
     <string name="settings_search_keywords_channel_prefixes">channel privilege prefixes nickname sender operator op voice admin owner halfop rank status</string>
     <string name="settings_search_keywords_chat">conversation messages</string>
     <string name="settings_search_keywords_chat_card_shape">chat card shape chat card corners list corners list roundness archive shape archive card corners square soft rounded 16 dp default chat card 16</string>
+    <string name="settings_search_keywords_mention_badge_color">mention badge color mentions counter background red highlight muted chats unread number</string>
     <string name="settings_search_keywords_chat_list_messages_only">last message preview system events nick rename</string>
     <string name="settings_search_keywords_chat_list_swipe">left swipe gesture archive read mute unmute pin unpin delete nothing chat list</string>
     <string name="settings_search_keywords_chat_sounds">audio send receive melody volume pitch tone variation soft glass terminal tick arcade pluck 16-bit synth</string>

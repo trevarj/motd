@@ -308,6 +308,8 @@ class AppearanceSettingsViewModel
 
         fun setReceivedBubbleColor(value: ComfortableBubbleColor) = launch { appearancePrefs.setReceivedBubbleColor(value) }
 
+        fun setMentionBadgeColor(value: Int?) = launch { appearancePrefs.setMentionBadgeColor(value) }
+
         fun setLauncherIcon(value: LauncherIcon) = launch { appearancePrefs.setLauncherIcon(value) }
 
         fun importCustomFont(uri: Uri) =

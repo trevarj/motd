@@ -489,6 +489,10 @@ internal class FakeAppearance(
         state.value = state.value.copy(receivedBubbleColor = color)
     }
 
+    override suspend fun setMentionBadgeColor(color: Int?) {
+        state.value = state.value.copy(mentionBadgeColor = color)
+    }
+
     override suspend fun setBubbleCornerStyle(style: BubbleCornerStyle) = Unit
 
     override suspend fun setTwoLineMessageBorders(enabled: Boolean) {

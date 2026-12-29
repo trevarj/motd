@@ -101,6 +101,7 @@ import io.github.trevarj.motd.ui.components.IrcNetworkBadge
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.MentionBadge
 import io.github.trevarj.motd.ui.components.UnreadBadge
+import io.github.trevarj.motd.ui.components.mentionBadgeDescription
 import io.github.trevarj.motd.ui.components.routedRemoteMediaData
 import io.github.trevarj.motd.ui.theme.LocalAvatarShape
 import io.github.trevarj.motd.ui.theme.LocalAvatarStyle
@@ -248,6 +249,8 @@ fun ServerDrawerContent(
                         accessibilityLabel = label,
                         onClick = onOpenActivity,
                         modifier = Modifier.weight(1f).testTag("drawer_open_activity"),
+                        mentions = allMentions,
+                        mentionsIncomplete = allMentionsIncomplete,
                     )
                 }
                 if (globalFeedEnabled) {
@@ -290,7 +293,7 @@ fun ServerDrawerContent(
             }
 
             NetworksHeader(
-                totalMentions = allMentions,
+                totalMentions = if (activityEnabled) 0 else allMentions,
                 mentionsIncomplete = allMentionsIncomplete,
                 scoped = selectedNetworkId != null,
                 allOffline = allOffline,
@@ -374,13 +377,17 @@ internal fun DrawerActionTile(
     accessibilityLabel: String,
     onClick: () -> Unit,
     modifier: Modifier,
+    mentions: Int = 0,
+    mentionsIncomplete: Boolean = false,
 ) {
+    val badgeDescription = if (mentions > 0) mentionBadgeDescription(mentions, mentionsIncomplete) else null
     TextButton(
         colors = readableTextButtonColors(),
         onClick = onClick,
         modifier =
             modifier.heightIn(min = 48.dp).clearAndSetSemantics {
                 contentDescription = accessibilityLabel
+                if (badgeDescription != null) stateDescription = badgeDescription
                 role = Role.Button
                 this.onClick {
                     onClick()
@@ -389,7 +396,11 @@ internal fun DrawerActionTile(
             },
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceContainerLow, minimumContrast = 3.0))
+            if (mentions > 0) {
+                MentionBadge(mentions, lowerBound = mentionsIncomplete)
+            } else {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceContainerLow, minimumContrast = 3.0))
+            }
             Text(
                 text = visibleLabel,
                 style = MaterialTheme.typography.labelSmall,

@@ -64,7 +64,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -122,14 +124,19 @@ import io.github.trevarj.motd.data.prefs.normalizePaletteSelection
 import io.github.trevarj.motd.data.prefs.paletteSelection
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
 import io.github.trevarj.motd.ui.chat.ChatWallpaperPicker
+import io.github.trevarj.motd.ui.chat.WallpaperColorDialog
+import io.github.trevarj.motd.ui.chat.wallpaperColorHex
 import io.github.trevarj.motd.ui.chatlist.FolderLayoutPreview
 import io.github.trevarj.motd.ui.components.ChatLayoutPreview
 import io.github.trevarj.motd.ui.components.Composer
+import io.github.trevarj.motd.ui.components.MentionBadge
+import io.github.trevarj.motd.ui.components.UnreadBadge
 import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.densityDescription
 import io.github.trevarj.motd.ui.components.densityLabel
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.ConversationTypography
+import io.github.trevarj.motd.ui.theme.LocalMentionBadgeColor
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
@@ -245,6 +252,7 @@ fun AppearanceSettingsScreen(
         onNicknameBackgroundsEnabled = viewModel::setNicknameBackgroundsEnabled,
         onSentBubbleColor = viewModel::setSentBubbleColor,
         onReceivedBubbleColor = viewModel::setReceivedBubbleColor,
+        onMentionBadgeColor = viewModel::setMentionBadgeColor,
         onLauncherIcon = viewModel::setLauncherIcon,
         target = target,
         snackbarHostState = snackbarHostState,
@@ -299,6 +307,7 @@ fun AppearanceSettingsContent(
     onOpenWallpaperWorkshop: () -> Unit = {},
     onSentBubbleColor: (ComfortableBubbleColor) -> Unit = {},
     onReceivedBubbleColor: (ComfortableBubbleColor) -> Unit = {},
+    onMentionBadgeColor: (Int?) -> Unit = {},
     onLauncherIcon: (LauncherIcon) -> Unit,
     customFontFile: File? = null,
     onImportCustomFont: (Uri) -> Unit = {},
@@ -343,6 +352,7 @@ fun AppearanceSettingsContent(
     var showFontSheet by rememberSaveable { mutableStateOf(false) }
     var showEmojiSheet by rememberSaveable { mutableStateOf(false) }
     var showBubbleColorSheet by rememberSaveable { mutableStateOf(false) }
+    var showMentionBadgeColor by rememberSaveable { mutableStateOf(false) }
     var choiceSheet by rememberSaveable { mutableStateOf<AppearanceChoice?>(null) }
     LaunchedEffect(appearance.composerCaretTrailEnabled) {
         if (!appearance.composerCaretTrailEnabled && choiceSheet == AppearanceChoice.CARET_TRAIL_STYLE) choiceSheet = null
@@ -691,6 +701,16 @@ fun AppearanceSettingsContent(
                             summary = stringResource(R.string.settings_chat_card_shape_desc),
                             modifier = targetModifier.testTag("settings_chat_card_shape_picker"),
                             onClick = { choiceSheet = AppearanceChoice.CHAT_CARD_SHAPE },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.MENTION_BADGE_COLOR.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_mention_badge_color),
+                            value = previewAppearance.mentionBadgeColor?.let(::wallpaperColorHex) ?: stringResource(R.string.settings_theme_section),
+                            summary = stringResource(R.string.settings_mention_badge_color_desc),
+                            modifier = targetModifier.testTag("settings_mention_badge_color_picker"),
+                            onClick = { showMentionBadgeColor = true },
                         )
                     }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -1137,6 +1157,34 @@ fun AppearanceSettingsContent(
             onDismiss = { showFontSheet = false },
         )
     }
+    if (showMentionBadgeColor) {
+        WallpaperColorDialog(
+            label = stringResource(R.string.settings_mention_badge_color),
+            defaultLabel = stringResource(R.string.settings_theme_section),
+            defaultColor = MaterialTheme.colorScheme.secondary.toArgb(),
+            value = previewAppearance.mentionBadgeColor,
+            onApply = {
+                previewAppearance = previewAppearance.copy(mentionBadgeColor = it)
+                onMentionBadgeColor(it)
+                showMentionBadgeColor = false
+            },
+            onDismiss = { showMentionBadgeColor = false },
+            previewLabel = stringResource(R.string.settings_mention_badge_preview),
+            previewHeight = 48.dp,
+            tagPrefix = "settings_mention_badge_color",
+        ) { draft, modifier ->
+            CompositionLocalProvider(LocalMentionBadgeColor provides draft) {
+                Row(
+                    modifier = modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MentionBadge(2)
+                    UnreadBadge(8)
+                }
+            }
+        }
+    }
     if (showBubbleColorSheet) {
         ComfortableBubbleColorPickerSheet(
             settings = previewSettings,
@@ -1360,6 +1408,7 @@ private fun SettingsTarget?.appearanceSection(): AppearanceSection? =
         SettingsTarget.FOLDER_LAYOUT,
         SettingsTarget.SHOW_FOLDER_CHATS_IN_ALL,
         SettingsTarget.CHAT_CARD_SHAPE,
+        SettingsTarget.MENTION_BADGE_COLOR,
         SettingsTarget.SEASONAL_WORDMARKS,
         -> AppearanceSection.CHAT_LIST
 

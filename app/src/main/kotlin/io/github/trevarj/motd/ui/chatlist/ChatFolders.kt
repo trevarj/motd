@@ -30,6 +30,7 @@ data class ChatFolderSummary(
     val unreadIncomplete: Boolean,
     val mentionIncomplete: Boolean,
     val advertisedActivity: Boolean,
+    val historyIncomplete: Boolean,
 )
 
 data class PresentedChatFolder(
@@ -188,19 +189,23 @@ fun presentFolderTabs(
 
 fun summarizeFolder(rows: List<ChatListRow>): ChatFolderSummary {
     val latest = rows.maxWithOrNull(compareBy<ChatListRow> { it.previewTime ?: Long.MIN_VALUE }.thenBy(ChatListRow::bufferId))
-    val badgeRows = rows.filterNot(ChatListRow::muted)
-    val unread = badgeRows.sumOf { it.unreadCount.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-    val mentions = badgeRows.sumOf { it.mentionCount.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    val badges = ChatBadgeTotals()
+    var historyIncomplete = false
+    for (row in rows) {
+        badges.add(row)
+        if (!row.muted && row.eligibleMentionIncomplete) historyIncomplete = true
+    }
     return ChatFolderSummary(
         visibleCount = rows.size,
         previewText = latest?.lastMessageText,
         previewSender = latest?.lastMessageSender?.takeIf(String::isNotBlank),
         previewTime = latest?.previewTime,
-        unreadCount = unread,
-        mentionCount = mentions,
-        unreadIncomplete = badgeRows.any(ChatListRow::unreadCountIncomplete),
-        mentionIncomplete = badgeRows.any(ChatListRow::mentionCountIncomplete),
-        advertisedActivity = unread == 0 && mentions == 0 && badgeRows.any(ChatListRow::advertisedUnread),
+        unreadCount = badges.unread,
+        mentionCount = badges.mentions,
+        unreadIncomplete = badges.unreadIncomplete,
+        mentionIncomplete = badges.mentionsIncomplete,
+        advertisedActivity = badges.unread == 0 && badges.mentions == 0 && badges.advertisedUnread,
+        historyIncomplete = badges.unreadIncomplete || historyIncomplete,
     )
 }
 

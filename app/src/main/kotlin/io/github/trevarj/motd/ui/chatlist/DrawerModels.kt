@@ -19,38 +19,33 @@ data class DrawerRow(
     val state: IrcClientState, // IrcClientState.Disconnected when absent from the map
     val nick: String?, // (state as? Ready)?.nick
     val unread: Int, // sum of unreadCount over the network's non-muted rows
-    val mentions: Int, // sum of mentionCount over the network's non-muted rows
+    val mentions: Int,
     val iconUrl: String? = null,
     val unreadIncomplete: Boolean = false,
     val mentionsIncomplete: Boolean = false,
     val isZnc: Boolean = false,
 )
 
-/** Rollup of unread + mention counts for a single set of non-muted rows. */
-private data class Rollup(
-    val unread: Int,
-    val mentions: Int,
-    val unreadIncomplete: Boolean = false,
-    val mentionsIncomplete: Boolean = false,
-)
-
-private fun rollupFor(
-    rows: List<ChatListRow>,
-    networkId: Long,
-): Rollup {
+internal class ChatBadgeTotals {
     var unread = 0
+        private set
     var mentions = 0
+        private set
     var unreadIncomplete = false
+        private set
     var mentionsIncomplete = false
-    for (row in rows) {
-        if (row.networkId != networkId) continue
-        if (row.muted) continue
-        unread += row.unreadCount
-        mentions += row.mentionCount
+        private set
+    var advertisedUnread = false
+        private set
+
+    fun add(row: ChatListRow) {
+        mentions = (mentions.toLong() + row.eligibleMentionCount).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        mentionsIncomplete = mentionsIncomplete || row.eligibleMentionIncomplete
+        if (row.muted) return
+        unread = (unread.toLong() + row.unreadCount).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         unreadIncomplete = unreadIncomplete || row.unreadCountIncomplete
-        mentionsIncomplete = mentionsIncomplete || row.mentionCountIncomplete
+        advertisedUnread = advertisedUnread || row.advertisedUnread
     }
-    return Rollup(unread, mentions, unreadIncomplete, mentionsIncomplete)
 }
 
 private fun stateFor(
@@ -69,18 +64,22 @@ fun buildDrawerRows(
     states: Map<Long, IrcClientState>,
     zncNetworkIds: Set<Long> = emptySet(),
 ): List<DrawerRow> {
-    val childrenByParent =
-        networks
-            .filter { it.role == NetworkRole.BOUNCER_CHILD && it.parentId != null }
-            .groupBy { it.parentId!! }
+    val children = networks.filter { it.role == NetworkRole.BOUNCER_CHILD && it.parentId != null }
+    val childrenByParent = children.groupBy { it.parentId!! }
+    val parentIds = children.associate { it.id to it.parentId }
+    val totals = mutableMapOf<Long, ChatBadgeTotals>()
+    for (row in rows) {
+        if (row.archived) continue
+        totals.getOrPut(row.networkId, ::ChatBadgeTotals).add(row)
+        parentIds[row.networkId]?.let { totals.getOrPut(it, ::ChatBadgeTotals).add(row) }
+    }
 
     fun rowFor(
         net: NetworkEntity,
         depth: Int,
-        extra: Rollup = Rollup(0, 0),
     ): DrawerRow {
         val state = stateFor(states, net.id)
-        val own = rollupFor(rows, net.id)
+        val badges = totals[net.id]
         return DrawerRow(
             networkId = net.id,
             name = net.name,
@@ -90,10 +89,10 @@ fun buildDrawerRows(
             nick = (state as? IrcClientState.Ready)?.nick,
             iconUrl = net.serverIconUrl,
             isZnc = net.role == NetworkRole.DIRECT && net.id in zncNetworkIds,
-            unread = own.unread + extra.unread,
-            mentions = own.mentions + extra.mentions,
-            unreadIncomplete = own.unreadIncomplete || extra.unreadIncomplete,
-            mentionsIncomplete = own.mentionsIncomplete || extra.mentionsIncomplete,
+            unread = badges?.unread ?: 0,
+            mentions = badges?.mentions ?: 0,
+            unreadIncomplete = badges?.unreadIncomplete == true,
+            mentionsIncomplete = badges?.mentionsIncomplete == true,
         )
     }
 
@@ -105,18 +104,7 @@ fun buildDrawerRows(
             // emitted under its parent below
             NetworkRole.BOUNCER_ROOT -> {
                 val kids = childrenByParent[net.id].orEmpty()
-                // Aggregate children's counts into the root's own row.
-                val childTotals =
-                    kids.fold(Rollup(0, 0)) { acc, kid ->
-                        val r = rollupFor(rows, kid.id)
-                        Rollup(
-                            acc.unread + r.unread,
-                            acc.mentions + r.mentions,
-                            acc.unreadIncomplete || r.unreadIncomplete,
-                            acc.mentionsIncomplete || r.mentionsIncomplete,
-                        )
-                    }
-                out.add(rowFor(net, depth = 0, extra = childTotals))
+                out.add(rowFor(net, depth = 0))
                 for (kid in kids) out.add(rowFor(kid, depth = 1))
             }
 

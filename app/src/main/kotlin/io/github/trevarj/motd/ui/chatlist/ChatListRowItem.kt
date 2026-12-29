@@ -168,21 +168,16 @@ internal fun chatListRowContainer(
  * impersonating unread activity. A muted row keeps its subdued treatment and shows neither cue.
  */
 internal fun chatListBadgeState(row: ChatListRow): ChatListBadgeState =
-    if (row.muted) {
-        ChatListBadgeState(
-            mutedActivity = row.unreadCount.takeIf { it > 0 },
-            mutedActivityIncomplete = row.unreadCountIncomplete,
-        )
-    } else {
-        ChatListBadgeState(
-            mentions = row.mentionCount.takeIf { it > 0 },
-            unread = row.unreadCount.takeIf { it > 0 },
-            mentionsIncomplete = row.mentionCountIncomplete,
-            unreadIncomplete = row.unreadCountIncomplete,
-            advertisedActivity = row.advertisedUnread && row.unreadCount == 0,
-            historyIncomplete = row.unreadCountIncomplete && row.unreadCount == 0 && !row.advertisedUnread,
-        )
-    }
+    ChatListBadgeState(
+        mutedActivity = row.unreadCount.takeIf { row.muted && it > 0 },
+        mentions = row.eligibleMentionCount.takeIf { it > 0 },
+        unread = row.unreadCount.takeIf { !row.muted && it > 0 },
+        mutedActivityIncomplete = row.muted && row.unreadCountIncomplete,
+        mentionsIncomplete = row.eligibleMentionIncomplete,
+        unreadIncomplete = !row.muted && row.unreadCountIncomplete,
+        advertisedActivity = !row.muted && row.advertisedUnread && row.unreadCount == 0,
+        historyIncomplete = !row.muted && row.unreadCountIncomplete && row.unreadCount == 0 && !row.advertisedUnread,
+    )
 
 internal sealed interface ChatListMessagePreview {
     data class Text(

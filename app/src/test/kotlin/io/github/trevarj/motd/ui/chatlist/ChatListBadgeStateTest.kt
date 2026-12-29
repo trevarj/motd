@@ -7,10 +7,11 @@ import org.junit.Test
 
 class ChatListBadgeStateTest {
     @Test
-    fun muted_row_uses_one_subdued_total_activity_badge() {
-        val state = chatListBadgeState(row(muted = true, unread = 8, mentions = 3))
-
-        assertEquals(ChatListBadgeState(mutedActivity = 8), state)
+    fun muted_row_keeps_mentions_beside_subdued_total_without_recovery_cues() {
+        val muted = row(muted = true, unread = 8, mentions = 3).copy(mentionCountIncomplete = true, advertisedUnread = true)
+        assertEquals(ChatListBadgeState(mutedActivity = 8, mentions = 3, mentionsIncomplete = true), chatListBadgeState(muted))
+        assertEquals(ChatListBadgeState(mentions = 3, mentionsIncomplete = true), chatListBadgeState(muted.copy(unreadCount = 0)))
+        assertEquals(ChatListBadgeState(mutedActivity = 8), chatListBadgeState(muted.copy(type = BufferType.SERVER)))
     }
 
     @Test

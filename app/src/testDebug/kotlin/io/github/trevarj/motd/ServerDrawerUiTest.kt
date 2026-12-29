@@ -133,8 +133,11 @@ class ServerDrawerUiTest {
         compose.onAllNodesWithContentDescription(mentionTotal, useUnmergedTree = true).assertCountEquals(1)
         compose.onNodeWithTag("drawer_mark_all_read").assertIsDisplayed().performClick()
 
+        compose.onNodeWithTag("drawer_open_activity").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, mentionTotal))
+        compose.onNodeWithText("@1", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("drawer_network_row_1").performClick()
-        compose.onAllNodesWithContentDescription(mentionTotal, useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithContentDescription(mentionTotal, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithTag("drawer_open_activity").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, mentionTotal))
         compose.onNodeWithTag("drawer_mark_all_read").assertIsDisplayed().performClick()
         compose.onNodeWithTag("drawer_clear_filter").performClick()
         compose.runOnIdle { totalMentions.value = 0 }
