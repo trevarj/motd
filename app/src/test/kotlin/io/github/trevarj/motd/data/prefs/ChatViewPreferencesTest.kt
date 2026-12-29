@@ -83,6 +83,30 @@ class ChatViewPreferencesTest {
         }
 
     @Test
+    fun `pinned tabs retain ordered valid ids across renaming reordering and deletion`() =
+        withViews { views ->
+            store.edit {
+                it[CHAT_VIEWS_KEY] =
+                    """
+                    {
+                      "defaultId":"work",
+                      "custom":[{"id":"work","name":"Work","rules":{}},{"id":"bad","name":"","rules":{}}],
+                      "pinnedIds":["unread","work","bad",false,null,{},"unread","missing","all","work"]
+                    }
+                    """.trimIndent()
+            }
+            val saved = views.state.first()
+            assertEquals(listOf("unread", "work", "all"), saved.pinnedIds)
+            val renamed = saved.custom.single().copy(name = "Projects")
+            val pins = listOf("work", "all", "unread")
+            views.update { it.copy(custom = listOf(renamed), pinnedIds = pins + listOf("work", "missing")) }
+            val reopened = ChatViewPreferences(context)
+            assertEquals(saved.copy(custom = listOf(renamed), pinnedIds = pins), reopened.state.first())
+            reopened.update { it.copy(custom = emptyList()) }
+            assertEquals(ChatViewsState(pinnedIds = listOf("all", "unread")), views.state.first())
+        }
+
+    @Test
     fun `independent writers apply their transforms to the latest saved state`() =
         withViews { views ->
             val other = ChatViewPreferences(context)

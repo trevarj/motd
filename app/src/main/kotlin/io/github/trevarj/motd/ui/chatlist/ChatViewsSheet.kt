@@ -370,8 +370,8 @@ internal fun ChatViewsSheet(
                         pickerScroll,
                         onManage = { managing = true },
                         onCreate = { draft = ViewDraft(networkId = session.networkId) },
-                        onSelect = { id, networkId ->
-                            if (id != session.activeId) onUpdate { it.select(id, networkId) }
+                        onSelect = { id ->
+                            if (id != session.activeId) onUpdate { it.choose(id) }
                             onDismiss()
                         },
                     )
@@ -453,7 +453,7 @@ private fun ColumnScope.ViewPicker(
     scroll: ScrollState,
     onManage: () -> Unit,
     onCreate: () -> Unit,
-    onSelect: (String, Long?) -> Unit,
+    onSelect: (String) -> Unit,
 ) {
     ViewHeader(R.string.chatlist_views_title) {
         TextButton(onClick = onManage, colors = readableTextButtonColors(), modifier = Modifier.testTag("chatlist_views_manage")) {
@@ -498,14 +498,10 @@ private fun ViewChoice(
     scopes: ViewScopes,
     networks: List<NetworkEntity>,
     numbers: NumberFormat,
-    onSelect: (String, Long?) -> Unit,
+    onSelect: (String) -> Unit,
 ) {
     val active = view.id == session.activeId
-    val networkId =
-        when (view.id) {
-            BuiltInChatView.UNREAD.id, BuiltInChatView.NEEDS_SENDING_ATTENTION.id, BuiltInChatView.DRAFTS.id -> session.networkId
-            else -> if (active) session.networkId else view.networkId
-        }
+    val networkId = session.choiceNetwork(view.id)
     val rows = scopes[networkId].rows
     val count = rememberMatchCount(rows, view.rules, session.saved.botOverrides)
     val matches = pluralStringResource(R.plurals.chatlist_views_matches, count, count)
@@ -518,7 +514,7 @@ private fun ViewChoice(
                 .clip(MaterialTheme.shapes.medium)
                 .background(if (active) scheme.secondaryContainer else Color.Transparent)
                 .testTag("chatlist_view_${view.id}")
-                .selectable(active, role = Role.RadioButton, onClick = { onSelect(view.id, networkId) })
+                .selectable(active, role = Role.RadioButton, onClick = { onSelect(view.id) })
                 .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -882,8 +878,27 @@ private fun ColumnScope.ManageViews(
     onSetDefault: (SavedChatView) -> Unit,
 ) {
     val state = session.saved
+
+    fun pin(
+        id: String,
+        pinned: Boolean,
+    ) {
+        onUpdate { it.setPinned(id, pinned) }
+    }
     ViewHeader(R.string.chatlist_views_manage_title, onBack)
     Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+        if (state.pinnedIds.isNotEmpty()) {
+            val pinned =
+                remember(state.pinnedIds, presets, state.custom) {
+                    val custom = state.custom.associateBy(SavedChatView::id)
+                    state.pinnedIds.map { id -> custom[id] ?: presets.first { it.id == id } }
+                }
+            SectionLabel(R.string.chatlist_views_pinned_tabs)
+            ManageGroup(pinned, session, networks, ViewGroup.PINNED, onDraft, onDelete, onSetDefault, ::pin) { id, delta ->
+                onUpdate { latest -> latest.withSaved(latest.saved.copy(pinnedIds = latest.saved.pinnedIds.move(id, delta, 0) { it })) }
+            }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(R.string.chatlist_views_built_in, Modifier.weight(1f))
             TextButton(
@@ -893,13 +908,13 @@ private fun ColumnScope.ManageViews(
                 modifier = Modifier.testTag("chatlist_views_reset_order"),
             ) { Text(stringResource(R.string.chatlist_views_reset_order)) }
         }
-        ManageGroup(presets, session, networks, true, onDraft, onDelete, onSetDefault) { id, delta ->
+        ManageGroup(presets, session, networks, ViewGroup.BUILT_IN, onDraft, onDelete, onSetDefault, ::pin) { id, delta ->
             onUpdate { latest -> latest.withSaved(latest.saved.copy(builtIns = latest.saved.builtIns.move(id, delta, 1, BuiltInChatView::id))) }
         }
         if (state.custom.isNotEmpty()) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionLabel(R.string.chatlist_views_custom)
-            ManageGroup(state.custom, session, networks, false, onDraft, onDelete, onSetDefault) { id, delta ->
+            ManageGroup(state.custom, session, networks, ViewGroup.CUSTOM, onDraft, onDelete, onSetDefault, ::pin) { id, delta ->
                 onUpdate { latest -> latest.withSaved(latest.saved.copy(custom = latest.saved.custom.move(id, delta, 0, SavedChatView::id))) }
             }
         }
@@ -919,18 +934,27 @@ private fun <T> List<T>.move(
     return toMutableList().apply { add(to, removeAt(from)) }
 }
 
+private enum class ViewGroup(
+    val tag: String = "chatlist_views",
+) {
+    PINNED("chatlist_views_pinned"),
+    BUILT_IN,
+    CUSTOM,
+}
+
 @Composable
 private fun ManageGroup(
     views: List<SavedChatView>,
     session: ChatViewSession,
     networks: List<NetworkEntity>,
-    builtIn: Boolean,
+    group: ViewGroup,
     onDraft: (ViewDraft) -> Unit,
     onDelete: (SavedChatView) -> Unit,
     onSetDefault: (SavedChatView) -> Unit,
+    onPin: (String, Boolean) -> Unit,
     onMove: (String, Int) -> Unit,
 ) {
-    val first = if (builtIn) 1 else 0
+    val first = if (group == ViewGroup.BUILT_IN) 1 else 0
     val heights = remember { mutableMapOf<String, Int>() }
     var display by remember(views) { mutableStateOf(views) }
     val move by rememberUpdatedState(onMove)
@@ -960,7 +984,7 @@ private fun ManageGroup(
                         modifier =
                             Modifier
                                 .size(48.dp)
-                                .testTag("chatlist_views_handle_${view.id}")
+                                .testTag("${group.tag}_handle_${view.id}")
                                 .semantics {
                                     contentDescription = label
                                     customActions =
@@ -1028,9 +1052,9 @@ private fun ManageGroup(
                     Text(view.name, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content))
                     if (view.networkId != null) Text(networkName(networks, view.networkId), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                if (default) DefaultBadge(view.id)
+                if (default && group != ViewGroup.PINNED) DefaultBadge(view.id)
                 if (active) Icon(Icons.Filled.Check, null, tint = viewAccent())
-                ViewActions(view, builtIn, up, down, onDraft, onDelete, if (default) null else onSetDefault)
+                ViewActions(view, group, up, down, onDraft, onDelete, if (default) null else onSetDefault, view.id in session.saved.pinnedIds, onPin)
             }
         }
     }
@@ -1039,17 +1063,19 @@ private fun ManageGroup(
 @Composable
 private fun ViewActions(
     view: SavedChatView,
-    builtIn: Boolean,
+    group: ViewGroup,
     up: (() -> Unit)?,
     down: (() -> Unit)?,
     onDraft: (ViewDraft) -> Unit,
     onDelete: (SavedChatView) -> Unit,
     onSetDefault: ((SavedChatView) -> Unit)?,
+    pinned: Boolean,
+    onPin: (String, Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     val resources = LocalResources.current
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.testTag("chatlist_views_more_${view.id}")) {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("${group.tag}_more_${view.id}")) {
             Icon(Icons.Filled.MoreVert, stringResource(R.string.chatlist_views_actions, view.name))
         }
         DropdownMenu(open, { open = false }, modifier = Modifier.semantics { testTagsAsResourceId = true }) {
@@ -1068,12 +1094,19 @@ private fun ViewActions(
                     },
                 )
             }
-            if (onSetDefault != null) ViewAction(R.string.chatlist_views_set_default, "set_default") { onSetDefault(view) }
-            if (!builtIn) ViewAction(R.string.action_edit, "edit") { onDraft(ViewDraft(view.id, view.name, view.rules, view.networkId)) }
-            ViewAction(R.string.chatlist_views_duplicate, "duplicate") { onDraft(ViewDraft(name = resources.getString(R.string.chatlist_views_copy, view.name), rules = view.rules, networkId = view.networkId)) }
+            if (pinned) {
+                ViewAction(R.string.chatlist_unpin, "unpin") { onPin(view.id, false) }
+            } else {
+                ViewAction(R.string.chatlist_views_pin_tab, "pin") { onPin(view.id, true) }
+            }
+            if (group != ViewGroup.PINNED) {
+                if (onSetDefault != null) ViewAction(R.string.chatlist_views_set_default, "set_default") { onSetDefault(view) }
+                if (group == ViewGroup.CUSTOM) ViewAction(R.string.action_edit, "edit") { onDraft(ViewDraft(view.id, view.name, view.rules, view.networkId)) }
+                ViewAction(R.string.chatlist_views_duplicate, "duplicate") { onDraft(ViewDraft(name = resources.getString(R.string.chatlist_views_copy, view.name), rules = view.rules, networkId = view.networkId)) }
+            }
             if (up != null) ViewAction(R.string.folders_move_up, "up", up)
             if (down != null) ViewAction(R.string.folders_move_down, "down", down)
-            if (!builtIn) ViewAction(R.string.action_delete, "delete") { onDelete(view) }
+            if (group == ViewGroup.CUSTOM) ViewAction(R.string.action_delete, "delete") { onDelete(view) }
         }
     }
 }

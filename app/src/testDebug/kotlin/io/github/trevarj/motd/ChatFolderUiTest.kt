@@ -470,6 +470,157 @@ class ChatFolderUiTest {
     }
 
     @Test
+    fun managePinsReordersAllIndependentlyAndUnpinsWithoutChangingTheScopedDefault() {
+        setContent(mutableStateOf(scopedDefault()))
+        openViews()
+        compose.onNodeWithTag("chatlist_views_manage").performClick()
+        for (id in listOf("all", "work")) {
+            compose.onNodeWithTag("chatlist_views_more_$id").performScrollTo().performClick()
+            compose.onNodeWithTag("chatlist_views_pin").performClick()
+        }
+        val moveDown =
+            compose
+                .onNodeWithTag("chatlist_views_pinned_handle_all")
+                .performScrollTo()
+                .fetchSemanticsNode()
+                .config[SemanticsActions.CustomActions]
+                .single()
+        compose.runOnIdle { assertTrue(moveDown.action()) }
+        compose.onNodeWithTag("chatlist_views_handle_all").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_back").performClick()
+        compose
+            .onNodeWithTag("chatlist_view_work")
+            .assertIsSelected()
+            .performScrollTo()
+            .performClick()
+        val work = compose.onNodeWithTag("chatlist_folder_tab_view_work")
+        val all = compose.onNodeWithTag("chatlist_folder_tab_view_all")
+        work.assertIsSelected()
+        assertTrue(work.getUnclippedBoundsInRoot().left < all.getUnclippedBoundsInRoot().left)
+        compose.onNodeWithTag("chatlist_views_reset_default").assertDoesNotExist()
+        openViews()
+        compose.onNodeWithTag("chatlist_views_manage").performClick()
+        compose.onNodeWithTag("chatlist_views_pinned_more_work").performScrollTo().performClick()
+        compose.onNodeWithTag("chatlist_views_unpin").performClick()
+        compose.onNodeWithTag("chatlist_views_back").performClick()
+        compose
+            .onNodeWithTag("chatlist_view_work")
+            .assertIsSelected()
+            .performScrollTo()
+            .performClick()
+        work.assertIsSelected()
+        all.performClick()
+        work.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        work.assertIsSelected()
+        compose.onNodeWithTag("chatlist_title").assert(hasText("First"))
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h740dp")
+    fun narrowPinnedTabsKeepTheFolderReachableAcrossEmptyResultsAndDirectNavigation() {
+        val dev = row(mentions = 2).copy(mentionCountIncomplete = true)
+        val ops = row(2, "maya", folderId = 8).copy(type = BufferType.QUERY)
+        val state =
+            ChatListState(
+                rows = listOf(dev, ops),
+                folders = listOf(folder(), folder(8, "Operations and Engineering")),
+                folderDisplayMode = FolderDisplayMode.TABS,
+                views = ChatViewSession(ChatViewsState(pinnedIds = listOf("dms_only", "unread"))),
+                mentionsPlacement = MentionsPlacement.FOLDER_TAB,
+                allMentions = 2,
+                dickordEnabled = true,
+                dickordUnreadSummary = summarizeFolder(listOf(row(3, mentions = 1))),
+                loading = false,
+            )
+        var activity = 0
+        var portal = 0
+        setContent(mutableStateOf(state)) {
+            onOpenActivity = { activity++ }
+            onOpenDickord = { portal++ }
+        }
+        val selector = compose.onNodeWithTag("chatlist_folder_selector")
+        val all = compose.onNodeWithTag("chatlist_folder_tab_view_all")
+        val dms = compose.onNodeWithTag("chatlist_folder_tab_view_dms_only")
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        val mentions = hasContentDescription(resources.getQuantityString(R.plurals.badge_mention_at_least, 2, 2))
+        all.assertIsSelected()
+        compose.onNodeWithTag("chatlist_folder_tab_7").assertDoesNotExist()
+        selector.assertTouchHeightIsEqualTo(48.dp).performClick()
+        compose.onNodeWithTag("chatlist_folder_choice_all").assertIsSelected()
+        compose.onNodeWithTag("chatlist_folder_choice_7").assert(mentions).performClick()
+        val fixed = selector.assert(hasContentDescription("Folder: Dev")).assert(mentions).getUnclippedBoundsInRoot()
+        dms.performScrollTo().assertTouchHeightIsEqualTo(48.dp).performClick()
+        dms.assertIsSelected()
+        all.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_view_empty").assertIsDisplayed()
+        compose
+            .onNodeWithTag("chatlist_folder_tab_activity")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        compose
+            .onNodeWithTag("chatlist_folder_tab_discord")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        compose.runOnIdle {
+            assertEquals(1, activity)
+            assertEquals(1, portal)
+        }
+        assertEquals(fixed, selector.getUnclippedBoundsInRoot())
+        selector.performClick()
+        compose.onNodeWithTag("chatlist_folder_choice_7").assertIsSelected().assert(mentions)
+        compose.onNodeWithTag("chatlist_folder_choice_8").performClick()
+        dms.assertIsSelected()
+        compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        all.assertIsSelected()
+        selector.assert(hasContentDescription("Folder: Operations and Engineering"))
+        compose.onNodeWithTag("chatlist_row_1").assertDoesNotExist()
+    }
+
+    @Test
+    fun pinnedHeaderSurvivesAnEmptyListAndOnlyARealTabChangeResetsSelectionAndScroll() {
+        val state = mutableStateOf(ChatListState(views = ChatViewSession(ChatViewsState(pinnedIds = listOf("channels_only"))), loading = false))
+        setContent(state)
+        val all = compose.onNodeWithTag("chatlist_folder_tab_view_all")
+        all.assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithTag("chatlist_folder_selector").assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(rows = (1L..15L).map { row(it, "#room$it", folderId = null) }) }
+        compose.onNodeWithTag("chatlist_rows").performScrollToIndex(14)
+        compose.onNodeWithTag("chatlist_row_15").performTouchInput { longClick() }
+        all.performClick()
+        compose.onNodeWithTag("chatlist_selection_top_app_bar").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_15").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_folder_tab_view_channels_only").performClick().assertIsSelected()
+        compose.onNodeWithTag("chatlist_selection_top_app_bar").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
+    }
+
+    @Test
+    fun pinnedViewStaysDormantInInvitationsAndArchive() {
+        val views = ChatViewSession(ChatViewsState(pinnedIds = listOf("unread")), activeId = "unread")
+        val state = mutableStateOf(ChatListState(views = views, invitations = listOf(invitation()), loading = false))
+        setContent(state)
+        val unread = compose.onNodeWithTag("chatlist_folder_tab_view_unread")
+        unread.assertIsSelected()
+        compose.onNodeWithTag("chatlist_invitations_folder").performClick()
+        unread.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_invitation_11").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_selection_close").performClick()
+        unread.assertIsSelected()
+        compose.runOnIdle { state.value = state.value.copy(invitations = emptyList(), archivedRows = listOf(row(3, archived = true))) }
+        compose.onNodeWithTag("chatlist_archived_folder").performClick()
+        unread.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_row_3").assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_selection_close").performClick()
+        unread.assertIsSelected()
+    }
+
+    @Test
     fun duplicatePreviewsOtherNetworksAndKeepsItsOwnScope() {
         setContent(mutableStateOf(scopedDefault()))
         openViews()
@@ -1981,6 +2132,7 @@ class ChatFolderUiTest {
                         onOpenBuffer = configured.onOpenBuffer,
                         onOpenSettings = {},
                         onOpenSearch = {},
+                        onOpenActivity = configured.onOpenActivity,
                         onOpenDickord = configured.onOpenDickord,
                         onSetPinned = { _, _ -> },
                         onSetMuted = { _, _ -> },
@@ -2000,6 +2152,7 @@ class ChatFolderUiTest {
 
     private class Callbacks {
         var onOpenBuffer: (Long) -> Unit = {}
+        var onOpenActivity: () -> Unit = {}
         var onOpenDickord: () -> Unit = {}
         var onAcceptInvitation: (Long) -> Unit = {}
         var onIgnoreInvitation: (Long) -> Unit = {}

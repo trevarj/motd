@@ -1982,6 +1982,8 @@
     <string name="chatlist_views_bots_add">Add to Bots View</string>
     <string name="chatlist_views_bots_remove">Remove from Bots View</string>
     <string name="chatlist_views_bots_hint">Long-press a direct message to add it to Bots.</string>
+    <string name="chatlist_views_pinned_tabs">Pinned Tabs</string>
+    <string name="chatlist_views_pin_tab">Pin as Tab</string>
     <string name="chatlist_views_built_in">Built-In Views</string>
     <string name="chatlist_views_custom">Custom Views</string>
     <string name="chatlist_views_reset_order">Reset order</string>
@@ -2483,6 +2485,7 @@
 
     <!-- Local flat chat folders and reviewed Auto-group. -->
     <string name="folders_all">All</string>
+    <string name="folders_selector">Folder: %1$s</string>
     <string name="folders_manage">Manage Folders</string>
     <string name="folders_create">Create Folder</string>
     <string name="folders_edit">Edit Folder</string>

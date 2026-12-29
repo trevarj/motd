@@ -21,6 +21,14 @@ data class ChatViewSession(
     val activeRules get() = checkNotNull(saved.rulesFor(activeId))
     val atDefault get() = activeId == saved.defaultId && networkId == saved.networkFor(activeId)
 
+    fun choiceNetwork(id: String): Long? =
+        when (id) {
+            activeId, BuiltInChatView.UNREAD.id, BuiltInChatView.NEEDS_SENDING_ATTENTION.id, BuiltInChatView.DRAFTS.id -> networkId
+            else -> saved.networkFor(id)
+        }
+
+    fun choose(id: String): ChatViewSession = select(id, choiceNetwork(id))
+
     fun select(
         id: String,
         network: Long? = saved.networkFor(id),
@@ -41,13 +49,26 @@ data class ChatViewSession(
 
     fun setDefault(id: String): ChatViewSession = if (saved.rulesFor(id) == null) this else withSaved(saved.copy(defaultId = id))
 
-    fun delete(id: String): ChatViewSession =
-        withSaved(
+    fun setPinned(
+        id: String,
+        pinned: Boolean,
+    ): ChatViewSession {
+        val ids = saved.pinnedIds
+        if (pinned == (id in ids) || saved.rulesFor(id) == null) return this
+        return withSaved(saved.copy(pinnedIds = if (pinned) ids + id else ids - id))
+    }
+
+    fun delete(id: String): ChatViewSession {
+        val index = saved.custom.indexOfFirst { it.id == id }
+        if (index < 0) return this
+        return withSaved(
             saved.copy(
-                custom = saved.custom.filterNot { it.id == id },
+                custom = saved.custom.toMutableList().apply { removeAt(index) },
                 defaultId = if (saved.defaultId == id) BuiltInChatView.ALL.id else saved.defaultId,
+                pinnedIds = if (id in saved.pinnedIds) saved.pinnedIds - id else saved.pinnedIds,
             ),
         )
+    }
 
     fun restore(
         view: SavedChatView,
@@ -56,11 +77,24 @@ data class ChatViewSession(
         if (saved.rulesFor(view.id) != null) return this
         val index = before.saved.custom.indexOfFirst { it.id == view.id }
         val custom = saved.custom.toMutableList().apply { add(index.coerceIn(0, size), view) }
-        return if (this == before.delete(view.id)) {
-            before.copy(saved = before.saved.copy(custom = custom), revision = revision + 1)
-        } else {
-            withSaved(saved.copy(custom = custom))
+        if (this == before.delete(view.id)) {
+            return before.copy(saved = before.saved.copy(custom = custom), revision = revision + 1)
         }
+        return withSaved(saved.copy(custom = custom, pinnedIds = restorePin(view.id, before.saved.pinnedIds)))
+    }
+
+    private fun restorePin(
+        id: String,
+        previous: List<String>,
+    ): List<String> {
+        val pins = saved.pinnedIds
+        val index = previous.indexOf(id)
+        if (index < 0) return pins
+
+        fun neighbor(range: IntProgression): Int? = range.firstNotNullOfOrNull { pins.indexOf(previous[it]).takeIf { position -> position >= 0 } }
+
+        val position = neighbor(index + 1..previous.lastIndex) ?: neighbor(index - 1 downTo 0)?.plus(1) ?: 0
+        return pins.toMutableList().apply { add(position, id) }
     }
 }
 

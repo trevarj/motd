@@ -62,6 +62,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -195,6 +196,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -261,6 +264,7 @@ import io.github.trevarj.motd.ui.theme.LocalSpacing
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import io.github.trevarj.motd.ui.theme.UiDropdownTrailingIcon
 import io.github.trevarj.motd.ui.theme.contrastRatio
 import io.github.trevarj.motd.ui.theme.cornerRadius
 import io.github.trevarj.motd.ui.theme.ensureContrast
@@ -695,7 +699,7 @@ internal fun ChatListContent(
         onUpdateChatViews { it.selectNetwork(id) }
     }
 
-    var selectedIds by rememberSaveable(archiveMode, invitationMode, state.selectedNetworkId, effectiveFolderId) { mutableStateOf(emptyList<Long>()) }
+    var selectedIds by rememberSaveable(archiveMode, invitationMode, chatViews.activeId, state.selectedNetworkId, effectiveFolderId) { mutableStateOf(emptyList<Long>()) }
     val selectedRows = orderedSelectedRows(displayedRows, selectedIds)
     val dottedSelectedRows = selectedRows.filter { chatListBadgeState(it).recoveryNeeded && it.bufferId !in recoveringActivityIds }
     val selectionActive = selectedRows.isNotEmpty()
@@ -847,7 +851,7 @@ internal fun ChatListContent(
                 )
             },
         ) {
-            val folderTabsVisible = ordinaryList && (folderScope.tabs.isNotEmpty() || state.dickordEnabled || folderScope.activityAsTab)
+            val folderTabsVisible = ordinaryList && (chatViews.saved.pinnedIds.isNotEmpty() || folderScope.tabs.isNotEmpty() || state.dickordEnabled || folderScope.activityAsTab)
             val pinnedActivityVisible = ordinaryList && state.mentionsEnabled && state.mentionsPlacement == MentionsPlacement.CHAT_LIST
             val hasInvitationRoute = state.invitations.any(ChatListInvitation::actionable)
             val portalOnly =
@@ -1428,12 +1432,16 @@ internal fun ChatListContent(
                             ) {
                                 FolderTabStrip(
                                     folders = folderScope.tabs,
-                                    allSummary = summarizeFolder(folderScope.allRows),
+                                    allSummary = remember(folderScope.allRows) { summarizeFolder(folderScope.allRows) },
                                     showAllTab = folderScope.showAllTab,
                                     dickordSummary = state.dickordUnreadSummary,
                                     activityEnabled = folderScope.activityAsTab,
                                     mentionsCount = state.allMentions,
                                     mentionsIncomplete = state.allMentionsIncomplete,
+                                    views = chatViews,
+                                    onSelectView = { id ->
+                                        if (id != chatViews.activeId) onUpdateChatViews { it.choose(id) }
+                                    },
                                     selectedFolderId = effectiveFolderId,
                                     onSelect = { folderId ->
                                         if (folderId != effectiveFolderId || folderId != selectedFolderId) {
@@ -1788,10 +1796,21 @@ internal fun FolderTabStrip(
     onOpenActivity: () -> Unit,
     activitySelected: Boolean = false,
     backdrop: SurfaceBackdropSource? = null,
+    views: ChatViewSession? = null,
+    onSelectView: (String) -> Unit = {},
 ) {
+    val pinned = views?.takeIf { it.saved.pinnedIds.isNotEmpty() }
     val backing = remember { FolderSelectionBacking() }
-    val destination = backing.destination(if (activitySelected) "activity" else selectedFolderId?.toString() ?: "all")
-    Box(
+    val destination =
+        backing.destination(
+            when {
+                activitySelected -> "activity"
+                pinned != null -> "view_${pinned.activeId}"
+                else -> selectedFolderId?.toString() ?: "all"
+            },
+        )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -1804,7 +1823,7 @@ internal fun FolderTabStrip(
             modifier =
                 with(destination) {
                     Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .horizontalScroll(rememberScrollState())
                         .selectableGroup()
                         .testTag("chatlist_folder_tabs")
@@ -1813,7 +1832,19 @@ internal fun FolderTabStrip(
                 },
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (showAllTab) {
+            if (pinned != null) {
+                val pins = pinned.saved.pinnedIds
+                val ids = remember(pins, pinned.activeId) { if (pinned.activeId in pins) pins else pins + pinned.activeId }
+                key(pins) {
+                    ids.forEach { id ->
+                        key(id) {
+                            FolderPillTab(destination, { onSelectView(id) }, "view_$id") {
+                                FolderTabLabel(name = chatViewDisplayName(pinned.saved, id), selected = id == pinned.activeId, modifier = it)
+                            }
+                        }
+                    }
+                }
+            } else if (showAllTab) {
                 FolderPillTab(
                     destination = destination,
                     onClick = { onSelect(null) },
@@ -1869,7 +1900,8 @@ internal fun FolderTabStrip(
                     )
                 }
             }
-            folders.forEach { folder ->
+            val folderTabs = if (pinned == null) folders else emptyList()
+            folderTabs.forEach { folder ->
                 val key = folder.folder.id.toString()
                 val selected = destination.key == key
                 FolderPillTab(
@@ -1883,16 +1915,100 @@ internal fun FolderTabStrip(
                         selected = selected,
                         modifier = it,
                         icon = {
-                            FolderIcon(
-                                FolderIconRef(folder.folder.iconKind, folder.folder.iconKey),
-                                contentDescription = null,
-                                tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp).testTag("chatlist_folder_tab_icon_${folder.folder.id}"),
-                            )
+                            FolderChoiceIcon(folder, Modifier.testTag("chatlist_folder_tab_icon_${folder.folder.id}"))
                         },
                     )
                 }
             }
+        }
+        if (pinned != null && folders.isNotEmpty()) {
+            FolderSelector(folders, allSummary, showAllTab, selectedFolderId, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun FolderChoiceIcon(
+    folder: PresentedChatFolder?,
+    modifier: Modifier = Modifier,
+) {
+    if (folder == null) {
+        Icon(Icons.Outlined.FolderOpen, null, modifier.size(20.dp))
+    } else {
+        FolderIcon(
+            FolderIconRef(folder.folder.iconKind, folder.folder.iconKey),
+            contentDescription = null,
+            tint = LocalContentColor.current,
+            modifier = modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun FolderSelector(
+    folders: List<PresentedChatFolder>,
+    allSummary: ChatFolderSummary,
+    showAll: Boolean,
+    selectedFolderId: Long?,
+    onSelect: (Long?) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val current = folders.firstOrNull { it.folder.id == selectedFolderId }
+    val all = stringResource(R.string.folders_all)
+    val name = current?.folder?.displayName ?: all
+    val label = stringResource(R.string.folders_selector, name)
+    Box {
+        Row(
+            modifier =
+                Modifier
+                    .width(144.dp)
+                    .heightIn(min = 48.dp)
+                    .testTag("chatlist_folder_selector")
+                    .semantics { contentDescription = label }
+                    .clip(MotdShapes.channelAvatar)
+                    .clickable(role = Role.Button) { open = true }
+                    .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            FolderChoiceIcon(current)
+            Text(
+                name,
+                modifier = Modifier.weight(1f).revealOnChange(selectedFolderId),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            FolderActivityBadge(current?.summary ?: allSummary)
+            UiDropdownTrailingIcon(open, Modifier.size(20.dp))
+        }
+        DropdownMenu(open, { open = false }, modifier = Modifier.semantics { testTagsAsResourceId = true }.selectableGroup()) {
+            @Composable
+            fun Choice(folder: PresentedChatFolder?) {
+                val id = folder?.folder?.id
+                val chosen = id == selectedFolderId
+                DropdownMenuItem(
+                    text = { Text(folder?.folder?.displayName ?: all, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { FolderChoiceIcon(folder) },
+                    trailingIcon = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FolderActivityBadge(folder?.summary ?: allSummary)
+                            if (chosen) Icon(Icons.Filled.Check, null, Modifier.size(20.dp))
+                        }
+                    },
+                    onClick = {
+                        open = false
+                        if (!chosen) onSelect(id)
+                    },
+                    modifier =
+                        Modifier.testTag("chatlist_folder_choice_${id ?: "all"}").semantics {
+                            role = Role.RadioButton
+                            selected = chosen
+                        },
+                )
+            }
+            if (showAll) Choice(null)
+            folders.forEach { Choice(it) }
         }
     }
 }
@@ -1954,20 +2070,21 @@ private fun FolderPillTab(
 @Composable
 private fun FolderTabLabel(
     name: String,
-    summary: ChatFolderSummary,
     selected: Boolean,
     modifier: Modifier,
-    icon: @Composable () -> Unit,
+    summary: ChatFolderSummary? = null,
+    icon: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier =
             modifier
+                .widthIn(min = 48.dp)
                 .heightIn(min = 40.dp)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        icon()
+        icon?.invoke()
         Text(
             text = name,
             modifier = Modifier.widthIn(max = 144.dp),
@@ -1976,7 +2093,7 @@ private fun FolderTabLabel(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        FolderActivityBadge(summary, selected = selected)
+        if (summary != null) FolderActivityBadge(summary, selected = selected)
     }
 }
 

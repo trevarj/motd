@@ -107,6 +107,54 @@ class ChatViewSessionTest {
         }
 
     @Test
+    fun `pin changes leave temporary scope alone and choosing the active tab never resets an override`() {
+        val session = ChatViewSession(saved, networkId = 2)
+        val pinned =
+            session
+                .setPinned("all", true)
+                .setPinned(work.id, true)
+                .setPinned("unread", true)
+                .setPinned("all", false)
+        assertEquals(saved.copy(pinnedIds = listOf(work.id, "unread")), pinned.saved)
+        assertEquals(work.id, pinned.activeId)
+        assertEquals(2L, pinned.networkId)
+        assertFalse(pinned.atDefault)
+        assertEquals(pinned, pinned.choose(work.id))
+        for (id in listOf("unread", "needs_sending_attention", "drafts")) {
+            val scoped = pinned.choose(id)
+            assertEquals(id, scoped.activeId)
+            assertEquals(2L, scoped.networkId)
+            assertNull(scoped.choose("all").networkId)
+            assertTrue(scoped.choose(work.id).atDefault)
+        }
+        assertTrue(pinned.select(pinned.saved.defaultId).atDefault)
+    }
+
+    @Test
+    fun `undo restores the pin beside surviving tabs without undoing new pins or session changes`() {
+        val before = ChatViewSession(saved.copy(pinnedIds = listOf("all", "bots", work.id, "unread")), networkId = 2)
+        val deleted = before.delete(work.id)
+        assertEquals(listOf("all", "bots", "unread"), deleted.saved.pinnedIds)
+        val undo = deleted.restore(work, before)
+        assertEquals(before.saved, undo.saved)
+        assertEquals(work.id, undo.activeId)
+        assertEquals(2L, undo.networkId)
+        val changed =
+            deleted
+                .setPinned("all", false)
+                .setPinned("drafts", true)
+                .setDefault("drafts")
+                .choose("bots")
+        val restored = changed.restore(work, before)
+        assertEquals(listOf("bots", work.id, "unread", "drafts"), restored.saved.pinnedIds)
+        assertEquals("drafts", restored.saved.defaultId)
+        assertEquals("bots", restored.activeId)
+        assertNull(restored.networkId)
+        val withoutNext = changed.setPinned("unread", false).restore(work, before)
+        assertEquals(listOf("bots", work.id, "drafts"), withoutNext.saved.pinnedIds)
+    }
+
+    @Test
     fun `deleting a default preserves a different active view and undo never supersedes later choices`() {
         val before = ChatViewSession(saved).select("bots").selectNetwork(2)
         val deleted = before.delete(work.id)

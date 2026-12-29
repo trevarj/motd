@@ -90,6 +90,7 @@ data class ChatViewsState(
     val builtIns: List<BuiltInChatView> = BuiltInChatView.entries,
     val custom: List<SavedChatView> = emptyList(),
     val botOverrides: Map<Long, Boolean> = emptyMap(),
+    val pinnedIds: List<String> = emptyList(),
 ) {
     fun rulesFor(id: String): ChatViewRules? = builtInsById[id]?.rules ?: custom.firstOrNull { it.id == id }?.rules
 
@@ -123,6 +124,7 @@ private fun ChatViewsState.normalized(): ChatViewsState {
         builtIns = order.toList(),
         custom = valid,
         botOverrides = if (botOverrides.keys.all { it > 0 }) botOverrides else botOverrides.filterKeys { it > 0 },
+        pinnedIds = pinnedIds.filter(ids::remove),
     )
 }
 
@@ -132,6 +134,7 @@ private fun ChatViewsState.encode(): String =
         putJsonArray("builtIns") { builtIns.forEach { add(it.id) } }
         put("custom", viewsJson.encodeToJsonElement(custom))
         put("botOverrides", viewsJson.encodeToJsonElement(botOverrides))
+        put("pinnedIds", viewsJson.encodeToJsonElement(pinnedIds))
     }.toString()
 
 private val JsonElement?.stringValue: String?
@@ -180,6 +183,7 @@ private fun decodeChatViews(raw: String?): ChatViewsState {
         builtIns = builtIns,
         custom = custom,
         botOverrides = decodeBotOverrides(root["botOverrides"]),
+        pinnedIds = (root["pinnedIds"] as? JsonArray).orEmpty().mapNotNull { it.stringValue },
     ).normalized()
 }
 
