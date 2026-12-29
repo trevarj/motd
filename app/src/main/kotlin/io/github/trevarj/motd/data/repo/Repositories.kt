@@ -477,6 +477,7 @@ interface GlobalFeedRepository {
     fun globalFeed(
         spec: MessageVisibilitySpec,
         activityFilter: ActivityFilter? = null,
+        hideBotSenders: Boolean = false,
         isAtNewest: () -> Boolean = { false },
     ): Flow<PagingData<SearchHit>>
 }

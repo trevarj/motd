@@ -24,10 +24,11 @@ class GlobalFeedRepositoryImpl
         override fun globalFeed(
             spec: MessageVisibilitySpec,
             activityFilter: ActivityFilter?,
+            hideBotSenders: Boolean,
             isAtNewest: () -> Boolean,
         ): Flow<PagingData<SearchHit>> =
             globalFeedPager {
-                GlobalFeedPagingSource(db, spec, activityFilter, isAtNewest)
+                GlobalFeedPagingSource(db, spec, activityFilter, hideBotSenders = hideBotSenders, isAtNewest = isAtNewest)
             }
     }
 

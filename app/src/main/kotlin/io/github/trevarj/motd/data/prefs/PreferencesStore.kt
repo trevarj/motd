@@ -62,6 +62,7 @@ internal object PrefKeys {
     val CHAT_LIST_SWIPE_ACTION = stringPreferencesKey("chat_list_swipe_action")
     val MENTIONS_ENABLED = stringPreferencesKey("mentions_enabled")
     val MENTIONS_PLACEMENT = stringPreferencesKey("mentions_placement")
+    val MENTIONS_HIDE_BOT_SENDERS = booleanPreferencesKey("mentions_hide_bot_senders")
     val KEYWORD_HIGHLIGHT_RULES = stringPreferencesKey("keyword_highlight_rules")
     val NICK_COLORS_ENABLED = stringPreferencesKey("nick_colors_enabled")
     val NICK_COLOR_PALETTE = stringPreferencesKey("nick_color_palette")
@@ -321,6 +322,7 @@ class DataStoreSettingsRepository
                     chatListSwipeAction = chatListSwipeActionFromPreference(prefs[PrefKeys.CHAT_LIST_SWIPE_ACTION]),
                     mentionsEnabled = mentionsEnabledFromPreference(prefs[PrefKeys.MENTIONS_ENABLED]),
                     mentionsPlacement = mentionsPlacementFromPreference(prefs[PrefKeys.MENTIONS_PLACEMENT]),
+                    mentionsHideBotSenders = prefs[PrefKeys.MENTIONS_HIDE_BOT_SENDERS] ?: false,
                     keywordHighlightRules = decodeKeywordHighlightRules(prefs[PrefKeys.KEYWORD_HIGHLIGHT_RULES]),
                 )
             }
@@ -406,6 +408,10 @@ class DataStoreSettingsRepository
 
         override suspend fun setMentionsPlacement(placement: MentionsPlacement) {
             store.edit { it[PrefKeys.MENTIONS_PLACEMENT] = placement.name }
+        }
+
+        internal suspend fun setMentionsHideBotSenders(enabled: Boolean) {
+            store.edit { it[PrefKeys.MENTIONS_HIDE_BOT_SENDERS] = enabled }
         }
 
         private fun decodeKeywordHighlightRules(raw: String?): List<KeywordHighlightRule> {

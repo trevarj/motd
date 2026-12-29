@@ -38,6 +38,7 @@ internal class GlobalFeedPagingSource(
     private val db: MotdDatabase,
     private val spec: MessageVisibilitySpec,
     private val activityFilter: ActivityFilter? = null,
+    private val hideBotSenders: Boolean = false,
     private val isAtNewest: () -> Boolean = { false },
 ) : PagingSource<GlobalFeedKey, SearchHit>() {
     private val observer =
@@ -137,7 +138,10 @@ internal class GlobalFeedPagingSource(
         key: GlobalFeedKey?,
         seek: GlobalFeedSeek,
         limit: Int,
-    ): List<SearchHit> = db.messageDao().globalFeedPage(globalFeedPagingQuery(spec, key, seek, limit, activityFilter))
+    ): List<SearchHit> =
+        db.messageDao().globalFeedPage(
+            globalFeedPagingQuery(spec, key, seek, limit, activityFilter, hideBotSenders = hideBotSenders),
+        )
 
     /** First load arms the observer; the source is discarded on the first invalidation after that. */
     private fun observe() {

@@ -2444,18 +2444,22 @@ class ConfigurationBackupRepositoryTest {
             try {
                 settings.setMentionsEnabled(true)
                 settings.setMentionsPlacement(MentionsPlacement.FOLDER_TAB)
+                settings.setMentionsHideBotSenders(true)
                 val raw = backup.exportToString(mode = BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 1_000L)
 
                 settings.setMentionsEnabled(false)
                 settings.setMentionsPlacement(MentionsPlacement.CHAT_LIST)
+                settings.setMentionsHideBotSenders(false)
                 backup.import(raw, importMode = BackupImportMode.MERGE)
 
                 val restored = settings.settings.first()
                 assertTrue(restored.mentionsEnabled)
                 assertEquals(MentionsPlacement.FOLDER_TAB, restored.mentionsPlacement)
+                assertTrue(restored.mentionsHideBotSenders)
             } finally {
                 settings.setMentionsEnabled(false)
                 settings.setMentionsPlacement(MentionsPlacement.DRAWER)
+                settings.setMentionsHideBotSenders(false)
             }
         }
 

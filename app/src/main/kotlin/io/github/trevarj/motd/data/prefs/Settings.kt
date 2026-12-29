@@ -404,6 +404,7 @@ data class Settings(
     val mentionsEnabled: Boolean = true,
     /** Presentation location retained while [mentionsEnabled] is off. */
     val mentionsPlacement: MentionsPlacement = MentionsPlacement.DRAWER,
+    val mentionsHideBotSenders: Boolean = false,
     val keywordHighlightRules: List<KeywordHighlightRule> = emptyList(),
     @Transient val notificationPreview: NotificationPreview = NotificationPreview.FULL,
     @Transient val hideRecentsPreviews: Boolean = false,

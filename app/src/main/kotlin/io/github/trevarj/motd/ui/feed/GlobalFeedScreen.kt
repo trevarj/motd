@@ -66,7 +66,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -201,7 +204,7 @@ fun ActivityScreen(
     aiTextViewModel: AiTextViewModel = hiltViewModel(),
     onOpenAiSetup: () -> Unit = {},
 ) {
-    val page by viewModel.page.collectAsStateWithLifecycle()
+    val page = viewModel.page.collectAsStateWithLifecycle().value ?: return
     val showNetwork by viewModel.showNetwork.collectAsStateWithLifecycle()
     val visibilitySpec by viewModel.visibilitySpec.collectAsStateWithLifecycle()
     val aiState by aiTextViewModel.state.collectAsStateWithLifecycle()
@@ -230,6 +233,7 @@ fun ActivityScreen(
     ActivityFeed(
         page = page,
         onFilterSelected = viewModel::selectFilter,
+        onHideBotSendersChanged = viewModel::setHideBotSenders,
         showNetwork = showNetwork,
         visibilitySpec = visibilitySpec,
         onBack = onBack,
@@ -248,6 +252,7 @@ fun ActivityScreen(
 internal fun ActivityFeed(
     page: ActivityPage,
     onFilterSelected: (ActivityFilter) -> Unit,
+    onHideBotSendersChanged: (Boolean) -> Unit,
     showNetwork: Boolean,
     visibilitySpec: MessageVisibilitySpec,
     onBack: () -> Unit,
@@ -255,9 +260,9 @@ internal fun ActivityFeed(
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
 ) {
     val rows = page.items.collectAsLazyPagingItems()
-    val filter = page.filter
-    val listState = key(filter) { rememberLazyListState() }
-    val scope = rememberCoroutineScope()
+    val (filter, hideBotSenders) = page.key
+    val listState = key(page.key) { rememberLazyListState() }
+    val scope = key(page.key) { rememberCoroutineScope() }
     val landing = remember(rows, listState, visibilitySpec) { ActivityArrowLanding(listState, rows, scope) }
     ReportActivityViewportAtNewest(
         listState = listState,
@@ -297,6 +302,27 @@ internal fun ActivityFeed(
                     landing.dismiss()
                     onFilterSelected(it)
                 }
+                if (filter == ActivityFilter.MENTIONS) {
+                    FilterChip(
+                        selected = hideBotSenders,
+                        onClick = { onHideBotSendersChanged(!hideBotSenders) },
+                        label = { Text(stringResource(R.string.activity_hide_bot_senders)) },
+                        leadingIcon =
+                            if (hideBotSenders) {
+                                { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else {
+                                null
+                            },
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 12.dp)
+                                .testTag("activity_hide_bot_senders")
+                                .semantics {
+                                    role = Role.Checkbox
+                                    toggleableState = ToggleableState(hideBotSenders)
+                                },
+                    )
+                }
                 GlobalFeedContent(
                     rows = rows,
                     showNetwork = showNetwork,
@@ -304,6 +330,7 @@ internal fun ActivityFeed(
                     onInteraction = landing::dismiss,
                     modifier = with(landing) { Modifier.tick() },
                     activityFilter = filter,
+                    hideBotSenders = hideBotSenders,
                     visibilitySpec = visibilitySpec,
                     listState = listState,
                     onTranslateMessage = onTranslateMessage,
@@ -410,6 +437,7 @@ internal fun GlobalFeedContent(
     onOpenMessage: (bufferId: Long, eventId: Long, serverTime: Long) -> Unit,
     modifier: Modifier = Modifier,
     activityFilter: ActivityFilter? = null,
+    hideBotSenders: Boolean = false,
     listState: LazyListState = rememberLazyListState(),
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
     visibilitySpec: MessageVisibilitySpec = MessageVisibilitySpec(),
@@ -435,7 +463,7 @@ internal fun GlobalFeedContent(
                 when (activityFilter) {
                     null -> R.string.feed_empty_title
                     ActivityFilter.ALL -> R.string.activity_empty
-                    ActivityFilter.MENTIONS -> R.string.activity_mentions_empty
+                    ActivityFilter.MENTIONS -> if (hideBotSenders) R.string.activity_mentions_filtered_empty else R.string.activity_mentions_empty
                     ActivityFilter.KEYWORDS -> R.string.activity_keywords_empty
                     ActivityFilter.REACTIONS -> R.string.activity_reactions_empty
                 }
@@ -443,7 +471,8 @@ internal fun GlobalFeedContent(
                 when (activityFilter) {
                     null -> R.string.feed_empty_message
                     ActivityFilter.ALL -> R.string.activity_all_empty_message
-                    ActivityFilter.MENTIONS, ActivityFilter.KEYWORDS -> R.string.activity_empty_message
+                    ActivityFilter.MENTIONS -> if (hideBotSenders) R.string.activity_mentions_filtered_message else R.string.activity_empty_message
+                    ActivityFilter.KEYWORDS -> R.string.activity_empty_message
                     ActivityFilter.REACTIONS -> R.string.activity_reactions_empty_message
                 }
             EmptyState(

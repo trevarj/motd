@@ -18,6 +18,7 @@ class MentionsSettingsTest {
         assertTrue(Settings().mentionsEnabled)
         assertEquals(MentionsPlacement.DRAWER, Settings().mentionsPlacement)
         assertTrue(Json.decodeFromString<Settings>("{}").mentionsEnabled)
+        assertEquals(false, Json.decodeFromString<Settings>("{}").mentionsHideBotSenders)
         assertEquals(MentionsPlacement.DRAWER, Json.decodeFromString<Settings>("{}").mentionsPlacement)
         assertTrue(mentionsEnabledFromPreference(null))
         assertTrue(mentionsEnabledFromPreference("not-a-boolean"))

@@ -797,8 +797,11 @@
     <string name="activity_filter_mentions">Mentions</string>
     <string name="activity_filter_keywords">Keywords</string>
     <string name="activity_filter_reactions">Reactions</string>
+    <string name="activity_hide_bot_senders">Hide Bot Senders</string>
     <string name="activity_empty">No activity yet</string>
     <string name="activity_mentions_empty">No mentions yet</string>
+    <string name="activity_mentions_filtered_empty">No matching mentions</string>
+    <string name="activity_mentions_filtered_message">Turn off Hide Bot Senders to include mentions from bots.</string>
     <string name="activity_keywords_empty">No keyword matches yet</string>
     <string name="activity_empty_message">Mentions, replies, and keyword matches appear here.</string>
     <string name="activity_all_empty_message">Mentions, replies, keyword matches, and reactions to your messages appear here.</string>

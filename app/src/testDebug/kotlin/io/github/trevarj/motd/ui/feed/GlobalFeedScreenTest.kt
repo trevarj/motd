@@ -23,6 +23,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
@@ -593,12 +595,12 @@ class GlobalFeedScreenTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         visibilitySpec: MessageVisibilitySpec = MessageVisibilitySpec(),
     ) {
-        val page = ActivityPage(ActivityFilter.ALL, stream, onViewport)
+        val page = ActivityPage(ActivityPageKey(ActivityFilter.ALL), stream, onViewport)
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 tickColor = MaterialTheme.colorScheme.primary.toArgb()
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    ActivityFeed(page, {}, false, visibilitySpec, {}, { _, _, _ -> })
+                    ActivityFeed(page, {}, {}, false, visibilitySpec, {}, { _, _, _ -> })
                 }
             }
         }
@@ -936,11 +938,55 @@ class GlobalFeedScreenTest {
     }
 
     @Test
+    fun hideBotSendersCanBeClearedFromEmptyMentionsAndResetsTheViewport() {
+        val mentions = ActivityPage(ActivityPageKey(ActivityFilter.MENTIONS), flowOf(PagingData.from((1L..80L).map { row(it) }))) {}
+        val empty = flowOf(PagingData.from<SearchHit>(emptyList(), settled(LoadState.NotLoading(endOfPaginationReached = true))))
+        val filtered = ActivityPage(ActivityPageKey(ActivityFilter.MENTIONS, hideBotSenders = true), empty) {}
+        var page by mutableStateOf(mentions)
+        compose.setContent {
+            CompositionLocalProvider(LocalLottieMotionEnabled provides false) {
+                MotdTheme(dynamicColor = false) {
+                    tickColor = MaterialTheme.colorScheme.primary.toArgb()
+                    ActivityFeed(
+                        page = page,
+                        onFilterSelected = { error("Sender filtering must not change categories") },
+                        onHideBotSendersChanged = { page = if (it) filtered else mentions },
+                        showNetwork = false,
+                        visibilitySpec = MessageVisibilitySpec(),
+                        onBack = {},
+                        onOpenMessage = { _, _, _ -> },
+                    )
+                }
+            }
+        }
+
+        val resources = RuntimeEnvironment.getApplication().resources
+        val chip = compose.onNodeWithTag("activity_hide_bot_senders")
+        awaitTag("activity_navigation_down")
+        compose.onNodeWithTag("activity_navigation_down").performClick()
+        assertLanding("activity_row_2")
+        chip
+            .assertIsDisplayed()
+            .assertTextContains(resources.getString(R.string.activity_hide_bot_senders))
+            .assertIsOff()
+            .performClick()
+        awaitText(resources.getString(R.string.activity_mentions_filtered_empty))
+        compose.onNodeWithText(resources.getString(R.string.activity_mentions_filtered_message)).assertIsDisplayed()
+        compose.onNodeWithTag("activity_filter_mentions").assertIsSelected()
+        compose.onNodeWithTag("activity_row_2").assertDoesNotExist()
+        chip.assertIsDisplayed().assertIsOn().performClick()
+        awaitTag("activity_row_1")
+        compose.onNodeWithTag("activity_row_1").assertIsDisplayed()
+        chip.assertIsOff()
+        assertLanding()
+    }
+
+    @Test
     fun switchingActivityFilterClearsPreviousRowsDuringLoadingAndFailure() {
-        val allPage = ActivityPage(ActivityFilter.ALL, flowOf(PagingData.from((1L..80L).map { row(it) }))) {}
+        val allPage = ActivityPage(ActivityPageKey(ActivityFilter.ALL), flowOf(PagingData.from((1L..80L).map { row(it) }))) {}
         // Hold the replacement presenter on its first load until the old rows are checked.
         val keywordPages = MutableStateFlow(PagingData.from<SearchHit>(emptyList(), sourceLoadStates = settled(LoadState.Loading)))
-        val keywordsPage = ActivityPage(ActivityFilter.KEYWORDS, keywordPages) {}
+        val keywordsPage = ActivityPage(ActivityPageKey(ActivityFilter.KEYWORDS), keywordPages) {}
         var page by mutableStateOf(allPage)
         compose.setContent {
             CompositionLocalProvider(LocalLottieMotionEnabled provides false) {
@@ -949,6 +995,7 @@ class GlobalFeedScreenTest {
                     ActivityFeed(
                         page = page,
                         onFilterSelected = { if (it == ActivityFilter.KEYWORDS) page = keywordsPage },
+                        onHideBotSendersChanged = { error("Not in Mentions") },
                         showNetwork = false,
                         visibilitySpec = MessageVisibilitySpec(),
                         onBack = {},
@@ -963,8 +1010,10 @@ class GlobalFeedScreenTest {
         compose.onNodeWithTag("activity_navigation_down").performClick()
         assertLanding("activity_row_2")
         val keywords = compose.onNodeWithTag("activity_filter_keywords")
+        compose.onNodeWithTag("activity_hide_bot_senders").assertDoesNotExist()
         keywords.performClick()
         keywords.assertIsSelected()
+        compose.onNodeWithTag("activity_hide_bot_senders").assertDoesNotExist()
         compose.onNodeWithTag("activity_row_1").assertDoesNotExist()
         compose.onNodeWithTag("activity_navigation_down").assertDoesNotExist()
 

@@ -1035,6 +1035,7 @@ class ConfigurationBackupRepositoryImpl
                 settingsRepository.setChatListSwipeAction(it.chatListSwipeAction)
                 settingsRepository.setMentionsEnabled(it.mentionsEnabled)
                 settingsRepository.setMentionsPlacement(it.mentionsPlacement)
+                settingsRepository.setMentionsHideBotSenders(it.mentionsHideBotSenders)
                 settingsRepository.setKeywordHighlightRules(it.keywordHighlightRules)
                 settingsRepository.setNickColorsEnabled(it.nickColorsEnabled)
                 settingsRepository.setNickColorPalette(it.nickColorPalette)

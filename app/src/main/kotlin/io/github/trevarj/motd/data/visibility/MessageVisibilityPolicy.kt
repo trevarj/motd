@@ -17,6 +17,7 @@ import io.github.trevarj.motd.data.prefs.SMART_PRESENCE_WINDOW_MS
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.merge
 import io.github.trevarj.motd.data.repo.SUPPRESS_UNREAD
+import io.github.trevarj.motd.data.serviceBotNicks
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 
@@ -706,6 +707,7 @@ internal fun globalFeedPagingQuery(
     seek: GlobalFeedSeek = GlobalFeedSeek.OLDER,
     limit: Int? = null,
     activityFilter: ActivityFilter? = null,
+    hideBotSenders: Boolean = false,
 ): SimpleSQLiteQuery {
     val newer = key != null && seek == GlobalFeedSeek.NEWER
     val direction = if (newer) "ASC" else "DESC"
@@ -739,6 +741,7 @@ internal fun globalFeedPagingQuery(
                 (if (activityFilter == null) "AND b.archived = 0 " else "") +
                 GLOBAL_FEED_ACTIVE_PARENT +
                 attention +
+                (if (activityFilter == ActivityFilter.MENTIONS && hideBotSenders) NON_BOT_SENDERS else "") +
                 "AND $visibility " +
                 keysetPredicate(key, seek, GlobalFeedKind.MESSAGE, "m.serverTime", "m.id") +
                 "ORDER BY m.serverTime $direction, m.id $direction" +
@@ -808,6 +811,9 @@ internal fun globalFeedPagingQuery(
         }.toTypedArray(),
     )
 }
+
+private val NON_BOT_SENDERS =
+    "AND m.isBot = 0 AND m.sender COLLATE NOCASE NOT IN (${serviceBotNicks.joinToString(",") { "'${it.replace("'", "''")}'" }}) "
 
 private const val GLOBAL_FEED_PROJECTION =
     "SELECT m.*, b.displayName AS bufferDisplayName, n.name AS networkName, " +

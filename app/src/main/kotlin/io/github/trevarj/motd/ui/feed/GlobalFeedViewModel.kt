@@ -7,6 +7,7 @@ import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.SearchHit
+import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.SettingsRepository
@@ -22,12 +23,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
@@ -85,8 +88,13 @@ class GlobalFeedViewModel
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     }
 
-internal class ActivityPage(
+internal data class ActivityPageKey(
     val filter: ActivityFilter,
+    val hideBotSenders: Boolean = false,
+)
+
+internal class ActivityPage(
+    val key: ActivityPageKey,
     val items: Flow<PagingData<SearchHit>>,
     val reportViewportAtNewest: (Boolean) -> Unit,
 )
@@ -96,25 +104,35 @@ internal class ActivityPage(
 class ActivityViewModel
     @Inject
     constructor(
-        private val settingsRepository: SettingsRepository,
+        private val settingsRepository: DataStoreSettingsRepository,
         networkRepository: NetworkRepository,
         private val globalFeedRepository: GlobalFeedRepository,
     ) : ViewModel() {
         private var pageJob: Job? = null
-        private val selectedPage = MutableStateFlow(newPage(ActivityFilter.ALL))
-        internal val page = selectedPage.asStateFlow()
+        private val selectedFilter = MutableStateFlow(ActivityFilter.ALL)
+        private val settings = settingsRepository.settings.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+        private val hideBotSenders = settings.map { it.mentionsHideBotSenders }.distinctUntilChanged()
+        private val specs = settings.map(MessageVisibilitySpec::from)
+
+        internal val page: StateFlow<ActivityPage?> =
+            combine(selectedFilter, hideBotSenders) { filter, hide ->
+                ActivityPageKey(filter, hideBotSenders = filter == ActivityFilter.MENTIONS && hide)
+            }.distinctUntilChanged()
+                .map(::newPage)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         fun selectFilter(value: ActivityFilter) {
-            if (selectedPage.value.filter == value) return
-            selectedPage.value = newPage(value)
+            selectedFilter.value = value
+        }
+
+        fun setHideBotSenders(enabled: Boolean) {
+            viewModelScope.launch { settingsRepository.setMentionsHideBotSenders(enabled) }
         }
 
         val visibilitySpec: StateFlow<MessageVisibilitySpec> =
-            settingsRepository.settings
-                .map(MessageVisibilitySpec::from)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MessageVisibilitySpec())
+            specs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MessageVisibilitySpec())
 
-        private fun newPage(filter: ActivityFilter): ActivityPage {
+        private fun newPage(key: ActivityPageKey): ActivityPage {
             // Only the selected filter stays cached, and its presenter never receives an old filter's pages.
             pageJob?.cancel()
             val job = SupervisorJob(viewModelScope.coroutineContext.job)
@@ -124,11 +142,13 @@ class ActivityViewModel
             val atNewest = AtomicBoolean(true)
             val items =
                 globalFeedPages(
-                    source = { spec -> globalFeedRepository.globalFeed(spec, filter, atNewest::get) },
-                    specs = settingsRepository.settings.map(MessageVisibilitySpec::from),
+                    source = { spec ->
+                        globalFeedRepository.globalFeed(spec, key.filter, hideBotSenders = key.hideBotSenders, isAtNewest = atNewest::get)
+                    },
+                    specs = specs,
                     activity = true,
                 ).cachedIn(scope)
-            return ActivityPage(filter, items, atNewest::set)
+            return ActivityPage(key, items, atNewest::set)
         }
 
         val showNetwork: StateFlow<Boolean> =
