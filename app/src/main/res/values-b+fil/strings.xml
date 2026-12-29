@@ -635,6 +635,7 @@
     <string name="settings_search_keywords_channel_prefixes">channel pribilehiyo prefix palayaw nagpadala operator op voice admin may-ari halfop ranggo status</string>
     <string name="settings_search_keywords_chat">pag-uusap mga mensahe</string>
     <string name="settings_search_keywords_chat_card_shape">hugis sulok bilog card chat listahan archive parisukat bahagyang bilugan 16 dp default</string>
+    <string name="settings_search_keywords_mention_badge_color">kulay ng badge ng pagbanggit bilang ng mga pagbanggit kulay ng likod pula pantampok naka-mute na chat hindi pa nababasa numero</string>
     <string name="settings_search_keywords_chat_list_messages_only">huling mensahe preview kaganapan system pagpapalit ng palayaw</string>
     <string name="settings_search_keywords_chat_list_swipe">swipe pakaliwa gesture archive nabasa i-mute i-unmute i-pin i-unpin burahin wala listahan ng chat</string>
     <string name="settings_search_keywords_chat_sounds">audio ipadala tanggapin himig lakas tunog pitch tono variation mahina glass terminal tick arcade pluck 16-bit synth</string>
@@ -1462,8 +1463,11 @@
     <string name="activity_filter_mentions">Mga pagbanggit</string>
     <string name="activity_filter_keywords">Mga keyword</string>
     <string name="activity_filter_reactions">Mga reaksyon</string>
+    <string name="activity_hide_bot_senders">Itago ang mga pagbanggit ng bot</string>
     <string name="activity_empty">Wala pang aktibidad</string>
     <string name="activity_mentions_empty">Wala pang pagbanggit</string>
+    <string name="activity_mentions_filtered_empty">Walang tumutugmang pagbanggit</string>
+    <string name="activity_mentions_filtered_message">I-off ang opsyong Itago ang mga pagbanggit ng bot para makita rin ang mga pagbanggit mula sa mga bot.</string>
     <string name="activity_keywords_empty">Wala pang tumugmang keyword</string>
     <string name="activity_empty_message">Dito lumalabas ang mga pagbanggit, sagot, at tumugmang keyword.</string>
     <string name="activity_all_empty_message">Dito lumalabas ang mga pagbanggit, sagot, tumugmang keyword, at reaksyon sa mga mensahe mo.</string>
@@ -2000,6 +2004,9 @@
     <string name="settings_avatar_shape_desc">Hugis ng mga avatar ng tao, channel, at network.</string>
     <string name="settings_chat_card_shape">Hugis ng chat card</string>
     <string name="settings_chat_card_shape_desc">Mga sulok ng chat at ng card ng archive.</string>
+    <string name="settings_mention_badge_color">Kulay ng badge ng pagbanggit</string>
+    <string name="settings_mention_badge_color_desc">Kulay ng likod ng bilang ng mga pagbanggit na hindi pa nababasa, kasama ang mga nasa naka-mute na chat.</string>
+    <string name="settings_mention_badge_preview">Preview ng badge ng pagbanggit</string>
     <string name="settings_media_shape">Hugis ng preview ng media</string>
     <string name="settings_media_shape_desc">Mga sulok ng mga larawan, video, link, at audio message.</string>
     <string name="settings_shape_radius">Bilugan · %1$d dp</string>
@@ -2607,11 +2614,17 @@
     <string name="chatlist_views_dms_only">Direktang mensahe lang</string>
     <string name="chatlist_views_channels_only">Mga channel lang</string>
     <string name="chatlist_views_bots">Mga bot</string>
+    <string name="chatlist_views_bot_chats">Mga chat sa bot</string>
+    <string name="chatlist_views_bots_include">Isama</string>
+    <string name="chatlist_views_bots_exclude">Huwag isama</string>
+    <string name="chatlist_views_bots_only">Mga bot lang</string>
     <string name="chatlist_views_bots_add">Idagdag sa view ng mga bot</string>
     <string name="chatlist_views_bots_remove">Alisin sa view ng mga bot</string>
     <string name="chatlist_views_bots_hint">Pindutin nang matagal ang isang direktang mensahe para idagdag ito sa view ng mga bot.</string>
     <string name="chatlist_views_unread">Mga hindi pa nababasang mensahe</string>
     <string name="chatlist_views_attention">Kailangan ng pansin</string>
+    <string name="chatlist_views_pinned_tabs">Mga naka-pin na tab</string>
+    <string name="chatlist_views_pin_tab">I-pin bilang tab</string>
     <string name="chatlist_views_built_in">Mga nakahandang view</string>
     <string name="chatlist_views_custom">Mga sariling view</string>
     <string name="chatlist_views_reset_order">Ibalik ang orihinal na ayos</string>
@@ -3059,6 +3072,7 @@
     <string name="chatlist_unarchived_snackbar">Naalis sa archive ang chat</string>
     <string name="chatlist_archive_undo">I-undo</string>
     <string name="folders_all">Lahat</string>
+    <string name="folders_selector">Folder: %1$s</string>
     <string name="folders_manage">Pamahalaan ang mga folder</string>
     <string name="folders_create">Gumawa ng folder</string>
     <string name="folders_edit">I-edit ang folder</string>

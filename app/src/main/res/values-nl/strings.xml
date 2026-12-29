@@ -673,6 +673,7 @@
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> downloaden</string>
     <string name="settings_search_keywords_mentions">activiteit trefwoord markering vermeldingen reacties feed</string>
     <string name="settings_search_keywords_mentions_location">activiteit vermeldingen zijmenu chatlijst map tabblad</string>
+    <string name="settings_search_keywords_mention_badge_color">vermelding vermeldingen badge teller kleur achtergrond rood markering gedempte chats ongelezen aantal</string>
     <string name="settings_search_keywords_message_background_blur">berichtindeling achtergrond achtergrondafbeelding vervaging intensiteit ruim chatballonnen compact vervaging twee regels vervaging</string>
     <string name="settings_search_keywords_message_background_opacity">berichtindeling achtergrond dekking transparantie ruim chatballonnen compact dekking twee regels dekking</string>
     <string name="settings_search_keywords_message_spacing">compact ruim standaard 1× tussenruimte standaardinstelling</string>
@@ -1460,10 +1461,13 @@
     <string name="activity_title">Activiteit</string>
     <string name="activity_filter_all">Alles</string>
     <string name="activity_filter_mentions">Vermeldingen</string>
+    <string name="activity_hide_bot_senders">Vermeldingen van bots verbergen</string>
     <string name="activity_filter_keywords">Trefwoorden</string>
     <string name="activity_filter_reactions">Reacties</string>
     <string name="activity_empty">Nog geen activiteit</string>
     <string name="activity_mentions_empty">Nog geen vermeldingen</string>
+    <string name="activity_mentions_filtered_empty">Geen overeenkomende vermeldingen</string>
+    <string name="activity_mentions_filtered_message">Schakel ‘Vermeldingen van bots verbergen’ uit om ook vermeldingen van bots te zien.</string>
     <string name="activity_keywords_empty">Nog geen overeenkomsten met trefwoorden</string>
     <string name="activity_empty_message">Vermeldingen, antwoorden en berichten met je trefwoorden verschijnen hier.</string>
     <string name="activity_all_empty_message">Vermeldingen, antwoorden, berichten met je trefwoorden en reacties op je berichten verschijnen hier.</string>
@@ -2000,6 +2004,9 @@
     <string name="settings_avatar_shape_desc">Vorm van avatars van personen, kanalen en netwerken.</string>
     <string name="settings_chat_card_shape">Vorm van chatkaarten</string>
     <string name="settings_chat_card_shape_desc">Hoeken van chatkaarten en de archiefkaart.</string>
+    <string name="settings_mention_badge_color">Kleur van de vermeldingenteller</string>
+    <string name="settings_mention_badge_color_desc">Achtergrond van de teller voor ongelezen vermeldingen, ook in gedempte chats.</string>
+    <string name="settings_mention_badge_preview">Voorbeeld van de vermeldingenteller</string>
     <string name="settings_media_shape">Vorm van mediavoorbeelden</string>
     <string name="settings_media_shape_desc">Hoeken van afbeeldingen, video\'s, links en audioberichten.</string>
     <string name="settings_shape_radius">Afgerond · %1$d dp</string>
@@ -2597,9 +2604,15 @@
     <string name="chatlist_views_networks">Alle netwerken</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Bots</string>
+    <string name="chatlist_views_bot_chats">Chats met bots</string>
+    <string name="chatlist_views_bots_include">Meenemen</string>
+    <string name="chatlist_views_bots_exclude">Uitsluiten</string>
+    <string name="chatlist_views_bots_only">Alleen bots</string>
     <string name="chatlist_views_bots_add">Toevoegen aan de weergave Bots</string>
     <string name="chatlist_views_bots_remove">Verwijderen uit de weergave Bots</string>
     <string name="chatlist_views_bots_hint">Houd een privébericht ingedrukt om het toe te voegen aan de weergave Bots.</string>
+    <string name="chatlist_views_pinned_tabs">Vastgezette tabbladen</string>
+    <string name="chatlist_views_pin_tab">Vastzetten als tabblad</string>
     <string name="chatlist_views_scope">Geldt voor %1$s</string>
     <string name="chatlist_views_mark_all">Dit geldt ook voor chats buiten ‘%1$s’ en in andere mappen. Gedempte en gearchiveerde chats tellen niet mee.</string>
     <string name="chatlist_views_caught_up">Je bent helemaal bij</string>
@@ -3059,6 +3072,7 @@
     <string name="chatlist_unarchived_snackbar">Chat uit archief gehaald</string>
     <string name="chatlist_archive_undo">Ongedaan maken</string>
     <string name="folders_all">Alles</string>
+    <string name="folders_selector">Map: %1$s</string>
     <string name="folders_manage">Mappen beheren</string>
     <string name="folders_create">Map maken</string>
     <string name="folders_edit">Map bewerken</string>

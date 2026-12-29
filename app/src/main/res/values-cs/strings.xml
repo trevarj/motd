@@ -680,6 +680,7 @@
     <string name="settings_search_keywords_channel_prefixes">předpony oprávnění v kanálu přezdívka odesílatel operátor op voice správce vlastník halfop role stav</string>
     <string name="settings_search_keywords_chat">konverzace zprávy</string>
     <string name="settings_search_keywords_chat_card_shape">tvar karty chatu rohy karty chatu rohy seznamu zaoblení seznamu tvar archivu rohy karty archivu hranaté mírně zaoblené 16 dp výchozí karta chatu 16</string>
+    <string name="settings_search_keywords_mention_badge_color">zmínky barva odznak štítek počítadlo pozadí červená zvýraznění ztišené chaty nepřečtené počet</string>
     <string name="settings_search_keywords_chat_list_messages_only">náhled poslední zprávy systémové události změna přezdívky</string>
     <string name="settings_search_keywords_chat_list_swipe">gesto přejetí doleva archivovat označit jako přečtené ztlumit zrušit ztlumení připnout odepnout smazat žádná akce seznam chatů</string>
     <string name="settings_search_keywords_chat_sounds">zvuk odesílání příjem melodie hlasitost výška tónu variace jemný sklo terminál tiknutí arkáda brnknutí 16bitový syntezátor</string>
@@ -1526,8 +1527,11 @@
     <string name="activity_filter_mentions">Zmínky</string>
     <string name="activity_filter_keywords">Klíčová slova</string>
     <string name="activity_filter_reactions">Reakce</string>
+    <string name="activity_hide_bot_senders">Skrýt zmínky od botů</string>
     <string name="activity_empty">Zatím žádná aktivita</string>
     <string name="activity_mentions_empty">Zatím žádné zmínky</string>
+    <string name="activity_mentions_filtered_empty">Filtru neodpovídají žádné zmínky</string>
+    <string name="activity_mentions_filtered_message">Vypněte možnost „Skrýt zmínky od botů“, aby se zobrazily i zmínky od botů.</string>
     <string name="activity_keywords_empty">Zatím žádné shody s klíčovými slovy</string>
     <string name="activity_empty_message">Tady se zobrazují zmínky, odpovědi a shody s klíčovými slovy.</string>
     <string name="activity_all_empty_message">Tady se zobrazují zmínky, odpovědi, shody s klíčovými slovy a reakce na vaše zprávy.</string>
@@ -2076,6 +2080,9 @@
     <string name="settings_avatar_shape_desc">Tvar avatarů lidí, kanálů a sítí.</string>
     <string name="settings_chat_card_shape">Tvar karet chatů</string>
     <string name="settings_chat_card_shape_desc">Nastavení rohů karet chatů a archivu.</string>
+    <string name="settings_mention_badge_color">Barva odznaku zmínek</string>
+    <string name="settings_mention_badge_color_desc">Pozadí počítadla nepřečtených zmínek, a to i ve ztišených chatech.</string>
+    <string name="settings_mention_badge_preview">Náhled odznaku zmínek</string>
     <string name="settings_media_shape">Tvar náhledů médií</string>
     <string name="settings_media_shape_desc">Nastavení rohů obrázků, videí, odkazů a zvukových zpráv.</string>
     <string name="settings_shape_radius">Zaoblení · %1$d dp</string>
@@ -2691,9 +2698,15 @@
     <string name="chatlist_views_networks">Všechny sítě</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Boti</string>
+    <string name="chatlist_views_bot_chats">Chaty s boty</string>
+    <string name="chatlist_views_bots_include">Zahrnout</string>
+    <string name="chatlist_views_bots_exclude">Vyloučit</string>
+    <string name="chatlist_views_bots_only">Pouze s boty</string>
     <string name="chatlist_views_bots_add">Přidat do pohledu „Boti“</string>
     <string name="chatlist_views_bots_remove">Odebrat z pohledu „Boti“</string>
     <string name="chatlist_views_bots_hint">Podržte soukromou zprávu, chcete-li ji přidat do pohledu „Boti“.</string>
+    <string name="chatlist_views_pinned_tabs">Připnuté karty</string>
+    <string name="chatlist_views_pin_tab">Připnout jako kartu</string>
     <string name="chatlist_views_scope">Rozsah: %1$s</string>
     <string name="chatlist_views_mark_all">Týká se to i neztlumených chatů mimo pohled „%1$s“ a v jiných složkách. Ztlumené a archivované chaty se nezahrnují.</string>
     <string name="chatlist_views_caught_up">Máte vše přečteno</string>
@@ -3159,6 +3172,7 @@
     <string name="chatlist_unarchived_snackbar">Archivace chatu zrušena</string>
     <string name="chatlist_archive_undo">Zpět</string>
     <string name="folders_all">Vše</string>
+    <string name="folders_selector">Složka: %1$s</string>
     <string name="folders_manage">Správa složek</string>
     <string name="folders_create">Vytvořit složku</string>
     <string name="folders_edit">Upravit složku</string>

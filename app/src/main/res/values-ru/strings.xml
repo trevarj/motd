@@ -680,6 +680,7 @@
     <string name="settings_search_keywords_channel_prefixes">префиксы прав в канале ник отправитель оператор оп голос администратор владелец полуоператор ранг статус</string>
     <string name="settings_search_keywords_chat">беседа сообщения</string>
     <string name="settings_search_keywords_chat_card_shape">форма карточек чатов углы карточек чатов углы списка скругление списка форма архива углы карточек архива квадратные слегка скруглённые 16 dp карточка чата по умолчанию 16</string>
+    <string name="settings_search_keywords_mention_badge_color">упоминания цвет счётчик значок плашка фон красный выделение подсветка чаты без уведомлений непрочитанные число</string>
     <string name="settings_search_keywords_chat_list_messages_only">предпросмотр последнего сообщения системные события смена ника</string>
     <string name="settings_search_keywords_chat_list_swipe">смахивание влево жест в архив прочитано отключить звук включить звук закрепить открепить удалить без действия список чатов</string>
     <string name="settings_search_keywords_chat_sounds">аудио отправка получение мелодия громкость высота тона вариации мягкий стеклянный терминал щелчок аркада щипок 16-битный синтезатор</string>
@@ -1527,8 +1528,11 @@
     <string name="activity_filter_mentions">Упоминания</string>
     <string name="activity_filter_keywords">Ключевые слова</string>
     <string name="activity_filter_reactions">Реакции</string>
+    <string name="activity_hide_bot_senders">Скрыть упоминания от ботов</string>
     <string name="activity_empty">Событий пока нет</string>
     <string name="activity_mentions_empty">Упоминаний пока нет</string>
+    <string name="activity_mentions_filtered_empty">Нет упоминаний, соответствующих фильтру</string>
+    <string name="activity_mentions_filtered_message">Отключите параметр «Скрыть упоминания от ботов», чтобы видеть и упоминания от ботов.</string>
     <string name="activity_keywords_empty">Совпадений по ключевым словам пока нет</string>
     <string name="activity_empty_message">Здесь появляются упоминания, ответы и совпадения по ключевым словам.</string>
     <string name="activity_all_empty_message">Здесь появляются упоминания, ответы, совпадения по ключевым словам и реакции на ваши сообщения.</string>
@@ -2077,6 +2081,9 @@
     <string name="settings_avatar_shape_desc">Форма аватаров пользователей, каналов и сетей.</string>
     <string name="settings_chat_card_shape">Форма карточек чатов</string>
     <string name="settings_chat_card_shape_desc">Скругление углов карточек чатов и архива.</string>
+    <string name="settings_mention_badge_color">Цвет счётчика упоминаний</string>
+    <string name="settings_mention_badge_color_desc">Фон счётчика непрочитанных упоминаний, в том числе в чатах с отключёнными уведомлениями.</string>
+    <string name="settings_mention_badge_preview">Предпросмотр счётчика упоминаний</string>
     <string name="settings_media_shape">Форма миниатюр и карточек</string>
     <string name="settings_media_shape_desc">Скругление углов при показе изображений, видео, карточек ссылок и аудиосообщений.</string>
     <string name="settings_shape_radius">Скругление · %1$d dp</string>
@@ -2692,9 +2699,15 @@
     <string name="chatlist_views_networks">Все сети</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Боты</string>
+    <string name="chatlist_views_bot_chats">Чаты с ботами</string>
+    <string name="chatlist_views_bots_include">Включать</string>
+    <string name="chatlist_views_bots_exclude">Исключать</string>
+    <string name="chatlist_views_bots_only">Только с ботами</string>
     <string name="chatlist_views_bots_add">Добавить в представление «Боты»</string>
     <string name="chatlist_views_bots_remove">Убрать из представления «Боты»</string>
     <string name="chatlist_views_bots_hint">Нажмите и удерживайте личное сообщение, чтобы добавить его в «Боты».</string>
+    <string name="chatlist_views_pinned_tabs">Закреплённые вкладки</string>
+    <string name="chatlist_views_pin_tab">Закрепить как вкладку</string>
     <string name="chatlist_views_scope">Область действия: %1$s</string>
     <string name="chatlist_views_mark_all">Это касается и чатов с включёнными уведомлениями за пределами «%1$s» и в других папках. Чаты в архиве и с отключёнными уведомлениями не учитываются.</string>
     <string name="chatlist_views_caught_up">Всё прочитано</string>
@@ -3160,6 +3173,7 @@
     <string name="chatlist_unarchived_snackbar">Чат возвращён из архива</string>
     <string name="chatlist_archive_undo">Отменить</string>
     <string name="folders_all">Все</string>
+    <string name="folders_selector">Папка: %1$s</string>
     <string name="folders_manage">Управление папками</string>
     <string name="folders_create">Создать папку</string>
     <string name="folders_edit">Изменить папку</string>

@@ -676,6 +676,7 @@
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> lataus</string>
     <string name="settings_search_keywords_mentions">aktiivisuus avainsana korostus maininnat vastaukset syöte</string>
     <string name="settings_search_keywords_mentions_location">aktiivisuus maininnat sivupaneeli keskusteluluettelo kansio välilehti</string>
+    <string name="settings_search_keywords_mention_badge_color">maininta maininnat merkki laskuri väri tausta punainen korostus mykistetyt keskustelut lukemattomat määrä numero</string>
     <string name="settings_search_keywords_message_background_blur">viestiasettelu taustakuva tausta sumennuksen voimakkuus väljät kuplat tiivis sumennus kaksirivinen sumennus</string>
     <string name="settings_search_keywords_message_background_opacity">viestiasettelu taustan peittävyys läpinäkyvyys väljät kuplat tiivis peittävyys kaksirivinen peittävyys</string>
     <string name="settings_search_keywords_message_spacing">tiivis väljä vakio 1× välistys oletus</string>
@@ -1460,10 +1461,13 @@
     <string name="activity_title">Tapahtumat</string>
     <string name="activity_filter_all">Kaikki</string>
     <string name="activity_filter_mentions">Maininnat</string>
+    <string name="activity_hide_bot_senders">Piilota bottien maininnat</string>
     <string name="activity_filter_keywords">Avainsanat</string>
     <string name="activity_filter_reactions">Reaktiot</string>
     <string name="activity_empty">Ei vielä tapahtumia</string>
     <string name="activity_mentions_empty">Ei vielä mainintoja</string>
+    <string name="activity_mentions_filtered_empty">Ei suodatusta vastaavia mainintoja</string>
+    <string name="activity_mentions_filtered_message">Poista ”Piilota bottien maininnat” käytöstä, jos haluat nähdä myös bottien lähettämät maininnat.</string>
     <string name="activity_keywords_empty">Ei vielä avainsanaosumia</string>
     <string name="activity_empty_message">Maininnat, vastaukset ja avainsanaosumat näkyvät täällä.</string>
     <string name="activity_all_empty_message">Maininnat, vastaukset, avainsanaosumat ja viesteihisi tulleet reaktiot näkyvät täällä.</string>
@@ -2000,6 +2004,9 @@
     <string name="settings_avatar_shape_desc">Käyttäjien, kanavien ja verkkojen avatarien muoto.</string>
     <string name="settings_chat_card_shape">Keskustelukortin muoto</string>
     <string name="settings_chat_card_shape_desc">Keskustelu- ja arkistokorttien kulmat.</string>
+    <string name="settings_mention_badge_color">Mainintalaskurin väri</string>
+    <string name="settings_mention_badge_color_desc">Lukemattomien mainintojen laskurin tausta myös mykistetyissä keskusteluissa.</string>
+    <string name="settings_mention_badge_preview">Mainintalaskurin esikatselu</string>
     <string name="settings_media_shape">Median esikatselun muoto</string>
     <string name="settings_media_shape_desc">Kuvien, videoiden, linkkien ja ääniviestien kulmat.</string>
     <string name="settings_shape_radius">Pyöristetty · %1$d dp</string>
@@ -2597,9 +2604,15 @@
     <string name="chatlist_views_networks">Kaikki verkot</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Botit</string>
+    <string name="chatlist_views_bot_chats">Bottikeskustelut</string>
+    <string name="chatlist_views_bots_include">Sisällytä</string>
+    <string name="chatlist_views_bots_exclude">Jätä pois</string>
+    <string name="chatlist_views_bots_only">Vain bottikeskustelut</string>
     <string name="chatlist_views_bots_add">Lisää Botit-näkymään</string>
     <string name="chatlist_views_bots_remove">Poista Botit-näkymästä</string>
     <string name="chatlist_views_bots_hint">Lisää yksityisviesti Botit-näkymään painamalla sitä pitkään.</string>
+    <string name="chatlist_views_pinned_tabs">Kiinnitetyt välilehdet</string>
+    <string name="chatlist_views_pin_tab">Kiinnitä välilehdeksi</string>
     <string name="chatlist_views_scope">Koskee: %1$s</string>
     <string name="chatlist_views_mark_all">Tämä koskee myös mykistämättömiä keskusteluja näkymän ”%1$s” ulkopuolella ja muissa kansioissa. Mykistetyt ja arkistoidut keskustelut jätetään pois.</string>
     <string name="chatlist_views_caught_up">Olet ajan tasalla</string>
@@ -3059,6 +3072,7 @@
     <string name="chatlist_unarchived_snackbar">Keskustelu palautettu arkistosta</string>
     <string name="chatlist_archive_undo">Kumoa</string>
     <string name="folders_all">Kaikki</string>
+    <string name="folders_selector">Kansio: %1$s</string>
     <string name="folders_manage">Hallitse kansioita</string>
     <string name="folders_create">Luo kansio</string>
     <string name="folders_edit">Muokkaa kansiota</string>

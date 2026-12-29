@@ -680,6 +680,7 @@
     <string name="settings_search_keywords_channel_prefixes">predpony oprávnení v kanáli prezývka odosielateľ operátor op právo hovoriť správca vlastník pomocný operátor hodnosť stav</string>
     <string name="settings_search_keywords_chat">konverzácia správy</string>
     <string name="settings_search_keywords_chat_card_shape">tvar karty četu rohy karty četu rohy zoznamu zaoblenie zoznamu tvar archívu rohy karty archívu hranaté mierne zaoblené 16 dp predvolená karta četu 16</string>
+    <string name="settings_search_keywords_mention_badge_color">zmienka zmienky farba odznak štítok počítadlo pozadie červená zvýraznenie stíšené čety neprečítané počet</string>
     <string name="settings_search_keywords_chat_list_messages_only">náhľad poslednej správy systémové udalosti zmena prezývky</string>
     <string name="settings_search_keywords_chat_list_swipe">potiahnutie doľava gesto archivovať označiť ako prečítané stíšiť zrušiť stíšenie pripnúť odopnúť odstrániť nič zoznam četov</string>
     <string name="settings_search_keywords_chat_sounds">zvuk odoslanie prijatie melódia hlasitosť výška tónu tón obmena jemný sklo terminál tiknutie arkáda brnknutie 16-bitový syntetizátor</string>
@@ -1526,8 +1527,11 @@
     <string name="activity_filter_mentions">Zmienky</string>
     <string name="activity_filter_keywords">Kľúčové slová</string>
     <string name="activity_filter_reactions">Reakcie</string>
+    <string name="activity_hide_bot_senders">Skryť zmienky od botov</string>
     <string name="activity_empty">Zatiaľ žiadna aktivita</string>
     <string name="activity_mentions_empty">Zatiaľ žiadne zmienky</string>
+    <string name="activity_mentions_filtered_empty">Filtru nezodpovedajú žiadne zmienky</string>
+    <string name="activity_mentions_filtered_message">Vypnite možnosť „Skryť zmienky od botov“, aby sa zobrazili aj zmienky od botov.</string>
     <string name="activity_keywords_empty">Zatiaľ žiadne zhody s kľúčovými slovami</string>
     <string name="activity_empty_message">Tu sa zobrazujú zmienky, odpovede a zhody s kľúčovými slovami.</string>
     <string name="activity_all_empty_message">Tu sa zobrazujú zmienky, odpovede, zhody s kľúčovými slovami a reakcie na vaše správy.</string>
@@ -2076,6 +2080,9 @@
     <string name="settings_avatar_shape_desc">Tvar avatarov ľudí, kanálov a sietí.</string>
     <string name="settings_chat_card_shape">Tvar kariet chatu</string>
     <string name="settings_chat_card_shape_desc">Nastaví rohy kariet chatov a karty archívu.</string>
+    <string name="settings_mention_badge_color">Farba odznaku zmienok</string>
+    <string name="settings_mention_badge_color_desc">Pozadie počítadla neprečítaných zmienok, a to aj v stíšených četoch.</string>
+    <string name="settings_mention_badge_preview">Náhľad odznaku zmienok</string>
     <string name="settings_media_shape">Tvar náhľadov médií</string>
     <string name="settings_media_shape_desc">Nastaví rohy obrázkov, videí, odkazov a zvukových správ.</string>
     <string name="settings_shape_radius">Zaoblené · %1$d dp</string>
@@ -2691,9 +2698,15 @@
     <string name="chatlist_views_networks">Všetky siete</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Boty</string>
+    <string name="chatlist_views_bot_chats">Čety s botmi</string>
+    <string name="chatlist_views_bots_include">Zahrnúť</string>
+    <string name="chatlist_views_bots_exclude">Vylúčiť</string>
+    <string name="chatlist_views_bots_only">Iba s botmi</string>
     <string name="chatlist_views_bots_add">Pridať do zobrazenia „Boty“</string>
     <string name="chatlist_views_bots_remove">Odstrániť zo zobrazenia „Boty“</string>
     <string name="chatlist_views_bots_hint">Podržte súkromnú správu, ak ju chcete pridať do zobrazenia „Boty“.</string>
+    <string name="chatlist_views_pinned_tabs">Pripnuté karty</string>
+    <string name="chatlist_views_pin_tab">Pripnúť ako kartu</string>
     <string name="chatlist_views_scope">Rozsah: %1$s</string>
     <string name="chatlist_views_mark_all">Platí to aj pre nestíšené konverzácie mimo zobrazenia „%1$s“ a v iných priečinkoch. Stíšené a archivované konverzácie sa nezahŕňajú.</string>
     <string name="chatlist_views_caught_up">Máte všetko prečítané</string>
@@ -3159,6 +3172,7 @@
     <string name="chatlist_unarchived_snackbar">Archivácia chatu bola zrušená</string>
     <string name="chatlist_archive_undo">Späť</string>
     <string name="folders_all">Všetky</string>
+    <string name="folders_selector">Priečinok: %1$s</string>
     <string name="folders_manage">Spravovať priečinky</string>
     <string name="folders_create">Vytvoriť priečinok</string>
     <string name="folders_edit">Upraviť priečinok</string>

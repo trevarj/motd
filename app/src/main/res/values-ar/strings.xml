@@ -767,6 +767,7 @@
     <string name="settings_search_keywords_media_metered">بيانات الجوّال تنزيل</string>
     <string name="settings_search_keywords_media_shape">شكل الوسائط زوايا الوسائط استدارة الوسائط زوايا الصور شكل الفيديو زوايا الفيديو زوايا الروابط استدارة الروابط زوايا المقاطع الصوتية استدارة المقاطع الصوتية مربع زوايا ناعمة مستدير زوايا متفاوتة 8 16 وحدة بكسل مستقلة عن الكثافة افتراضي</string>
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> تنزيل</string>
+    <string name="settings_search_keywords_mention_badge_color">لون شارة الإشارات عداد الإشارات خلفية أحمر إبراز محادثات مكتومة غير مقروءة رقم عدد</string>
     <string name="settings_search_keywords_mentions">النشاط الكلمات المفتاحية إبراز الإشارات الردود الموجز</string>
     <string name="settings_search_keywords_mentions_location">النشاط الإشارات الدرج قائمة المحادثات المجلد علامة التبويب</string>
     <string name="settings_search_keywords_message_background_blur">تخطيط الرسائل خلفية الشاشة الخلفية شدة التمويه فقاعات مريحة تمويه التخطيط المضغوط تمويه التخطيط بسطرين</string>
@@ -1591,8 +1592,11 @@
     <string name="activity_filter_mentions">الإشارات</string>
     <string name="activity_filter_keywords">الكلمات المفتاحية</string>
     <string name="activity_filter_reactions">التفاعلات</string>
+    <string name="activity_hide_bot_senders">إخفاء الإشارات من الروبوتات</string>
     <string name="activity_empty">لا يوجد نشاط بعد</string>
     <string name="activity_mentions_empty">لا توجد إشارات بعد</string>
+    <string name="activity_mentions_filtered_empty">لا توجد إشارات مطابقة</string>
+    <string name="activity_mentions_filtered_message">أوقف خيار «إخفاء الإشارات من الروبوتات» لتظهر الإشارات الواردة منها.</string>
     <string name="activity_keywords_empty">لا توجد نتائج مطابقة للكلمات المفتاحية بعد</string>
     <string name="activity_empty_message">تظهر هنا الإشارات والردود والنتائج المطابقة للكلمات المفتاحية.</string>
     <string name="activity_all_empty_message">تظهر هنا الإشارات والردود والنتائج المطابقة للكلمات المفتاحية والتفاعلات مع رسائلك.</string>
@@ -2153,6 +2157,9 @@
     <string name="settings_avatar_shape_desc">شكل الصور الرمزية للأشخاص والقنوات والشبكات.</string>
     <string name="settings_chat_card_shape">شكل بطاقة المحادثة</string>
     <string name="settings_chat_card_shape_desc">زوايا بطاقات المحادثات وبطاقة الأرشيف.</string>
+    <string name="settings_mention_badge_color">لون شارة الإشارات</string>
+    <string name="settings_mention_badge_color_desc">خلفية عدّاد الإشارات غير المقروءة، بما في ذلك في المحادثات المكتومة.</string>
+    <string name="settings_mention_badge_preview">معاينة شارة الإشارات</string>
     <string name="settings_media_shape">شكل معاينة الوسائط</string>
     <string name="settings_media_shape_desc">زوايا الصور والفيديوهات والروابط والرسائل الصوتية.</string>
     <string name="settings_shape_radius">مستدير · %1$d dp</string>
@@ -2786,9 +2793,15 @@
     <string name="chatlist_views_networks">كل الشبكات</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">الروبوتات</string>
+    <string name="chatlist_views_bot_chats">محادثات الروبوتات</string>
+    <string name="chatlist_views_bots_include">تضمين</string>
+    <string name="chatlist_views_bots_exclude">استبعاد</string>
+    <string name="chatlist_views_bots_only">الروبوتات فقط</string>
     <string name="chatlist_views_bots_add">إضافة إلى طريقة عرض الروبوتات</string>
     <string name="chatlist_views_bots_remove">إزالة من طريقة عرض الروبوتات</string>
     <string name="chatlist_views_bots_hint">اضغط مطولًا على رسالة مباشرة لإضافتها إلى الروبوتات.</string>
+    <string name="chatlist_views_pinned_tabs">علامات التبويب المثبّتة</string>
+    <string name="chatlist_views_pin_tab">تثبيت كعلامة تبويب</string>
     <string name="chatlist_views_scope">ينطبق على %1$s</string>
     <string name="chatlist_views_mark_all">يشمل ذلك المحادثات غير المكتومة خارج «%1$s» وفي المجلدات الأخرى. لا يشمل المحادثات المكتومة أو المؤرشفة.</string>
     <string name="chatlist_views_caught_up">لا شيء جديد يستدعي انتباهك</string>
@@ -3260,6 +3273,7 @@
     <string name="chatlist_unarchived_snackbar">أُلغيت أرشفة المحادثة</string>
     <string name="chatlist_archive_undo">تراجع</string>
     <string name="folders_all">الكل</string>
+    <string name="folders_selector">المجلد: %1$s</string>
     <string name="folders_manage">إدارة المجلدات</string>
     <string name="folders_create">إنشاء مجلد</string>
     <string name="folders_edit">تعديل المجلد</string>

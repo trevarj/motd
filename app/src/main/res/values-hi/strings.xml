@@ -671,6 +671,7 @@
     <string name="settings_search_keywords_media_metered">मोबाइल डेटा डाउनलोड</string>
     <string name="settings_search_keywords_media_shape">मीडिया का आकार मीडिया के कोने मीडिया का गोलापन इमेज के कोने वीडियो का आकार वीडियो के कोने लिंक के कोने लिंक का गोलापन ऑडियो के कोने ऑडियो का गोलापन चौकोर हल्के गोल कोने मिले-जुले कोने 8 16 डीपी डिफ़ॉल्ट</string>
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> डाउनलोड</string>
+    <string name="settings_search_keywords_mention_badge_color">मेंशन बैज रंग काउंटर गिनती संख्या बैकग्राउंड पृष्ठभूमि लाल हाइलाइट म्यूट चैट अपठित अनपढ़े</string>
     <string name="settings_search_keywords_mentions">गतिविधि कीवर्ड हाइलाइट @मेंशन जवाब फ़ीड</string>
     <string name="settings_search_keywords_mentions_location">गतिविधि @मेंशन ड्रॉअर चैट सूची फ़ोल्डर टैब</string>
     <string name="settings_search_keywords_message_background_blur">मैसेज लेआउट वॉलपेपर बैकग्राउंड धुंधलापन तीव्रता आरामदायक बबल कॉम्पैक्ट धुंधलापन दो लाइन धुंधलापन</string>
@@ -1462,8 +1463,11 @@
     <string name="activity_filter_mentions">मेंशन</string>
     <string name="activity_filter_keywords">कीवर्ड</string>
     <string name="activity_filter_reactions">प्रतिक्रियाएँ</string>
+    <string name="activity_hide_bot_senders">बॉट से आए मेंशन छिपाएँ</string>
     <string name="activity_empty">अभी कोई गतिविधि नहीं है</string>
     <string name="activity_mentions_empty">अभी कोई मेंशन नहीं है</string>
+    <string name="activity_mentions_filtered_empty">मेल खाने वाला कोई मेंशन नहीं मिला</string>
+    <string name="activity_mentions_filtered_message">बॉट से आए मेंशन भी देखने के लिए “बॉट से आए मेंशन छिपाएँ” विकल्प बंद करें।</string>
     <string name="activity_keywords_empty">अभी किसी कीवर्ड से मेल नहीं मिला</string>
     <string name="activity_empty_message">मेंशन, जवाब और कीवर्ड से मेल खाने वाले मैसेज यहाँ दिखते हैं।</string>
     <string name="activity_all_empty_message">मेंशन, जवाब, कीवर्ड से मेल खाने वाले मैसेज और आपके मैसेज पर मिली प्रतिक्रियाएँ यहाँ दिखती हैं।</string>
@@ -2000,6 +2004,9 @@
     <string name="settings_avatar_shape_desc">लोगों, चैनलों और नेटवर्क के अवतार का आकार।</string>
     <string name="settings_chat_card_shape">चैट कार्ड का आकार</string>
     <string name="settings_chat_card_shape_desc">चैट और आर्काइव कार्ड के कोनों का आकार।</string>
+    <string name="settings_mention_badge_color">मेंशन बैज का रंग</string>
+    <string name="settings_mention_badge_color_desc">अपठित मेंशन की गिनती दिखाने वाले बैज का बैकग्राउंड, म्यूट की गई चैट में भी।</string>
+    <string name="settings_mention_badge_preview">मेंशन बैज का प्रीव्यू</string>
     <string name="settings_media_shape">मीडिया प्रीव्यू का आकार</string>
     <string name="settings_media_shape_desc">इमेज, वीडियो, लिंक और ऑडियो मैसेज के कोनों का आकार।</string>
     <string name="settings_shape_radius">गोल कोने · %1$d dp</string>
@@ -2607,9 +2614,15 @@
     <string name="chatlist_views_dms_only">सिर्फ़ डायरेक्ट मैसेज</string>
     <string name="chatlist_views_channels_only">सिर्फ़ चैनल</string>
     <string name="chatlist_views_bots">बॉट</string>
+    <string name="chatlist_views_bot_chats">बॉट वाली चैट</string>
+    <string name="chatlist_views_bots_include">शामिल करें</string>
+    <string name="chatlist_views_bots_exclude">शामिल न करें</string>
+    <string name="chatlist_views_bots_only">सिर्फ़ बॉट</string>
     <string name="chatlist_views_bots_add">बॉट व्यू में जोड़ें</string>
     <string name="chatlist_views_bots_remove">बॉट व्यू से हटाएँ</string>
     <string name="chatlist_views_bots_hint">किसी डायरेक्ट मैसेज को बॉट व्यू में जोड़ने के लिए उसे दबाकर रखें।</string>
+    <string name="chatlist_views_pinned_tabs">पिन किए गए टैब</string>
+    <string name="chatlist_views_pin_tab">टैब के तौर पर पिन करें</string>
     <string name="chatlist_views_unread">अपठित संदेश</string>
     <string name="chatlist_views_attention">ध्यान देना ज़रूरी</string>
     <string name="chatlist_views_built_in">पहले से बने व्यू</string>
@@ -3059,6 +3072,7 @@
     <string name="chatlist_unarchived_snackbar">चैट आर्काइव से निकाल दी गई</string>
     <string name="chatlist_archive_undo">पहले जैसा करें</string>
     <string name="folders_all">सभी</string>
+    <string name="folders_selector">फ़ोल्डर: %1$s</string>
     <string name="folders_manage">फ़ोल्डर मैनेज करें</string>
     <string name="folders_create">फ़ोल्डर बनाएं</string>
     <string name="folders_edit">फ़ोल्डर में बदलाव करें</string>

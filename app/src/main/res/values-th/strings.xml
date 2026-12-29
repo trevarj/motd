@@ -611,6 +611,7 @@
     <string name="settings_search_keywords_channel_prefixes">คำนำหน้าสิทธิ์ในช่อง ชื่อเล่น ผู้ส่ง ผู้ดูแล op voice ผู้ดูแลระบบ เจ้าของ halfop ระดับ สถานะ</string>
     <string name="settings_search_keywords_chat">การสนทนา ข้อความ</string>
     <string name="settings_search_keywords_chat_card_shape">รูปทรงการ์ดแชท มุมการ์ด มุมรายการ ความมน คลังแชท เหลี่ยม มน มนมาก 16 dp ค่าเริ่มต้น</string>
+    <string name="settings_search_keywords_mention_badge_color">สีป้ายการกล่าวถึง เมนชัน แท็ก ตัวนับ พื้นหลัง สีแดง ไฮไลต์ แชทที่ปิดเสียง ยังไม่ได้อ่าน ตัวเลข</string>
     <string name="settings_search_keywords_chat_list_messages_only">ตัวอย่างข้อความล่าสุด เหตุการณ์ระบบ เปลี่ยนชื่อเล่น</string>
     <string name="settings_search_keywords_chat_list_swipe">ปัดซ้าย ท่าทาง เก็บเข้าแฟ้ม อ่าน ปิดเสียง เปิดเสียง ปักหมุด เลิกปักหมุด ลบ ไม่ทำอะไร รายการแชท</string>
     <string name="settings_search_keywords_chat_sounds">เสียง ส่ง รับ ทำนอง ระดับเสียง ระดับสูงต่ำ โทน เสียงแปรผัน นุ่ม แก้ว เทอร์มินัล ติ๊ก อาร์เคด ดีด ซินธ์ 16 บิต</string>
@@ -1430,8 +1431,11 @@
     <string name="activity_filter_mentions">การกล่าวถึง</string>
     <string name="activity_filter_keywords">คำสำคัญ</string>
     <string name="activity_filter_reactions">รีแอ็กชัน</string>
+    <string name="activity_hide_bot_senders">ซ่อนการกล่าวถึงจากบอต</string>
     <string name="activity_empty">ยังไม่มีกิจกรรม</string>
     <string name="activity_mentions_empty">ยังไม่มีการกล่าวถึง</string>
+    <string name="activity_mentions_filtered_empty">ไม่พบการกล่าวถึงที่ตรงตามเงื่อนไข</string>
+    <string name="activity_mentions_filtered_message">ปิดตัวเลือก “ซ่อนการกล่าวถึงจากบอต” เพื่อแสดงการกล่าวถึงจากบอตด้วย</string>
     <string name="activity_keywords_empty">ยังไม่พบคำสำคัญที่ตรงกัน</string>
     <string name="activity_empty_message">การกล่าวถึง การตอบกลับ และข้อความที่ตรงกับคำสำคัญจะแสดงที่นี่</string>
     <string name="activity_all_empty_message">การกล่าวถึง การตอบกลับ ข้อความที่ตรงกับคำสำคัญ และรีแอ็กชันต่อข้อความของคุณจะแสดงที่นี่</string>
@@ -1962,6 +1966,9 @@
     <string name="settings_avatar_shape_desc">รูปทรงของรูปโปรไฟล์บุคคล ช่อง และเครือข่าย</string>
     <string name="settings_chat_card_shape">รูปทรงการ์ดแชท</string>
     <string name="settings_chat_card_shape_desc">กำหนดมุมของการ์ดแชทและการ์ดคลังแชท</string>
+    <string name="settings_mention_badge_color">สีป้ายการกล่าวถึง</string>
+    <string name="settings_mention_badge_color_desc">สีพื้นหลังของป้ายตัวเลขที่แสดงจำนวนการกล่าวถึงที่ยังไม่ได้อ่าน รวมถึงในแชทที่ปิดเสียง</string>
+    <string name="settings_mention_badge_preview">ตัวอย่างป้ายการกล่าวถึง</string>
     <string name="settings_media_shape">รูปทรงตัวอย่างสื่อ</string>
     <string name="settings_media_shape_desc">กำหนดมุมของรูปภาพ วิดีโอ ลิงก์ และข้อความเสียง</string>
     <string name="settings_shape_radius">มุมมน · %1$d dp</string>
@@ -2560,11 +2567,17 @@
     <string name="chatlist_views_dms_only">เฉพาะข้อความส่วนตัว</string>
     <string name="chatlist_views_channels_only">เฉพาะช่อง</string>
     <string name="chatlist_views_bots">บอต</string>
+    <string name="chatlist_views_bot_chats">แชทกับบอต</string>
+    <string name="chatlist_views_bots_include">รวมด้วย</string>
+    <string name="chatlist_views_bots_exclude">ไม่รวม</string>
+    <string name="chatlist_views_bots_only">เฉพาะบอต</string>
     <string name="chatlist_views_bots_add">เพิ่มในมุมมองบอต</string>
     <string name="chatlist_views_bots_remove">นำออกจากมุมมองบอต</string>
     <string name="chatlist_views_bots_hint">แตะข้อความส่วนตัวค้างไว้เพื่อเพิ่มในมุมมองบอต</string>
     <string name="chatlist_views_unread">ข้อความที่ยังไม่ได้อ่าน</string>
     <string name="chatlist_views_attention">ต้องตรวจดู</string>
+    <string name="chatlist_views_pinned_tabs">แท็บที่ปักหมุด</string>
+    <string name="chatlist_views_pin_tab">ปักหมุดเป็นแท็บ</string>
     <string name="chatlist_views_built_in">มุมมองที่มีให้</string>
     <string name="chatlist_views_custom">มุมมองที่กำหนดเอง</string>
     <string name="chatlist_views_reset_order">คืนลำดับเดิม</string>
@@ -3009,6 +3022,7 @@
     <string name="chatlist_unarchived_snackbar">นำแชทออกจากคลังแล้ว</string>
     <string name="chatlist_archive_undo">เลิกทำ</string>
     <string name="folders_all">ทั้งหมด</string>
+    <string name="folders_selector">โฟลเดอร์: %1$s</string>
     <string name="folders_manage">จัดการโฟลเดอร์</string>
     <string name="folders_create">สร้างโฟลเดอร์</string>
     <string name="folders_edit">แก้ไขโฟลเดอร์</string>

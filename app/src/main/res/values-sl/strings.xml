@@ -683,6 +683,7 @@
     <string name="settings_search_keywords_channel_prefixes">predpone pravic kanala vzdevek pošiljatelj operater op glas skrbnik lastnik poloperater vloga stanje</string>
     <string name="settings_search_keywords_chat">pogovor sporočila</string>
     <string name="settings_search_keywords_chat_card_shape">oblika kartice pogovora vogali kartice pogovora vogali seznama zaobljenost seznama oblika arhiva vogali kartice arhiva kvadrat blago zaobljeno 16 dp privzeta kartica pogovora 16</string>
+    <string name="settings_search_keywords_mention_badge_color">omemba omembe barva značka oznaka števec ozadje rdeča poudarek utišani pogovori neprebrano število</string>
     <string name="settings_search_keywords_chat_list_messages_only">zadnje sporočilo predogled sistemski dogodki sprememba vzdevka</string>
     <string name="settings_search_keywords_chat_list_swipe">podrs v levo poteza arhiviraj prebrano utišaj vklopi obvestila pripni odpni izbriši nič seznam pogovorov</string>
     <string name="settings_search_keywords_chat_sounds">zvok pošiljanje prejemanje melodija glasnost višina ton različica mehko steklo terminal tiktak arkada trzanje 16-bit sintetizator</string>
@@ -1526,8 +1527,11 @@
     <string name="activity_filter_mentions">Omembe</string>
     <string name="activity_filter_keywords">Ključne besede</string>
     <string name="activity_filter_reactions">Odzivi</string>
+    <string name="activity_hide_bot_senders">Skrij bote</string>
     <string name="activity_empty">Za zdaj ni dejavnosti</string>
     <string name="activity_mentions_empty">Za zdaj ni omemb</string>
+    <string name="activity_mentions_filtered_empty">Nobena omemba ne ustreza filtru</string>
+    <string name="activity_mentions_filtered_message">Izklopi možnost »Skrij bote«, da se prikažejo tudi omembe botov.</string>
     <string name="activity_keywords_empty">Za zdaj ni zadetkov za ključne besede</string>
     <string name="activity_empty_message">Tukaj se prikažejo omembe, odgovori in zadetki za ključne besede.</string>
     <string name="activity_all_empty_message">Tukaj se prikažejo omembe, odgovori, zadetki za ključne besede in odzivi na vaša sporočila.</string>
@@ -2076,6 +2080,9 @@
     <string name="settings_avatar_shape_desc">Oblika profilnih slik oseb, kanalov in omrežij.</string>
     <string name="settings_chat_card_shape">Oblika kartic pogovorov</string>
     <string name="settings_chat_card_shape_desc">Vogali kartic pogovorov in arhiva.</string>
+    <string name="settings_mention_badge_color">Barva značke za omembe</string>
+    <string name="settings_mention_badge_color_desc">Ozadje števca neprebranih omemb, tudi v utišanih pogovorih.</string>
+    <string name="settings_mention_badge_preview">Predogled značke za omembe</string>
     <string name="settings_media_shape">Oblika predogledov predstavnosti</string>
     <string name="settings_media_shape_desc">Vogali slik, videoposnetkov, povezav in zvočnih sporočil.</string>
     <string name="settings_shape_radius">Zaobljeno · %1$d dp</string>
@@ -2691,9 +2698,15 @@
     <string name="chatlist_views_networks">Vsa omrežja</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Boti</string>
+    <string name="chatlist_views_bot_chats">Pogovori z boti</string>
+    <string name="chatlist_views_bots_include">Vključi</string>
+    <string name="chatlist_views_bots_exclude">Izključi</string>
+    <string name="chatlist_views_bots_only">Samo z boti</string>
     <string name="chatlist_views_bots_add">Dodaj v pogled »Boti«</string>
     <string name="chatlist_views_bots_remove">Odstrani iz pogleda »Boti«</string>
     <string name="chatlist_views_bots_hint">Pritisni in pridrži zasebno sporočilo, da ga dodaš v pogled »Boti«.</string>
+    <string name="chatlist_views_pinned_tabs">Pripeti zavihki</string>
+    <string name="chatlist_views_pin_tab">Pripni kot zavihek</string>
     <string name="chatlist_views_scope">Velja za: %1$s</string>
     <string name="chatlist_views_mark_all">To vključuje tudi pogovore z vklopljenimi obvestili zunaj pogleda »%1$s« in v drugih mapah. Utišani in arhivirani pogovori so izvzeti.</string>
     <string name="chatlist_views_caught_up">Ničesar več ni za pregled</string>
@@ -3159,6 +3172,7 @@
     <string name="chatlist_unarchived_snackbar">Pogovor je odstranjen iz arhiva</string>
     <string name="chatlist_archive_undo">Razveljavi</string>
     <string name="folders_all">Vsi</string>
+    <string name="folders_selector">Mapa: %1$s</string>
     <string name="folders_manage">Upravljaj mape</string>
     <string name="folders_create">Ustvari mapo</string>
     <string name="folders_edit">Uredi mapo</string>

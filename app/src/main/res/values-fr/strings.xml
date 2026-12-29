@@ -697,6 +697,7 @@
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> téléchargement</string>
     <string name="settings_search_keywords_mentions">activité mots-clés mise en évidence mentions réponses flux</string>
     <string name="settings_search_keywords_mentions_location">activité mentions panneau liste des conversations dossier onglet</string>
+    <string name="settings_search_keywords_mention_badge_color">mention mentions pastille badge compteur couleur fond arrière-plan rouge surbrillance conversations en sourdine non lues nombre</string>
     <string name="settings_search_keywords_message_background_blur">disposition des messages fond d’écran arrière-plan intensité du flou bulles confortables flou compact flou sur deux lignes</string>
     <string name="settings_search_keywords_message_background_opacity">disposition des messages opacité de l’arrière-plan transparence bulles confortables opacité en mode compact opacité en mode deux lignes</string>
     <string name="settings_search_keywords_message_spacing">compact aéré standard espacement 1× par défaut</string>
@@ -1492,10 +1493,13 @@
     <string name="activity_title">Activité</string>
     <string name="activity_filter_all">Tout</string>
     <string name="activity_filter_mentions">Mentions</string>
+    <string name="activity_hide_bot_senders">Masquer les mentions de bots</string>
     <string name="activity_filter_keywords">Mots-clés</string>
     <string name="activity_filter_reactions">Réactions</string>
     <string name="activity_empty">Aucune activité pour le moment</string>
     <string name="activity_mentions_empty">Aucune mention pour le moment</string>
+    <string name="activity_mentions_filtered_empty">Aucune mention ne correspond au filtre</string>
+    <string name="activity_mentions_filtered_message">Désactivez « Masquer les mentions de bots » pour afficher aussi les mentions provenant de bots.</string>
     <string name="activity_keywords_empty">Aucun mot-clé trouvé pour le moment</string>
     <string name="activity_empty_message">Les mentions, les réponses et les correspondances avec vos mots-clés s’affichent ici.</string>
     <string name="activity_all_empty_message">Les mentions, les réponses, les correspondances avec vos mots-clés et les réactions à vos messages s’affichent ici.</string>
@@ -2038,6 +2042,9 @@
     <string name="settings_avatar_shape_desc">Forme des avatars des personnes, des canaux et des réseaux.</string>
     <string name="settings_chat_card_shape">Forme des cartes de conversation</string>
     <string name="settings_chat_card_shape_desc">Coins des cartes de conversation et de la carte des archives.</string>
+    <string name="settings_mention_badge_color">Couleur de la pastille des mentions</string>
+    <string name="settings_mention_badge_color_desc">Couleur de fond du compteur de mentions non lues, y compris dans les conversations en sourdine.</string>
+    <string name="settings_mention_badge_preview">Aperçu de la pastille des mentions</string>
     <string name="settings_media_shape">Forme des aperçus multimédias</string>
     <string name="settings_media_shape_desc">Coins des aperçus d’images, de vidéos, de liens et de messages audio.</string>
     <string name="settings_shape_radius">Arrondi · %1$d dp</string>
@@ -2644,9 +2651,15 @@
     <string name="chatlist_views_networks">Tous les réseaux</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Bots</string>
+    <string name="chatlist_views_bot_chats">Conversations avec des bots</string>
+    <string name="chatlist_views_bots_include">Inclure</string>
+    <string name="chatlist_views_bots_exclude">Exclure</string>
+    <string name="chatlist_views_bots_only">Bots uniquement</string>
     <string name="chatlist_views_bots_add">Ajouter à la vue Bots</string>
     <string name="chatlist_views_bots_remove">Retirer de la vue Bots</string>
     <string name="chatlist_views_bots_hint">Appuyez longuement sur un message privé pour l’ajouter à la vue Bots.</string>
+    <string name="chatlist_views_pinned_tabs">Onglets épinglés</string>
+    <string name="chatlist_views_pin_tab">Épingler comme onglet</string>
     <string name="chatlist_views_scope">S’applique à %1$s</string>
     <string name="chatlist_views_mark_all">Cela inclut les conversations qui ne sont pas en sourdine, même en dehors de « %1$s » ou dans d’autres dossiers. Les conversations en sourdine ou archivées sont exclues.</string>
     <string name="chatlist_views_caught_up">Vous êtes à jour</string>
@@ -3109,6 +3122,7 @@
     <string name="chatlist_unarchived_snackbar">Conversation désarchivée</string>
     <string name="chatlist_archive_undo">Annuler</string>
     <string name="folders_all">Tout</string>
+    <string name="folders_selector">Dossier : %1$s</string>
     <string name="folders_manage">Gérer les dossiers</string>
     <string name="folders_create">Créer un dossier</string>
     <string name="folders_edit">Modifier le dossier</string>

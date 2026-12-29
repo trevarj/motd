@@ -656,6 +656,7 @@
     <string name="settings_search_keywords_channel_prefixes">prefiksi ovlasti na kanalu nadimak pošiljatelj operater op glas administrator vlasnik poluoperater rang status</string>
     <string name="settings_search_keywords_chat">razgovor poruke</string>
     <string name="settings_search_keywords_chat_card_shape">oblik kartice razgovora kutovi kartice razgovora kutovi popisa zaobljenost popisa oblik arhive kutovi kartice arhive kvadrat blago zaobljeno 16 dp zadano kartica razgovora 16</string>
+    <string name="settings_search_keywords_mention_badge_color">spominjanja boja oznaka brojač pozadina crveno isticanje utišani razgovori nepročitano broj</string>
     <string name="settings_search_keywords_chat_list_messages_only">pretpregled zadnje poruke događaji sustava promjena nadimka</string>
     <string name="settings_search_keywords_chat_list_swipe">pomicanje ulijevo gesta arhiviraj označi kao pročitano utišaj uključi obavijesti prikvači otkvači izbriši ništa popis razgovora</string>
     <string name="settings_search_keywords_chat_sounds">zvuk slanje primanje melodija glasnoća visina tona ton varijacija blag staklo terminal klik arkada trzaj 16-bitni sintesajzer</string>
@@ -1494,8 +1495,11 @@
     <string name="activity_filter_mentions">Spominjanja</string>
     <string name="activity_filter_keywords">Ključne riječi</string>
     <string name="activity_filter_reactions">Reakcije</string>
+    <string name="activity_hide_bot_senders">Sakrij botove</string>
     <string name="activity_empty">Još nema aktivnosti</string>
     <string name="activity_mentions_empty">Još nema spominjanja</string>
+    <string name="activity_mentions_filtered_empty">Nema spominjanja koja odgovaraju filtru</string>
+    <string name="activity_mentions_filtered_message">Isključi „Sakrij botove” za prikaz i spominjanja od botova.</string>
     <string name="activity_keywords_empty">Još nema podudaranja s ključnim riječima</string>
     <string name="activity_empty_message">Ovdje se prikazuju spominjanja, odgovori i podudaranja s ključnim riječima.</string>
     <string name="activity_all_empty_message">Ovdje se prikazuju spominjanja, odgovori, podudaranja s ključnim riječima i reakcije na vaše poruke.</string>
@@ -2038,6 +2042,9 @@
     <string name="settings_avatar_shape_desc">Oblik avatara osoba, kanala i mreža.</string>
     <string name="settings_chat_card_shape">Oblik kartice razgovora</string>
     <string name="settings_chat_card_shape_desc">Kutovi kartica razgovora i arhive.</string>
+    <string name="settings_mention_badge_color">Boja oznake spominjanja</string>
+    <string name="settings_mention_badge_color_desc">Boja pozadine oznake koja prikazuje broj nepročitanih spominjanja, uključujući ona u utišanim razgovorima.</string>
+    <string name="settings_mention_badge_preview">Pretpregled oznake spominjanja</string>
     <string name="settings_media_shape">Oblik pregleda medija</string>
     <string name="settings_media_shape_desc">Kutovi slika, videozapisa, veza i zvučnih poruka.</string>
     <string name="settings_shape_radius">Zaobljeno · %1$d dp</string>
@@ -2644,9 +2651,15 @@
     <string name="chatlist_views_networks">Sve mreže</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Botovi</string>
+    <string name="chatlist_views_bot_chats">Razgovori s botovima</string>
+    <string name="chatlist_views_bots_include">Uključi</string>
+    <string name="chatlist_views_bots_exclude">Isključi</string>
+    <string name="chatlist_views_bots_only">Samo s botovima</string>
     <string name="chatlist_views_bots_add">Dodaj u prikaz „Botovi”</string>
     <string name="chatlist_views_bots_remove">Ukloni iz prikaza „Botovi”</string>
     <string name="chatlist_views_bots_hint">Pritisni i zadrži izravnu poruku da je dodaš u prikaz „Botovi”.</string>
+    <string name="chatlist_views_pinned_tabs">Prikvačene kartice</string>
+    <string name="chatlist_views_pin_tab">Prikvači kao karticu</string>
     <string name="chatlist_views_scope">Primjenjuje se na: %1$s</string>
     <string name="chatlist_views_mark_all">To uključuje i razgovore s uključenim obavijestima izvan prikaza „%1$s” i u drugim mapama. Utišani i arhivirani razgovori nisu obuhvaćeni.</string>
     <string name="chatlist_views_caught_up">Sve je pregledano</string>
@@ -3109,6 +3122,7 @@
     <string name="chatlist_unarchived_snackbar">Razgovor je vraćen iz arhive</string>
     <string name="chatlist_archive_undo">Poništi</string>
     <string name="folders_all">Sve</string>
+    <string name="folders_selector">Mapa: %1$s</string>
     <string name="folders_manage">Upravljaj mapama</string>
     <string name="folders_create">Izradi mapu</string>
     <string name="folders_edit">Uredi mapu</string>

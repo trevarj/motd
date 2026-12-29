@@ -632,6 +632,7 @@
     <string name="settings_search_keywords_channel_prefixes">csatornajogosultságok előtagok becenév feladó operátor op beszédjog adminisztrátor tulajdonos féloperátor rang állapot</string>
     <string name="settings_search_keywords_chat">beszélgetés üzenetek</string>
     <string name="settings_search_keywords_chat_card_shape">beszélgetéskártya alakja beszélgetéskártya sarkai lista sarkai lista lekerekítése archívum alakja archív kártya sarkai négyzet enyhén lekerekített 16 dp alapértelmezett beszélgetéskártya 16</string>
+    <string name="settings_search_keywords_mention_badge_color">említés említések szín jelvény számláló háttér piros kiemelés elnémított beszélgetések olvasatlan szám</string>
     <string name="settings_search_keywords_chat_list_messages_only">utolsó üzenet előnézete rendszeresemények becenév módosítása</string>
     <string name="settings_search_keywords_chat_list_swipe">balra húzás kézmozdulat archiválás olvasottnak jelölés némítás rögzítés törlés némítás feloldása rögzítés feloldása nincs művelet beszélgetéslista</string>
     <string name="settings_search_keywords_chat_sounds">hang küldés fogadás dallam hangerő hangmagasság hangszín változatosság halk üveghang terminálkattanás játéktermi pengetés 16 bites szintetizátor</string>
@@ -1463,8 +1464,11 @@
     <string name="activity_filter_mentions">Említések</string>
     <string name="activity_filter_keywords">Kulcsszavak</string>
     <string name="activity_filter_reactions">Reakciók</string>
+    <string name="activity_hide_bot_senders">Botok elrejtése</string>
     <string name="activity_empty">Még nincs tevékenység</string>
     <string name="activity_mentions_empty">Még nincs említés</string>
+    <string name="activity_mentions_filtered_empty">Nincs a szűrőnek megfelelő említés</string>
+    <string name="activity_mentions_filtered_message">Kapcsold ki a „Botok elrejtése” beállítást, hogy a botoktól érkező említések is megjelenjenek.</string>
     <string name="activity_keywords_empty">Még nincs kulcsszóegyezés</string>
     <string name="activity_empty_message">Itt jelennek meg az említések, a válaszok és a kulcsszóegyezések.</string>
     <string name="activity_all_empty_message">Itt jelennek meg az említések, a válaszok, a kulcsszóegyezések és az üzeneteidre adott reakciók.</string>
@@ -2001,6 +2005,9 @@
     <string name="settings_avatar_shape_desc">A felhasználók, csatornák és hálózatok avatarjainak alakja.</string>
     <string name="settings_chat_card_shape">Beszélgetéskártya alakja</string>
     <string name="settings_chat_card_shape_desc">A beszélgetéskártyák és az archívumkártya sarkainak alakja.</string>
+    <string name="settings_mention_badge_color">Az említésjelvény színe</string>
+    <string name="settings_mention_badge_color_desc">Az olvasatlan említések számát mutató jelvény háttérszíne az elnémított beszélgetésekben is.</string>
+    <string name="settings_mention_badge_preview">Az említésjelvény előnézete</string>
     <string name="settings_media_shape">Média-előnézet alakja</string>
     <string name="settings_media_shape_desc">A képek, videók, linkek és hangüzenetek előnézeteinek sarokformája.</string>
     <string name="settings_shape_radius">Lekerekített · %1$d dp</string>
@@ -2598,9 +2605,15 @@
     <string name="chatlist_views_networks">Összes hálózat</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Botok</string>
+    <string name="chatlist_views_bot_chats">Beszélgetések botokkal</string>
+    <string name="chatlist_views_bots_include">Megjelenítés</string>
+    <string name="chatlist_views_bots_exclude">Elrejtés</string>
+    <string name="chatlist_views_bots_only">Csak a botokkal</string>
     <string name="chatlist_views_bots_add">Hozzáadás a Botok nézethez</string>
     <string name="chatlist_views_bots_remove">Eltávolítás a Botok nézetből</string>
     <string name="chatlist_views_bots_hint">Tarts lenyomva egy privát üzenetet, ha hozzá szeretnéd adni a Botok nézethez.</string>
+    <string name="chatlist_views_pinned_tabs">Rögzített lapok</string>
+    <string name="chatlist_views_pin_tab">Rögzítés lapként</string>
     <string name="chatlist_views_scope">Érvényes erre: %1$s</string>
     <string name="chatlist_views_mark_all">Ez a(z) „%1$s” nézeten kívüli és a más mappákban lévő, nem némított beszélgetésekre is vonatkozik. A némított és archivált beszélgetések kimaradnak.</string>
     <string name="chatlist_views_caught_up">Naprakész vagy</string>
@@ -3060,6 +3073,7 @@
     <string name="chatlist_unarchived_snackbar">Beszélgetés visszaállítva az archívumból</string>
     <string name="chatlist_archive_undo">Visszavonás</string>
     <string name="folders_all">Összes</string>
+    <string name="folders_selector">Mappa: %1$s</string>
     <string name="folders_manage">Mappák kezelése</string>
     <string name="folders_create">Mappa létrehozása</string>
     <string name="folders_edit">Mappa szerkesztése</string>

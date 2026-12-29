@@ -673,6 +673,7 @@
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> nedladdning</string>
     <string name="settings_search_keywords_mentions">aktivitet nyckelord markering omnämnanden svar flöde</string>
     <string name="settings_search_keywords_mentions_location">aktivitet omnämnanden sidopanel chattlista mapp flik</string>
+    <string name="settings_search_keywords_mention_badge_color">omnämnande omnämnanden märke räknare färg bakgrund röd markering tystade chattar olästa antal siffra</string>
     <string name="settings_search_keywords_message_background_blur">meddelandelayout bakgrundsbild bakgrund oskärpa intensitet rymliga bubblor kompakt oskärpa tvåradig oskärpa</string>
     <string name="settings_search_keywords_message_background_opacity">meddelandelayout bakgrund opacitet genomskinlighet rymliga bubblor kompakt opacitet tvåradig opacitet</string>
     <string name="settings_search_keywords_message_spacing">kompakt luftigt standard 1× avstånd förval</string>
@@ -1460,10 +1461,13 @@
     <string name="activity_title">Aktivitet</string>
     <string name="activity_filter_all">Alla</string>
     <string name="activity_filter_mentions">Omnämnanden</string>
+    <string name="activity_hide_bot_senders">Dölj omnämnanden från bottar</string>
     <string name="activity_filter_keywords">Nyckelord</string>
     <string name="activity_filter_reactions">Reaktioner</string>
     <string name="activity_empty">Ingen aktivitet än</string>
     <string name="activity_mentions_empty">Inga omnämnanden än</string>
+    <string name="activity_mentions_filtered_empty">Inga matchande omnämnanden</string>
+    <string name="activity_mentions_filtered_message">Stäng av ”Dölj omnämnanden från bottar” för att även visa omnämnanden från bottar.</string>
     <string name="activity_keywords_empty">Inga nyckelordsträffar än</string>
     <string name="activity_empty_message">Här visas omnämnanden, svar och nyckelordsträffar.</string>
     <string name="activity_all_empty_message">Här visas omnämnanden, svar, nyckelordsträffar och reaktioner på dina meddelanden.</string>
@@ -2000,6 +2004,9 @@
     <string name="settings_avatar_shape_desc">Form på avatarer för personer, kanaler och nätverk.</string>
     <string name="settings_chat_card_shape">Chattkortens form</string>
     <string name="settings_chat_card_shape_desc">Hörnens form på chattkorten och arkivkortet.</string>
+    <string name="settings_mention_badge_color">Färg på räknaren för omnämnanden</string>
+    <string name="settings_mention_badge_color_desc">Bakgrund för antalet olästa omnämnanden, även i tystade chattar.</string>
+    <string name="settings_mention_badge_preview">Förhandsvisning av räknaren för omnämnanden</string>
     <string name="settings_media_shape">Medieförhandsvisningarnas form</string>
     <string name="settings_media_shape_desc">Hörnens form för bilder, videor, länkar och ljudmeddelanden.</string>
     <string name="settings_shape_radius">Rundad · %1$d dp</string>
@@ -2597,9 +2604,15 @@
     <string name="chatlist_views_networks">Alla nätverk</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Bottar</string>
+    <string name="chatlist_views_bot_chats">Chattar med bottar</string>
+    <string name="chatlist_views_bots_include">Inkludera</string>
+    <string name="chatlist_views_bots_exclude">Uteslut</string>
+    <string name="chatlist_views_bots_only">Bara bottar</string>
     <string name="chatlist_views_bots_add">Lägg till i vyn Bottar</string>
     <string name="chatlist_views_bots_remove">Ta bort från vyn Bottar</string>
     <string name="chatlist_views_bots_hint">Tryck länge på ett direktmeddelande för att lägga till det i vyn Bottar.</string>
+    <string name="chatlist_views_pinned_tabs">Fästa flikar</string>
+    <string name="chatlist_views_pin_tab">Fäst som flik</string>
     <string name="chatlist_views_scope">Gäller för %1$s</string>
     <string name="chatlist_views_mark_all">Det gäller även chattar utanför ”%1$s” och i andra mappar. Tystade och arkiverade chattar omfattas inte.</string>
     <string name="chatlist_views_caught_up">Du är ikapp</string>
@@ -3059,6 +3072,7 @@
     <string name="chatlist_unarchived_snackbar">Chatten flyttades från arkivet</string>
     <string name="chatlist_archive_undo">Ångra</string>
     <string name="folders_all">Alla</string>
+    <string name="folders_selector">Mapp: %1$s</string>
     <string name="folders_manage">Hantera mappar</string>
     <string name="folders_create">Skapa mapp</string>
     <string name="folders_edit">Redigera mapp</string>

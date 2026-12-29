@@ -656,6 +656,7 @@
     <string name="settings_search_keywords_channel_prefixes">префикси привилегија на каналу надимак пошиљалац оператер оп глас администратор власник полуоператер ранг статус</string>
     <string name="settings_search_keywords_chat">разговор поруке</string>
     <string name="settings_search_keywords_chat_card_shape">облик картице разговора углови картице разговора углови листе заобљеност листе облик архиве углови картице архиве квадратни благо заобљени 16 dp подразумевана картица разговора 16</string>
+    <string name="settings_search_keywords_mention_badge_color">помињање помињања боја ознака бројач позадина црвено истицање утишани разговори непрочитано број</string>
     <string name="settings_search_keywords_chat_list_messages_only">преглед последње поруке системски догађаји промена надимка</string>
     <string name="settings_search_keywords_chat_list_swipe">превлачење улево архивирање означи као прочитано утишај укључи звук закачи откачи избриши ништа листа разговора</string>
     <string name="settings_search_keywords_chat_sounds">звук слање пријем мелодија јачина висина тона тон варијација тихо стакло терминал тик аркада трзај жице 16-битни синтисајзер</string>
@@ -1495,8 +1496,11 @@
     <string name="activity_filter_mentions">Помињања</string>
     <string name="activity_filter_keywords">Кључне речи</string>
     <string name="activity_filter_reactions">Реакције</string>
+    <string name="activity_hide_bot_senders">Сакриј ботове</string>
     <string name="activity_empty">Још нема активности</string>
     <string name="activity_mentions_empty">Још нема помињања</string>
+    <string name="activity_mentions_filtered_empty">Нема помињања која одговарају филтеру</string>
+    <string name="activity_mentions_filtered_message">Искључи опцију „Сакриј ботове“ да би се приказала и помињања од ботова.</string>
     <string name="activity_keywords_empty">Још нема порука које садрже кључне речи</string>
     <string name="activity_empty_message">Овде се приказују помињања, одговори и поруке које садрже кључне речи.</string>
     <string name="activity_all_empty_message">Овде се приказују помињања, одговори, поруке које садрже кључне речи и реакције на ваше поруке.</string>
@@ -2039,6 +2043,9 @@
     <string name="settings_avatar_shape_desc">Облик аватара особа, канала и мрежа.</string>
     <string name="settings_chat_card_shape">Облик картице разговора</string>
     <string name="settings_chat_card_shape_desc">Углови картица разговора и картице архиве.</string>
+    <string name="settings_mention_badge_color">Боја ознаке за помињања</string>
+    <string name="settings_mention_badge_color_desc">Позадина ознаке која приказује број непрочитаних помињања, чак и у утишаним разговорима.</string>
+    <string name="settings_mention_badge_preview">Преглед ознаке за помињања</string>
     <string name="settings_media_shape">Облик прегледа медија</string>
     <string name="settings_media_shape_desc">Облик углова у прегледу слика, видео-снимака, линкова и гласовних порука.</string>
     <string name="settings_shape_radius">Заобљено · %1$d dp</string>
@@ -2645,9 +2652,15 @@
     <string name="chatlist_views_networks">Све мреже</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Ботови</string>
+    <string name="chatlist_views_bot_chats">Разговори с ботовима</string>
+    <string name="chatlist_views_bots_include">Укључи</string>
+    <string name="chatlist_views_bots_exclude">Искључи</string>
+    <string name="chatlist_views_bots_only">Само с ботовима</string>
     <string name="chatlist_views_bots_add">Додај у приказ „Ботови“</string>
     <string name="chatlist_views_bots_remove">Уклони из приказа „Ботови“</string>
     <string name="chatlist_views_bots_hint">Притисни и задржи директну поруку да је додаш у приказ „Ботови“.</string>
+    <string name="chatlist_views_pinned_tabs">Закачене картице</string>
+    <string name="chatlist_views_pin_tab">Закачи као картицу</string>
     <string name="chatlist_views_scope">Важи за: %1$s</string>
     <string name="chatlist_views_mark_all">Ово обухвата и разговоре са укљученим обавештењима изван приказа „%1$s” и у другим фасциклама. Утишани и архивирани разговори нису обухваћени.</string>
     <string name="chatlist_views_caught_up">Нема више ничега за преглед</string>
@@ -3110,6 +3123,7 @@
     <string name="chatlist_unarchived_snackbar">Разговор је враћен из архиве</string>
     <string name="chatlist_archive_undo">Опозови</string>
     <string name="folders_all">Све</string>
+    <string name="folders_selector">Фасцикла: %1$s</string>
     <string name="folders_manage">Управљај фасциклама</string>
     <string name="folders_create">Направи фасциклу</string>
     <string name="folders_edit">Измени фасциклу</string>

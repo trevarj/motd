@@ -674,6 +674,7 @@
     <string name="settings_search_keywords_media_metered">دادهٔ تلفن همراه دانلود</string>
     <string name="settings_search_keywords_media_shape">شکل رسانه گوشهٔ رسانه گردی رسانه گوشهٔ تصویر شکل ویدیو گوشهٔ ویدیو گوشهٔ پیوند گردی پیوند گوشهٔ صدا گردی صدا مربع نرم گرد گوشه‌های ترکیبی 8 16 dp پیش‌فرض</string>
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> دانلود</string>
+    <string name="settings_search_keywords_mention_badge_color">رنگ نشان اشاره‌ها شمارنده تعداد عدد پس‌زمینه قرمز برجسته‌سازی گفت‌وگوهای بی‌صدا خوانده‌نشده</string>
     <string name="settings_search_keywords_mentions">فعالیت کلیدواژه برجسته کردن اشاره‌ها پاسخ‌ها خوراک</string>
     <string name="settings_search_keywords_mentions_location">فعالیت اشاره‌ها کشو فهرست گفت‌وگو پوشه زبانه</string>
     <string name="settings_search_keywords_message_background_blur">چیدمان پیام پس‌زمینه زمینه شدت تاری راحت حباب‌ها تاری فشرده تاری دوسطری</string>
@@ -1463,8 +1464,11 @@
     <string name="activity_filter_mentions">اشاره‌ها</string>
     <string name="activity_filter_keywords">کلیدواژه‌ها</string>
     <string name="activity_filter_reactions">واکنش‌ها</string>
+    <string name="activity_hide_bot_senders">پنهان کردن اشاره‌های ربات‌ها</string>
     <string name="activity_empty">هنوز فعالیتی نیست</string>
     <string name="activity_mentions_empty">هنوز اشاره‌ای نیست</string>
+    <string name="activity_mentions_filtered_empty">اشارهٔ منطبقی پیدا نشد</string>
+    <string name="activity_mentions_filtered_message">برای دیدن اشاره‌های ربات‌ها، گزینهٔ «پنهان کردن اشاره‌های ربات‌ها» را خاموش کنید.</string>
     <string name="activity_keywords_empty">هنوز موردی مطابق کلیدواژه‌ها پیدا نشده است</string>
     <string name="activity_empty_message">اشاره‌ها، پاسخ‌ها و موارد مطابق کلیدواژه‌ها اینجا ظاهر می‌شوند.</string>
     <string name="activity_all_empty_message">اشاره‌ها، پاسخ‌ها، موارد مطابق کلیدواژه‌ها و واکنش‌ها به پیام‌های شما اینجا ظاهر می‌شوند.</string>
@@ -2001,6 +2005,9 @@
     <string name="settings_avatar_shape_desc">شکل آواتار افراد، کانال‌ها و شبکه‌ها.</string>
     <string name="settings_chat_card_shape">شکل کارت گفتگو</string>
     <string name="settings_chat_card_shape_desc">شکل گوشه‌های کارت گفتگوها و کارت بایگانی.</string>
+    <string name="settings_mention_badge_color">رنگ نشان اشاره‌ها</string>
+    <string name="settings_mention_badge_color_desc">رنگ پس‌زمینهٔ شمارندهٔ اشاره‌های خوانده‌نشده، حتی در گفت‌وگوهای بی‌صدا.</string>
+    <string name="settings_mention_badge_preview">پیش‌نمایش نشان اشاره‌ها</string>
     <string name="settings_media_shape">شکل پیش‌نمایش رسانه</string>
     <string name="settings_media_shape_desc">گوشه‌های تصاویر، ویدیوها، پیوندها و پیام‌های صوتی.</string>
     <string name="settings_shape_radius">گرد · %1$d dp</string>
@@ -2598,9 +2605,15 @@
     <string name="chatlist_views_networks">همهٔ شبکه‌ها</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">ربات‌ها</string>
+    <string name="chatlist_views_bot_chats">گفت‌وگو با ربات‌ها</string>
+    <string name="chatlist_views_bots_include">شامل شود</string>
+    <string name="chatlist_views_bots_exclude">شامل نشود</string>
+    <string name="chatlist_views_bots_only">فقط ربات‌ها</string>
     <string name="chatlist_views_bots_add">افزودن به نمای ربات‌ها</string>
     <string name="chatlist_views_bots_remove">برداشتن از نمای ربات‌ها</string>
     <string name="chatlist_views_bots_hint">برای افزودن یک پیام مستقیم به ربات‌ها، آن را لمس کنید و نگه دارید.</string>
+    <string name="chatlist_views_pinned_tabs">زبانه‌های سنجاق‌شده</string>
+    <string name="chatlist_views_pin_tab">سنجاق کردن به‌عنوان زبانه</string>
     <string name="chatlist_views_scope">اعمال می‌شود بر %1$s</string>
     <string name="chatlist_views_mark_all">این کار گفت‌وگوهای بی‌صدا نشدهٔ خارج از «%1$s» و پوشه‌های دیگر را هم شامل می‌شود. گفت‌وگوهای بی‌صدا یا بایگانی‌شده شامل نمی‌شوند.</string>
     <string name="chatlist_views_caught_up">مورد تازه‌ای برای بررسی نیست</string>
@@ -3060,6 +3073,7 @@
     <string name="chatlist_unarchived_snackbar">گفتگو از بایگانی خارج شد</string>
     <string name="chatlist_archive_undo">واگرد</string>
     <string name="folders_all">همه</string>
+    <string name="folders_selector">پوشه: %1$s</string>
     <string name="folders_manage">مدیریت پوشه‌ها</string>
     <string name="folders_create">ایجاد پوشه</string>
     <string name="folders_edit">ویرایش پوشه</string>

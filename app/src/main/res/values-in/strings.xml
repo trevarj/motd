@@ -608,6 +608,7 @@
     <string name="settings_search_keywords_channel_prefixes">awalan hak akses kanal nama panggilan pengirim operator op voice admin pemilik halfop peringkat status</string>
     <string name="settings_search_keywords_chat">percakapan pesan</string>
     <string name="settings_search_keywords_chat_card_shape">bentuk kartu obrolan sudut kartu obrolan sudut daftar kebulatan daftar bentuk arsip sudut kartu arsip persegi sudut landai membulat 16 dp kartu obrolan bawaan 16</string>
+    <string name="settings_search_keywords_mention_badge_color">warna lencana sebutan penyebutan jumlah penghitung latar belakang merah sorotan chat dibisukan chat disenyapkan belum dibaca angka</string>
     <string name="settings_search_keywords_chat_list_messages_only">pratinjau pesan terakhir peristiwa sistem perubahan nama panggilan</string>
     <string name="settings_search_keywords_chat_list_swipe">gestur geser ke kiri arsipkan tandai dibaca bisukan aktifkan suara sematkan lepas sematan hapus tanpa tindakan daftar obrolan</string>
     <string name="settings_search_keywords_chat_sounds">audio kirim terima melodi volume tinggi nada nada variasi lembut kaca terminal ketukan arkade petikan sintetis 16-bit</string>
@@ -1430,8 +1431,11 @@
     <string name="activity_filter_mentions">Sebutan</string>
     <string name="activity_filter_keywords">Kata kunci</string>
     <string name="activity_filter_reactions">Reaksi</string>
+    <string name="activity_hide_bot_senders">Sembunyikan sebutan dari bot</string>
     <string name="activity_empty">Belum ada aktivitas</string>
     <string name="activity_mentions_empty">Belum ada sebutan</string>
+    <string name="activity_mentions_filtered_empty">Tidak ada sebutan yang cocok</string>
+    <string name="activity_mentions_filtered_message">Nonaktifkan “Sembunyikan sebutan dari bot” agar sebutan dari bot ikut ditampilkan.</string>
     <string name="activity_keywords_empty">Belum ada kecocokan kata kunci</string>
     <string name="activity_empty_message">Sebutan, balasan, dan kecocokan kata kunci akan muncul di sini.</string>
     <string name="activity_all_empty_message">Sebutan, balasan, kecocokan kata kunci, dan reaksi terhadap pesan Anda muncul di sini.</string>
@@ -1962,6 +1966,9 @@
     <string name="settings_avatar_shape_desc">Bentuk avatar pengguna, kanal, dan jaringan.</string>
     <string name="settings_chat_card_shape">Bentuk kartu chat</string>
     <string name="settings_chat_card_shape_desc">Atur sudut kartu chat dan kartu arsip.</string>
+    <string name="settings_mention_badge_color">Warna lencana sebutan</string>
+    <string name="settings_mention_badge_color_desc">Warna latar untuk angka jumlah sebutan yang belum dibaca, termasuk di chat yang dibisukan.</string>
+    <string name="settings_mention_badge_preview">Pratinjau lencana sebutan</string>
     <string name="settings_media_shape">Bentuk pratinjau media</string>
     <string name="settings_media_shape_desc">Atur sudut gambar, video, tautan, dan pesan audio.</string>
     <string name="settings_shape_radius">Membulat · %1$d dp</string>
@@ -2560,11 +2567,17 @@
     <string name="chatlist_views_dms_only">Hanya pesan langsung</string>
     <string name="chatlist_views_channels_only">Hanya kanal</string>
     <string name="chatlist_views_bots">Bot</string>
+    <string name="chatlist_views_bot_chats">Chat dengan bot</string>
+    <string name="chatlist_views_bots_include">Sertakan</string>
+    <string name="chatlist_views_bots_exclude">Kecualikan</string>
+    <string name="chatlist_views_bots_only">Hanya bot</string>
     <string name="chatlist_views_bots_add">Tambahkan ke tampilan Bot</string>
     <string name="chatlist_views_bots_remove">Keluarkan dari tampilan Bot</string>
     <string name="chatlist_views_bots_hint">Tekan lama pesan langsung untuk menambahkannya ke tampilan Bot.</string>
     <string name="chatlist_views_unread">Pesan yang belum dibaca</string>
     <string name="chatlist_views_attention">Perlu perhatian</string>
+    <string name="chatlist_views_pinned_tabs">Tab yang disematkan</string>
+    <string name="chatlist_views_pin_tab">Sematkan sebagai tab</string>
     <string name="chatlist_views_built_in">Tampilan bawaan</string>
     <string name="chatlist_views_custom">Tampilan kustom</string>
     <string name="chatlist_views_reset_order">Kembalikan urutan awal</string>
@@ -3009,6 +3022,7 @@
     <string name="chatlist_unarchived_snackbar">Chat dikeluarkan dari arsip</string>
     <string name="chatlist_archive_undo">Urungkan</string>
     <string name="folders_all">Semua</string>
+    <string name="folders_selector">Folder: %1$s</string>
     <string name="folders_manage">Kelola folder</string>
     <string name="folders_create">Buat folder</string>
     <string name="folders_edit">Edit folder</string>

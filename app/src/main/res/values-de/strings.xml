@@ -673,6 +673,7 @@
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> Download</string>
     <string name="settings_search_keywords_mentions">Aktivität Stichwort Hervorhebung Erwähnungen Antworten Feed</string>
     <string name="settings_search_keywords_mentions_location">Aktivität Erwähnungen Seitenleiste Chatliste Ordner Tab</string>
+    <string name="settings_search_keywords_mention_badge_color">Erwähnung Erwähnungen Zähler Kennzeichen Farbe Hintergrund Rot Hervorhebung stummgeschaltete Chats ungelesen Anzahl</string>
     <string name="settings_search_keywords_message_background_blur">Nachrichtenlayout Hintergrundbild Hintergrund Unschärfestärke komfortable Sprechblasen kompakt Unschärfe zweizeilig Unschärfe</string>
     <string name="settings_search_keywords_message_background_opacity">Nachrichtenlayout Hintergrund Deckkraft Transparenz komfortable Sprechblasen kompakt Deckkraft zweizeilig Deckkraft</string>
     <string name="settings_search_keywords_message_spacing">kompakt locker Standard 1× Abstand Voreinstellung</string>
@@ -1460,10 +1461,13 @@
     <string name="activity_title">Aktivität</string>
     <string name="activity_filter_all">Alle</string>
     <string name="activity_filter_mentions">Erwähnungen</string>
+    <string name="activity_hide_bot_senders">Bot-Erwähnungen ausblenden</string>
     <string name="activity_filter_keywords">Schlüsselwörter</string>
     <string name="activity_filter_reactions">Reaktionen</string>
     <string name="activity_empty">Noch keine Aktivitäten</string>
     <string name="activity_mentions_empty">Noch keine Erwähnungen</string>
+    <string name="activity_mentions_filtered_empty">Keine passenden Erwähnungen</string>
+    <string name="activity_mentions_filtered_message">Deaktiviere „Bot-Erwähnungen ausblenden“, um auch Erwähnungen von Bots zu sehen.</string>
     <string name="activity_keywords_empty">Noch keine Schlüsselworttreffer</string>
     <string name="activity_empty_message">Erwähnungen, Antworten und Schlüsselworttreffer erscheinen hier.</string>
     <string name="activity_all_empty_message">Erwähnungen, Antworten, Schlüsselworttreffer und Reaktionen auf deine Nachrichten erscheinen hier.</string>
@@ -2000,6 +2004,9 @@
     <string name="settings_avatar_shape_desc">Form der Avatare für Personen, Kanäle und Netzwerke.</string>
     <string name="settings_chat_card_shape">Form der Chatkarten</string>
     <string name="settings_chat_card_shape_desc">Ecken der Chatkarten und der Archivkarte.</string>
+    <string name="settings_mention_badge_color">Farbe des Erwähnungszählers</string>
+    <string name="settings_mention_badge_color_desc">Hintergrundfarbe für die Anzahl ungelesener Erwähnungen, auch in stummgeschalteten Chats.</string>
+    <string name="settings_mention_badge_preview">Vorschau des Erwähnungszählers</string>
     <string name="settings_media_shape">Form der Medienvorschau</string>
     <string name="settings_media_shape_desc">Ecken für Bilder, Videos, Links und Sprachnachrichten.</string>
     <string name="settings_shape_radius">Abgerundet · %1$d dp</string>
@@ -2597,9 +2604,15 @@
     <string name="chatlist_views_networks">Alle Netzwerke</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Bots</string>
+    <string name="chatlist_views_bot_chats">Bot-Chats</string>
+    <string name="chatlist_views_bots_include">Einbeziehen</string>
+    <string name="chatlist_views_bots_exclude">Ausschließen</string>
+    <string name="chatlist_views_bots_only">Nur Bot-Chats</string>
     <string name="chatlist_views_bots_add">Zur Ansicht „Bots“ hinzufügen</string>
     <string name="chatlist_views_bots_remove">Aus der Ansicht „Bots“ entfernen</string>
     <string name="chatlist_views_bots_hint">Halte eine Direktnachricht gedrückt, um sie zur Ansicht „Bots“ hinzuzufügen.</string>
+    <string name="chatlist_views_pinned_tabs">Angeheftete Tabs</string>
+    <string name="chatlist_views_pin_tab">Als Tab anheften</string>
     <string name="chatlist_views_scope">Gilt für %1$s</string>
     <string name="chatlist_views_mark_all">Auch Chats außerhalb von „%1$s“ und in anderen Ordnern werden berücksichtigt. Stummgeschaltete und archivierte Chats sind ausgenommen.</string>
     <string name="chatlist_views_caught_up">Du bist auf dem Laufenden</string>
@@ -3059,6 +3072,7 @@
     <string name="chatlist_unarchived_snackbar">Chat aus dem Archiv geholt</string>
     <string name="chatlist_archive_undo">Rückgängig</string>
     <string name="folders_all">Alle</string>
+    <string name="folders_selector">Ordner: %1$s</string>
     <string name="folders_manage">Ordner verwalten</string>
     <string name="folders_create">Ordner erstellen</string>
     <string name="folders_edit">Ordner bearbeiten</string>

@@ -656,6 +656,7 @@
     <string name="settings_search_keywords_channel_prefixes">prefixe de privilegii pe canal pseudonim expeditor operator op drept de vorbire administrator proprietar semioperator rang stare</string>
     <string name="settings_search_keywords_chat">conversație mesaje</string>
     <string name="settings_search_keywords_chat_card_shape">formă card de conversație colțuri card de conversație colțuri listă rotunjire listă formă arhivă colțuri card din arhivă pătrat ușor rotunjit 16 dp card de conversație implicit 16</string>
+    <string name="settings_search_keywords_mention_badge_color">mențiune mențiuni culoare indicator insignă contor fundal roșu evidențiere conversații notificări dezactivate necitite număr</string>
     <string name="settings_search_keywords_chat_list_messages_only">previzualizarea ultimului mesaj evenimente de sistem schimbarea pseudonimului</string>
     <string name="settings_search_keywords_chat_list_swipe">glisare la stânga gest arhivare marcare ca citit dezactivare notificări reactivare notificări fixare anularea fixării ștergere nicio acțiune listă de conversații</string>
     <string name="settings_search_keywords_chat_sounds">audio trimitere primire melodie volum înălțimea sunetului ton variație discret sticlă terminal tic arcade ciupit sintetizator pe 16 biți</string>
@@ -1494,8 +1495,11 @@
     <string name="activity_filter_mentions">Mențiuni</string>
     <string name="activity_filter_keywords">Cuvinte-cheie</string>
     <string name="activity_filter_reactions">Reacții</string>
+    <string name="activity_hide_bot_senders">Ascunde boții</string>
     <string name="activity_empty">Nicio activitate deocamdată</string>
     <string name="activity_mentions_empty">Nicio mențiune deocamdată</string>
+    <string name="activity_mentions_filtered_empty">Nicio mențiune nu corespunde filtrului</string>
+    <string name="activity_mentions_filtered_message">Dezactivează opțiunea „Ascunde boții” pentru a vedea și mențiunile de la boți.</string>
     <string name="activity_keywords_empty">Niciun rezultat pentru cuvintele-cheie deocamdată</string>
     <string name="activity_empty_message">Aici apar mențiunile, răspunsurile și mesajele care conțin cuvintele-cheie.</string>
     <string name="activity_all_empty_message">Aici apar mențiunile, răspunsurile, mesajele care conțin cuvintele-cheie și reacțiile la mesajele tale.</string>
@@ -2038,6 +2042,9 @@
     <string name="settings_avatar_shape_desc">Forma avatarurilor persoanelor, canalelor și rețelelor.</string>
     <string name="settings_chat_card_shape">Forma cardurilor de conversație</string>
     <string name="settings_chat_card_shape_desc">Colțurile cardurilor de conversație și ale cardului de arhivă.</string>
+    <string name="settings_mention_badge_color">Culoarea indicatorului de mențiuni</string>
+    <string name="settings_mention_badge_color_desc">Fundalul indicatorului cu numărul de mențiuni necitite, inclusiv în conversațiile cu notificările dezactivate.</string>
+    <string name="settings_mention_badge_preview">Previzualizarea indicatorului de mențiuni</string>
     <string name="settings_media_shape">Forma previzualizărilor media</string>
     <string name="settings_media_shape_desc">Colțurile previzualizărilor pentru imagini, videoclipuri, linkuri și mesaje audio.</string>
     <string name="settings_shape_radius">Rotunjit · %1$d dp</string>
@@ -2644,9 +2651,15 @@
     <string name="chatlist_views_networks">Toate rețelele</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Boți</string>
+    <string name="chatlist_views_bot_chats">Conversații cu boți</string>
+    <string name="chatlist_views_bots_include">Include</string>
+    <string name="chatlist_views_bots_exclude">Exclude</string>
+    <string name="chatlist_views_bots_only">Doar cu boți</string>
     <string name="chatlist_views_bots_add">Adaugă la vizualizarea Boți</string>
     <string name="chatlist_views_bots_remove">Elimină din vizualizarea Boți</string>
     <string name="chatlist_views_bots_hint">Ține apăsat pe un mesaj direct pentru a-l adăuga la vizualizarea Boți.</string>
+    <string name="chatlist_views_pinned_tabs">File fixate</string>
+    <string name="chatlist_views_pin_tab">Fixează ca filă</string>
     <string name="chatlist_views_scope">Se aplică pentru %1$s</string>
     <string name="chatlist_views_mark_all">Sunt incluse și conversațiile cu notificări active din afara vizualizării „%1$s” și din alte dosare. Conversațiile cu notificări dezactivate și cele arhivate sunt excluse.</string>
     <string name="chatlist_views_caught_up">Ești la zi</string>
@@ -3109,6 +3122,7 @@
     <string name="chatlist_unarchived_snackbar">Conversație dezarhivată</string>
     <string name="chatlist_archive_undo">Anulează</string>
     <string name="folders_all">Toate</string>
+    <string name="folders_selector">Dosar: %1$s</string>
     <string name="folders_manage">Gestionează dosarele</string>
     <string name="folders_create">Creează un dosar</string>
     <string name="folders_edit">Editează dosarul</string>

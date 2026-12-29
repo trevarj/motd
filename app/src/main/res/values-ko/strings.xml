@@ -611,6 +611,7 @@
     <string name="settings_search_keywords_channel_prefixes">채널 권한 접두사 닉네임 보낸 사람 운영자 op 발언권 관리자 소유자 부운영자 등급 상태</string>
     <string name="settings_search_keywords_chat">대화 메시지</string>
     <string name="settings_search_keywords_chat_card_shape">채팅 카드 모양 모서리 목록 둥글기 보관함 사각형 부드럽게 둥글게 16 dp 기본값 채팅 카드 16</string>
+    <string name="settings_search_keywords_mention_badge_color">멘션 배지 색상 언급 횟수 배경색 빨간색 강조 알림을 끈 채팅 읽지 않음 숫자</string>
     <string name="settings_search_keywords_chat_list_messages_only">마지막 메시지 미리보기 시스템 이벤트 닉네임 변경</string>
     <string name="settings_search_keywords_chat_list_swipe">왼쪽으로 밀기 스와이프 제스처 보관 읽음 알림 끄기 알림 켜기 고정 고정 해제 삭제 동작 없음 채팅 목록</string>
     <string name="settings_search_keywords_chat_sounds">오디오 보내기 받기 멜로디 음량 음높이 음색 변화 부드러운 유리 터미널 틱 아케이드 현 튕기기 16비트 신시사이저</string>
@@ -1430,8 +1431,11 @@
     <string name="activity_filter_mentions">멘션</string>
     <string name="activity_filter_keywords">키워드</string>
     <string name="activity_filter_reactions">반응</string>
+    <string name="activity_hide_bot_senders">봇이 보낸 멘션 숨기기</string>
     <string name="activity_empty">아직 활동이 없습니다</string>
     <string name="activity_mentions_empty">아직 멘션이 없습니다</string>
+    <string name="activity_mentions_filtered_empty">조건에 맞는 멘션이 없습니다</string>
+    <string name="activity_mentions_filtered_message">봇이 보낸 멘션도 보려면 ‘봇이 보낸 멘션 숨기기’를 끄세요.</string>
     <string name="activity_keywords_empty">아직 일치하는 키워드가 없습니다</string>
     <string name="activity_empty_message">멘션, 답장 및 일치하는 키워드가 여기에 표시됩니다.</string>
     <string name="activity_all_empty_message">멘션, 답장, 일치하는 키워드 및 내 메시지에 대한 반응이 여기에 표시됩니다.</string>
@@ -1962,6 +1966,9 @@
     <string name="settings_avatar_shape_desc">사용자, 채널, 네트워크의 아바타 모양입니다.</string>
     <string name="settings_chat_card_shape">채팅 카드 모양</string>
     <string name="settings_chat_card_shape_desc">채팅 카드와 보관함 카드의 모서리 모양입니다.</string>
+    <string name="settings_mention_badge_color">멘션 배지 색상</string>
+    <string name="settings_mention_badge_color_desc">읽지 않은 멘션 수를 표시하는 배지의 배경색입니다. 알림을 끈 채팅에도 적용됩니다.</string>
+    <string name="settings_mention_badge_preview">멘션 배지 미리보기</string>
     <string name="settings_media_shape">미디어 미리보기 모양</string>
     <string name="settings_media_shape_desc">이미지, 동영상, 링크, 음성 메시지의 모서리 모양입니다.</string>
     <string name="settings_shape_radius">둥글게 · %1$d dp</string>
@@ -2560,11 +2567,17 @@
     <string name="chatlist_views_dms_only">다이렉트 메시지만</string>
     <string name="chatlist_views_channels_only">채널만</string>
     <string name="chatlist_views_bots">봇</string>
+    <string name="chatlist_views_bot_chats">봇 채팅</string>
+    <string name="chatlist_views_bots_include">포함</string>
+    <string name="chatlist_views_bots_exclude">제외</string>
+    <string name="chatlist_views_bots_only">봇만 표시</string>
     <string name="chatlist_views_bots_add">봇 보기에 추가</string>
     <string name="chatlist_views_bots_remove">봇 보기에서 제거</string>
     <string name="chatlist_views_bots_hint">다이렉트 메시지를 길게 눌러 봇 보기에 추가하세요.</string>
     <string name="chatlist_views_unread">읽지 않은 메시지</string>
     <string name="chatlist_views_attention">확인 필요</string>
+    <string name="chatlist_views_pinned_tabs">고정된 탭</string>
+    <string name="chatlist_views_pin_tab">탭으로 고정</string>
     <string name="chatlist_views_built_in">기본 보기</string>
     <string name="chatlist_views_custom">맞춤 보기</string>
     <string name="chatlist_views_reset_order">순서 초기화</string>
@@ -3009,6 +3022,7 @@
     <string name="chatlist_unarchived_snackbar">채팅의 보관이 해제되었습니다</string>
     <string name="chatlist_archive_undo">실행 취소</string>
     <string name="folders_all">전체</string>
+    <string name="folders_selector">폴더: %1$s</string>
     <string name="folders_manage">폴더 관리</string>
     <string name="folders_create">폴더 만들기</string>
     <string name="folders_edit">폴더 편집</string>

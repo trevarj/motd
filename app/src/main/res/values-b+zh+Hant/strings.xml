@@ -608,6 +608,7 @@
     <string name="settings_search_keywords_channel_prefixes">頻道權限前綴 暱稱 傳送者 操作員 op 發言權 管理員 擁有者 半操作員 等級 狀態</string>
     <string name="settings_search_keywords_chat">聊天 訊息</string>
     <string name="settings_search_keywords_chat_card_shape">聊天卡片形狀 聊天卡片邊角 清單邊角 清單圓角 封存卡片形狀 封存卡片邊角 方形 微圓角 圓角 16 dp 預設聊天卡片 16</string>
+    <string name="settings_search_keywords_mention_badge_color">提及徽章 色彩 顏色 提及 標註 計數 背景色 紅色 醒目提示 靜音聊天室 未讀 數字 紅點</string>
     <string name="settings_search_keywords_chat_list_messages_only">最新訊息預覽 系統事件 暱稱變更</string>
     <string name="settings_search_keywords_chat_list_swipe">向左滑動 手勢 封存 標為已讀 靜音 取消靜音 釘選 取消釘選 刪除 不執行任何動作 聊天清單</string>
     <string name="settings_search_keywords_chat_sounds">音訊 傳送 接收 旋律 音量 音高 音色 變化 柔和 玻璃 終端機 滴答 街機 撥弦 16 位元合成音</string>
@@ -1430,8 +1431,11 @@
     <string name="activity_filter_mentions">提及</string>
     <string name="activity_filter_keywords">關鍵字</string>
     <string name="activity_filter_reactions">表情回應</string>
+    <string name="activity_hide_bot_senders">隱藏來自機器人的提及</string>
     <string name="activity_empty">目前沒有活動</string>
     <string name="activity_mentions_empty">目前沒有提及</string>
+    <string name="activity_mentions_filtered_empty">沒有符合條件的提及</string>
+    <string name="activity_mentions_filtered_message">關閉「隱藏來自機器人的提及」，即可一併顯示機器人發出的提及。</string>
     <string name="activity_keywords_empty">目前沒有符合關鍵字的訊息</string>
     <string name="activity_empty_message">提及、回覆和符合關鍵字的訊息會顯示在這裡。</string>
     <string name="activity_all_empty_message">提及你的訊息、回覆、符合關鍵字的訊息，以及別人對你訊息的表情回應都會顯示在這裡。</string>
@@ -1962,6 +1966,9 @@
     <string name="settings_avatar_shape_desc">設定使用者、頻道和網路的頭像形狀。</string>
     <string name="settings_chat_card_shape">聊天室卡片形狀</string>
     <string name="settings_chat_card_shape_desc">設定聊天室卡片及封存卡片的圓角。</string>
+    <string name="settings_mention_badge_color">提及徽章色彩</string>
+    <string name="settings_mention_badge_color_desc">顯示未讀提及次數的徽章背景色，也適用於已靜音的聊天室。</string>
+    <string name="settings_mention_badge_preview">提及徽章預覽</string>
     <string name="settings_media_shape">媒體預覽形狀</string>
     <string name="settings_media_shape_desc">設定圖片、影片、連結和語音訊息的圓角。</string>
     <string name="settings_shape_radius">圓角 · %1$d dp</string>
@@ -2560,11 +2567,17 @@
     <string name="chatlist_views_dms_only">僅顯示私訊</string>
     <string name="chatlist_views_channels_only">僅顯示頻道</string>
     <string name="chatlist_views_bots">機器人</string>
+    <string name="chatlist_views_bot_chats">機器人聊天</string>
+    <string name="chatlist_views_bots_include">包含</string>
+    <string name="chatlist_views_bots_exclude">排除</string>
+    <string name="chatlist_views_bots_only">僅顯示機器人</string>
     <string name="chatlist_views_bots_add">加入機器人檢視</string>
     <string name="chatlist_views_bots_remove">從機器人檢視移除</string>
     <string name="chatlist_views_bots_hint">長按私訊即可將它加入機器人檢視。</string>
     <string name="chatlist_views_unread">未讀訊息</string>
     <string name="chatlist_views_attention">待查看</string>
+    <string name="chatlist_views_pinned_tabs">已釘選的分頁</string>
+    <string name="chatlist_views_pin_tab">釘選為分頁</string>
     <string name="chatlist_views_built_in">內建檢視</string>
     <string name="chatlist_views_custom">自訂檢視</string>
     <string name="chatlist_views_reset_order">重設順序</string>
@@ -3009,6 +3022,7 @@
     <string name="chatlist_unarchived_snackbar">已取消封存聊天</string>
     <string name="chatlist_archive_undo">復原</string>
     <string name="folders_all">全部</string>
+    <string name="folders_selector">資料夾：%1$s</string>
     <string name="folders_manage">管理資料夾</string>
     <string name="folders_create">建立資料夾</string>
     <string name="folders_edit">編輯資料夾</string>

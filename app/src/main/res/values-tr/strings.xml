@@ -674,6 +674,7 @@
     <string name="settings_search_keywords_media_metered">mobil veri indir</string>
     <string name="settings_search_keywords_media_shape">medya şekli medya köşeleri yuvarlaklık görsel köşeleri video şekli video köşeleri bağlantı köşeleri bağlantı yuvarlaklığı ses köşeleri ses yuvarlaklığı kare hafif yuvarlak karışık köşeler 8 16 dp varsayılan</string>
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> indir</string>
+    <string name="settings_search_keywords_mention_badge_color">bahsetme bahsetmeler etiketleme rozet renk sayaç arka plan kırmızı vurgu sessize alınan sohbetler okunmamış sayı</string>
     <string name="settings_search_keywords_mentions">etkinlik anahtar kelime vurgu bahsetmeler yanıtlar akış</string>
     <string name="settings_search_keywords_mentions_location">etkinlik bahsetmeler çekmece sohbet listesi klasör sekme</string>
     <string name="settings_search_keywords_message_background_blur">mesaj düzeni duvar kâğıdı arka plan bulanıklık yoğunluğu rahat balonlar kompakt bulanıklık iki satır bulanıklığı</string>
@@ -1463,8 +1464,11 @@
     <string name="activity_filter_mentions">Bahsetmeler</string>
     <string name="activity_filter_keywords">Anahtar kelimeler</string>
     <string name="activity_filter_reactions">Tepkiler</string>
+    <string name="activity_hide_bot_senders">Botlardan gelen bahsetmeleri gizle</string>
     <string name="activity_empty">Henüz etkinlik yok</string>
     <string name="activity_mentions_empty">Henüz sizden bahsedilmedi</string>
+    <string name="activity_mentions_filtered_empty">Eşleşen bahsetme yok</string>
+    <string name="activity_mentions_filtered_message">Botlardan gelen bahsetmeleri de görmek için “Botlardan gelen bahsetmeleri gizle” seçeneğini kapatın.</string>
     <string name="activity_keywords_empty">Henüz anahtar kelime eşleşmesi yok</string>
     <string name="activity_empty_message">Bahsetmeler, yanıtlar ve anahtar kelime eşleşmeleri burada görünür.</string>
     <string name="activity_all_empty_message">Bahsetmeler, yanıtlar, anahtar kelime eşleşmeleri ve mesajlarınıza verilen tepkiler burada görünür.</string>
@@ -2001,6 +2005,9 @@
     <string name="settings_avatar_shape_desc">Kişi, kanal ve ağ avatarlarının şekli.</string>
     <string name="settings_chat_card_shape">Sohbet kartı şekli</string>
     <string name="settings_chat_card_shape_desc">Sohbet ve arşiv kartlarının köşeleri.</string>
+    <string name="settings_mention_badge_color">Bahsetme rozeti rengi</string>
+    <string name="settings_mention_badge_color_desc">Sessize alınmış sohbetler dahil, okunmamış bahsetme sayısını gösteren rozetin arka planı.</string>
+    <string name="settings_mention_badge_preview">Bahsetme rozeti önizlemesi</string>
     <string name="settings_media_shape">Medya önizleme şekli</string>
     <string name="settings_media_shape_desc">Görsel, video, bağlantı ve sesli mesajların köşeleri.</string>
     <string name="settings_shape_radius">Yuvarlatılmış · %1$d dp</string>
@@ -2598,9 +2605,15 @@
     <string name="chatlist_views_networks">Tüm ağlar</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Botlar</string>
+    <string name="chatlist_views_bot_chats">Bot sohbetleri</string>
+    <string name="chatlist_views_bots_include">Dahil et</string>
+    <string name="chatlist_views_bots_exclude">Hariç tut</string>
+    <string name="chatlist_views_bots_only">Yalnızca botlar</string>
     <string name="chatlist_views_bots_add">Botlar görünümüne ekle</string>
     <string name="chatlist_views_bots_remove">Botlar görünümünden kaldır</string>
     <string name="chatlist_views_bots_hint">Bir özel mesajı Botlar görünümüne eklemek için mesaja basılı tutun.</string>
+    <string name="chatlist_views_pinned_tabs">Sabitlenen sekmeler</string>
+    <string name="chatlist_views_pin_tab">Sekme olarak sabitle</string>
     <string name="chatlist_views_scope">Geçerli olduğu yer: %1$s</string>
     <string name="chatlist_views_mark_all">Buna, “%1$s” dışında ve diğer klasörlerde yer alan, sessize alınmamış sohbetler de dahildir. Sessize alınmış ve arşivlenmiş sohbetler dahil değildir.</string>
     <string name="chatlist_views_caught_up">Gözden geçirilecek bir şey kalmadı</string>
@@ -3060,6 +3073,7 @@
     <string name="chatlist_unarchived_snackbar">Sohbet arşivden çıkarıldı</string>
     <string name="chatlist_archive_undo">Geri al</string>
     <string name="folders_all">Tümü</string>
+    <string name="folders_selector">Klasör: %1$s</string>
     <string name="folders_manage">Klasörleri yönet</string>
     <string name="folders_create">Klasör oluştur</string>
     <string name="folders_edit">Klasörü düzenle</string>

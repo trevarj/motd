@@ -671,6 +671,7 @@
     <string name="settings_search_keywords_media_metered">মোবাইল ডেটা ডাউনলোড</string>
     <string name="settings_search_keywords_media_shape">মিডিয়ার আকৃতি মিডিয়ার কোণ মিডিয়ার গোলাকৃতি ছবির কোণ ভিডিওর আকৃতি ভিডিওর কোণ লিংকের কোণ লিংকের গোলাকৃতি অডিওর কোণ অডিওর গোলাকৃতি বর্গাকার হালকা গোল গোল কোণ মিশ্র কোণ 8 16 dp ডিফল্ট</string>
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> ডাউনলোড</string>
+    <string name="settings_search_keywords_mention_badge_color">মেনশন ব্যাজ রং কাউন্টার গণনা সংখ্যা পটভূমি ব্যাকগ্রাউন্ড লাল হাইলাইট মিউট করা চ্যাট অপঠিত না পড়া</string>
     <string name="settings_search_keywords_mentions">কার্যকলাপ কীওয়ার্ড হাইলাইট মেনশন উত্তর ফিড</string>
     <string name="settings_search_keywords_mentions_location">কার্যকলাপ মেনশন ড্রয়ার চ্যাটের তালিকা ফোল্ডার ট্যাব</string>
     <string name="settings_search_keywords_message_background_blur">বার্তার লেআউট ওয়ালপেপার পটভূমি ঝাপসার মাত্রা আরামদায়ক বাবল কমপ্যাক্ট লেআউটের ঝাপসা দুই লাইনের লেআউটের ঝাপসা</string>
@@ -1462,8 +1463,11 @@
     <string name="activity_filter_mentions">মেনশন</string>
     <string name="activity_filter_keywords">কীওয়ার্ড</string>
     <string name="activity_filter_reactions">প্রতিক্রিয়া</string>
+    <string name="activity_hide_bot_senders">বটের পাঠানো মেনশন লুকান</string>
     <string name="activity_empty">এখনও কোনো কার্যকলাপ নেই</string>
     <string name="activity_mentions_empty">এখনও কেউ আপনাকে মেনশন করেননি</string>
+    <string name="activity_mentions_filtered_empty">শর্ত মেলে এমন কোনো মেনশন নেই</string>
+    <string name="activity_mentions_filtered_message">বটের মেনশনও দেখতে “বটের পাঠানো মেনশন লুকান” বিকল্পটি বন্ধ করুন।</string>
     <string name="activity_keywords_empty">এখনও কোনো কীওয়ার্ড মেলেনি</string>
     <string name="activity_empty_message">মেনশন, উত্তর ও আপনার কীওয়ার্ডের সঙ্গে মেলে এমন বার্তা এখানে দেখা যায়।</string>
     <string name="activity_all_empty_message">মেনশন, উত্তর, আপনার কীওয়ার্ডের সঙ্গে মেলে এমন বার্তা এবং আপনার মেসেজে অন্যদের প্রতিক্রিয়া এখানে দেখা যায়।</string>
@@ -2000,6 +2004,9 @@
     <string name="settings_avatar_shape_desc">ব্যক্তি, চ্যানেল ও নেটওয়ার্কের অ্যাভাটারের আকৃতি।</string>
     <string name="settings_chat_card_shape">চ্যাট কার্ডের আকৃতি</string>
     <string name="settings_chat_card_shape_desc">চ্যাট ও আর্কাইভ কার্ডের কোণ।</string>
+    <string name="settings_mention_badge_color">মেনশন ব্যাজের রং</string>
+    <string name="settings_mention_badge_color_desc">অপঠিত মেনশনের সংখ্যা দেখানো ব্যাজের পটভূমি, মিউট করা চ্যাটেও।</string>
+    <string name="settings_mention_badge_preview">মেনশন ব্যাজের প্রিভিউ</string>
     <string name="settings_media_shape">মিডিয়া প্রিভিউয়ের আকৃতি</string>
     <string name="settings_media_shape_desc">ছবি, ভিডিও, লিংক ও অডিও বার্তার কোণ।</string>
     <string name="settings_shape_radius">গোল কোণ · %1$d dp</string>
@@ -2607,9 +2614,15 @@
     <string name="chatlist_views_dms_only">শুধু সরাসরি বার্তা</string>
     <string name="chatlist_views_channels_only">শুধু চ্যানেল</string>
     <string name="chatlist_views_bots">বট</string>
+    <string name="chatlist_views_bot_chats">বটের সঙ্গে চ্যাট</string>
+    <string name="chatlist_views_bots_include">যোগ করুন</string>
+    <string name="chatlist_views_bots_exclude">বাদ দিন</string>
+    <string name="chatlist_views_bots_only">শুধু বট</string>
     <string name="chatlist_views_bots_add">বট ভিউতে যোগ করুন</string>
     <string name="chatlist_views_bots_remove">বট ভিউ থেকে সরান</string>
     <string name="chatlist_views_bots_hint">বট ভিউতে যোগ করতে কোনো সরাসরি বার্তা চেপে ধরুন।</string>
+    <string name="chatlist_views_pinned_tabs">পিন করা ট্যাব</string>
+    <string name="chatlist_views_pin_tab">ট্যাব হিসেবে পিন করুন</string>
     <string name="chatlist_views_unread">অপঠিত বার্তা</string>
     <string name="chatlist_views_attention">নজর দেওয়া দরকার</string>
     <string name="chatlist_views_built_in">আগে থেকে থাকা ভিউ</string>
@@ -3059,6 +3072,7 @@
     <string name="chatlist_unarchived_snackbar">চ্যাট আর্কাইভ থেকে ফেরানো হয়েছে</string>
     <string name="chatlist_archive_undo">পূর্বাবস্থায় ফেরান</string>
     <string name="folders_all">সব</string>
+    <string name="folders_selector">ফোল্ডার: %1$s</string>
     <string name="folders_manage">ফোল্ডার পরিচালনা</string>
     <string name="folders_create">ফোল্ডার তৈরি করুন</string>
     <string name="folders_edit">ফোল্ডার সম্পাদনা করুন</string>

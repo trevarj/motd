@@ -680,6 +680,7 @@
     <string name="settings_search_keywords_channel_prefixes">prefiksy uprawnień na kanale nick nadawca operator op prawo głosu voice administrator właściciel halfop ranga status</string>
     <string name="settings_search_keywords_chat">rozmowa wiadomości</string>
     <string name="settings_search_keywords_chat_card_shape">kształt karty czatu rogi karty czatu rogi listy zaokrąglenie listy kształt archiwum rogi karty archiwum kwadratowe lekko zaokrąglone 16 dp domyślna karta czatu 16</string>
+    <string name="settings_search_keywords_mention_badge_color">wzmianka wzmianki kolor plakietka licznik tło czerwień czerwony wyróżnienie wyciszone rozmowy nieprzeczytane liczba</string>
     <string name="settings_search_keywords_chat_list_messages_only">podgląd ostatniej wiadomości zdarzenia systemowe zmiana nicku</string>
     <string name="settings_search_keywords_chat_list_swipe">przesunięcie w lewo gest archiwizuj oznacz jako przeczytane wycisz wyłącz wyciszenie przypnij odepnij usuń brak działania lista czatów</string>
     <string name="settings_search_keywords_chat_sounds">dźwięk wysyłanie odbieranie melodia głośność wysokość tonu ton zróżnicowanie delikatny szkło terminal klik automaty do gier szarpnięcie struny syntezator 16-bitowy</string>
@@ -1526,8 +1527,11 @@
     <string name="activity_filter_mentions">Wzmianki</string>
     <string name="activity_filter_keywords">Słowa kluczowe</string>
     <string name="activity_filter_reactions">Reakcje</string>
+    <string name="activity_hide_bot_senders">Ukryj wzmianki od botów</string>
     <string name="activity_empty">Nie ma jeszcze aktywności</string>
     <string name="activity_mentions_empty">Nie ma jeszcze wzmianek</string>
+    <string name="activity_mentions_filtered_empty">Żadna wzmianka nie spełnia kryteriów filtra</string>
+    <string name="activity_mentions_filtered_message">Wyłącz opcję „Ukryj wzmianki od botów”, aby zobaczyć również wzmianki od botów.</string>
     <string name="activity_keywords_empty">Nie ma jeszcze dopasowań do słów kluczowych</string>
     <string name="activity_empty_message">Tutaj pojawiają się wzmianki, odpowiedzi i dopasowania do słów kluczowych.</string>
     <string name="activity_all_empty_message">Tutaj pojawiają się wzmianki, odpowiedzi, dopasowania do słów kluczowych i reakcje na Twoje wiadomości.</string>
@@ -2076,6 +2080,9 @@
     <string name="settings_avatar_shape_desc">Kształt awatarów osób, kanałów i sieci.</string>
     <string name="settings_chat_card_shape">Kształt kart rozmów</string>
     <string name="settings_chat_card_shape_desc">Ustaw zaokrąglenie narożników kart rozmów i karty archiwum.</string>
+    <string name="settings_mention_badge_color">Kolor plakietki wzmianek</string>
+    <string name="settings_mention_badge_color_desc">Tło licznika nieprzeczytanych wzmianek, także w wyciszonych rozmowach.</string>
+    <string name="settings_mention_badge_preview">Podgląd plakietki wzmianek</string>
     <string name="settings_media_shape">Kształt podglądu multimediów</string>
     <string name="settings_media_shape_desc">Ustaw zaokrąglenie narożników obrazów, filmów, linków i wiadomości głosowych.</string>
     <string name="settings_shape_radius">Zaokrąglenie · %1$d dp</string>
@@ -2691,9 +2698,15 @@
     <string name="chatlist_views_networks">Wszystkie sieci</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Boty</string>
+    <string name="chatlist_views_bot_chats">Rozmowy z botami</string>
+    <string name="chatlist_views_bots_include">Uwzględnij</string>
+    <string name="chatlist_views_bots_exclude">Pomiń</string>
+    <string name="chatlist_views_bots_only">Tylko z botami</string>
     <string name="chatlist_views_bots_add">Dodaj do widoku „Boty”</string>
     <string name="chatlist_views_bots_remove">Usuń z widoku „Boty”</string>
     <string name="chatlist_views_bots_hint">Naciśnij i przytrzymaj wiadomość prywatną, aby dodać ją do widoku „Boty”.</string>
+    <string name="chatlist_views_pinned_tabs">Przypięte karty</string>
+    <string name="chatlist_views_pin_tab">Przypnij jako kartę</string>
     <string name="chatlist_views_scope">Zakres: %1$s</string>
     <string name="chatlist_views_mark_all">Obejmuje to także niewyciszone czaty spoza widoku „%1$s” i czaty w innych folderach. Wyciszone i zarchiwizowane czaty są pomijane.</string>
     <string name="chatlist_views_caught_up">Jesteś na bieżąco</string>
@@ -3159,6 +3172,7 @@
     <string name="chatlist_unarchived_snackbar">Rozmowa przywrócona z archiwum</string>
     <string name="chatlist_archive_undo">Cofnij</string>
     <string name="folders_all">Wszystkie</string>
+    <string name="folders_selector">Folder: %1$s</string>
     <string name="folders_manage">Zarządzaj folderami</string>
     <string name="folders_create">Utwórz folder</string>
     <string name="folders_edit">Edytuj folder</string>

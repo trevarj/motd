@@ -676,6 +676,7 @@
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> download</string>
     <string name="settings_search_keywords_mentions">aktivitet nøgleord fremhæv omtaler svar feed</string>
     <string name="settings_search_keywords_mentions_location">aktivitet omtaler sidepanel samtaleliste mappe fane</string>
+    <string name="settings_search_keywords_mention_badge_color">omtale omtaler mærke tæller farve baggrund rød fremhævning chats notifikationer slået fra ulæst antal</string>
     <string name="settings_search_keywords_message_background_blur">beskedlayout baggrund baggrundsbillede sløring styrke luftig bobler kompakt to linjer</string>
     <string name="settings_search_keywords_message_background_opacity">beskedlayout baggrund opacitet gennemsigtighed luftig bobler kompakt to linjer</string>
     <string name="settings_search_keywords_message_spacing">kompakt rummelig standard 1× afstand</string>
@@ -1460,10 +1461,13 @@
     <string name="activity_title">Aktivitet</string>
     <string name="activity_filter_all">Alle</string>
     <string name="activity_filter_mentions">Omtaler</string>
+    <string name="activity_hide_bot_senders">Skjul omtaler fra bots</string>
     <string name="activity_filter_keywords">Nøgleord</string>
     <string name="activity_filter_reactions">Reaktioner</string>
     <string name="activity_empty">Ingen aktivitet endnu</string>
     <string name="activity_mentions_empty">Ingen omtaler endnu</string>
+    <string name="activity_mentions_filtered_empty">Ingen matchende omtaler</string>
+    <string name="activity_mentions_filtered_message">Slå »Skjul omtaler fra bots« fra for også at se omtaler fra bots.</string>
     <string name="activity_keywords_empty">Ingen matchende nøgleord endnu</string>
     <string name="activity_empty_message">Omtaler, svar og beskeder med dine nøgleord vises her.</string>
     <string name="activity_all_empty_message">Omtaler, svar, beskeder med dine nøgleord og reaktioner på dine beskeder vises her.</string>
@@ -2000,6 +2004,9 @@
     <string name="settings_avatar_shape_desc">Formen på avatarer for personer, kanaler og netværk.</string>
     <string name="settings_chat_card_shape">Chatkortenes form</string>
     <string name="settings_chat_card_shape_desc">Hjørnerne på chatkort og arkivkortet.</string>
+    <string name="settings_mention_badge_color">Farve på omtaletælleren</string>
+    <string name="settings_mention_badge_color_desc">Baggrund for antallet af ulæste omtaler, også i chats med notifikationer slået fra.</string>
+    <string name="settings_mention_badge_preview">Forhåndsvisning af omtaletælleren</string>
     <string name="settings_media_shape">Medievisningens form</string>
     <string name="settings_media_shape_desc">Hjørnerne på billeder, videoer, links og lydbeskeder.</string>
     <string name="settings_shape_radius">Afrundet · %1$d dp</string>
@@ -2597,9 +2604,15 @@
     <string name="chatlist_views_networks">Alle netværk</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Bots</string>
+    <string name="chatlist_views_bot_chats">Chats med bots</string>
+    <string name="chatlist_views_bots_include">Medtag</string>
+    <string name="chatlist_views_bots_exclude">Udelad</string>
+    <string name="chatlist_views_bots_only">Kun bots</string>
     <string name="chatlist_views_bots_add">Føj til visningen Bots</string>
     <string name="chatlist_views_bots_remove">Fjern fra visningen Bots</string>
     <string name="chatlist_views_bots_hint">Tryk og hold på en direkte besked for at føje den til visningen Bots.</string>
+    <string name="chatlist_views_pinned_tabs">Fastgjorte faner</string>
+    <string name="chatlist_views_pin_tab">Fastgør som fane</string>
     <string name="chatlist_views_scope">Gælder for %1$s</string>
     <string name="chatlist_views_mark_all">Det omfatter også chats uden for »%1$s« og i andre mapper. Chats med notifikationer slået fra og arkiverede chats er ikke omfattet.</string>
     <string name="chatlist_views_caught_up">Du er ajour</string>
@@ -3059,6 +3072,7 @@
     <string name="chatlist_unarchived_snackbar">Chatten er fjernet fra arkivet</string>
     <string name="chatlist_archive_undo">Fortryd</string>
     <string name="folders_all">Alle</string>
+    <string name="folders_selector">Mappe: %1$s</string>
     <string name="folders_manage">Administrer mapper</string>
     <string name="folders_create">Opret mappe</string>
     <string name="folders_edit">Rediger mappe</string>

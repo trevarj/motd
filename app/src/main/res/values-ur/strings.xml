@@ -671,6 +671,7 @@
     <string name="settings_search_keywords_media_metered">موبائل ڈیٹا ڈاؤن لوڈ</string>
     <string name="settings_search_keywords_media_shape">میڈیا کی شکل میڈیا کے کونے میڈیا کی گولائی تصویر کے کونے ویڈیو کی شکل ویڈیو کے کونے لنک کے کونے لنک کی گولائی آڈیو کے کونے آڈیو کی گولائی مربع ہلکے گول ملے جلے کونے 8 16 ڈی پی ڈیفالٹ</string>
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> ڈاؤن لوڈ</string>
+    <string name="settings_search_keywords_mention_badge_color">تذکرہ تذکرے ذکر بیج رنگ گنتی کاؤنٹر پس منظر سرخ نمایاں خاموش میوٹ چیٹس ان پڑھی تعداد عدد</string>
     <string name="settings_search_keywords_mentions">سرگرمی کلیدی لفظ نمایاں کرنا @ تذکرے جوابات فیڈ</string>
     <string name="settings_search_keywords_mentions_location">سرگرمی @ تذکرے دراز چیٹ کی فہرست فولڈر ٹیب</string>
     <string name="settings_search_keywords_message_background_blur">پیغام کا لے آؤٹ وال پیپر پس منظر دھندلاہٹ کی شدت آرام دہ بلبلے مختصر لے آؤٹ کی دھندلاہٹ دو سطری لے آؤٹ کی دھندلاہٹ</string>
@@ -1463,8 +1464,11 @@
     <string name="activity_filter_mentions">تذکرے</string>
     <string name="activity_filter_keywords">کلیدی الفاظ</string>
     <string name="activity_filter_reactions">ردعمل</string>
+    <string name="activity_hide_bot_senders">بوٹس کی طرف سے تذکرے چھپائیں</string>
     <string name="activity_empty">ابھی کوئی سرگرمی نہیں</string>
     <string name="activity_mentions_empty">ابھی کوئی تذکرہ نہیں</string>
+    <string name="activity_mentions_filtered_empty">کوئی مماثل تذکرہ نہیں ملا</string>
+    <string name="activity_mentions_filtered_message">بوٹس کی طرف سے آنے والے تذکرے بھی دیکھنے کے لیے ”بوٹس کی طرف سے تذکرے چھپائیں“ کا اختیار بند کریں۔</string>
     <string name="activity_keywords_empty">ابھی کسی کلیدی لفظ سے مماثلت نہیں ملی</string>
     <string name="activity_empty_message">تذکرے، جوابات اور کلیدی الفاظ سے مماثل پیغامات یہاں دکھائی دیتے ہیں۔</string>
     <string name="activity_all_empty_message">تذکرے، جوابات، کلیدی الفاظ سے مماثل پیغامات اور آپ کے پیغامات پر ردعمل یہاں دکھائی دیتے ہیں۔</string>
@@ -2001,6 +2005,9 @@
     <string name="settings_avatar_shape_desc">لوگوں، چینلز اور نیٹ ورکس کے اوتار کی شکل۔</string>
     <string name="settings_chat_card_shape">چیٹ کارڈ کی شکل</string>
     <string name="settings_chat_card_shape_desc">چیٹس اور آرکائیو کارڈ کے کونے۔</string>
+    <string name="settings_mention_badge_color">تذکروں کے بیج کا رنگ</string>
+    <string name="settings_mention_badge_color_desc">ان پڑھے تذکروں کی گنتی کا پس منظر، خاموش چیٹس میں بھی۔</string>
+    <string name="settings_mention_badge_preview">تذکروں کے بیج کا پیش منظر</string>
     <string name="settings_media_shape">میڈیا کے پیش منظر کی شکل</string>
     <string name="settings_media_shape_desc">تصاویر، ویڈیوز، لنکس اور آڈیو پیغامات کے کونے۔</string>
     <string name="settings_shape_radius">گول کونے · %1$d dp</string>
@@ -2608,9 +2615,15 @@
     <string name="chatlist_views_dms_only">صرف براہ راست پیغامات</string>
     <string name="chatlist_views_channels_only">صرف چینلز</string>
     <string name="chatlist_views_bots">بوٹس</string>
+    <string name="chatlist_views_bot_chats">بوٹس والی چیٹس</string>
+    <string name="chatlist_views_bots_include">شامل کریں</string>
+    <string name="chatlist_views_bots_exclude">شامل نہ کریں</string>
+    <string name="chatlist_views_bots_only">صرف بوٹس</string>
     <string name="chatlist_views_bots_add">بوٹس ویو میں شامل کریں</string>
     <string name="chatlist_views_bots_remove">بوٹس ویو سے ہٹائیں</string>
     <string name="chatlist_views_bots_hint">کسی براہ راست پیغام کو بوٹس ویو میں شامل کرنے کے لیے اسے دبا کر رکھیں۔</string>
+    <string name="chatlist_views_pinned_tabs">پن شدہ ٹیبز</string>
+    <string name="chatlist_views_pin_tab">ٹیب کے طور پر پن کریں</string>
     <string name="chatlist_views_unread">ان پڑھے پیغامات</string>
     <string name="chatlist_views_attention">توجہ درکار</string>
     <string name="chatlist_views_built_in">پہلے سے موجود ویوز</string>
@@ -3060,6 +3073,7 @@
     <string name="chatlist_unarchived_snackbar">چیٹ آرکائیو سے نکال دی گئی</string>
     <string name="chatlist_archive_undo">واپس لیں</string>
     <string name="folders_all">سب</string>
+    <string name="folders_selector">فولڈر: %1$s</string>
     <string name="folders_manage">فولڈرز کا نظم کریں</string>
     <string name="folders_create">فولڈر بنائیں</string>
     <string name="folders_edit">فولڈر میں ترمیم کریں</string>

@@ -608,6 +608,7 @@
     <string name="settings_search_keywords_channel_prefixes">频道权限 前缀 昵称 发送者 管理员 op 发言权 管理成员 所有者 半管理员 等级 状态</string>
     <string name="settings_search_keywords_chat">聊天 消息</string>
     <string name="settings_search_keywords_chat_card_shape">聊天卡片形状 聊天卡片圆角 列表圆角 列表圆润度 归档卡片形状 归档卡片圆角 方形 微圆角 圆角 16 dp 默认 聊天卡片 16</string>
+    <string name="settings_search_keywords_mention_badge_color">提及角标 颜色 提及 艾特 计数 背景色 红色 高亮 静音聊天 未读 数字 红点</string>
     <string name="settings_search_keywords_chat_list_messages_only">最新消息预览 系统事件 昵称更改</string>
     <string name="settings_search_keywords_chat_list_swipe">左滑 手势 归档 标为已读 静音 取消静音 置顶 取消置顶 删除 无操作 聊天列表</string>
     <string name="settings_search_keywords_chat_sounds">音频 发送 接收 旋律 音量 音高 音色 变化 轻柔 玻璃声 终端 滴答声 街机 拨弦 16 位 合成音</string>
@@ -1430,8 +1431,11 @@
     <string name="activity_filter_mentions">提及</string>
     <string name="activity_filter_keywords">关键词</string>
     <string name="activity_filter_reactions">回应</string>
+    <string name="activity_hide_bot_senders">隐藏来自机器人的提及</string>
     <string name="activity_empty">暂无动态</string>
     <string name="activity_mentions_empty">暂无提及</string>
+    <string name="activity_mentions_filtered_empty">没有符合条件的提及</string>
+    <string name="activity_mentions_filtered_message">关闭“隐藏来自机器人的提及”，即可显示机器人发出的提及。</string>
     <string name="activity_keywords_empty">暂无关键词匹配</string>
     <string name="activity_empty_message">提及、回复和匹配关键词的消息会显示在这里。</string>
     <string name="activity_all_empty_message">这里会显示提及你的消息、回复、匹配关键词的消息，以及对你消息的表情回应。</string>
@@ -1962,6 +1966,9 @@
     <string name="settings_avatar_shape_desc">设置用户、频道和网络的头像形状。</string>
     <string name="settings_chat_card_shape">聊天卡片形状</string>
     <string name="settings_chat_card_shape_desc">设置聊天卡片和归档卡片的边角。</string>
+    <string name="settings_mention_badge_color">提及角标颜色</string>
+    <string name="settings_mention_badge_color_desc">显示未读提及数量的角标背景色，也适用于已静音的聊天。</string>
+    <string name="settings_mention_badge_preview">提及角标预览</string>
     <string name="settings_media_shape">媒体预览形状</string>
     <string name="settings_media_shape_desc">设置图片、视频、链接和语音消息的边角。</string>
     <string name="settings_shape_radius">圆角 · %1$d dp</string>
@@ -2560,11 +2567,17 @@
     <string name="chatlist_views_dms_only">仅私信</string>
     <string name="chatlist_views_channels_only">仅频道</string>
     <string name="chatlist_views_bots">机器人</string>
+    <string name="chatlist_views_bot_chats">机器人聊天</string>
+    <string name="chatlist_views_bots_include">包含</string>
+    <string name="chatlist_views_bots_exclude">排除</string>
+    <string name="chatlist_views_bots_only">仅显示机器人</string>
     <string name="chatlist_views_bots_add">添加到机器人视图</string>
     <string name="chatlist_views_bots_remove">从机器人视图移除</string>
     <string name="chatlist_views_bots_hint">长按私信即可将其添加到机器人视图。</string>
     <string name="chatlist_views_unread">未读消息</string>
     <string name="chatlist_views_attention">待查看</string>
+    <string name="chatlist_views_pinned_tabs">已固定的标签页</string>
+    <string name="chatlist_views_pin_tab">固定为标签页</string>
     <string name="chatlist_views_built_in">内置视图</string>
     <string name="chatlist_views_custom">自定义视图</string>
     <string name="chatlist_views_reset_order">重置顺序</string>
@@ -3009,6 +3022,7 @@
     <string name="chatlist_unarchived_snackbar">已取消归档</string>
     <string name="chatlist_archive_undo">撤消</string>
     <string name="folders_all">全部</string>
+    <string name="folders_selector">文件夹：%1$s</string>
     <string name="folders_manage">管理文件夹</string>
     <string name="folders_create">创建文件夹</string>
     <string name="folders_edit">编辑文件夹</string>

@@ -671,6 +671,7 @@
     <string name="settings_search_keywords_media_metered">δεδομένα κινητής λήψη</string>
     <string name="settings_search_keywords_media_shape">σχήμα πολυμέσων γωνίες πολυμέσων στρογγύλεμα πολυμέσων γωνίες εικόνας σχήμα βίντεο γωνίες βίντεο γωνίες συνδέσμων στρογγύλεμα συνδέσμων γωνίες ήχου στρογγύλεμα ήχου τετράγωνο ελαφρώς στρογγυλεμένο μικτές γωνίες 8 16 dp προεπιλογή</string>
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> λήψη</string>
+    <string name="settings_search_keywords_mention_badge_color">χρώμα σήματος αναφορά αναφορές μετρητής φόντο κόκκινο επισήμανση συνομιλίες σε σίγαση μη αναγνωσμένες αριθμός</string>
     <string name="settings_search_keywords_mentions">δραστηριότητα επισήμανση λέξεων-κλειδιών αναφορές απαντήσεις ροή</string>
     <string name="settings_search_keywords_mentions_location">δραστηριότητα αναφορές συρόμενο πλαίσιο λίστα συνομιλιών φάκελος καρτέλα</string>
     <string name="settings_search_keywords_message_background_blur">διάταξη μηνυμάτων ταπετσαρία σκηνικό ένταση θόλωσης άνετες φούσκες θόλωση συμπαγούς διάταξης θόλωση διάταξης δύο γραμμών</string>
@@ -1463,8 +1464,11 @@
     <string name="activity_filter_mentions">Αναφορές</string>
     <string name="activity_filter_keywords">Λέξεις-κλειδιά</string>
     <string name="activity_filter_reactions">Αντιδράσεις</string>
+    <string name="activity_hide_bot_senders">Απόκρυψη αναφορών από μποτ</string>
     <string name="activity_empty">Δεν υπάρχει ακόμα δραστηριότητα</string>
     <string name="activity_mentions_empty">Δεν υπάρχουν ακόμα αναφορές</string>
+    <string name="activity_mentions_filtered_empty">Δεν βρέθηκαν αναφορές που να ταιριάζουν</string>
+    <string name="activity_mentions_filtered_message">Απενεργοποιήστε την επιλογή «Απόκρυψη αναφορών από μποτ» για να δείτε και τις αναφορές από μποτ.</string>
     <string name="activity_keywords_empty">Δεν βρέθηκαν ακόμα αντιστοιχίες με λέξεις-κλειδιά</string>
     <string name="activity_empty_message">Εδώ εμφανίζονται αναφορές, απαντήσεις και αντιστοιχίες με λέξεις-κλειδιά.</string>
     <string name="activity_all_empty_message">Εδώ εμφανίζονται αναφορές, απαντήσεις, αντιστοιχίες με λέξεις-κλειδιά και αντιδράσεις στα μηνύματά σας.</string>
@@ -2001,6 +2005,9 @@
     <string name="settings_avatar_shape_desc">Σχήμα των εικόνων προφίλ χρηστών, καναλιών και δικτύων.</string>
     <string name="settings_chat_card_shape">Σχήμα καρτών συνομιλιών</string>
     <string name="settings_chat_card_shape_desc">Γωνίες των καρτών συνομιλιών και της κάρτας αρχείου.</string>
+    <string name="settings_mention_badge_color">Χρώμα σήματος αναφορών</string>
+    <string name="settings_mention_badge_color_desc">Χρώμα φόντου του μετρητή μη αναγνωσμένων αναφορών, ακόμα και σε συνομιλίες σε σίγαση.</string>
+    <string name="settings_mention_badge_preview">Προεπισκόπηση σήματος αναφορών</string>
     <string name="settings_media_shape">Σχήμα προεπισκόπησης πολυμέσων</string>
     <string name="settings_media_shape_desc">Γωνίες για εικόνες, βίντεο, συνδέσμους και ηχητικά μηνύματα.</string>
     <string name="settings_shape_radius">Στρογγυλεμένες γωνίες · %1$d dp</string>
@@ -2598,9 +2605,15 @@
     <string name="chatlist_views_networks">Όλα τα δίκτυα</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Μποτ</string>
+    <string name="chatlist_views_bot_chats">Συνομιλίες με μποτ</string>
+    <string name="chatlist_views_bots_include">Συμπερίληψη</string>
+    <string name="chatlist_views_bots_exclude">Εξαίρεση</string>
+    <string name="chatlist_views_bots_only">Μόνο μποτ</string>
     <string name="chatlist_views_bots_add">Προσθήκη στην προβολή «Μποτ»</string>
     <string name="chatlist_views_bots_remove">Αφαίρεση από την προβολή «Μποτ»</string>
     <string name="chatlist_views_bots_hint">Πατήστε παρατεταμένα ένα προσωπικό μήνυμα για να το προσθέσετε στην προβολή «Μποτ».</string>
+    <string name="chatlist_views_pinned_tabs">Καρφιτσωμένες καρτέλες</string>
+    <string name="chatlist_views_pin_tab">Καρφίτσωμα ως καρτέλα</string>
     <string name="chatlist_views_scope">Ισχύει για: %1$s</string>
     <string name="chatlist_views_mark_all">Περιλαμβάνονται και οι συνομιλίες εκτός της προβολής «%1$s» και σε άλλους φακέλους, εφόσον δεν είναι σε σίγαση. Εξαιρούνται οι συνομιλίες σε σίγαση ή στο αρχείο.</string>
     <string name="chatlist_views_caught_up">Είστε ενήμεροι</string>
@@ -3060,6 +3073,7 @@
     <string name="chatlist_unarchived_snackbar">Η συνομιλία επανήλθε από το αρχείο</string>
     <string name="chatlist_archive_undo">Αναίρεση</string>
     <string name="folders_all">Όλες</string>
+    <string name="folders_selector">Φάκελος: %1$s</string>
     <string name="folders_manage">Διαχείριση φακέλων</string>
     <string name="folders_create">Δημιουργία φακέλου</string>
     <string name="folders_edit">Επεξεργασία φακέλου</string>

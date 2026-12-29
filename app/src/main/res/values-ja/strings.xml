@@ -611,6 +611,7 @@
     <string name="settings_search_keywords_channel_prefixes">チャンネル 権限 接頭辞 ニックネーム 送信者 オペレーター op 発言権 管理者 オーナー halfop ランク 状態</string>
     <string name="settings_search_keywords_chat">会話 メッセージ</string>
     <string name="settings_search_keywords_chat_card_shape">チャットカード 形 角 一覧 丸み アーカイブ 四角 角丸 16 dp 標準</string>
+    <string name="settings_search_keywords_mention_badge_color">メンション バッジ 色 カラー 件数 背景 赤 強調 ミュート中のチャット 未読 数字</string>
     <string name="settings_search_keywords_chat_list_messages_only">最新メッセージ プレビュー システムイベント ニックネーム 変更</string>
     <string name="settings_search_keywords_chat_list_swipe">左スワイプ ジェスチャー アーカイブ 既読 ミュート 解除 ピン留め 削除 何もしない チャット一覧</string>
     <string name="settings_search_keywords_chat_sounds">音 送信 受信 メロディー 音量 音程 トーン バリエーション ソフト ガラス ターミナル チック アーケード プラック 16 ビット シンセ</string>
@@ -1430,8 +1431,11 @@
     <string name="activity_filter_mentions">メンション</string>
     <string name="activity_filter_keywords">キーワード</string>
     <string name="activity_filter_reactions">リアクション</string>
+    <string name="activity_hide_bot_senders">ボットからのメンションを非表示</string>
     <string name="activity_empty">アクティビティはまだありません</string>
     <string name="activity_mentions_empty">メンションはまだありません</string>
+    <string name="activity_mentions_filtered_empty">条件に一致するメンションはありません</string>
+    <string name="activity_mentions_filtered_message">ボットからのメンションも表示するには、「ボットからのメンションを非表示」をオフにしてください。</string>
     <string name="activity_keywords_empty">キーワードに一致するメッセージはまだありません</string>
     <string name="activity_empty_message">メンション、返信、キーワードに一致したメッセージがここに表示されます。</string>
     <string name="activity_all_empty_message">メンション、返信、キーワードに一致したメッセージ、自分のメッセージへのリアクションがここに表示されます。</string>
@@ -1962,6 +1966,9 @@
     <string name="settings_avatar_shape_desc">ユーザー、チャンネル、ネットワークのアバターの形を設定します。</string>
     <string name="settings_chat_card_shape">チャットカードの形</string>
     <string name="settings_chat_card_shape_desc">チャットとアーカイブのカードの角の形を設定します。</string>
+    <string name="settings_mention_badge_color">メンションバッジの色</string>
+    <string name="settings_mention_badge_color_desc">ミュート中のチャットも含め、未読メンションの件数を示すバッジの背景色です。</string>
+    <string name="settings_mention_badge_preview">メンションバッジのプレビュー</string>
     <string name="settings_media_shape">メディアプレビューの形</string>
     <string name="settings_media_shape_desc">画像、動画、リンク、音声メッセージの角の形を設定します。</string>
     <string name="settings_shape_radius">角丸 · %1$d dp</string>
@@ -2560,11 +2567,17 @@
     <string name="chatlist_views_dms_only">ダイレクトメッセージのみ</string>
     <string name="chatlist_views_channels_only">チャンネルのみ</string>
     <string name="chatlist_views_bots">ボット</string>
+    <string name="chatlist_views_bot_chats">ボットとのチャット</string>
+    <string name="chatlist_views_bots_include">含める</string>
+    <string name="chatlist_views_bots_exclude">除外する</string>
+    <string name="chatlist_views_bots_only">ボットのみ</string>
     <string name="chatlist_views_bots_add">ボットビューに追加</string>
     <string name="chatlist_views_bots_remove">ボットビューから削除</string>
     <string name="chatlist_views_bots_hint">ダイレクトメッセージを長押しすると、ボットビューに追加できます。</string>
     <string name="chatlist_views_unread">未読メッセージ</string>
     <string name="chatlist_views_attention">要確認</string>
+    <string name="chatlist_views_pinned_tabs">ピン留めしたタブ</string>
+    <string name="chatlist_views_pin_tab">タブとしてピン留め</string>
     <string name="chatlist_views_built_in">標準ビュー</string>
     <string name="chatlist_views_custom">カスタムビュー</string>
     <string name="chatlist_views_reset_order">表示順をリセット</string>
@@ -3009,6 +3022,7 @@
     <string name="chatlist_unarchived_snackbar">チャットをアーカイブから戻しました</string>
     <string name="chatlist_archive_undo">元に戻す</string>
     <string name="folders_all">すべて</string>
+    <string name="folders_selector">フォルダ：%1$s</string>
     <string name="folders_manage">フォルダを管理</string>
     <string name="folders_create">フォルダを作成</string>
     <string name="folders_edit">フォルダを編集</string>

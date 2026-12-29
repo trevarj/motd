@@ -697,6 +697,7 @@
     <string name="settings_search_keywords_media_unmetered">download <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="settings_search_keywords_mentions">attività evidenziazione parole chiave menzioni risposte feed</string>
     <string name="settings_search_keywords_mentions_location">attività menzioni pannello elenco chat cartella scheda</string>
+    <string name="settings_search_keywords_mention_badge_color">menzione menzioni indicatore badge contatore colore sfondo rosso evidenziazione chat silenziate non lette numero</string>
     <string name="settings_search_keywords_message_background_blur">disposizione messaggi sfondo intensità sfocatura fumetti comodi sfocatura compatta sfocatura su due righe</string>
     <string name="settings_search_keywords_message_background_opacity">disposizione messaggi sfondo opacità trasparenza fumetti comodi opacità compatta opacità su due righe</string>
     <string name="settings_search_keywords_message_spacing">spaziatura compatta ampia standard 1× predefinita</string>
@@ -1492,10 +1493,13 @@
     <string name="activity_title">Attività</string>
     <string name="activity_filter_all">Tutte</string>
     <string name="activity_filter_mentions">Menzioni</string>
+    <string name="activity_hide_bot_senders">Nascondi le menzioni dei bot</string>
     <string name="activity_filter_keywords">Parole chiave</string>
     <string name="activity_filter_reactions">Reazioni</string>
     <string name="activity_empty">Ancora nessuna attività</string>
     <string name="activity_mentions_empty">Ancora nessuna menzione</string>
+    <string name="activity_mentions_filtered_empty">Nessuna menzione corrisponde al filtro</string>
+    <string name="activity_mentions_filtered_message">Disattiva «Nascondi le menzioni dei bot» per vedere anche le menzioni inviate dai bot.</string>
     <string name="activity_keywords_empty">Ancora nessuna corrispondenza per le parole chiave</string>
     <string name="activity_empty_message">Qui vengono mostrate le menzioni, le risposte e le corrispondenze per le parole chiave.</string>
     <string name="activity_all_empty_message">Qui vengono mostrate le menzioni, le risposte, le corrispondenze per le parole chiave e le reazioni ai tuoi messaggi.</string>
@@ -2038,6 +2042,9 @@
     <string name="settings_avatar_shape_desc">Imposta la forma degli avatar di persone, canali e reti.</string>
     <string name="settings_chat_card_shape">Forma delle schede delle chat</string>
     <string name="settings_chat_card_shape_desc">Imposta gli angoli delle schede delle chat e dell’archivio.</string>
+    <string name="settings_mention_badge_color">Colore del contatore delle menzioni</string>
+    <string name="settings_mention_badge_color_desc">Sfondo del contatore delle menzioni non lette, anche nelle chat silenziate.</string>
+    <string name="settings_mention_badge_preview">Anteprima del contatore delle menzioni</string>
     <string name="settings_media_shape">Forma delle anteprime multimediali</string>
     <string name="settings_media_shape_desc">Imposta gli angoli di immagini, video, link e messaggi audio.</string>
     <string name="settings_shape_radius">Arrotondati · %1$d dp</string>
@@ -2644,9 +2651,15 @@
     <string name="chatlist_views_networks">Tutte le reti</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Bot</string>
+    <string name="chatlist_views_bot_chats">Chat con bot</string>
+    <string name="chatlist_views_bots_include">Includi</string>
+    <string name="chatlist_views_bots_exclude">Escludi</string>
+    <string name="chatlist_views_bots_only">Solo bot</string>
     <string name="chatlist_views_bots_add">Aggiungi alla vista Bot</string>
     <string name="chatlist_views_bots_remove">Rimuovi dalla vista Bot</string>
     <string name="chatlist_views_bots_hint">Tieni premuto un messaggio diretto per aggiungerlo alla vista Bot.</string>
+    <string name="chatlist_views_pinned_tabs">Schede fissate</string>
+    <string name="chatlist_views_pin_tab">Fissa come scheda</string>
     <string name="chatlist_views_scope">Si applica a: %1$s</string>
     <string name="chatlist_views_mark_all">Sono incluse le chat non silenziate, anche al di fuori di «%1$s» e nelle altre cartelle. Le chat silenziate e quelle archiviate sono escluse.</string>
     <string name="chatlist_views_caught_up">Sei in pari</string>
@@ -3109,6 +3122,7 @@
     <string name="chatlist_unarchived_snackbar">Chat rimossa dall’archivio</string>
     <string name="chatlist_archive_undo">Annulla</string>
     <string name="folders_all">Tutte</string>
+    <string name="folders_selector">Cartella: %1$s</string>
     <string name="folders_manage">Gestisci cartelle</string>
     <string name="folders_create">Crea cartella</string>
     <string name="folders_edit">Modifica cartella</string>

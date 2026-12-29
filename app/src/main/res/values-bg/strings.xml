@@ -632,6 +632,7 @@
     <string name="settings_search_keywords_channel_prefixes">канал права префикси псевдоним подател оператор op право на глас администратор собственик halfop ранг статус</string>
     <string name="settings_search_keywords_chat">разговор съобщения</string>
     <string name="settings_search_keywords_chat_card_shape">форма на картата на чата ъгли на картата на чата ъгли на списъка заобляне на списъка форма в архива ъгли на картата в архива квадратни леко заоблени 16 dp по подразбиране карта на чата 16</string>
+    <string name="settings_search_keywords_mention_badge_color">цвят брояч споменавания индикатор значка фон червено открояване заглушени чатове непрочетени брой</string>
     <string name="settings_search_keywords_chat_list_messages_only">визуализация на последното съобщение системни събития смяна на псевдоним</string>
     <string name="settings_search_keywords_chat_list_swipe">плъзгане наляво жест архивиране отбелязване като прочетено заглушаване отмяна на заглушаването фиксиране откачване изтриване без действие списък с чатове</string>
     <string name="settings_search_keywords_chat_sounds">звук изпращане получаване мелодия сила на звука височина на тона тон вариация мек стъкло терминал цъкане аркада дръпната струна 16-битов синтезатор</string>
@@ -1463,8 +1464,11 @@
     <string name="activity_filter_mentions">Споменавания</string>
     <string name="activity_filter_keywords">Ключови думи</string>
     <string name="activity_filter_reactions">Реакции</string>
+    <string name="activity_hide_bot_senders">Скриване на ботове</string>
     <string name="activity_empty">Все още няма активност</string>
     <string name="activity_mentions_empty">Все още няма споменавания</string>
+    <string name="activity_mentions_filtered_empty">Няма споменавания, които отговарят на филтъра</string>
+    <string name="activity_mentions_filtered_message">Изключете „Скриване на ботове“, за да виждате и споменаванията от ботове.</string>
     <string name="activity_keywords_empty">Все още няма съвпадения по ключови думи</string>
     <string name="activity_empty_message">Тук се показват споменаванията, отговорите и съвпаденията по ключови думи.</string>
     <string name="activity_all_empty_message">Тук се показват споменаванията, отговорите, съвпаденията по ключови думи и реакциите на съобщенията ви.</string>
@@ -2001,6 +2005,9 @@
     <string name="settings_avatar_shape_desc">Форма на аватарите на хора, канали и мрежи.</string>
     <string name="settings_chat_card_shape">Форма на картите в списъка с чатове</string>
     <string name="settings_chat_card_shape_desc">Ъгли на картите за чатове и на картата на архива.</string>
+    <string name="settings_mention_badge_color">Цвят на брояча за споменавания</string>
+    <string name="settings_mention_badge_color_desc">Фон на брояча за непрочетени споменавания, включително в заглушени чатове.</string>
+    <string name="settings_mention_badge_preview">Преглед на брояча за споменавания</string>
     <string name="settings_media_shape">Форма на визуализациите на мултимедия</string>
     <string name="settings_media_shape_desc">Ъгли на изображения, видеоклипове, връзки и аудиосъобщения.</string>
     <string name="settings_shape_radius">Заобляне · %1$d dp</string>
@@ -2598,9 +2605,15 @@
     <string name="chatlist_views_networks">Всички мрежи</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">Ботове</string>
+    <string name="chatlist_views_bot_chats">Чатове с ботове</string>
+    <string name="chatlist_views_bots_include">Включване</string>
+    <string name="chatlist_views_bots_exclude">Изключване</string>
+    <string name="chatlist_views_bots_only">Само с ботове</string>
     <string name="chatlist_views_bots_add">Добавяне към изгледа „Ботове“</string>
     <string name="chatlist_views_bots_remove">Премахване от изгледа „Ботове“</string>
     <string name="chatlist_views_bots_hint">Натиснете и задръжте лично съобщение, за да го добавите към изгледа „Ботове“.</string>
+    <string name="chatlist_views_pinned_tabs">Закачени раздели</string>
+    <string name="chatlist_views_pin_tab">Закачване като раздел</string>
     <string name="chatlist_views_scope">Обхват: %1$s</string>
     <string name="chatlist_views_mark_all">Това включва и незаглушените чатове извън изгледа „%1$s“ и в други папки. Заглушените и архивираните чатове не се включват.</string>
     <string name="chatlist_views_caught_up">Всичко е прочетено</string>
@@ -3060,6 +3073,7 @@
     <string name="chatlist_unarchived_snackbar">Чатът е разархивиран</string>
     <string name="chatlist_archive_undo">Отмяна</string>
     <string name="folders_all">Всички</string>
+    <string name="folders_selector">Папка: %1$s</string>
     <string name="folders_manage">Управление на папките</string>
     <string name="folders_create">Създаване на папка</string>
     <string name="folders_edit">Редактиране на папка</string>

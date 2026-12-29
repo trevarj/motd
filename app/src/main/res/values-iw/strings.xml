@@ -698,6 +698,7 @@
     <string name="settings_search_keywords_media_metered">נתונים סלולריים הורדה</string>
     <string name="settings_search_keywords_media_shape">צורת מדיה פינות עיגול תמונה וידאו קישור שמע ריבוע רך מעוגל פינות משולבות 8 16 dp ברירת מחדל</string>
     <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> הורדה</string>
+    <string name="settings_search_keywords_mention_badge_color">צבע תג אזכור אזכורים מונה ספירה רקע אדום הדגשה שיחות מושתקות לא נקראו מספר</string>
     <string name="settings_search_keywords_mentions">פעילות מילות מפתח הדגשה אזכורים תגובות פיד</string>
     <string name="settings_search_keywords_mentions_location">פעילות אזכורים מגירה רשימת שיחות תיקייה לשונית</string>
     <string name="settings_search_keywords_message_background_blur">פריסת הודעות טפט רקע טשטוש עוצמה בועות מרווחות דחוס שתי שורות</string>
@@ -1495,8 +1496,11 @@
     <string name="activity_filter_mentions">אזכורים</string>
     <string name="activity_filter_keywords">מילות מפתח</string>
     <string name="activity_filter_reactions">תגובות אימוג׳י</string>
+    <string name="activity_hide_bot_senders">הסתרת אזכורים מבוטים</string>
     <string name="activity_empty">אין עדיין פעילות</string>
     <string name="activity_mentions_empty">אין עדיין אזכורים</string>
+    <string name="activity_mentions_filtered_empty">לא נמצאו אזכורים תואמים</string>
+    <string name="activity_mentions_filtered_message">כדי לראות גם אזכורים מבוטים, יש לכבות את האפשרות ״הסתרת אזכורים מבוטים״.</string>
     <string name="activity_keywords_empty">אין עדיין התאמות למילות מפתח</string>
     <string name="activity_empty_message">כאן יופיעו אזכורים, תשובות והתאמות למילות מפתח.</string>
     <string name="activity_all_empty_message">כאן יופיעו אזכורים, תשובות, התאמות למילות מפתח ותגובות אימוג׳י להודעות שלך.</string>
@@ -2039,6 +2043,9 @@
     <string name="settings_avatar_shape_desc">צורת תמונות הפרופיל של אנשים, ערוצים ורשתות.</string>
     <string name="settings_chat_card_shape">צורת כרטיסי השיחות</string>
     <string name="settings_chat_card_shape_desc">עיצוב הפינות של כרטיסי השיחות והארכיון.</string>
+    <string name="settings_mention_badge_color">צבע תג האזכורים</string>
+    <string name="settings_mention_badge_color_desc">הרקע של המונה שמציג כמה אזכורים לא נקראו, גם בשיחות מושתקות.</string>
+    <string name="settings_mention_badge_preview">תצוגה מקדימה של תג האזכורים</string>
     <string name="settings_media_shape">צורת תצוגות המדיה</string>
     <string name="settings_media_shape_desc">עיצוב הפינות של תמונות, סרטונים, קישורים והודעות קוליות.</string>
     <string name="settings_shape_radius">מעוגל · %1$d dp</string>
@@ -2645,9 +2652,15 @@
     <string name="chatlist_views_networks">כל הרשתות</string>
     <string name="chatlist_views_scope_pair">%1$s · %2$s</string>
     <string name="chatlist_views_bots">בוטים</string>
+    <string name="chatlist_views_bot_chats">שיחות עם בוטים</string>
+    <string name="chatlist_views_bots_include">לכלול</string>
+    <string name="chatlist_views_bots_exclude">לא לכלול</string>
+    <string name="chatlist_views_bots_only">בוטים בלבד</string>
     <string name="chatlist_views_bots_add">הוספה לתצוגת הבוטים</string>
     <string name="chatlist_views_bots_remove">הסרה מתצוגת הבוטים</string>
     <string name="chatlist_views_bots_hint">אפשר ללחוץ לחיצה ארוכה על הודעה פרטית כדי להוסיף אותה לתצוגת הבוטים.</string>
+    <string name="chatlist_views_pinned_tabs">לשוניות מוצמדות</string>
+    <string name="chatlist_views_pin_tab">הצמדה כלשונית</string>
     <string name="chatlist_views_scope">חל על %1$s</string>
     <string name="chatlist_views_mark_all">הפעולה כוללת גם שיחות שלא הושתקו מחוץ ל״%1$s״ ובתיקיות אחרות. שיחות מושתקות ושיחות בארכיון אינן נכללות.</string>
     <string name="chatlist_views_caught_up">אין כאן מה להשלים</string>
@@ -3110,6 +3123,7 @@
     <string name="chatlist_unarchived_snackbar">השיחה הוצאה מהארכיון</string>
     <string name="chatlist_archive_undo">ביטול הפעולה</string>
     <string name="folders_all">הכול</string>
+    <string name="folders_selector">תיקייה: %1$s</string>
     <string name="folders_manage">ניהול תיקיות</string>
     <string name="folders_create">יצירת תיקייה</string>
     <string name="folders_edit">עריכת תיקייה</string>
