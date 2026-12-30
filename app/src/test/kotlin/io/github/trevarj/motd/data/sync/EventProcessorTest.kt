@@ -64,8 +64,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
@@ -123,6 +125,7 @@ class EventProcessorTest {
         PUSH_HISTORY,
     }
 
+    private val databaseJob = Job()
     private lateinit var db: MotdDatabase
     private lateinit var processor: EventProcessor
     private var networkId: Long = 0
@@ -142,6 +145,7 @@ class EventProcessorTest {
                 Room
                     .inMemoryDatabaseBuilder(context, MotdDatabase::class.java)
                     .allowMainThreadQueries()
+                    .setQueryCoroutineContext(Dispatchers.IO + databaseJob)
                     .build()
             processor = EventProcessor(db, TypingTrackerImpl(), MessageNotifier.Noop)
             networkId =
@@ -159,9 +163,12 @@ class EventProcessorTest {
             processor.onRegistered(networkId, "me", mapOf("CASEMAPPING" to "rfc1459"))
         }
 
-    @After fun tearDown() {
-        db.close()
-    }
+    @After
+    fun tearDown() =
+        runBlocking {
+            databaseJob.cancelAndJoin()
+            if (::db.isInitialized) db.close()
+        }
 
     private suspend fun pagingList(bufferId: Long) =
         db

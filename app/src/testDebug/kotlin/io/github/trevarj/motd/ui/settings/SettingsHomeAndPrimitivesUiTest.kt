@@ -21,6 +21,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1337,14 +1339,17 @@ class SettingsHomeAndPrimitivesUiTest {
                     Modifier.size(120.dp).background(Color.Red).testTag("fab_paint_scene"),
                     contentAlignment = androidx.compose.ui.Alignment.Center,
                 ) {
-                    io.github.trevarj.motd.ui.components.EffectFloatingActionButton(
-                        onClick = { clicks++ },
-                        modifier = Modifier.size(100.dp).testTag("paint_fab"),
-                        shape = androidx.compose.foundation.shape.CircleShape,
-                        containerColor = Color.Black,
-                        contentColor = Color.White,
-                    ) {
-                        Box(Modifier.size(8.dp).background(androidx.compose.material3.LocalContentColor.current))
+                    // Test resting paint and real taps without a prior tap's native ripple in the capture.
+                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                        io.github.trevarj.motd.ui.components.EffectFloatingActionButton(
+                            onClick = { clicks++ },
+                            modifier = Modifier.size(100.dp).testTag("paint_fab"),
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            containerColor = Color.Black,
+                            contentColor = Color.White,
+                        ) {
+                            Box(Modifier.size(8.dp).background(androidx.compose.material3.LocalContentColor.current))
+                        }
                     }
                 }
             }
@@ -1355,14 +1360,15 @@ class SettingsHomeAndPrimitivesUiTest {
                 opacity = nextOpacity
                 enabled = nextEnabled
             }
+            val state = "FAB opacity=$nextOpacity enabled=$nextEnabled"
             val pixels = backdropPixels("fab_paint_scene")
             val backing = pixels[pixels.width / 2, pixels.height * 3 / 4]
-            assertEquals("FAB opacity=$opacity enabled=$enabled", expectedRed, backing.red, 0.03f)
-            assertTrue(backing.green < 0.02f && backing.blue < 0.02f)
+            assertEquals("$state backing red", expectedRed, backing.red, 0.03f)
+            assertTrue("$state backing must not add green or blue: $backing", backing.green < 0.02f && backing.blue < 0.02f)
             val corner = pixels[pixels.width / 10, pixels.height / 10]
-            assertTrue("circle leaves its external corner unpainted", corner.red > 0.95f)
+            assertTrue("$state circle leaves its external corner unpainted: $corner", corner.red > 0.95f)
             val content = pixels[pixels.width / 2, pixels.height / 2]
-            assertTrue("content stays opaque white", content.red > 0.98f && content.green > 0.98f && content.blue > 0.98f)
+            assertTrue("$state content stays opaque white: $content", content.red > 0.98f && content.green > 0.98f && content.blue > 0.98f)
             compose.onNodeWithTag("paint_fab").performClick()
         }
         compose.runOnIdle { assertEquals(5, clicks) }
