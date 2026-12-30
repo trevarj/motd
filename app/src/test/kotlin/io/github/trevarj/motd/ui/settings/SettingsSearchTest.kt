@@ -55,6 +55,7 @@ class SettingsSearchTest {
             "aggressive lazy" to SettingsSearchDestination.Page(SettingsSearchPage.HISTORY, SettingsTarget.HISTORY_SYNC_MODE),
             "swipe" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.CHAT_LIST_SWIPE),
             "last message preview" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.CHAT_LIST_MESSAGES_ONLY),
+            "channel modes" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.MODE_CHANGES),
             "mirc spoiler" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.REVEAL_SAME_COLOR_IRC_TEXT),
             "reply swipe" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.SWIPE_TO_REPLY),
             "replies feed" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.MENTIONS),

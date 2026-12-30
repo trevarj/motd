@@ -10,6 +10,8 @@ import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
+import io.github.trevarj.motd.data.prefs.ChatViewGrouping
+import io.github.trevarj.motd.data.prefs.ChatViewOrder
 import io.github.trevarj.motd.data.prefs.ChatViewPreferences
 import io.github.trevarj.motd.data.prefs.ChatViewsState
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
@@ -191,6 +193,49 @@ class ChatViewSessionTest {
         assertEquals(work.id, undo.saved.defaultId)
         assertEquals(work.id, undo.activeId)
         assertEquals(2L, undo.networkId)
+    }
+
+    @Test
+    fun `keyboard follows grouped drawer order and a bouncer scope excludes unrelated and unavailable networks`() {
+        val root = NetworkEntity(1, "Root", NetworkRole.BOUNCER_ROOT, host = "test.invalid", port = 6697, nick = "a", username = "a", realname = "A")
+        val child = root.copy(id = 3, role = NetworkRole.BOUNCER_CHILD, parentId = 1, name = "Libera")
+        val direct = root.copy(id = 2, role = NetworkRole.DIRECT, name = "Libera")
+        val networks = listOf(root, direct, child)
+        val dm = ChatListRow(1, 3, "Libera", "alice", BufferType.QUERY, false, false, null, null, 1, 0, 0)
+        val source =
+            ChatListSource(
+                listOf(
+                    dm.copy(bufferId = 2, networkId = 2),
+                    dm,
+                    dm.copy(bufferId = 3, type = BufferType.CHANNEL, displayName = "#work"),
+                    dm.copy(bufferId = 4, networkId = 1, networkName = "Root"),
+                ),
+                emptyList(),
+            )
+        val rules = BuiltInChatView.ALL.rules.copy(groupBy = ChatViewGrouping.NETWORK_THEN_CHAT_TYPE, order = ChatViewOrder.CHANNELS_FIRST)
+        val grouped = work.copy(rules = rules)
+        val session = ChatViewSession(saved.copy(custom = listOf(grouped)))
+
+        fun targets(views: ChatViewSession): List<Long> {
+            val state =
+                ChatListState(
+                    rows = source.project(views.networkId, networks, false).active,
+                    networks = networks,
+                    drawerRows = buildDrawerRows(networks, source.rows, emptyMap()),
+                    views = views,
+                    loading = false,
+                )
+            return buildList {
+                repeat(state.rows.size) {
+                    add(checkNotNull(state.keyboardTarget(ChatKeyboardAction.NEXT, lastOrNull(), null, false)))
+                }
+            }
+        }
+
+        assertEquals(listOf(4L, 3L, 1L), targets(session))
+        assertEquals(listOf(3L, 1L), targets(session.selectNetwork(3)))
+        assertEquals(listOf(4L, 3L, 1L, 2L), targets(session.selectNetwork(null)))
+        assertTrue(targets(session.selectNetwork(9)).isEmpty())
     }
 
     @Test

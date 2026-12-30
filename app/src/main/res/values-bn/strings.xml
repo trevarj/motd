@@ -1465,11 +1465,13 @@
     <string name="activity_filter_mentions">মেনশন</string>
     <string name="activity_filter_keywords">কীওয়ার্ড</string>
     <string name="activity_filter_reactions">প্রতিক্রিয়া</string>
-    <string name="activity_hide_bot_senders">বটের পাঠানো মেনশন লুকান</string>
+    <string name="activity_filter_scope">শুধু এই ট্যাবে: %1$s</string>
+    <string name="activity_hide_bot_senders">বট লুকান</string>
+    <string name="activity_show_bots">বট দেখান</string>
     <string name="activity_empty">এখনও কোনো কার্যকলাপ নেই</string>
     <string name="activity_mentions_empty">এখনও কেউ আপনাকে মেনশন করেননি</string>
-    <string name="activity_mentions_filtered_empty">শর্ত মেলে এমন কোনো মেনশন নেই</string>
-    <string name="activity_mentions_filtered_message">বটের মেনশনও দেখতে “বটের পাঠানো মেনশন লুকান” বিকল্পটি বন্ধ করুন।</string>
+    <string name="activity_filtered_empty">মিলে এমন কোনো কার্যকলাপ নেই</string>
+    <string name="activity_bots_hidden">এই ট্যাবে বট লুকানো আছে।</string>
     <string name="activity_keywords_empty">এখনও কোনো কীওয়ার্ড মেলেনি</string>
     <string name="activity_empty_message">মেনশন, উত্তর ও আপনার কীওয়ার্ডের সঙ্গে মেলে এমন বার্তা এখানে দেখা যায়।</string>
     <string name="activity_all_empty_message">মেনশন, উত্তর, আপনার কীওয়ার্ডের সঙ্গে মেলে এমন বার্তা এবং আপনার মেসেজে অন্যদের প্রতিক্রিয়া এখানে দেখা যায়।</string>
@@ -2586,7 +2588,6 @@
     </plurals>
     <string name="drawer_open">নেভিগেশন মেনু খুলুন</string>
     <string name="drawer_networks">নেটওয়ার্ক</string>
-    <string name="drawer_clear_filter">সব চ্যাট দেখান</string>
     <string name="drawer_add_network">নেটওয়ার্ক যোগ করুন</string>
     <string name="drawer_feed">সব নেটওয়ার্কের ফিড</string>
     <string name="drawer_go_offline">অফলাইনে যান</string>
@@ -2678,7 +2679,11 @@
     <string name="chatlist_views_neither">কোনোটিই নয়</string>
     <string name="chatlist_views_in_folder">কোনো ফোল্ডারে আছে</string>
     <string name="chatlist_views_latest">সাম্প্রতিক বার্তা</string>
-    <string name="chatlist_views_group">চ্যাটের ধরন অনুযায়ী গোষ্ঠীবদ্ধ করুন</string>
+    <string name="chatlist_views_group">গোষ্ঠীবদ্ধ করার ভিত্তি</string>
+    <string name="chatlist_views_group_none">কোনোটিই নয়</string>
+    <string name="chatlist_views_group_type">চ্যাটের ধরন</string>
+    <string name="chatlist_views_group_network_type">নেটওয়ার্ক → চ্যাটের ধরন</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">সেভ করে ব্যবহার করুন</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">শর্ত মেলে এমন %1$dটি চ্যাট</item>

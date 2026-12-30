@@ -1433,11 +1433,13 @@
     <string name="activity_filter_mentions">การกล่าวถึง</string>
     <string name="activity_filter_keywords">คำสำคัญ</string>
     <string name="activity_filter_reactions">รีแอ็กชัน</string>
-    <string name="activity_hide_bot_senders">ซ่อนการกล่าวถึงจากบอต</string>
+    <string name="activity_filter_scope">เฉพาะแท็บนี้: %1$s</string>
+    <string name="activity_hide_bot_senders">ซ่อนบอต</string>
+    <string name="activity_show_bots">แสดงบอต</string>
     <string name="activity_empty">ยังไม่มีกิจกรรม</string>
     <string name="activity_mentions_empty">ยังไม่มีการกล่าวถึง</string>
-    <string name="activity_mentions_filtered_empty">ไม่พบการกล่าวถึงที่ตรงตามเงื่อนไข</string>
-    <string name="activity_mentions_filtered_message">ปิดตัวเลือก “ซ่อนการกล่าวถึงจากบอต” เพื่อแสดงการกล่าวถึงจากบอตด้วย</string>
+    <string name="activity_filtered_empty">ไม่มีกิจกรรมที่ตรงกัน</string>
+    <string name="activity_bots_hidden">บอตถูกซ่อนอยู่ในแท็บนี้</string>
     <string name="activity_keywords_empty">ยังไม่พบคำสำคัญที่ตรงกัน</string>
     <string name="activity_empty_message">การกล่าวถึง การตอบกลับ และข้อความที่ตรงกับคำสำคัญจะแสดงที่นี่</string>
     <string name="activity_all_empty_message">การกล่าวถึง การตอบกลับ ข้อความที่ตรงกับคำสำคัญ และรีแอ็กชันต่อข้อความของคุณจะแสดงที่นี่</string>
@@ -2540,7 +2542,6 @@
     </plurals>
     <string name="drawer_open">เปิดแผงการนำทาง</string>
     <string name="drawer_networks">เครือข่าย</string>
-    <string name="drawer_clear_filter">แสดงแชททั้งหมด</string>
     <string name="drawer_add_network">เพิ่มเครือข่าย</string>
     <string name="drawer_feed">ฟีดรวม</string>
     <string name="drawer_go_offline">ออฟไลน์</string>
@@ -2631,7 +2632,11 @@
     <string name="chatlist_views_neither">ไม่ใช่ทั้งสองแบบ</string>
     <string name="chatlist_views_in_folder">อยู่ในโฟลเดอร์</string>
     <string name="chatlist_views_latest">ข้อความล่าสุด</string>
-    <string name="chatlist_views_group">จัดกลุ่มตามประเภทแชท</string>
+    <string name="chatlist_views_group">จัดกลุ่มตาม</string>
+    <string name="chatlist_views_group_none">ไม่จัดกลุ่ม</string>
+    <string name="chatlist_views_group_type">ประเภทแชท</string>
+    <string name="chatlist_views_group_network_type">เครือข่าย → ประเภทแชท</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">บันทึกและใช้</string>
     <plurals name="chatlist_views_matches">
         <item quantity="other">แชทที่ตรงเงื่อนไข %1$d รายการ</item>

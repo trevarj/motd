@@ -304,6 +304,7 @@ private val STATIC_SEARCH_SPECS =
         spec(R.string.settings_wallpaper, R.string.settings_appearance_summary, R.string.settings_search_keywords_wallpaper, SettingsSearchPage.APPEARANCE, SettingsTarget.WALLPAPER, "svg"),
         spec(R.string.settings_app_icon_section, R.string.settings_appearance_summary, R.string.settings_search_keywords_launcher_icon, SettingsSearchPage.APPEARANCE, SettingsTarget.LAUNCHER_ICON),
         spec(R.string.settings_presence_title, R.string.settings_presence_smart_desc, R.string.settings_search_keywords_presence, SettingsSearchPage.CHAT, SettingsTarget.PRESENCE),
+        spec(R.string.settings_show_mode_changes, R.string.settings_show_mode_changes_desc, R.string.settings_search_keywords_mode_changes, SettingsSearchPage.CHAT, SettingsTarget.MODE_CHANGES),
         spec(R.string.settings_show_redacted_messages, R.string.settings_show_redacted_messages_desc, R.string.settings_search_keywords_deleted_messages, SettingsSearchPage.CHAT, SettingsTarget.DELETED_MESSAGES),
         spec(R.string.settings_reveal_same_color_irc_text, R.string.settings_reveal_same_color_irc_text_desc, R.string.settings_search_keywords_reveal_same_color_irc_text, SettingsSearchPage.CHAT, SettingsTarget.REVEAL_SAME_COLOR_IRC_TEXT),
         spec(R.string.settings_chat_list_messages_only, R.string.settings_chat_list_messages_only_desc, R.string.settings_search_keywords_chat_list_messages_only, SettingsSearchPage.CHAT, SettingsTarget.CHAT_LIST_MESSAGES_ONLY),

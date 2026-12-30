@@ -1349,6 +1349,7 @@ class EventProcessor
                         activityHasWireTime = captureActivity && e.ctx.serverTimeSource == ServerTimeSource.TAG,
                         activityEventMsgid = if (captureActivity) e.ctx.msgid?.takeIf(String::isNotEmpty) else null,
                         activityAccount = account?.takeUnless { !captureActivity || it.isEmpty() || it == "*" },
+                        activityIsBot = captureActivity && e.isBot,
                     ),
                     nickKey = nickKey,
                 )

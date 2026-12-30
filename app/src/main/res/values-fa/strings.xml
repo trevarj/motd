@@ -1466,11 +1466,13 @@
     <string name="activity_filter_mentions">اشاره‌ها</string>
     <string name="activity_filter_keywords">کلیدواژه‌ها</string>
     <string name="activity_filter_reactions">واکنش‌ها</string>
-    <string name="activity_hide_bot_senders">پنهان کردن اشاره‌های ربات‌ها</string>
+    <string name="activity_filter_scope">فقط این برگه: %1$s</string>
+    <string name="activity_hide_bot_senders">پنهان کردن ربات‌ها</string>
+    <string name="activity_show_bots">نمایش ربات‌ها</string>
     <string name="activity_empty">هنوز فعالیتی نیست</string>
     <string name="activity_mentions_empty">هنوز اشاره‌ای نیست</string>
-    <string name="activity_mentions_filtered_empty">اشارهٔ منطبقی پیدا نشد</string>
-    <string name="activity_mentions_filtered_message">برای دیدن اشاره‌های ربات‌ها، گزینهٔ «پنهان کردن اشاره‌های ربات‌ها» را خاموش کنید.</string>
+    <string name="activity_filtered_empty">فعالیت منطبقی پیدا نشد</string>
+    <string name="activity_bots_hidden">ربات‌ها در این برگه پنهان هستند.</string>
     <string name="activity_keywords_empty">هنوز موردی مطابق کلیدواژه‌ها پیدا نشده است</string>
     <string name="activity_empty_message">اشاره‌ها، پاسخ‌ها و موارد مطابق کلیدواژه‌ها اینجا ظاهر می‌شوند.</string>
     <string name="activity_all_empty_message">اشاره‌ها، پاسخ‌ها، موارد مطابق کلیدواژه‌ها و واکنش‌ها به پیام‌های شما اینجا ظاهر می‌شوند.</string>
@@ -2587,7 +2589,6 @@
     </plurals>
     <string name="drawer_open">باز کردن پنل پیمایش</string>
     <string name="drawer_networks">شبکه‌ها</string>
-    <string name="drawer_clear_filter">نمایش همهٔ گفتگوها</string>
     <string name="drawer_add_network">افزودن شبکه</string>
     <string name="drawer_feed">پیام‌های همهٔ شبکه‌ها</string>
     <string name="drawer_go_offline">آفلاین شدن</string>
@@ -2679,7 +2680,11 @@
     <string name="chatlist_views_neither">هیچ‌کدام</string>
     <string name="chatlist_views_in_folder">در یک پوشه</string>
     <string name="chatlist_views_latest">آخرین پیام</string>
-    <string name="chatlist_views_group">گروه‌بندی بر اساس نوع گفت‌وگو</string>
+    <string name="chatlist_views_group">گروه‌بندی بر اساس</string>
+    <string name="chatlist_views_group_none">هیچ‌کدام</string>
+    <string name="chatlist_views_group_type">نوع گفت‌وگو</string>
+    <string name="chatlist_views_group_network_type">شبکه ← نوع گفت‌وگو</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">ذخیره و استفاده</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d گفت‌وگوی منطبق</item>

@@ -1067,6 +1067,7 @@ class ConfigurationBackupRepositoryImpl
                 settingsRepository.setFoolsMode(it.foolsMode)
                 settingsRepository.setPresenceMode(it.restoredPresenceMode())
                 settingsRepository.setCustomPresenceKinds(it.customPresenceKinds)
+                settingsRepository.setShowModeChanges(it.showModeChanges)
                 settingsRepository.setShowRedactedMessages(it.showRedactedMessages)
                 settingsRepository.setRevealSameColorIrcText(it.revealSameColorIrcText)
                 settingsRepository.setChatListMessagesOnly(it.chatListMessagesOnly)

@@ -538,8 +538,15 @@ class ChatViewModel
         private val _expandAllFools = MutableStateFlow(false)
         val expandAllFools: StateFlow<Boolean> = _expandAllFools.asStateFlow()
 
-        // The conversation's own presence choice participates in the paging spec: it changes which rows
-        // the PagingSource emits, so switching it re-queries exactly like a global settings change does.
+        // Entry indices and live pages must agree about every room-specific event filter.
+        private fun Settings.chatVisibility(room: BufferEntity?): MessageVisibilitySpec =
+            MessageVisibilitySpec.from(
+                this,
+                room?.presenceModeOverride,
+                room?.presenceCustomKindsOverride,
+                room?.showModeChangesOverride,
+            )
+
         private val pagingSpecs =
             combine(
                 settingsRepository.settings,
@@ -547,11 +554,12 @@ class ChatViewModel
                 bufferRepository.observeBuffer(bufferId).distinctUntilChanged { previous, next ->
                     previous?.id == next?.id &&
                         previous?.presenceModeOverride == next?.presenceModeOverride &&
-                        previous?.presenceCustomKindsOverride == next?.presenceCustomKindsOverride
+                        previous?.presenceCustomKindsOverride == next?.presenceCustomKindsOverride &&
+                        previous?.showModeChangesOverride == next?.showModeChangesOverride
                 },
             ) { settings, revealHiddenFools, room ->
-                (room?.id ?: bufferId) to
-                    MessageVisibilitySpec.from(settings, room?.presenceModeOverride, room?.presenceCustomKindsOverride).copy(revealHiddenFools = revealHiddenFools)
+                val spec = settings.chatVisibility(room)
+                (room?.id ?: bufferId) to if (revealHiddenFools) spec.copy(revealHiddenFools = true) else spec
             }.distinctUntilChanged()
         private val filterSpecs = pagingSpecs.map { it.second }.distinctUntilChanged()
         private val filterSpec =
@@ -2345,6 +2353,21 @@ class ChatViewModel
                     }
                 if (!written) uiEventQueue.enqueue(ChatUiEvent.PresenceModeWriteFailed)
             }
+
+        fun setShowModeChangesOverride(show: Boolean?): Job {
+            val requestedId = operationalBufferId.value
+            return viewModelScope.launch {
+                val written =
+                    try {
+                        bufferRepository.setShowModeChangesOverride(requestedId, show)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        false
+                    }
+                if (!written) uiEventQueue.enqueue(ChatUiEvent.ModeChangesWriteFailed)
+            }
+        }
 
         fun setHistorySyncModeOverride(override: HistorySyncMode?) =
             viewModelScope.launch {
@@ -4571,14 +4594,7 @@ class ChatViewModel
                 // still be corrected below.
                 val freshVisit = _entryState.value is EntryPositionState.Pending
                 val initialEntryBuffer = bufferRepository.buffer(bufferId)
-                // Must match the paging spec exactly, presence override included, or the entry index it
-                // resolves would count rows the PagingSource never emits.
-                val entrySpec =
-                    MessageVisibilitySpec.from(
-                        settingsRepository.settings.first(),
-                        initialEntryBuffer?.presenceModeOverride,
-                        initialEntryBuffer?.presenceCustomKindsOverride,
-                    )
+                val entrySpec = settingsRepository.settings.first().chatVisibility(initialEntryBuffer)
                 AutoFollowTrace.record("entry_init_inputs", bufferId) {
                     "canonical=${initialEntryBuffer?.id} presence=${entrySpec.presenceMode} " +
                         "deepJump=$hasDeepJump fresh=$freshVisit"

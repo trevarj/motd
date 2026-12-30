@@ -1433,11 +1433,13 @@
     <string name="activity_filter_mentions">Lượt nhắc</string>
     <string name="activity_filter_keywords">Từ khóa</string>
     <string name="activity_filter_reactions">Cảm xúc</string>
-    <string name="activity_hide_bot_senders">Ẩn lượt nhắc từ bot</string>
+    <string name="activity_filter_scope">Chỉ thẻ này: %1$s</string>
+    <string name="activity_hide_bot_senders">Ẩn bot</string>
+    <string name="activity_show_bots">Hiện bot</string>
     <string name="activity_empty">Chưa có hoạt động nào</string>
     <string name="activity_mentions_empty">Chưa có lượt nhắc nào</string>
-    <string name="activity_mentions_filtered_empty">Không có lượt nhắc nào khớp với bộ lọc</string>
-    <string name="activity_mentions_filtered_message">Tắt tùy chọn “Ẩn lượt nhắc từ bot” để hiện cả lượt nhắc từ bot.</string>
+    <string name="activity_filtered_empty">Không có hoạt động phù hợp</string>
+    <string name="activity_bots_hidden">Bot bị ẩn trên thẻ này.</string>
     <string name="activity_keywords_empty">Chưa có kết quả khớp từ khóa</string>
     <string name="activity_empty_message">Lượt nhắc, lượt trả lời và kết quả khớp từ khóa sẽ xuất hiện ở đây.</string>
     <string name="activity_all_empty_message">Lượt nhắc, lượt trả lời, kết quả khớp từ khóa và lượt bày tỏ cảm xúc với tin nhắn của bạn sẽ xuất hiện ở đây.</string>
@@ -2540,7 +2542,6 @@
     </plurals>
     <string name="drawer_open">Mở ngăn điều hướng</string>
     <string name="drawer_networks">Mạng</string>
-    <string name="drawer_clear_filter">Hiện mọi cuộc trò chuyện</string>
     <string name="drawer_add_network">Thêm mạng</string>
     <string name="drawer_feed">Bảng tin chung</string>
     <string name="drawer_go_offline">Chuyển sang ngoại tuyến</string>
@@ -2631,7 +2632,11 @@
     <string name="chatlist_views_neither">Không ghim hay neo</string>
     <string name="chatlist_views_in_folder">Nằm trong thư mục</string>
     <string name="chatlist_views_latest">Tin nhắn mới nhất</string>
-    <string name="chatlist_views_group">Nhóm theo loại cuộc trò chuyện</string>
+    <string name="chatlist_views_group">Nhóm theo</string>
+    <string name="chatlist_views_group_none">Không</string>
+    <string name="chatlist_views_group_type">Loại cuộc trò chuyện</string>
+    <string name="chatlist_views_group_network_type">Mạng → Loại cuộc trò chuyện</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Lưu và sử dụng</string>
     <plurals name="chatlist_views_matches">
         <item quantity="other">%1$d cuộc trò chuyện phù hợp</item>

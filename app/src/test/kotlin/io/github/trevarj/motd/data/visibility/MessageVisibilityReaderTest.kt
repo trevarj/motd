@@ -89,6 +89,49 @@ class MessageVisibilityReaderTest {
         }
 
     @Test
+    fun modeVisibilityChangesSystemPreviewsButNotActivityOrUnread() =
+        runTest {
+            val dao = db.bufferDao()
+            val other = dao.insert(buffer(networkId, "#other"))
+            val query = dao.insert(buffer(networkId, "bob", BufferType.QUERY))
+            assertEquals(0, dao.setShowModeChangesOverride(query, false))
+            dao.advanceAdvertisedLatest(bufferId, 5_000)
+            db.messageDao().insertAll(
+                listOf(
+                    message(bufferId, "conversation", "bob", 1_000, "real", hasMention = true),
+                    message(bufferId, "topic", "", 2_000, "topic", MessageKind.TOPIC),
+                    message(other, "middle", "eve", 3_000, "other"),
+                    message(bufferId, "mode +v bob", "", 4_000, "voice", MessageKind.MODE),
+                    message(bufferId, "mode +o bob", "", 5_000, "op", MessageKind.MODE),
+                ),
+            )
+
+            for (showGlobal in listOf(false, true)) {
+                for (override in listOf(!showGlobal, null)) {
+                    assertEquals(1, dao.setShowModeChangesOverride(bufferId, override))
+                    val show = override ?: showGlobal
+                    val rows = dao.observeChatList(showModeChanges = showGlobal).first()
+                    val row = rows.single { it.bufferId == bufferId }
+                    assertEquals(if (show) bufferId else other, rows.first().bufferId)
+                    assertEquals(if (show) "mode +o bob" else "topic", row.lastMessageText)
+                    assertEquals(if (show) 5_000L else 2_000L, row.previewTime)
+                    assertEquals(5_000L, row.lastMessageTime)
+                    assertFalse(row.advertisedUnread)
+                    assertEquals(1, row.unreadCount)
+                    assertEquals(1, row.mentionCount)
+                    // Exercise the alternate query for users with additional visibility filters.
+                    val filtered = MessageVisibilitySpec(showModeChanges = showGlobal, showRedactedMessages = false)
+                    assertEquals(rows, reader.resolveChatList(rows, filtered))
+                    assertEquals(row, reader.chatListRow(bufferId, filtered))
+                    val messagesOnly = dao.observeChatList(bufferId, messagesOnly = true, showModeChanges = showGlobal).first().single()
+                    assertEquals("conversation", messagesOnly.lastMessageText)
+                    assertEquals("bob", messagesOnly.lastMessageSender)
+                    assertEquals(1_000L, messagesOnly.previewTime)
+                }
+            }
+        }
+
+    @Test
     fun messagesOnlySortsByFilteredPreviewWhileKeepingFoolAndRedactionFiltering() =
         runTest {
             val otherRoom = db.bufferDao().insert(buffer(networkId, "#other"))

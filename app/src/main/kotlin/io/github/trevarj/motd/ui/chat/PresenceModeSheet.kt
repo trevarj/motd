@@ -56,6 +56,36 @@ fun PresenceModeSheet(
 }
 
 @StringRes
+internal fun modeChangesLabel(show: Boolean): Int = if (show) R.string.chat_mode_changes_show else R.string.chat_mode_changes_hide
+
+@Composable
+internal fun ModeChangesSheet(
+    global: Boolean,
+    override: Boolean?,
+    onSelect: (Boolean?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    SingleChoiceSheet(
+        title = stringResource(R.string.chat_mode_changes_title),
+        selected = override,
+        options =
+            listOf(
+                ChoiceOption<Boolean?>(
+                    null,
+                    stringResource(R.string.chat_mode_changes_use_global),
+                    stringResource(R.string.chat_presence_global_summary, stringResource(modeChangesLabel(global))),
+                    "chat_mode_changes_global",
+                ),
+                ChoiceOption<Boolean?>(true, stringResource(modeChangesLabel(true)), tag = "chat_mode_changes_show"),
+                ChoiceOption<Boolean?>(false, stringResource(modeChangesLabel(false)), tag = "chat_mode_changes_hide"),
+            ),
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+        tag = "chat_mode_changes_sheet",
+    )
+}
+
+@StringRes
 internal fun presenceModeLabel(mode: PresenceMode): Int =
     when (mode) {
         PresenceMode.ALL -> R.string.settings_presence_all

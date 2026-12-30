@@ -38,6 +38,17 @@ enum class ChatViewActivity { ANY, UNREAD, MENTIONS, NEEDS_ATTENTION, NEEDS_SEND
 enum class ChatViewOrder { RECENT, DMS_FIRST, CHANNELS_FIRST, UNREAD_FIRST, MENTIONS_FIRST, NAME }
 
 @Serializable
+enum class ChatViewGrouping(
+    val byNetwork: Boolean,
+    val byType: Boolean,
+) {
+    NONE(false, false),
+    CHAT_TYPE(false, true),
+    NETWORK(true, false),
+    NETWORK_THEN_CHAT_TYPE(true, true),
+}
+
+@Serializable
 enum class ChatViewMute { ANY, UNMUTED, MUTED }
 
 @Serializable
@@ -59,7 +70,7 @@ data class ChatViewRules(
     val priority: ChatViewPriority = ChatViewPriority.ANY,
     val folder: ChatViewFolder = ChatViewFolder.ANY,
     val latest: ChatViewLatest = ChatViewLatest.ANY,
-    val groupByType: Boolean = false,
+    val groupBy: ChatViewGrouping = ChatViewGrouping.NONE,
 )
 
 enum class BuiltInChatView(
@@ -151,12 +162,17 @@ private fun decodeBotOverrides(element: JsonElement?): Map<Long, Boolean> {
     }
 }
 
-private fun JsonObject.migrateBotType(): JsonObject {
+private fun JsonObject.migrateLegacyRules(): JsonObject {
     val rules = this["rules"] as? JsonObject ?: return this
-    if (rules["type"].stringValue != "BOTS") return this
+    val bots = rules["type"].stringValue == "BOTS"
+    val groupByType = "groupBy" !in rules && rules["groupByType"] == JsonPrimitive(true)
+    if (!bots && !groupByType) return this
     val migrated = rules.toMutableMap()
-    migrated["type"] = JsonPrimitive(ChatViewType.ALL.name)
-    migrated["bots"] = JsonPrimitive(ChatViewBots.ONLY.name)
+    if (bots) {
+        migrated["type"] = JsonPrimitive(ChatViewType.ALL.name)
+        migrated["bots"] = JsonPrimitive(ChatViewBots.ONLY.name)
+    }
+    if (groupByType) migrated["groupBy"] = JsonPrimitive(ChatViewGrouping.CHAT_TYPE.name)
     return JsonObject(this + ("rules" to JsonObject(migrated)))
 }
 
@@ -173,7 +189,7 @@ private fun decodeChatViews(raw: String?): ChatViewsState {
         (root["custom"] as? JsonArray).orEmpty().mapNotNull { element ->
             if (element !is JsonObject) return@mapNotNull null
             try {
-                viewsJson.decodeFromJsonElement<SavedChatView>(element.migrateBotType())
+                viewsJson.decodeFromJsonElement<SavedChatView>(element.migrateLegacyRules())
             } catch (_: SerializationException) {
                 null
             }

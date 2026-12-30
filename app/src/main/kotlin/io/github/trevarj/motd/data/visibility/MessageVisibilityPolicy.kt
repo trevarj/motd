@@ -62,6 +62,7 @@ data class MessageVisibilitySpec(
     val revealHiddenFools: Boolean = false,
     /** Local network IDs to exact, authenticated IRC account names. */
     val foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
+    val showModeChanges: Boolean = true,
 ) {
     val hasFools: Boolean
         get() = fools.isNotEmpty() || foolAccounts.values.any { it.isNotEmpty() }
@@ -71,6 +72,7 @@ data class MessageVisibilitySpec(
         presenceMode == other.presenceMode &&
             customPresenceKinds == other.customPresenceKinds &&
             showRedactedMessages == other.showRedactedMessages &&
+            showModeChanges == other.showModeChanges &&
             fools == other.fools &&
             foolsMode == other.foolsMode &&
             foolPreferences == other.foolPreferences &&
@@ -82,11 +84,13 @@ data class MessageVisibilitySpec(
             settings: Settings,
             override: PresenceMode? = null,
             customOverride: Set<MessageKind>? = null,
+            showModeChangesOverride: Boolean? = null,
         ): MessageVisibilitySpec =
             MessageVisibilitySpec(
                 presenceMode = override ?: settings.presenceMode,
                 customPresenceKinds = if (override == PresenceMode.CUSTOM) customOverride ?: settings.customPresenceKinds else settings.customPresenceKinds,
                 showRedactedMessages = settings.showRedactedMessages,
+                showModeChanges = showModeChangesOverride ?: settings.showModeChanges,
                 fools = settings.fools,
                 foolsMode = settings.foolsMode,
                 foolPreferences = settings.foolPreferences,
@@ -180,16 +184,17 @@ class MessageVisibilityPolicy(
     fun timeline(message: MessageEntity): Boolean =
         (spec.presenceMode != PresenceMode.HIDDEN || message.kind !in PRESENCE_KINDS) &&
             (spec.presenceMode != PresenceMode.CUSTOM || message.kind !in PRESENCE_KINDS || message.kind in spec.customPresenceKinds) &&
+            (spec.showModeChanges || message.kind != MessageKind.MODE) &&
             (spec.showRedactedMessages || message.kind != MessageKind.REDACTED) &&
             (spec.revealHiddenFools || foolPreferences(message)?.visibility != FoolsMode.HIDE)
 
-    /** Preview and activity use the same eligibility; fools never reorder the chat list. */
-    fun preview(message: MessageEntity): Boolean =
+    /** Suppressing a mode preview does not move the underlying activity clock. */
+    fun preview(message: MessageEntity): Boolean = (spec.showModeChanges || message.kind != MessageKind.MODE) && activity(message)
+
+    fun activity(message: MessageEntity): Boolean =
         message.kind !in PRESENCE_KINDS &&
             (spec.showRedactedMessages || message.kind != MessageKind.REDACTED) &&
             !isFool(message)
-
-    fun activity(message: MessageEntity): Boolean = preview(message)
 
     /**
      * Ordinary unread includes dimmed messages and collapsed placeholders, plus incoming file offers.
@@ -280,6 +285,7 @@ internal class MessageVisibilitySql(
                 PresenceMode.CUSTOM -> customPresence("m")
                 PresenceMode.SMART -> smartPresence("m")
             },
+            if (spec.showModeChanges) TRUE else "m.kind != 'MODE'",
             redactionVisibility("m"),
             MESSAGE_NOT_BLOCKED,
             if (spec.revealHiddenFools) TRUE else notHidden("m"),
@@ -287,11 +293,14 @@ internal class MessageVisibilitySql(
 
     fun anchor(): String = allOf(timeline(), notHidden("m"))
 
-    fun preview(messagesOnly: Boolean = false): String =
+    fun preview(
+        messagesOnly: Boolean = false,
+        excludeMode: Boolean = false,
+    ): String =
         if (messagesOnly) {
             allOf("m.kind IN ($CONVERSATION_KIND_SQL)", MESSAGE_NOT_BLOCKED, notFool("m"))
         } else {
-            allOf(notPresence("m"), redactionVisibility("m"), MESSAGE_NOT_BLOCKED, notFool("m"))
+            allOf(notPresence("m"), if (excludeMode) "m.kind != 'MODE'" else TRUE, redactionVisibility("m"), MESSAGE_NOT_BLOCKED, notFool("m"))
         }
 
     // The DCC disjunct mirrors the chat-list unreadCount SQL in Daos.kt: a payload-bearing
@@ -739,7 +748,7 @@ internal fun globalFeedPagingQuery(
                 (if (activityFilter == null) "AND b.archived = 0 " else "") +
                 GLOBAL_FEED_ACTIVE_PARENT +
                 attention +
-                (if (activityFilter == ActivityFilter.MENTIONS && hideBotSenders) NON_BOT_SENDERS else "") +
+                (if (activityFilter != null && hideBotSenders) NON_BOT_SENDERS else "") +
                 "AND $MESSAGE_NOT_BLOCKED AND $visibility " +
                 keysetPredicate(key, seek, GlobalFeedKind.MESSAGE, "m.serverTime", "m.id") +
                 "ORDER BY m.serverTime $direction, m.id $direction" +
@@ -759,7 +768,8 @@ internal fun globalFeedPagingQuery(
                     "$GLOBAL_FEED_ROOM_JOINS " +
                     GLOBAL_FEED_ACTIVE_ROOM +
                     GLOBAL_FEED_ACTIVE_PARENT +
-                    "AND m.isSelf = 1 AND r.activitySender IS NOT NULL AND $visibility "
+                    "AND m.isSelf = 1 AND r.activitySender IS NOT NULL AND $visibility " +
+                    (if (hideBotSenders) NON_BOT_REACTORS else "")
             val order = "ORDER BY r.activityAt $direction, r.id $direction$limitClause"
             if (reactionAnchor) {
                 // Older SQLite versions only seek the leading column of a tuple with a rowid
@@ -810,8 +820,9 @@ internal fun globalFeedPagingQuery(
     )
 }
 
-private val NON_BOT_SENDERS =
-    "AND m.isBot = 0 AND m.sender COLLATE NOCASE NOT IN (${serviceBotNicks.joinToString(",") { "'${it.replace("'", "''")}'" }}) "
+private val SERVICE_BOT_NICK_SQL = serviceBotNicks.joinToString(",") { "'${it.replace("'", "''")}'" }
+private val NON_BOT_SENDERS = "AND m.isBot = 0 AND m.sender COLLATE NOCASE NOT IN ($SERVICE_BOT_NICK_SQL) "
+private val NON_BOT_REACTORS = "AND r.activityIsBot = 0 AND r.activitySender COLLATE NOCASE NOT IN ($SERVICE_BOT_NICK_SQL) "
 
 private const val GLOBAL_FEED_PROJECTION =
     "SELECT m.*, b.displayName AS bufferDisplayName, n.name AS networkName, " +

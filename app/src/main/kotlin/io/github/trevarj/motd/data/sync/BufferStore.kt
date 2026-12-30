@@ -942,6 +942,7 @@ class BufferStore
                             twoLineMessageBordersOverride = winner.twoLineMessageBordersOverride ?: loser.twoLineMessageBordersOverride,
                             presenceModeOverride = winner.presenceModeOverride ?: loser.presenceModeOverride,
                             presenceCustomKindsOverride = winner.presenceCustomKindsOverride ?: loser.presenceCustomKindsOverride,
+                            showModeChangesOverride = winner.showModeChangesOverride ?: loser.showModeChangesOverride,
                             historySyncModeOverride = winner.historySyncModeOverride ?: loser.historySyncModeOverride,
                             avatarOverrideModel = winner.avatarOverrideModel ?: loser.avatarOverrideModel,
                             folderId = winner.folderId ?: loser.folderId,

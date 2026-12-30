@@ -1466,11 +1466,13 @@
     <string name="activity_filter_mentions">Említések</string>
     <string name="activity_filter_keywords">Kulcsszavak</string>
     <string name="activity_filter_reactions">Reakciók</string>
+    <string name="activity_filter_scope">Csak ezen a lapon: %1$s</string>
     <string name="activity_hide_bot_senders">Botok elrejtése</string>
+    <string name="activity_show_bots">Botok megjelenítése</string>
     <string name="activity_empty">Még nincs tevékenység</string>
     <string name="activity_mentions_empty">Még nincs említés</string>
-    <string name="activity_mentions_filtered_empty">Nincs a szűrőnek megfelelő említés</string>
-    <string name="activity_mentions_filtered_message">Kapcsold ki a „Botok elrejtése” beállítást, hogy a botoktól érkező említések is megjelenjenek.</string>
+    <string name="activity_filtered_empty">Nincs egyező tevékenység</string>
+    <string name="activity_bots_hidden">Ezen a lapon a botok rejtve vannak.</string>
     <string name="activity_keywords_empty">Még nincs kulcsszóegyezés</string>
     <string name="activity_empty_message">Itt jelennek meg az említések, a válaszok és a kulcsszóegyezések.</string>
     <string name="activity_all_empty_message">Itt jelennek meg az említések, a válaszok, a kulcsszóegyezések és az üzeneteidre adott reakciók.</string>
@@ -2587,7 +2589,6 @@
     </plurals>
     <string name="drawer_open">Navigációs menü megnyitása</string>
     <string name="drawer_networks">Hálózatok</string>
-    <string name="drawer_clear_filter">Összes beszélgetés megjelenítése</string>
     <string name="drawer_add_network">Hálózat hozzáadása</string>
     <string name="drawer_feed">Összesített hírfolyam</string>
     <string name="drawer_go_offline">Váltás offline módra</string>
@@ -2679,7 +2680,11 @@
     <string name="chatlist_views_neither">Egyik sem</string>
     <string name="chatlist_views_in_folder">Mappában</string>
     <string name="chatlist_views_latest">Legutóbbi üzenet</string>
-    <string name="chatlist_views_group">Csoportosítás beszélgetéstípus szerint</string>
+    <string name="chatlist_views_group">Csoportosítás</string>
+    <string name="chatlist_views_group_none">Nincs</string>
+    <string name="chatlist_views_group_type">Beszélgetéstípus</string>
+    <string name="chatlist_views_group_network_type">Hálózat → Beszélgetéstípus</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Mentés és alkalmazás</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d megfelelő beszélgetés</item>

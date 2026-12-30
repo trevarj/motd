@@ -1466,11 +1466,13 @@
     <string name="activity_filter_mentions">Αναφορές</string>
     <string name="activity_filter_keywords">Λέξεις-κλειδιά</string>
     <string name="activity_filter_reactions">Αντιδράσεις</string>
-    <string name="activity_hide_bot_senders">Απόκρυψη αναφορών από μποτ</string>
+    <string name="activity_filter_scope">Μόνο αυτή η καρτέλα: %1$s</string>
+    <string name="activity_hide_bot_senders">Απόκρυψη bot</string>
+    <string name="activity_show_bots">Εμφάνιση bot</string>
     <string name="activity_empty">Δεν υπάρχει ακόμα δραστηριότητα</string>
     <string name="activity_mentions_empty">Δεν υπάρχουν ακόμα αναφορές</string>
-    <string name="activity_mentions_filtered_empty">Δεν βρέθηκαν αναφορές που να ταιριάζουν</string>
-    <string name="activity_mentions_filtered_message">Απενεργοποιήστε την επιλογή «Απόκρυψη αναφορών από μποτ» για να δείτε και τις αναφορές από μποτ.</string>
+    <string name="activity_filtered_empty">Δεν βρέθηκε αντίστοιχη δραστηριότητα</string>
+    <string name="activity_bots_hidden">Τα bot είναι κρυμμένα σε αυτή την καρτέλα.</string>
     <string name="activity_keywords_empty">Δεν βρέθηκαν ακόμα αντιστοιχίες με λέξεις-κλειδιά</string>
     <string name="activity_empty_message">Εδώ εμφανίζονται αναφορές, απαντήσεις και αντιστοιχίες με λέξεις-κλειδιά.</string>
     <string name="activity_all_empty_message">Εδώ εμφανίζονται αναφορές, απαντήσεις, αντιστοιχίες με λέξεις-κλειδιά και αντιδράσεις στα μηνύματά σας.</string>
@@ -2587,7 +2589,6 @@
     </plurals>
     <string name="drawer_open">Άνοιγμα μενού πλοήγησης</string>
     <string name="drawer_networks">Δίκτυα</string>
-    <string name="drawer_clear_filter">Εμφάνιση όλων των συνομιλιών</string>
     <string name="drawer_add_network">Προσθήκη δικτύου</string>
     <string name="drawer_feed">Ροή όλων των δικτύων</string>
     <string name="drawer_go_offline">Μετάβαση εκτός σύνδεσης</string>
@@ -2679,7 +2680,11 @@
     <string name="chatlist_views_neither">Ούτε αγκυρωμένες ούτε καρφιτσωμένες</string>
     <string name="chatlist_views_in_folder">Σε φάκελο</string>
     <string name="chatlist_views_latest">Πιο πρόσφατο μήνυμα</string>
-    <string name="chatlist_views_group">Ομαδοποίηση κατά τύπο συνομιλίας</string>
+    <string name="chatlist_views_group">Ομαδοποίηση κατά</string>
+    <string name="chatlist_views_group_none">Καμία</string>
+    <string name="chatlist_views_group_type">Τύπος συνομιλίας</string>
+    <string name="chatlist_views_group_network_type">Δίκτυο → Τύπος συνομιλίας</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Αποθήκευση και χρήση</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d συνομιλία ταιριάζει</item>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,11 +18,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -31,6 +36,10 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.DynamicFeed
 import androidx.compose.material.icons.outlined.SentimentSatisfiedAlt
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -51,6 +60,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
@@ -66,10 +76,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -101,9 +111,11 @@ import io.github.trevarj.motd.ui.ai.AiTextViewModel
 import io.github.trevarj.motd.ui.chat.FoolPlaceholder
 import io.github.trevarj.motd.ui.chat.messageContentType
 import io.github.trevarj.motd.ui.chat.showsSender
+import io.github.trevarj.motd.ui.components.EffectDropdownMenu
 import io.github.trevarj.motd.ui.components.EmptyState
 import io.github.trevarj.motd.ui.components.LocalSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.MessageBubble
+import io.github.trevarj.motd.ui.components.PressIconButton
 import io.github.trevarj.motd.ui.components.SurfaceBackdropPage
 import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.conversationTag
@@ -233,7 +245,7 @@ fun ActivityScreen(
     ActivityFeed(
         page = page,
         onFilterSelected = viewModel::selectFilter,
-        onHideBotSendersChanged = viewModel::setHideBotSenders,
+        onHideBotSendersChanged = { viewModel.setHideBotSenders(page.key.filter, it) },
         showNetwork = showNetwork,
         visibilitySpec = visibilitySpec,
         onBack = onBack,
@@ -287,6 +299,9 @@ internal fun ActivityFeed(
                         }
                     },
                     title = { Text(stringResource(R.string.activity_title)) },
+                    actions = {
+                        ActivityFilterMenu(filter, hideBotSenders, onHideBotSendersChanged)
+                    },
                 )
             },
             floatingActionButton = {
@@ -302,27 +317,6 @@ internal fun ActivityFeed(
                     landing.dismiss()
                     onFilterSelected(it)
                 }
-                if (filter == ActivityFilter.MENTIONS) {
-                    FilterChip(
-                        selected = hideBotSenders,
-                        onClick = { onHideBotSendersChanged(!hideBotSenders) },
-                        label = { Text(stringResource(R.string.activity_hide_bot_senders)) },
-                        leadingIcon =
-                            if (hideBotSenders) {
-                                { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else {
-                                null
-                            },
-                        modifier =
-                            Modifier
-                                .padding(horizontal = 12.dp)
-                                .testTag("activity_hide_bot_senders")
-                                .semantics {
-                                    role = Role.Checkbox
-                                    toggleableState = ToggleableState(hideBotSenders)
-                                },
-                    )
-                }
                 GlobalFeedContent(
                     rows = rows,
                     showNetwork = showNetwork,
@@ -330,11 +324,72 @@ internal fun ActivityFeed(
                     onInteraction = landing::dismiss,
                     modifier = with(landing) { Modifier.tick() },
                     activityFilter = filter,
-                    hideBotSenders = hideBotSenders,
+                    onShowBots = if (hideBotSenders) ({ onHideBotSendersChanged(false) }) else null,
                     visibilitySpec = visibilitySpec,
                     listState = listState,
                     onTranslateMessage = onTranslateMessage,
                 )
+            }
+        }
+    }
+}
+
+private val ActivityFilter.label: Int
+    get() =
+        when (this) {
+            ActivityFilter.ALL -> R.string.activity_filter_all
+            ActivityFilter.MENTIONS -> R.string.activity_filter_mentions
+            ActivityFilter.KEYWORDS -> R.string.activity_filter_keywords
+            ActivityFilter.REACTIONS -> R.string.activity_filter_reactions
+        }
+
+@Composable
+private fun ActivityFilterMenu(
+    filter: ActivityFilter,
+    hideBots: Boolean,
+    onHideBotsChanged: (Boolean) -> Unit,
+) {
+    var expanded by remember(filter) { mutableStateOf(false) }
+    val hiddenDescription = stringResource(R.string.activity_bots_hidden)
+    Box {
+        PressIconButton(
+            onClick = { expanded = true },
+            modifier =
+                Modifier.testTag("activity_filter_menu").semantics {
+                    selected = hideBots
+                    if (hideBots) stateDescription = hiddenDescription
+                },
+        ) { face ->
+            BadgedBox(badge = { if (hideBots) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
+                Icon(Icons.Outlined.Tune, stringResource(R.string.search_filter), modifier = face)
+            }
+        }
+        EffectDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.widthIn(min = 192.dp, max = 320.dp).semantics { testTagsAsResourceId = true },
+        ) {
+            Text(
+                stringResource(R.string.activity_filter_scope, stringResource(filter.label)),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("activity_hide_bot_senders")
+                        .toggleable(hideBots, role = Role.Checkbox) {
+                            expanded = false
+                            onHideBotsChanged(it)
+                        }.padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = hideBots, onCheckedChange = null)
+                Text(stringResource(R.string.activity_hide_bot_senders), style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
@@ -346,10 +401,12 @@ internal fun ActivityFilterChips(
     onFilterSelected: (ActivityFilter) -> Unit,
 ) {
     var requested by remember { mutableStateOf<ActivityFilter?>(null) }
+    val selectedChip = remember { BringIntoViewRequester() }
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val check = remember(filter) { Animatable(if (filter == requested && scale?.scaleFactor != 0f) 0f else 1f) }
     LaunchedEffect(filter) {
         requested = null
+        selectedChip.bringIntoView()
         if (check.value < 1f) check.animateTo(1f, MotdMotion.microFadeIn)
     }
     Row(
@@ -362,13 +419,6 @@ internal fun ActivityFilterChips(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ActivityFilter.entries.forEach { option ->
-            val label =
-                when (option) {
-                    ActivityFilter.ALL -> R.string.activity_filter_all
-                    ActivityFilter.MENTIONS -> R.string.activity_filter_mentions
-                    ActivityFilter.KEYWORDS -> R.string.activity_filter_keywords
-                    ActivityFilter.REACTIONS -> R.string.activity_filter_reactions
-                }
             val selected = filter == option
             val icon =
                 when {
@@ -382,7 +432,7 @@ internal fun ActivityFilterChips(
                     if (!selected) requested = option
                     onFilterSelected(option)
                 },
-                label = { Text(stringResource(label)) },
+                label = { Text(stringResource(option.label)) },
                 leadingIcon =
                     if (icon == null) {
                         null
@@ -401,7 +451,10 @@ internal fun ActivityFilterChips(
                             )
                         }
                     },
-                modifier = Modifier.testTag("activity_filter_${option.name.lowercase()}"),
+                modifier =
+                    Modifier
+                        .testTag("activity_filter_${option.name.lowercase()}")
+                        .then(if (selected) Modifier.bringIntoViewRequester(selectedChip) else Modifier),
             )
         }
     }
@@ -437,7 +490,7 @@ internal fun GlobalFeedContent(
     onOpenMessage: (bufferId: Long, eventId: Long, serverTime: Long) -> Unit,
     modifier: Modifier = Modifier,
     activityFilter: ActivityFilter? = null,
-    hideBotSenders: Boolean = false,
+    onShowBots: (() -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
     visibilitySpec: MessageVisibilitySpec = MessageVisibilitySpec(),
@@ -460,20 +513,21 @@ internal fun GlobalFeedContent(
         // NotLoading, so the empty state never flashes over an arriving first page.
         rows.itemCount == 0 && refresh is LoadState.NotLoading -> {
             val title =
-                when (activityFilter) {
-                    null -> R.string.feed_empty_title
-                    ActivityFilter.ALL -> R.string.activity_empty
-                    ActivityFilter.MENTIONS -> if (hideBotSenders) R.string.activity_mentions_filtered_empty else R.string.activity_mentions_empty
-                    ActivityFilter.KEYWORDS -> R.string.activity_keywords_empty
-                    ActivityFilter.REACTIONS -> R.string.activity_reactions_empty
+                when {
+                    onShowBots != null -> R.string.activity_filtered_empty
+                    activityFilter == null -> R.string.feed_empty_title
+                    activityFilter == ActivityFilter.ALL -> R.string.activity_empty
+                    activityFilter == ActivityFilter.MENTIONS -> R.string.activity_mentions_empty
+                    activityFilter == ActivityFilter.KEYWORDS -> R.string.activity_keywords_empty
+                    else -> R.string.activity_reactions_empty
                 }
             val message =
-                when (activityFilter) {
-                    null -> R.string.feed_empty_message
-                    ActivityFilter.ALL -> R.string.activity_all_empty_message
-                    ActivityFilter.MENTIONS -> if (hideBotSenders) R.string.activity_mentions_filtered_message else R.string.activity_empty_message
-                    ActivityFilter.KEYWORDS -> R.string.activity_empty_message
-                    ActivityFilter.REACTIONS -> R.string.activity_reactions_empty_message
+                when {
+                    onShowBots != null -> R.string.activity_bots_hidden
+                    activityFilter == null -> R.string.feed_empty_message
+                    activityFilter == ActivityFilter.ALL -> R.string.activity_all_empty_message
+                    activityFilter == ActivityFilter.REACTIONS -> R.string.activity_reactions_empty_message
+                    else -> R.string.activity_empty_message
                 }
             EmptyState(
                 icon =
@@ -485,6 +539,8 @@ internal fun GlobalFeedContent(
                 title = stringResource(title),
                 message = stringResource(message),
                 modifier = modifier,
+                actionLabel = if (onShowBots != null) stringResource(R.string.activity_show_bots) else null,
+                onAction = onShowBots,
                 ghostRows = true,
             )
         }

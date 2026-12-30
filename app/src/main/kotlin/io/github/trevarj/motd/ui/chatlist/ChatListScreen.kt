@@ -194,6 +194,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
@@ -649,8 +650,8 @@ internal fun ChatListContent(
     }
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    // The per-row network tag is redundant once the list is scoped to one network.
-    val showNetworkChip = state.networks.size > 1 && state.selectedNetworkId == null
+    val selectedNetwork = state.selectedNetworkId?.let { id -> state.drawerRows.firstOrNull { it.networkId == id } }
+    val showNetworkChip = state.networks.size > 1 && (state.selectedNetworkId == null || state.drawerRows.any { it.parentId == state.selectedNetworkId })
     val selectedFolderId by folderSelection.collectAsStateWithLifecycle()
     val folderScope = remember(state, selectedFolderId) { ChatFolderScope(state, selectedFolderId) }
     val effectiveFolderId = folderScope.folderId
@@ -671,8 +672,9 @@ internal fun ChatListContent(
         }
     val folders = if (state.folderDisplayMode == FolderDisplayMode.INLINE) state.folders else emptyList()
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
+    val drawerOrder = if (rules.groupBy.byNetwork) remember(state.drawerRows) { drawerOrderIds(state.drawerRows) } else emptyList()
     val presentation =
-        remember(scopedRows, folders, state.friends, state.fools, selectedBufferId, state.foolAccounts, rules, locale, chatViews.saved.botOverrides) {
+        remember(scopedRows, folders, state.friends, state.fools, selectedBufferId, state.foolAccounts, rules, locale, chatViews.saved.botOverrides, drawerOrder) {
             presentChatFolders(
                 scopedRows,
                 folders,
@@ -683,6 +685,7 @@ internal fun ChatListContent(
                 rules,
                 locale,
                 chatViews.saved.botOverrides,
+                drawerOrder = drawerOrder,
             )
         }
     val displayedRows = presentation.rows
@@ -722,7 +725,7 @@ internal fun ChatListContent(
     val showTitleStatus = titleIssueCount > 0 || titleConnecting || titleSyncing != null
     val titleActivityVisibility = remember { MutableTransitionState(showTitleStatus) }
     val compactDefaultTitle = showTitleStatus || titleActivityVisibility.currentState || !titleActivityVisibility.isIdle
-    val networkName = state.selectedNetworkName
+    val networkName = selectedNetwork?.scopeName() ?: state.selectedNetworkName
     val networkUnavailable = state.selectedNetworkId != null && networkName == null
     var confirmRemoval by remember { mutableStateOf(false) }
     var swipeRemoval by remember { mutableStateOf<ChatListRow?>(null) }
@@ -1387,6 +1390,7 @@ internal fun ChatListContent(
                             ChatList(
                                 presentation = presentation,
                                 chatViews = chatViews,
+                                drawerRows = state.drawerRows,
                                 showViewEmpty = showViewEmpty,
                                 networkUnavailable = networkUnavailable,
                                 onChooseView = { showViews = true },
@@ -1543,6 +1547,7 @@ internal fun ChatListContent(
                         rules = previewRules,
                         locale = previewLocale,
                         botOverrides = chatViews.saved.botOverrides,
+                        drawerOrder = if (previewRules.groupBy.byNetwork) drawerOrderIds(state.drawerRows) else emptyList(),
                     ).navigationRows(foolsExpanded)
                 },
                 onSelectNetwork = { id ->
@@ -2241,6 +2246,7 @@ private fun queryPresence(
 private fun ChatList(
     presentation: FolderChatListPresentation,
     chatViews: ChatViewSession,
+    drawerRows: List<DrawerRow>,
     showViewEmpty: Boolean,
     networkUnavailable: Boolean,
     onChooseView: () -> Unit,
@@ -2874,9 +2880,9 @@ private fun ChatList(
                             )
                         }
                     }
-                    sections.forEachRegularGroup { type, rows ->
-                        if (type != null || sections.showRecentHeader) {
-                            item(key = type?.chatGroupKey ?: "recent-header") {
+                    sections.forEachRegularGroup { group, rows ->
+                        if (group != null || sections.showRecentHeader) {
+                            item(key = group?.key ?: "recent-header") {
                                 Box(
                                     modifier =
                                         Modifier.animateItem(
@@ -2885,14 +2891,11 @@ private fun ChatList(
                                             placementSpec = placementSpec,
                                         ),
                                 ) {
-                                    val label =
-                                        when (type) {
-                                            BufferType.QUERY -> R.string.dickord_dms
-                                            BufferType.CHANNEL -> R.string.dickord_portal_channels
-                                            BufferType.SERVER -> R.string.drawer_server_messages
-                                            null -> if (archiveMode || chatViews.activeRules.order == ChatViewOrder.RECENT) R.string.chatlist_recent else R.string.chatlist_views_chats
-                                        }
-                                    SectionHeader(stringResource(label))
+                                    if (group != null) {
+                                        SectionHeader(group.label(drawerRows))
+                                    } else {
+                                        SectionHeader(stringResource(if (archiveMode || chatViews.activeRules.order == ChatViewOrder.RECENT) R.string.chatlist_recent else R.string.chatlist_views_chats))
+                                    }
                                 }
                             }
                         }
@@ -2901,7 +2904,7 @@ private fun ChatList(
                                 row,
                                 queryPresence(presence, queryPresenceKeys[row.bufferId]),
                                 isFriend = false,
-                                multiNetwork,
+                                multiNetwork && group?.networkId == null,
                                 onOpenBuffer,
                                 archiveMode,
                                 swipeAction = swipeAction,
@@ -4201,6 +4204,20 @@ internal fun chatRemovalCopy(type: BufferType): ChatRemovalCopy =
     }
 
 @Composable
+private fun RegularChatGroup.label(drawerRows: List<DrawerRow>): String {
+    val typeLabel =
+        when (type) {
+            BufferType.QUERY -> stringResource(R.string.dickord_dms)
+            BufferType.CHANNEL -> stringResource(R.string.dickord_portal_channels)
+            BufferType.SERVER -> stringResource(R.string.drawer_server_messages)
+            null -> null
+        }
+    if (networkId == null) return checkNotNull(typeLabel)
+    val network = drawerRows.firstOrNull { it.networkId == networkId }?.scopeName() ?: rows.first().networkName
+    return if (typeLabel == null) network else stringResource(R.string.chatlist_views_scope_pair, network, typeLabel)
+}
+
+@Composable
 private fun SectionHeader(text: String) {
     Text(
         text = text.uppercase(),
@@ -4212,6 +4229,7 @@ private fun SectionHeader(text: String) {
             Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
+                .semantics { heading() }
                 .padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
     )
 }

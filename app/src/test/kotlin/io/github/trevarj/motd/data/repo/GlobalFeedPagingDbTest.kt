@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.data.repo
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
@@ -17,14 +18,18 @@ import io.github.trevarj.motd.data.db.NetworkIdentityEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ReactionEntity
 import io.github.trevarj.motd.data.db.SearchHit
+import io.github.trevarj.motd.data.db.UserEntity
 import io.github.trevarj.motd.data.db.buffer
 import io.github.trevarj.motd.data.db.inMemoryDb
 import io.github.trevarj.motd.data.db.message
 import io.github.trevarj.motd.data.db.network
+import io.github.trevarj.motd.data.prefs.ActivityPageKey
+import io.github.trevarj.motd.data.prefs.ActivityPrefs
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.KeywordMatch
+import io.github.trevarj.motd.data.prefs.settingsDataStore
 import io.github.trevarj.motd.data.visibility.ActivityFilter
 import io.github.trevarj.motd.data.visibility.GlobalFeedKey
 import io.github.trevarj.motd.data.visibility.GlobalFeedKind
@@ -32,7 +37,6 @@ import io.github.trevarj.motd.data.visibility.GlobalFeedSeek
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.data.visibility.globalFeedPagingQuery
 import io.github.trevarj.motd.ui.feed.ActivityPage
-import io.github.trevarj.motd.ui.feed.ActivityPageKey
 import io.github.trevarj.motd.ui.feed.ActivityViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -688,7 +692,7 @@ class GlobalFeedPagingDbTest {
         }
 
     @Test
-    fun mentionsFilterBotSendersBeforeBothKeysetLimitsAcrossRooms() =
+    fun activityFiltersBotSendersAndReactorsBeforeBothKeysetLimitsAcrossRooms() =
         runTest {
             val archived = db.bufferDao().insert(buffer(networkA, "#archived").copy(archived = true))
             val muted = db.bufferDao().insert(buffer(networkB, "#muted").copy(muted = true))
@@ -716,24 +720,36 @@ class GlobalFeedPagingDbTest {
 
             val mentions = GlobalFeedPagingSource(db, MessageVisibilitySpec(), ActivityFilter.MENTIONS)
             assertEquals(ids.reversed(), mentions.refresh(key = null, loadSize = 10).data.map { it.message.id })
-            for (filter in listOf(null, ActivityFilter.ALL, ActivityFilter.KEYWORDS)) {
-                val page = GlobalFeedPagingSource(db, MessageVisibilitySpec(), filter, hideBotSenders = true).refresh(key = null, loadSize = 2)
-                assertEquals(listOf("flag overlap", "service overlap"), page.data.map { it.message.text })
-            }
+            val feed = GlobalFeedPagingSource(db, MessageVisibilitySpec(), hideBotSenders = true)
+            assertEquals(listOf("flag overlap", "service overlap"), feed.refresh(key = null, loadSize = 2).data.map { it.message.text })
+            val keywords = GlobalFeedPagingSource(db, MessageVisibilitySpec(), ActivityFilter.KEYWORDS, hideBotSenders = true)
+            assertEquals(listOf("overlap"), keywords.refresh(key = null, loadSize = 2).data.map { it.message.text })
 
             val parent = message(bufferA, "mine", "me", 800, "parent", isSelf = true, msgid = "parent").copy(isBot = true)
             val parentId = db.messageDao().insertAll(listOf(parent)).single()
-            db.reactionDao().upsert(activityReaction(parentId, at = 900, actor = "BotServ"))
-            val reactions = GlobalFeedPagingSource(db, MessageVisibilitySpec(), ActivityFilter.REACTIONS, hideBotSenders = true)
-            assertEquals(
-                "BotServ",
-                reactions
-                    .refresh(key = null, loadSize = 1)
-                    .data
-                    .single()
-                    .activityReaction
-                    ?.sender,
-            )
+            val dao = db.reactionDao()
+            dao.upsert(activityReaction(parentId, at = 810, actor = "unknown").copy(sender = "BotServ"))
+            dao.upsert(activityReaction(parentId, at = 820, actor = "peer"))
+            dao.upsert(activityReaction(parentId, at = 820, actor = "bOtSeRv").copy(sender = "now-human"))
+            dao.upsert(activityReaction(parentId, at = 900, actor = "worker").copy(activityIsBot = true))
+            // A later occupant of this nick has no bearing on the original unknown reactor.
+            db.userDao().upsert(UserEntity(networkA, "unknown", isBot = true))
+            val unfiltered = GlobalFeedPagingSource(db, MessageVisibilitySpec(), ActivityFilter.REACTIONS)
+            assertEquals(listOf("worker", "bOtSeRv", "peer", "unknown"), unfiltered.refresh(null, 4).data.map { it.activityReaction?.sender })
+            for (tab in listOf(ActivityFilter.ALL, ActivityFilter.REACTIONS)) {
+                val filtered = GlobalFeedPagingSource(db, MessageVisibilitySpec(), tab, hideBotSenders = true)
+                val page = filtered.refresh(key = null, loadSize = 1)
+                val firstReaction = page.data.single().activityReaction
+                assertEquals("peer", firstReaction?.sender)
+                val next = filtered.append(checkNotNull(page.nextKey), loadSize = 1)
+                val nextReaction = next.data.single().activityReaction
+                assertEquals("unknown", nextReaction?.sender)
+                val anchor = checkNotNull(next.nextKey)
+                val previous = filtered.prepend(anchor, loadSize = 2)
+                assertEquals(page.data, previous.data)
+                val messages = filtered.append(anchor, loadSize = 2)
+                assertEquals(if (tab == ActivityFilter.ALL) first.data else emptyList(), messages.data)
+            }
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -746,11 +762,16 @@ class GlobalFeedPagingDbTest {
                     message(bufferB, "bot", "worker", 200, "bot", hasMention = true).copy(isBot = true),
                 ),
             )
-            val settings = DataStoreSettingsRepository(ApplicationProvider.getApplicationContext<Context>())
-            val original = settings.settings.first().mentionsHideBotSenders
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val settings = DataStoreSettingsRepository(context)
+            val original = context.settingsDataStore.data.first()
+            context.settingsDataStore.edit { it.clear() }
             settings.setMentionsHideBotSenders(true)
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-            val vm = ActivityViewModel(settings, NetworkRepositoryImpl(db.networkDao()), GlobalFeedRepositoryImpl(db))
+
+            fun openActivity() = ActivityViewModel(settings, NetworkRepositoryImpl(db.networkDao()), GlobalFeedRepositoryImpl(db), ActivityPrefs(context, backgroundScope))
+
+            val vm = openActivity()
 
             suspend fun ActivityPage.firstRows(): List<String> {
                 val presented = CompletableDeferred<Unit>()
@@ -767,12 +788,15 @@ class GlobalFeedPagingDbTest {
             }
 
             try {
+                val initial = vm.page.filterNotNull().first()
+                assertEquals(ActivityPageKey(ActivityFilter.ALL), initial.key)
+                assertEquals(listOf("bot", "person"), initial.firstRows())
                 vm.selectFilter(ActivityFilter.MENTIONS)
-                val filtered = vm.page.filterNotNull().first()
+                val filtered = vm.page.filterNotNull().first { it.key.filter == ActivityFilter.MENTIONS }
                 assertEquals(ActivityPageKey(ActivityFilter.MENTIONS, hideBotSenders = true), filtered.key)
                 assertEquals(listOf("person"), filtered.firstRows())
                 filtered.reportViewportAtNewest(false)
-                vm.setHideBotSenders(false)
+                vm.setHideBotSenders(ActivityFilter.MENTIONS, false)
                 val unfiltered = vm.page.filterNotNull().first { it !== filtered }
                 assertEquals(ActivityPageKey(ActivityFilter.MENTIONS), unfiltered.key)
                 assertEquals(listOf("bot", "person"), unfiltered.firstRows())
@@ -785,16 +809,39 @@ class GlobalFeedPagingDbTest {
                     runCurrent()
                     assertSame(page, vm.page.value)
                     assertFalse(page.key.hideBotSenders)
+                    vm.setHideBotSenders(filter, true)
+                    vm.page.filterNotNull().first { it.key == ActivityPageKey(filter, true) }
                 }
+                vm.setHideBotSenders(ActivityFilter.REACTIONS, false)
+                vm.page.filterNotNull().first { it.key == ActivityPageKey(ActivityFilter.REACTIONS) }
                 vm.selectFilter(ActivityFilter.MENTIONS)
                 val restored = vm.page.filterNotNull().first { it.key.filter == ActivityFilter.MENTIONS }
                 assertTrue(restored.key.hideBotSenders)
                 assertEquals(listOf("person"), restored.firstRows())
+                vm.selectFilter(ActivityFilter.KEYWORDS)
+                vm.viewModelScope.coroutineContext.job
+                    .cancelAndJoin()
+                ActivityPrefs(context, backgroundScope).page.first { it.filter == ActivityFilter.KEYWORDS }
+                val reopened = openActivity()
+                try {
+                    val reopenedTab = reopened.page.filterNotNull().first()
+                    assertEquals(ActivityPageKey(ActivityFilter.KEYWORDS, true), reopenedTab.key)
+                    reopened.selectFilter(ActivityFilter.REACTIONS)
+                    val reactions = reopened.page.filterNotNull().first { it.key.filter == ActivityFilter.REACTIONS }
+                    assertFalse(reactions.key.hideBotSenders)
+                    reopened.selectFilter(ActivityFilter.ALL)
+                    val all = reopened.page.filterNotNull().first { it.key.filter == ActivityFilter.ALL }
+                    assertTrue(all.key.hideBotSenders)
+                    assertEquals(listOf("person"), all.firstRows())
+                } finally {
+                    reopened.viewModelScope.coroutineContext.job
+                        .cancelAndJoin()
+                }
             } finally {
                 vm.viewModelScope.coroutineContext.job
                     .cancelAndJoin()
                 Dispatchers.resetMain()
-                settings.setMentionsHideBotSenders(original)
+                context.settingsDataStore.updateData { original.toMutablePreferences() }
             }
         }
 

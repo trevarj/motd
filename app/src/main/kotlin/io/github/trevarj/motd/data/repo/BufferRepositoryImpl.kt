@@ -50,13 +50,12 @@ class BufferRepositoryImpl
     ) : BufferRepository {
         override fun observeChatList(): Flow<List<ChatListRow>> =
             settings.settings
-                .map { it.chatListMessagesOnly }
+                .map { it.chatListMessagesOnly to MessageVisibilitySpec.from(it) }
                 .distinctUntilChanged()
-                .flatMapLatest { messagesOnly ->
-                    combine(
-                        bufferDao.observeChatList(messagesOnly = messagesOnly),
-                        settings.settings.map(MessageVisibilitySpec::from).distinctUntilChanged(),
-                    ) { rows, spec -> visibilityReader.resolveChatList(rows, spec, messagesOnly) }
+                .flatMapLatest { (messagesOnly, spec) ->
+                    bufferDao
+                        .observeChatList(messagesOnly = messagesOnly, showModeChanges = spec.showModeChanges)
+                        .map { rows -> visibilityReader.resolveChatList(rows, spec, messagesOnly) }
                 }.combine(bufferDao.observeDraftRoomIds().distinctUntilChanged().map { it.toSet() }) { rows, drafts ->
                     if (drafts.isEmpty()) return@combine rows
                     var enriched: MutableList<ChatListRow>? = null
@@ -203,6 +202,11 @@ class BufferRepositoryImpl
             kind: MessageKind,
             globalKinds: Set<MessageKind>,
         ): Boolean = bufferDao.togglePresenceCustomKind(id, kind, globalKinds) == 1
+
+        override suspend fun setShowModeChangesOverride(
+            id: Long,
+            show: Boolean?,
+        ): Boolean = bufferDao.setShowModeChangesOverride(id, show) == 1
 
         override suspend fun setHistorySyncModeOverride(
             id: Long,

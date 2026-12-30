@@ -1530,11 +1530,13 @@
     <string name="activity_filter_mentions">Упоминания</string>
     <string name="activity_filter_keywords">Ключевые слова</string>
     <string name="activity_filter_reactions">Реакции</string>
-    <string name="activity_hide_bot_senders">Скрыть упоминания от ботов</string>
+    <string name="activity_filter_scope">Только эта вкладка: %1$s</string>
+    <string name="activity_hide_bot_senders">Скрыть ботов</string>
+    <string name="activity_show_bots">Показать ботов</string>
     <string name="activity_empty">Событий пока нет</string>
     <string name="activity_mentions_empty">Упоминаний пока нет</string>
-    <string name="activity_mentions_filtered_empty">Нет упоминаний, соответствующих фильтру</string>
-    <string name="activity_mentions_filtered_message">Отключите параметр «Скрыть упоминания от ботов», чтобы видеть и упоминания от ботов.</string>
+    <string name="activity_filtered_empty">Нет подходящих событий</string>
+    <string name="activity_bots_hidden">На этой вкладке боты скрыты.</string>
     <string name="activity_keywords_empty">Совпадений по ключевым словам пока нет</string>
     <string name="activity_empty_message">Здесь появляются упоминания, ответы и совпадения по ключевым словам.</string>
     <string name="activity_all_empty_message">Здесь появляются упоминания, ответы, совпадения по ключевым словам и реакции на ваши сообщения.</string>
@@ -2679,7 +2681,6 @@
     </plurals>
     <string name="drawer_open">Открыть меню навигации</string>
     <string name="drawer_networks">Сети</string>
-    <string name="drawer_clear_filter">Показать все чаты</string>
     <string name="drawer_add_network">Добавить сеть</string>
     <string name="drawer_feed">Общая лента</string>
     <string name="drawer_go_offline">Перейти в офлайн</string>
@@ -2773,7 +2774,11 @@
     <string name="chatlist_views_neither">Без приоритета и закрепления</string>
     <string name="chatlist_views_in_folder">В папке</string>
     <string name="chatlist_views_latest">Последнее сообщение</string>
-    <string name="chatlist_views_group">Группировать по типу чата</string>
+    <string name="chatlist_views_group">Группировать по</string>
+    <string name="chatlist_views_group_none">Без группировки</string>
+    <string name="chatlist_views_group_type">Тип чата</string>
+    <string name="chatlist_views_group_network_type">Сеть → Тип чата</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Сохранить и применить</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d подходящий чат</item>

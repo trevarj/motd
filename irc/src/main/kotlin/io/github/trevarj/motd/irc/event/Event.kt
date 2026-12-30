@@ -105,6 +105,7 @@ sealed interface IrcEvent {
         val typing: String?, // "active" | "paused" | "done"
         val reactEmoji: String?, // +draft/react
         val reactTargetMsgid: String?, // +draft/reply on a react carries the reacted-to msgid
+        val isBot: Boolean = false, // IRCv3 server tag, not a client-supplied +bot
     ) : IrcEvent
 
     data class MessageRedacted(

@@ -95,6 +95,8 @@ class ChatSettingsViewModel
 
         fun toggleCustomPresenceKind(value: io.github.trevarj.motd.data.db.MessageKind) = launch { settingsRepository.toggleCustomPresenceKind(value) }
 
+        internal fun setShowModeChanges(value: Boolean) = launch { settingsRepository.setShowModeChanges(value) }
+
         fun setChatListSwipeAction(value: ChatListSwipeAction) = launch { settingsRepository.setChatListSwipeAction(value) }
 
         fun setMentionsEnabled(enabled: Boolean) = launch { settingsRepository.setMentionsEnabled(enabled) }

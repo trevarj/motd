@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.chatlist
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
+import io.github.trevarj.motd.data.prefs.ChatViewGrouping
 import io.github.trevarj.motd.data.prefs.ChatViewRules
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.matchesConfiguredNick
@@ -24,34 +25,48 @@ data class ChatListSections(
     val regular: List<ChatListRow>,
     val fools: List<ChatListRow>,
     val anchored: List<ChatListRow> = emptyList(),
-    val groupByType: Boolean = false,
+    val groupBy: ChatViewGrouping = ChatViewGrouping.NONE,
 ) {
+    internal val regularGroups = splitRegularGroups(regular, groupBy)
+
     val showRecentHeader: Boolean
-        get() = !groupByType && regular.isNotEmpty() && (anchored.isNotEmpty() || pinned.isNotEmpty() || friends.isNotEmpty())
+        get() = regularGroups.isEmpty() && regular.isNotEmpty() && (anchored.isNotEmpty() || pinned.isNotEmpty() || friends.isNotEmpty())
 
-    private val typeGroups: List<List<ChatListRow>> =
-        if (groupByType) {
-            buildList {
-                var start = 0
-                while (start < regular.size) {
-                    val type = regular[start].type
-                    var end = start + 1
-                    while (end < regular.size && regular[end].type == type) end++
-                    add(regular.subList(start, end))
-                    start = end
-                }
-            }
-        } else {
-            emptyList()
-        }
-
-    internal inline fun forEachRegularGroup(emit: (BufferType?, List<ChatListRow>) -> Unit) {
-        if (!groupByType) return emit(null, regular)
-        for (rows in typeGroups) emit(rows.first().type, rows)
+    internal inline fun forEachRegularGroup(emit: (RegularChatGroup?, List<ChatListRow>) -> Unit) {
+        if (regularGroups.isEmpty()) return emit(null, regular)
+        for (group in regularGroups) emit(group, group.rows)
     }
 }
 
-internal val BufferType.chatGroupKey: String get() = "chat-type-$name"
+internal class RegularChatGroup(
+    val networkId: Long?,
+    val type: BufferType?,
+    val rows: List<ChatListRow>,
+) {
+    val key = "chat-group-$networkId-$type"
+}
+
+/** Suppress dimensions that cannot distinguish any of the visible regular rows. */
+private fun splitRegularGroups(
+    rows: List<ChatListRow>,
+    groupBy: ChatViewGrouping,
+): List<RegularChatGroup> {
+    if (rows.size < 2 || groupBy == ChatViewGrouping.NONE) return emptyList()
+    val first = rows.first()
+    val byNetwork = groupBy.byNetwork && first.networkId != rows.last().networkId
+    val byType = groupBy.byType && rows.any { it.type != first.type }
+    if (!byNetwork && !byType) return emptyList()
+    return buildList {
+        var start = 0
+        while (start < rows.size) {
+            val row = rows[start]
+            var end = start + 1
+            while (end < rows.size && (!byNetwork || rows[end].networkId == row.networkId) && (!byType || rows[end].type == row.type)) end++
+            add(RegularChatGroup(if (byNetwork) row.networkId else null, if (byType) row.type else null, rows.subList(start, end)))
+            start = end
+        }
+    }
+}
 
 /** Splits the already-scoped projection before badges, drawer rollups, or sectioning run. */
 internal fun partitionArchivedRows(rows: List<ChatListRow>): Pair<List<ChatListRow>, List<ChatListRow>> = rows.filterNot(ChatListRow::archived) to rows.filter(ChatListRow::archived)
@@ -396,6 +411,7 @@ fun sectionChatList(
     foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
     ordering: ChatViewRules = BuiltInChatView.ALL.rules,
     locale: Locale = Locale.getDefault(),
+    drawerOrder: List<Long> = emptyList(),
 ): ChatListSections {
     val anchored = ArrayList<ChatListRow>()
     val pinnedRows = ArrayList<ChatListRow>()
@@ -424,10 +440,10 @@ fun sectionChatList(
     return ChatListSections(
         anchored = anchored.sortedWith(compareBy<ChatListRow> { it.anchorOrder }.thenBy { it.bufferId }),
         pinned = pinnedRows,
-        friends = ordering.orderRows(friendRows, locale),
-        regular = ordering.orderRows(regular, locale),
-        fools = ordering.orderRows(foolRows, locale),
-        groupByType = ordering.groupByType,
+        friends = ordering.order.orderRows(friendRows, locale),
+        regular = ordering.order.orderRows(regular, locale, ordering.groupBy, drawerOrder),
+        fools = ordering.order.orderRows(foolRows, locale),
+        groupBy = ordering.groupBy,
     )
 }
 
@@ -476,8 +492,8 @@ internal fun unreadActivityBeforeDisplayIndex(
         consumeHeader()
         consumeRows(sections.friends)
     }
-    sections.forEachRegularGroup { type, rows ->
-        if (type != null || sections.showRecentHeader) consumeHeader()
+    sections.forEachRegularGroup { group, rows ->
+        if (group != null || sections.showRecentHeader) consumeHeader()
         consumeRows(rows)
     }
     if (sections.fools.isNotEmpty()) {
@@ -531,8 +547,7 @@ internal fun chatListTopItemKey(
         }
 
         sections.regular.isNotEmpty() -> {
-            val first = sections.regular.first()
-            if (sections.groupByType) first.type.chatGroupKey else first.bufferId
+            sections.regularGroups.firstOrNull()?.key ?: sections.regular.first().bufferId
         }
 
         sections.fools.isNotEmpty() -> {

@@ -1433,11 +1433,13 @@
     <string name="activity_filter_mentions">提及</string>
     <string name="activity_filter_keywords">关键词</string>
     <string name="activity_filter_reactions">回应</string>
-    <string name="activity_hide_bot_senders">隐藏来自机器人的提及</string>
+    <string name="activity_filter_scope">仅限此标签页：%1$s</string>
+    <string name="activity_hide_bot_senders">隐藏机器人</string>
+    <string name="activity_show_bots">显示机器人</string>
     <string name="activity_empty">暂无动态</string>
     <string name="activity_mentions_empty">暂无提及</string>
-    <string name="activity_mentions_filtered_empty">没有符合条件的提及</string>
-    <string name="activity_mentions_filtered_message">关闭“隐藏来自机器人的提及”，即可显示机器人发出的提及。</string>
+    <string name="activity_filtered_empty">没有匹配的动态</string>
+    <string name="activity_bots_hidden">此标签页已隐藏机器人。</string>
     <string name="activity_keywords_empty">暂无关键词匹配</string>
     <string name="activity_empty_message">提及、回复和匹配关键词的消息会显示在这里。</string>
     <string name="activity_all_empty_message">这里会显示提及你的消息、回复、匹配关键词的消息，以及对你消息的表情回应。</string>
@@ -2540,7 +2542,6 @@
     </plurals>
     <string name="drawer_open">打开侧边导航栏</string>
     <string name="drawer_networks">网络</string>
-    <string name="drawer_clear_filter">显示所有聊天</string>
     <string name="drawer_add_network">添加网络</string>
     <string name="drawer_feed">全局消息流</string>
     <string name="drawer_go_offline">转为离线</string>
@@ -2631,7 +2632,11 @@
     <string name="chatlist_views_neither">均不是</string>
     <string name="chatlist_views_in_folder">在文件夹中</string>
     <string name="chatlist_views_latest">按最新消息排序</string>
-    <string name="chatlist_views_group">按聊天类型分组</string>
+    <string name="chatlist_views_group">分组依据</string>
+    <string name="chatlist_views_group_none">无</string>
+    <string name="chatlist_views_group_type">聊天类型</string>
+    <string name="chatlist_views_group_network_type">网络 → 聊天类型</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">保存并应用</string>
     <plurals name="chatlist_views_matches">
         <item quantity="other">%1$d 个聊天符合条件</item>

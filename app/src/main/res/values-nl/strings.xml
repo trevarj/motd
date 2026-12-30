@@ -1463,13 +1463,15 @@
     <string name="activity_title">Activiteit</string>
     <string name="activity_filter_all">Alles</string>
     <string name="activity_filter_mentions">Vermeldingen</string>
-    <string name="activity_hide_bot_senders">Vermeldingen van bots verbergen</string>
+    <string name="activity_filter_scope">Alleen dit tabblad: %1$s</string>
+    <string name="activity_hide_bot_senders">Bots verbergen</string>
+    <string name="activity_show_bots">Bots tonen</string>
     <string name="activity_filter_keywords">Trefwoorden</string>
     <string name="activity_filter_reactions">Reacties</string>
     <string name="activity_empty">Nog geen activiteit</string>
     <string name="activity_mentions_empty">Nog geen vermeldingen</string>
-    <string name="activity_mentions_filtered_empty">Geen overeenkomende vermeldingen</string>
-    <string name="activity_mentions_filtered_message">Schakel ‘Vermeldingen van bots verbergen’ uit om ook vermeldingen van bots te zien.</string>
+    <string name="activity_filtered_empty">Geen overeenkomende activiteit</string>
+    <string name="activity_bots_hidden">Bots zijn verborgen op dit tabblad.</string>
     <string name="activity_keywords_empty">Nog geen overeenkomsten met trefwoorden</string>
     <string name="activity_empty_message">Vermeldingen, antwoorden en berichten met je trefwoorden verschijnen hier.</string>
     <string name="activity_all_empty_message">Vermeldingen, antwoorden, berichten met je trefwoorden en reacties op je berichten verschijnen hier.</string>
@@ -2586,7 +2588,6 @@
     </plurals>
     <string name="drawer_open">Navigatiemenu openen</string>
     <string name="drawer_networks">Netwerken</string>
-    <string name="drawer_clear_filter">Alle chats tonen</string>
     <string name="drawer_add_network">Netwerk toevoegen</string>
     <string name="drawer_feed">Algemene feed</string>
     <string name="drawer_go_offline">Offline gaan</string>
@@ -2678,7 +2679,11 @@
     <string name="chatlist_views_neither">Geen van beide</string>
     <string name="chatlist_views_in_folder">In een map</string>
     <string name="chatlist_views_latest">Laatste bericht</string>
-    <string name="chatlist_views_group">Groeperen op chattype</string>
+    <string name="chatlist_views_group">Groeperen op</string>
+    <string name="chatlist_views_group_none">Geen</string>
+    <string name="chatlist_views_group_type">Chattype</string>
+    <string name="chatlist_views_group_network_type">Netwerk → Chattype</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Opslaan en toepassen</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d overeenkomende chat</item>

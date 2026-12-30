@@ -664,6 +664,7 @@ interface BufferDao {
     fun observeChatList(
         roomId: Long? = null,
         messagesOnly: Boolean = false,
+        showModeChanges: Boolean = true,
     ): Flow<List<ChatListRow>>
 
     /** One-shot [observeChatList] for a chat open, with no observer to register. Blocking; call it on IO. */
@@ -671,6 +672,7 @@ interface BufferDao {
     fun chatListNow(
         roomId: Long? = null,
         messagesOnly: Boolean = false,
+        showModeChanges: Boolean = true,
     ): List<ChatListRow>
 
     // The draft writer runs on edits, including replies with no text. Keep its invalidations
@@ -1088,6 +1090,16 @@ interface BufferDao {
     suspend fun setTwoLineMessageBordersOverride(
         requestedId: RoomId,
         enabled: Boolean?,
+    ): Int
+
+    @Query(
+        """UPDATE buffers SET showModeChangesOverride = :show
+           WHERE id = (SELECT COALESCE(redirectToRoomId, id) FROM buffers WHERE id = :requestedId)
+             AND type = 'CHANNEL'""",
+    )
+    suspend fun setShowModeChangesOverride(
+        requestedId: RoomId,
+        show: Boolean?,
     ): Int
 
     /** Write via a stale redirect shell to its current canonical conversation. */
@@ -2851,7 +2863,7 @@ interface ReactionDao {
                 original
             } else {
                 // Only these two storage keys are backed by the same wire addition.
-                val activity = if (original.id < duplicate.id) original else duplicate
+                val activity = if (original.id < duplicate.id) original.latestOccurrence(duplicate) else duplicate.latestOccurrence(original)
                 val account = if (original.actorKey.startsWith("account:")) original else duplicate
                 deleteById(if (activity.id == original.id) duplicate.id else original.id)
                 account.withTargetAndActivity(activity.id, original.targetEventId ?: duplicate.targetEventId, activity)
@@ -2946,7 +2958,7 @@ private fun ReactionEntity.latestOccurrence(
     val firstId = activityEventMsgid
     val nextId = other.activityEventMsgid
     if (firstId != null && nextId != null) {
-        if (firstId == nextId) return this
+        if (firstId == nextId) return if (other.activityIsBot && !activityIsBot) copy(activityIsBot = true) else this
         if (arrivingLive && !other.activityHasWireTime) return other
     }
     val before = activityAt ?: return this
@@ -2968,6 +2980,7 @@ private fun ReactionEntity.withTargetAndActivity(
         activityHasWireTime = source?.activityHasWireTime == true,
         activityEventMsgid = source?.activityEventMsgid,
         activityAccount = source?.activityAccount,
+        activityIsBot = source?.activityIsBot == true,
     )
 
 @Dao
@@ -4020,6 +4033,11 @@ interface AppStateDao {
     suspend fun delete(key: String)
 }
 
+// Presentation-only exclusions must not change lm, the activity clock used for advertised unread.
+private const val NEEDS_PREVIEW_FALLBACK =
+    """((:messagesOnly AND lm.kind NOT IN ('PRIVMSG', 'NOTICE', 'ACTION'))
+        OR (lm.kind = 'MODE' AND NOT COALESCE(b.showModeChangesOverride, :showModeChanges)))"""
+
 // Wrapped to start with SELECT: Android routes only SELECT statements to reader connections, and a
 // leading WITH would run every chat-list read on the writer's connection.
 internal const val CHAT_LIST_SQL =
@@ -4058,12 +4076,9 @@ internal const val CHAT_LIST_SQL =
         outgoing.id AS send_eventId,
         outgoing.serverTime AS send_serverTime,
         outgoing.composerDelivery AS send_delivery,
-        CASE WHEN NOT :messagesOnly OR lm.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
-             THEN lm.text ELSE preview.text END AS lastMessageText,
-        CASE WHEN NOT :messagesOnly OR lm.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
-             THEN lm.sender ELSE preview.sender END AS lastMessageSender,
-        CASE WHEN NOT :messagesOnly OR lm.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
-             THEN lm.serverTime ELSE preview.serverTime END AS previewTime,
+        CASE WHEN $NEEDS_PREVIEW_FALLBACK THEN preview.text ELSE lm.text END AS lastMessageText,
+        CASE WHEN $NEEDS_PREVIEW_FALLBACK THEN preview.sender ELSE lm.sender END AS lastMessageSender,
+        CASE WHEN $NEEDS_PREVIEW_FALLBACK THEN preview.serverTime ELSE lm.serverTime END AS previewTime,
         lm.serverTime AS lastMessageTime,
         (SELECT COUNT(*) FROM (SELECT 1 FROM messages m WHERE m.bufferId = b.id
             AND (
@@ -4162,6 +4177,14 @@ internal const val CHAT_LIST_SQL =
         WHEN :messagesOnly AND lm.kind NOT IN ('PRIVMSG', 'NOTICE', 'ACTION') THEN (
             SELECT m.id FROM messages m
             WHERE m.bufferId = b.id AND m.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
+              AND $MESSAGE_NOT_BLOCKED
+            ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC
+            LIMIT 1
+        )
+        WHEN lm.kind = 'MODE' AND NOT COALESCE(b.showModeChangesOverride, :showModeChanges) THEN (
+            SELECT m.id FROM messages m
+            WHERE m.bufferId = b.id
+              AND m.kind NOT IN ('JOIN', 'PART', 'QUIT', 'AWAY', 'BACK', 'NETSPLIT', 'NETJOIN', 'MODE')
               AND $MESSAGE_NOT_BLOCKED
             ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC
             LIMIT 1

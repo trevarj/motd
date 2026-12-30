@@ -342,7 +342,10 @@ class MessageVisibilityReader
         ): ChatListRow? =
             // A plain read: a Flow would register an observer, and both that and the Flow query's
             // transaction can need the writer, which a history sync holds for seconds.
-            resolveChatList(withContext(Dispatchers.IO) { db.bufferDao().chatListNow(roomId) }, spec).singleOrNull()
+            resolveChatList(
+                withContext(Dispatchers.IO) { db.bufferDao().chatListNow(roomId, showModeChanges = spec.showModeChanges) },
+                spec,
+            ).singleOrNull()
 
         /** Replace filtered chat-list state, then re-sort with the same keys as the Room projection. */
         suspend fun resolveChatList(
@@ -399,21 +402,21 @@ class MessageVisibilityReader
             val visibility = MessageVisibilitySql(spec, identityRules, networkIdExpr = "b.networkId")
             val newestOrder = "ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC LIMIT 1"
 
-            fun previewColumn(column: String): String =
+            // Keep the activity clock independent of presentation. Seek a replacement only when
+            // the newest activity is excluded from this room's preview, as in CHAT_LIST_SQL.
+            val needsPreview =
                 if (messagesOnly) {
-                    "CASE WHEN activity.kind IN ($CONVERSATION_KIND_SQL) THEN activity.$column ELSE preview.$column END"
+                    "activity.kind NOT IN ($CONVERSATION_KIND_SQL)"
                 } else {
-                    "activity.$column"
+                    "activity.kind = 'MODE' AND COALESCE(b.showModeChangesOverride, ${if (spec.showModeChanges) 1 else 0}) = 0"
                 }
 
+            fun previewColumn(column: String): String = "CASE WHEN $needsPreview THEN preview.$column ELSE activity.$column END"
+
             val previewJoin =
-                if (messagesOnly) {
-                    " LEFT JOIN messages preview ON preview.id = CASE WHEN activity.kind NOT IN ($CONVERSATION_KIND_SQL) THEN (" +
-                        "SELECT m.id FROM messages m WHERE m.bufferId = b.id AND ${visibility.preview(messagesOnly = true)} " +
-                        "$newestOrder) END"
-                } else {
-                    ""
-                }
+                " LEFT JOIN messages preview ON preview.id = CASE WHEN $needsPreview THEN (" +
+                    "SELECT m.id FROM messages m WHERE m.bufferId = b.id AND ${visibility.preview(messagesOnly, excludeMode = true)} " +
+                    "$newestOrder) END"
             // Android routes only statements that start with SELECT to reader connections; a leading WITH
             // would run on the writer's connection and wait out every history write.
             return SimpleSQLiteQuery(

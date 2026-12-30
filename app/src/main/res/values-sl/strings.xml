@@ -1529,11 +1529,13 @@
     <string name="activity_filter_mentions">Omembe</string>
     <string name="activity_filter_keywords">Ključne besede</string>
     <string name="activity_filter_reactions">Odzivi</string>
+    <string name="activity_filter_scope">Samo ta zavihek: %1$s</string>
     <string name="activity_hide_bot_senders">Skrij bote</string>
+    <string name="activity_show_bots">Prikaži bote</string>
     <string name="activity_empty">Za zdaj ni dejavnosti</string>
     <string name="activity_mentions_empty">Za zdaj ni omemb</string>
-    <string name="activity_mentions_filtered_empty">Nobena omemba ne ustreza filtru</string>
-    <string name="activity_mentions_filtered_message">Izklopi možnost »Skrij bote«, da se prikažejo tudi omembe botov.</string>
+    <string name="activity_filtered_empty">Ni ustreznih dejavnosti</string>
+    <string name="activity_bots_hidden">Boti so na tem zavihku skriti.</string>
     <string name="activity_keywords_empty">Za zdaj ni zadetkov za ključne besede</string>
     <string name="activity_empty_message">Tukaj se prikažejo omembe, odgovori in zadetki za ključne besede.</string>
     <string name="activity_all_empty_message">Tukaj se prikažejo omembe, odgovori, zadetki za ključne besede in odzivi na vaša sporočila.</string>
@@ -2678,7 +2680,6 @@
     </plurals>
     <string name="drawer_open">Odpri navigacijsko ploščo</string>
     <string name="drawer_networks">Omrežja</string>
-    <string name="drawer_clear_filter">Prikaži vse pogovore</string>
     <string name="drawer_add_network">Dodaj omrežje</string>
     <string name="drawer_feed">Skupni tok</string>
     <string name="drawer_go_offline">Prekini povezavo</string>
@@ -2771,7 +2772,11 @@
     <string name="chatlist_views_neither">Nič od tega</string>
     <string name="chatlist_views_in_folder">V mapi</string>
     <string name="chatlist_views_latest">Najnovejše sporočilo</string>
-    <string name="chatlist_views_group">Združi po vrsti pogovora</string>
+    <string name="chatlist_views_group">Združi po</string>
+    <string name="chatlist_views_group_none">Brez združevanja</string>
+    <string name="chatlist_views_group_type">Vrsta pogovora</string>
+    <string name="chatlist_views_group_network_type">Omrežje → Vrsta pogovora</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Shrani in uporabi</string>
     <string name="chatlist_views_chats">Pogovori</string>
     <plurals name="chatlist_views_matches">

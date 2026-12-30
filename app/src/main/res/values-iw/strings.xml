@@ -1498,11 +1498,13 @@
     <string name="activity_filter_mentions">אזכורים</string>
     <string name="activity_filter_keywords">מילות מפתח</string>
     <string name="activity_filter_reactions">תגובות אימוג׳י</string>
-    <string name="activity_hide_bot_senders">הסתרת אזכורים מבוטים</string>
+    <string name="activity_filter_scope">רק בכרטיסייה הזו: %1$s</string>
+    <string name="activity_hide_bot_senders">הסתרת בוטים</string>
+    <string name="activity_show_bots">הצגת בוטים</string>
     <string name="activity_empty">אין עדיין פעילות</string>
     <string name="activity_mentions_empty">אין עדיין אזכורים</string>
-    <string name="activity_mentions_filtered_empty">לא נמצאו אזכורים תואמים</string>
-    <string name="activity_mentions_filtered_message">כדי לראות גם אזכורים מבוטים, יש לכבות את האפשרות ״הסתרת אזכורים מבוטים״.</string>
+    <string name="activity_filtered_empty">אין פעילות תואמת</string>
+    <string name="activity_bots_hidden">הבוטים מוסתרים בכרטיסייה הזו.</string>
     <string name="activity_keywords_empty">אין עדיין התאמות למילות מפתח</string>
     <string name="activity_empty_message">כאן יופיעו אזכורים, תשובות והתאמות למילות מפתח.</string>
     <string name="activity_all_empty_message">כאן יופיעו אזכורים, תשובות, התאמות למילות מפתח ותגובות אימוג׳י להודעות שלך.</string>
@@ -2633,7 +2635,6 @@
     </plurals>
     <string name="drawer_open">פתיחת חלונית הניווט</string>
     <string name="drawer_networks">רשתות</string>
-    <string name="drawer_clear_filter">הצגת כל השיחות</string>
     <string name="drawer_add_network">הוספת רשת</string>
     <string name="drawer_feed">עדכונים מכל הרשתות</string>
     <string name="drawer_go_offline">מעבר למצב לא מקוון</string>
@@ -2726,7 +2727,11 @@
     <string name="chatlist_views_neither">לא מעוגנות ולא מוצמדות</string>
     <string name="chatlist_views_in_folder">בתיקייה</string>
     <string name="chatlist_views_latest">ההודעה האחרונה</string>
-    <string name="chatlist_views_group">קיבוץ לפי סוג שיחה</string>
+    <string name="chatlist_views_group">קיבוץ לפי</string>
+    <string name="chatlist_views_group_none">ללא</string>
+    <string name="chatlist_views_group_type">סוג שיחה</string>
+    <string name="chatlist_views_group_network_type">רשת ← סוג שיחה</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">שמירה והפעלה</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d שיחה תואמת</item>

@@ -116,6 +116,7 @@ fun ChatSettingsScreen(
         onOpenChatSounds = onOpenChatSounds,
         onPresenceMode = viewModel::setPresenceMode,
         onCustomPresenceKind = viewModel::toggleCustomPresenceKind,
+        onShowModeChanges = viewModel::setShowModeChanges,
         onShowRedactedMessages = viewModel::setShowRedactedMessages,
         onRevealSameColorIrcText = viewModel::setRevealSameColorIrcText,
         onChatListMessagesOnly = viewModel::setChatListMessagesOnly,
@@ -170,6 +171,7 @@ fun ChatSettingsContent(
     onOpenChatSounds: () -> Unit = {},
     onPresenceMode: (PresenceMode) -> Unit,
     onCustomPresenceKind: (io.github.trevarj.motd.data.db.MessageKind) -> Unit = {},
+    onShowModeChanges: (Boolean) -> Unit = {},
     onShowRedactedMessages: (Boolean) -> Unit,
     onRevealSameColorIrcText: (Boolean) -> Unit,
     onChatListMessagesOnly: (Boolean) -> Unit,
@@ -292,7 +294,7 @@ fun ChatSettingsContent(
             }
 
             ChatSection.CONVERSATION -> {
-                SettingsGroup(title = stringResource(R.string.network_settings_presence_section)) {
+                SettingsGroup(title = stringResource(R.string.settings_events_section)) {
                     SettingsTarget(
                         if (target == SettingsTarget.CHAT) SettingsTarget.PRESENCE.name else target?.name,
                         SettingsTarget.PRESENCE.name,
@@ -306,6 +308,16 @@ fun ChatSettingsContent(
                             )
                         }
                     }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_show_mode_changes),
+                        subtitle = stringResource(R.string.settings_show_mode_changes_desc),
+                        checked = settings.showModeChanges,
+                        onCheckedChange = onShowModeChanges,
+                        switchTag = "settings_switch_show_mode_changes",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.MODE_CHANGES.name,
+                    )
                 }
 
                 SettingsGroup(title = stringResource(R.string.settings_appearance)) {
@@ -778,6 +790,7 @@ private fun SettingsTarget?.chatSection(): ChatSection? =
     when (this) {
         SettingsTarget.CHAT,
         SettingsTarget.PRESENCE,
+        SettingsTarget.MODE_CHANGES,
         SettingsTarget.PROFILE_DISPLAY_NAME_FIRST,
         SettingsTarget.DELETED_MESSAGES,
         SettingsTarget.REVEAL_SAME_COLOR_IRC_TEXT,

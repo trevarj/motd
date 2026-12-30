@@ -1545,6 +1545,8 @@ sealed interface ChatUiEvent {
 
     data object PresenceModeWriteFailed : ChatUiEvent
 
+    data object ModeChangesWriteFailed : ChatUiEvent
+
     data object HistorySyncModeWriteFailed : ChatUiEvent
 
     data object NotificationSettingsWriteFailed : ChatUiEvent

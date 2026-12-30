@@ -1466,11 +1466,13 @@
     <string name="activity_filter_mentions">تذکرے</string>
     <string name="activity_filter_keywords">کلیدی الفاظ</string>
     <string name="activity_filter_reactions">ردعمل</string>
-    <string name="activity_hide_bot_senders">بوٹس کی طرف سے تذکرے چھپائیں</string>
+    <string name="activity_filter_scope">صرف یہ ٹیب: %1$s</string>
+    <string name="activity_hide_bot_senders">بوٹس چھپائیں</string>
+    <string name="activity_show_bots">بوٹس دکھائیں</string>
     <string name="activity_empty">ابھی کوئی سرگرمی نہیں</string>
     <string name="activity_mentions_empty">ابھی کوئی تذکرہ نہیں</string>
-    <string name="activity_mentions_filtered_empty">کوئی مماثل تذکرہ نہیں ملا</string>
-    <string name="activity_mentions_filtered_message">بوٹس کی طرف سے آنے والے تذکرے بھی دیکھنے کے لیے ”بوٹس کی طرف سے تذکرے چھپائیں“ کا اختیار بند کریں۔</string>
+    <string name="activity_filtered_empty">کوئی مماثل سرگرمی نہیں ملی</string>
+    <string name="activity_bots_hidden">اس ٹیب میں بوٹس چھپے ہوئے ہیں۔</string>
     <string name="activity_keywords_empty">ابھی کسی کلیدی لفظ سے مماثلت نہیں ملی</string>
     <string name="activity_empty_message">تذکرے، جوابات اور کلیدی الفاظ سے مماثل پیغامات یہاں دکھائی دیتے ہیں۔</string>
     <string name="activity_all_empty_message">تذکرے، جوابات، کلیدی الفاظ سے مماثل پیغامات اور آپ کے پیغامات پر ردعمل یہاں دکھائی دیتے ہیں۔</string>
@@ -2587,7 +2589,6 @@
     </plurals>
     <string name="drawer_open">نیویگیشن مینو کھولیں</string>
     <string name="drawer_networks">نیٹ ورکس</string>
-    <string name="drawer_clear_filter">تمام چیٹس دکھائیں</string>
     <string name="drawer_add_network">نیٹ ورک شامل کریں</string>
     <string name="drawer_feed">مجموعی فیڈ</string>
     <string name="drawer_go_offline">آف لائن ہوں</string>
@@ -2679,7 +2680,11 @@
     <string name="chatlist_views_neither">دونوں میں سے کوئی نہیں</string>
     <string name="chatlist_views_in_folder">کسی فولڈر میں</string>
     <string name="chatlist_views_latest">تازہ ترین پیغام</string>
-    <string name="chatlist_views_group">چیٹ کی قسم کے مطابق گروپ بنائیں</string>
+    <string name="chatlist_views_group">گروپ بندی کی بنیاد</string>
+    <string name="chatlist_views_group_none">کوئی نہیں</string>
+    <string name="chatlist_views_group_type">چیٹ کی قسم</string>
+    <string name="chatlist_views_group_network_type">نیٹ ورک ← چیٹ کی قسم</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">محفوظ کریں اور استعمال کریں</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">فلٹر سے ملتی %1$d چیٹ</item>

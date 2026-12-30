@@ -1497,11 +1497,13 @@
     <string name="activity_filter_mentions">Spominjanja</string>
     <string name="activity_filter_keywords">Ključne riječi</string>
     <string name="activity_filter_reactions">Reakcije</string>
+    <string name="activity_filter_scope">Samo ova kartica: %1$s</string>
     <string name="activity_hide_bot_senders">Sakrij botove</string>
+    <string name="activity_show_bots">Prikaži botove</string>
     <string name="activity_empty">Još nema aktivnosti</string>
     <string name="activity_mentions_empty">Još nema spominjanja</string>
-    <string name="activity_mentions_filtered_empty">Nema spominjanja koja odgovaraju filtru</string>
-    <string name="activity_mentions_filtered_message">Isključi „Sakrij botove” za prikaz i spominjanja od botova.</string>
+    <string name="activity_filtered_empty">Nema odgovarajućih aktivnosti</string>
+    <string name="activity_bots_hidden">Botovi su skriveni na ovoj kartici.</string>
     <string name="activity_keywords_empty">Još nema podudaranja s ključnim riječima</string>
     <string name="activity_empty_message">Ovdje se prikazuju spominjanja, odgovori i podudaranja s ključnim riječima.</string>
     <string name="activity_all_empty_message">Ovdje se prikazuju spominjanja, odgovori, podudaranja s ključnim riječima i reakcije na vaše poruke.</string>
@@ -2632,7 +2634,6 @@
     </plurals>
     <string name="drawer_open">Otvori navigacijski izbornik</string>
     <string name="drawer_networks">Mreže</string>
-    <string name="drawer_clear_filter">Prikaži sve razgovore</string>
     <string name="drawer_add_network">Dodaj mrežu</string>
     <string name="drawer_feed">Globalni tok poruka</string>
     <string name="drawer_go_offline">Prekini mrežnu vezu</string>
@@ -2724,7 +2725,11 @@
     <string name="chatlist_views_neither">Ni jedno ni drugo</string>
     <string name="chatlist_views_in_folder">U mapi</string>
     <string name="chatlist_views_latest">Najnovija poruka</string>
-    <string name="chatlist_views_group">Grupiraj prema vrsti razgovora</string>
+    <string name="chatlist_views_group">Grupiraj prema</string>
+    <string name="chatlist_views_group_none">Bez grupiranja</string>
+    <string name="chatlist_views_group_type">Vrsta razgovora</string>
+    <string name="chatlist_views_group_network_type">Mreža → Vrsta razgovora</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Spremi i primijeni</string>
     <string name="chatlist_views_chats">Razgovori</string>
     <plurals name="chatlist_views_matches">

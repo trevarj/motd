@@ -43,7 +43,7 @@ class ChatViewPreferencesTest {
                     priority = ChatViewPriority.PINNED,
                     folder = ChatViewFolder.IN_FOLDER,
                     latest = ChatViewLatest.VOICE,
-                    groupByType = true,
+                    groupBy = ChatViewGrouping.NETWORK_THEN_CHAT_TYPE,
                 )
             val voice = SavedChatView("voice", "Quoted \"Voice\"", rules, networkId = 42)
             val work = SavedChatView("work", "Work", BuiltInChatView.DMS_ONLY.rules)
@@ -158,6 +158,28 @@ class ChatViewPreferencesTest {
         }
 
     @Test
+    fun `legacy grouping migrates independently and never supersedes explicit grouping`() =
+        withViews { views ->
+            store.edit {
+                it[CHAT_VIEWS_KEY] =
+                    """
+                    {"defaultId":"old","pinnedIds":["old"],"custom":[
+                      {"id":"old","name":"Old","networkId":7,"rules":{"groupByType":true,"order":"CHANNELS_FIRST"}},
+                      {"id":"off","name":"Off","rules":{"groupByType":false}},
+                      {"id":"new","name":"New","rules":{"groupByType":true,"groupBy":"NETWORK"}}
+                    ]}
+                    """.trimIndent()
+            }
+            val saved = views.state.first()
+            assertEquals(ChatViewRules(order = ChatViewOrder.CHANNELS_FIRST, groupBy = ChatViewGrouping.CHAT_TYPE), saved.rulesFor(saved.defaultId))
+            assertEquals(7L, saved.networkFor("old"))
+            assertEquals(ChatViewGrouping.NONE, saved.rulesFor("off")?.groupBy)
+            assertEquals(ChatViewGrouping.NETWORK, saved.rulesFor("new")?.groupBy)
+            views.update { it.copy(pinnedIds = it.pinnedIds + "new") }
+            assertEquals(saved.copy(pinnedIds = listOf("old", "new")), ChatViewPreferences(context).state.first())
+        }
+
+    @Test
     fun `legacy bot views keep their scope and rules alongside independent filters and invalid siblings`() =
         withViews { views ->
             store.edit {
@@ -177,7 +199,7 @@ class ChatViewPreferencesTest {
                     """.trimIndent()
             }
             val migrated = views.state.first()
-            val rules = ChatViewRules(bots = ChatViewBots.ONLY, activity = ChatViewActivity.UNREAD, order = ChatViewOrder.NAME, groupByType = true)
+            val rules = ChatViewRules(bots = ChatViewBots.ONLY, activity = ChatViewActivity.UNREAD, order = ChatViewOrder.NAME, groupBy = ChatViewGrouping.CHAT_TYPE)
             assertEquals("services", migrated.defaultId)
             assertEquals(listOf("all", "bots", "unread"), migrated.builtIns.take(3).map { it.id })
             assertEquals(ChatViewRules(bots = ChatViewBots.ONLY), migrated.rulesFor("bots"))

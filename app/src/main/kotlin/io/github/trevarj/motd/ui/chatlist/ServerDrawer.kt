@@ -472,7 +472,7 @@ private fun NetworksHeader(
                     onClick = onClearFilter,
                     modifier = Modifier.testTag("drawer_clear_filter"),
                 ) {
-                    Text(stringResource(R.string.drawer_clear_filter))
+                    Text(stringResource(R.string.chatlist_views_networks))
                 }
             }
         } else if (totalMentions > 0) {
@@ -657,7 +657,7 @@ private fun DrawerNetworkItem(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = row.name,
+                        text = row.scopeName(),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color =

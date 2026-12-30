@@ -8,6 +8,9 @@ import io.github.trevarj.motd.data.db.ChatFolderEntity
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.InvitationEventRow
 import io.github.trevarj.motd.data.db.InviteState
+import io.github.trevarj.motd.data.prefs.ChatViewGrouping
+import io.github.trevarj.motd.data.prefs.ChatViewOrder
+import io.github.trevarj.motd.data.prefs.ChatViewRules
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.sync.InvitePayloadV1
 import io.github.trevarj.motd.dickord.DickordLabsPrefs
@@ -122,6 +125,69 @@ class ChatListSectioningTest {
         val folderScope = active.filter { it.folderId == 7L }
         assertEquals(listOf(2L, 1L), presentChatFolders(folderScope, emptyList(), emptySet(), emptySet()).anchored.map { it.bufferId })
         assertTrue(presentChatFolders(folderAllRows(active, false), listOf(folder), emptySet(), emptySet()).anchored.isEmpty())
+    }
+
+    @Test
+    fun `network and type headers follow drawer order and account for exactly one lazy item per group`() {
+        val firstDm = row(1, "zoe", networkId = 20, unreadCount = 1)
+        val unread = row(2, "amy", networkId = 20, unreadCount = 4)
+        val channel = row(3, "#one", BufferType.CHANNEL, networkId = 20, unreadCount = 2)
+        val other = row(4, "amy", networkId = 10, unreadCount = 8)
+        val server = row(5, "server", BufferType.SERVER, networkId = 20)
+        val rows = listOf(other, server, firstDm, channel, unread)
+        val rules = ChatViewRules(order = ChatViewOrder.NAME, groupBy = ChatViewGrouping.NETWORK_THEN_CHAT_TYPE)
+
+        fun section(input: List<ChatListRow>) = sectionChatList(input, emptySet(), emptySet(), ordering = rules, drawerOrder = listOf(7, 20, 10))
+
+        val sections = section(rows)
+        assertEquals(listOf(unread, firstDm, channel, server, other), sections.regular)
+        val groups = sections.regularGroups
+        assertEquals(listOf(20L, 20L, 20L, 10L), groups.map { it.networkId })
+        assertEquals(listOf(BufferType.QUERY, BufferType.CHANNEL, BufferType.SERVER, BufferType.QUERY), groups.map { it.type })
+        assertEquals(groups.first().key, chatListTopItemKey(false, emptyList(), 0, sections))
+        assertEquals(4, groups.map { it.key }.distinct().size)
+        assertEquals(groups.map { it.key }, section(rows.reversed()).regularGroups.map { it.key })
+        assertEquals(0, unreadActivityBeforeDisplayIndex(sections, false, 1))
+        assertEquals(4, unreadActivityBeforeDisplayIndex(sections, false, 2))
+        assertEquals(5, unreadActivityBeforeDisplayIndex(sections, false, 4))
+        assertEquals(7, unreadActivityBeforeDisplayIndex(sections, false, 8))
+        assertEquals(15, unreadActivityBeforeDisplayIndex(sections, false, 9))
+
+        val oneNetwork = section(listOf(firstDm, channel))
+        assertEquals(listOf(BufferType.QUERY, BufferType.CHANNEL), oneNetwork.regularGroups.map { it.type })
+        assertTrue(oneNetwork.regularGroups.all { it.networkId == null })
+        val oneType = section(listOf(firstDm, other))
+        assertEquals(listOf(20L, 10L), oneType.regularGroups.map { it.networkId })
+        assertTrue(oneType.regularGroups.all { it.type == null })
+        val sameGroup = section(listOf(firstDm, unread))
+        assertTrue(sameGroup.regularGroups.isEmpty())
+        assertEquals(unread.bufferId, chatListTopItemKey(false, emptyList(), 0, sameGroup))
+        assertTrue(section(emptyList()).regularGroups.isEmpty())
+    }
+
+    @Test
+    fun `network grouping preserves global tiers and inline folder order while sorting inside each network`() {
+        val anchor = row(1, "anchor", networkId = 1).copy(anchorOrder = 0)
+        val pin = row(2, "pin", pinned = true)
+        val friends = listOf(row(3, "alex"), row(4, "bea", networkId = 2))
+        val fools = listOf(row(5, "carol"), row(6, "dan", networkId = 2))
+        val folder = ChatFolderEntity(7, "Work", "work", expanded = true)
+        val children = listOf(row(7, "#dev", BufferType.CHANNEL), row(8, "eve", networkId = 2)).map { it.copy(folderId = 7) }
+        val channel = row(9, "#help", BufferType.CHANNEL, networkId = 2)
+        val unread = row(10, "maya", networkId = 2, unreadCount = 1)
+        val other = row(11, "zoe", unreadCount = 3)
+        val all = listOf(channel, pin, anchor, other, unread) + friends + fools + children
+        val presentation =
+            presentChatFolders(
+                all,
+                listOf(folder),
+                setOf("alex", "bea"),
+                setOf("carol", "dan"),
+                rules = ChatViewRules(order = ChatViewOrder.UNREAD_FIRST, groupBy = ChatViewGrouping.NETWORK),
+                drawerOrder = listOf(2, 1),
+            )
+        assertEquals(listOf(2L, 1L), presentation.remaining.regularGroups.map { it.networkId })
+        assertEquals(listOf(anchor, pin) + children + friends + listOf(unread, channel, other) + fools, presentation.navigationRows(foolsExpanded = true))
     }
 
     @Test

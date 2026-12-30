@@ -1433,11 +1433,13 @@
     <string name="activity_filter_mentions">멘션</string>
     <string name="activity_filter_keywords">키워드</string>
     <string name="activity_filter_reactions">반응</string>
-    <string name="activity_hide_bot_senders">봇이 보낸 멘션 숨기기</string>
+    <string name="activity_filter_scope">이 탭에만 적용: %1$s</string>
+    <string name="activity_hide_bot_senders">봇 숨기기</string>
+    <string name="activity_show_bots">봇 표시</string>
     <string name="activity_empty">아직 활동이 없습니다</string>
     <string name="activity_mentions_empty">아직 멘션이 없습니다</string>
-    <string name="activity_mentions_filtered_empty">조건에 맞는 멘션이 없습니다</string>
-    <string name="activity_mentions_filtered_message">봇이 보낸 멘션도 보려면 ‘봇이 보낸 멘션 숨기기’를 끄세요.</string>
+    <string name="activity_filtered_empty">일치하는 활동 없음</string>
+    <string name="activity_bots_hidden">이 탭에서는 봇이 숨겨져 있습니다.</string>
     <string name="activity_keywords_empty">아직 일치하는 키워드가 없습니다</string>
     <string name="activity_empty_message">멘션, 답장 및 일치하는 키워드가 여기에 표시됩니다.</string>
     <string name="activity_all_empty_message">멘션, 답장, 일치하는 키워드 및 내 메시지에 대한 반응이 여기에 표시됩니다.</string>
@@ -2540,7 +2542,6 @@
     </plurals>
     <string name="drawer_open">탐색 서랍 열기</string>
     <string name="drawer_networks">네트워크</string>
-    <string name="drawer_clear_filter">모든 채팅 표시</string>
     <string name="drawer_add_network">네트워크 추가</string>
     <string name="drawer_feed">전체 피드</string>
     <string name="drawer_go_offline">오프라인으로 전환</string>
@@ -2631,7 +2632,11 @@
     <string name="chatlist_views_neither">둘 다 아님</string>
     <string name="chatlist_views_in_folder">폴더에 속함</string>
     <string name="chatlist_views_latest">최근 메시지순</string>
-    <string name="chatlist_views_group">채팅 유형별로 묶기</string>
+    <string name="chatlist_views_group">그룹화 기준</string>
+    <string name="chatlist_views_group_none">없음</string>
+    <string name="chatlist_views_group_type">채팅 유형</string>
+    <string name="chatlist_views_group_network_type">네트워크 → 채팅 유형</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">저장 후 적용</string>
     <plurals name="chatlist_views_matches">
         <item quantity="other">조건에 맞는 채팅 %1$d개</item>

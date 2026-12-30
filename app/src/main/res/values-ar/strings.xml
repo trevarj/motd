@@ -1594,11 +1594,13 @@
     <string name="activity_filter_mentions">الإشارات</string>
     <string name="activity_filter_keywords">الكلمات المفتاحية</string>
     <string name="activity_filter_reactions">التفاعلات</string>
-    <string name="activity_hide_bot_senders">إخفاء الإشارات من الروبوتات</string>
+    <string name="activity_filter_scope">علامة التبويب هذه فقط: %1$s</string>
+    <string name="activity_hide_bot_senders">إخفاء الروبوتات</string>
+    <string name="activity_show_bots">إظهار الروبوتات</string>
     <string name="activity_empty">لا يوجد نشاط بعد</string>
     <string name="activity_mentions_empty">لا توجد إشارات بعد</string>
-    <string name="activity_mentions_filtered_empty">لا توجد إشارات مطابقة</string>
-    <string name="activity_mentions_filtered_message">أوقف خيار «إخفاء الإشارات من الروبوتات» لتظهر الإشارات الواردة منها.</string>
+    <string name="activity_filtered_empty">لا يوجد نشاط مطابق</string>
+    <string name="activity_bots_hidden">الروبوتات مخفية في علامة التبويب هذه.</string>
     <string name="activity_keywords_empty">لا توجد نتائج مطابقة للكلمات المفتاحية بعد</string>
     <string name="activity_empty_message">تظهر هنا الإشارات والردود والنتائج المطابقة للكلمات المفتاحية.</string>
     <string name="activity_all_empty_message">تظهر هنا الإشارات والردود والنتائج المطابقة للكلمات المفتاحية والتفاعلات مع رسائلك.</string>
@@ -2771,7 +2773,6 @@
     </plurals>
     <string name="drawer_open">فتح قائمة التنقّل</string>
     <string name="drawer_networks">الشبكات</string>
-    <string name="drawer_clear_filter">عرض كل المحادثات</string>
     <string name="drawer_add_network">إضافة شبكة</string>
     <string name="drawer_feed">الموجز العام</string>
     <string name="drawer_go_offline">الانتقال إلى وضع عدم الاتصال</string>
@@ -2867,7 +2868,11 @@
     <string name="chatlist_views_neither">ليست من أيٍّ منهما</string>
     <string name="chatlist_views_in_folder">في مجلد</string>
     <string name="chatlist_views_latest">آخر رسالة</string>
-    <string name="chatlist_views_group">التجميع حسب نوع المحادثة</string>
+    <string name="chatlist_views_group">التجميع حسب</string>
+    <string name="chatlist_views_group_none">بلا</string>
+    <string name="chatlist_views_group_type">نوع المحادثة</string>
+    <string name="chatlist_views_group_network_type">الشبكة ← نوع المحادثة</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">حفظ واستخدام</string>
     <plurals name="chatlist_views_matches">
         <item quantity="zero">المحادثات المطابقة: %1$d</item>

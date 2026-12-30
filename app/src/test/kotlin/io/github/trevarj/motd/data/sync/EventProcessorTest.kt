@@ -26,6 +26,7 @@ import io.github.trevarj.motd.data.prefs.KeywordHighlightRule
 import io.github.trevarj.motd.data.prefs.KeywordMatch
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.PresenceMode
+import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.repo.ChatRoomRevisions
 import io.github.trevarj.motd.data.repo.NetworkIgnoreCache
@@ -35,6 +36,8 @@ import io.github.trevarj.motd.data.repo.UserBlockTarget
 import io.github.trevarj.motd.data.saved.SavedMessage
 import io.github.trevarj.motd.data.saved.SavedMessageSource
 import io.github.trevarj.motd.data.saved.SavedMessagesRepository
+import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
+import io.github.trevarj.motd.data.visibility.MessageVisibilityReader
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.data.visibility.messagePagingQuery
 import io.github.trevarj.motd.di.AppClock
@@ -3534,6 +3537,7 @@ class EventProcessorTest {
                     typing = null,
                     reactEmoji = "👍",
                     reactTargetMsgid = "Opaque-Parent",
+                    isBot = true,
                 )
             processor.process(networkId, add)
             val first = reactions.forRoom(room.id).single()
@@ -3541,10 +3545,11 @@ class EventProcessorTest {
             assertEquals(2_000L, first.activityAt)
             assertEquals("B[ob]", first.activitySender)
             assertEquals("add", first.activityEventMsgid)
+            assertTrue(first.activityIsBot)
             assertNull(first.activityAccount)
             assertNull(db.bufferDao().byName(networkId, "b[ob]"))
 
-            val accountEcho = add.copy(ctx = ctx(msgid = "add", time = 2_100, account = "bob-account"), source = Prefix("B[OB]"))
+            val accountEcho = add.copy(ctx = ctx(msgid = "add", time = 2_100, account = "bob-account"), source = Prefix("B[OB]"), isBot = false)
             processor.process(networkId, accountEcho)
             processor.process(networkId, IrcEvent.HistoryBatch("#actual", listOf(accountEcho.copy(target = "#actual"))))
             val refreshed = reactions.forRoom(room.id).single()
@@ -3553,6 +3558,7 @@ class EventProcessorTest {
             assertEquals(first.activityAt, refreshed.activityAt)
             assertEquals(first.activitySender, refreshed.activitySender)
             assertEquals(first.activityEventMsgid, refreshed.activityEventMsgid)
+            assertTrue(refreshed.activityIsBot)
             assertNull(refreshed.activityAccount)
 
             processor.process(
@@ -3566,6 +3572,7 @@ class EventProcessorTest {
             val readded = reactions.forRoom(room.id).single()
             assertNotEquals(first.id, readded.id)
             assertEquals(3_000L, readded.activityAt)
+            assertFalse(readded.activityIsBot)
 
             // This add is a new occurrence even though the client missed the intervening unreact.
             val latest = accountEcho.copy(ctx = ctx(msgid = "missed-unreact-readd", time = 5_000, account = "bob-account"))
@@ -3606,6 +3613,7 @@ class EventProcessorTest {
             assertEquals(firstByAccount.id, nickEcho.id)
             assertEquals("account:bob-account", nickEcho.actorKey)
             assertEquals("bob-account", nickEcho.activityAccount)
+            assertTrue(nickEcho.activityIsBot)
             assertEquals(7_000L, nickEcho.activityAt)
 
             val untimed = duplicateWithoutTime.copy(msgid = "distinct-untimed", account = "bob-account", serverTime = 8_000)
@@ -6739,6 +6747,66 @@ class EventProcessorTest {
             val room = db.bufferDao().byName(networkId, "#room")!!
             assertEquals(listOf("Alice"), db.memberDao().allNow(room.id).map { it.nick })
             assertTrue(pagingList(room.id).none { it.kind == MessageKind.NETSPLIT })
+        }
+
+    @Test
+    fun hiddenLiveAndHistoricalModesKeepRosterAndRestoreAtTheirTimelinePositions() =
+        runTest {
+            processor.onRegistered(networkId, "me", mapOf("PREFIX" to "(ov)@+"))
+            processor.process(networkId, IrcEvent.Names("#room", listOf(IrcEvent.Names.Member("Alice", "", null, null))))
+            val room = db.bufferDao().byName(networkId, "#room")!!
+            db.bufferDao().setShowModeChangesOverride(room.id, false)
+            processor.process(networkId, IrcEvent.Joined(ctx("join", 1_000), "Bob", "#room", null, null, false))
+            processor.process(networkId, IrcEvent.ModeChanged(ctx("live-mode", 3_000), "#room", "+o", listOf("Alice")))
+            val historical = IrcEvent.ModeChanged(ctx("past-mode", 2_000).copy(batchId = "history"), "#room", "-o", listOf("Alice"))
+            processor.process(
+                networkId,
+                IrcEvent.PlaybackBatch(
+                    IrcEvent.PlaybackSource.CHATHISTORY,
+                    "#room",
+                    listOf(IrcEvent.PlaybackItem.from(historical, 0)),
+                ),
+            )
+            val roster = db.memberDao().allNow(room.id)
+            assertEquals("@", roster.single { it.nick == "Alice" }.prefixes)
+            val global = Settings(presenceMode = PresenceMode.CUSTOM, customPresenceKinds = setOf(MessageKind.JOIN))
+            val reader = MessageVisibilityReader(db)
+
+            suspend fun spec(settings: Settings): MessageVisibilitySpec {
+                val buffers = db.bufferDao()
+                val override = buffers.observeById(room.id)!!.showModeChangesOverride
+                return MessageVisibilitySpec.from(settings, showModeChangesOverride = override)
+            }
+
+            suspend fun page(visibility: MessageVisibilitySpec) =
+                db
+                    .messageDao()
+                    .pagingSource(messagePagingQuery(room.id, visibility))
+                    .load(
+                        androidx.paging.PagingSource.LoadParams
+                            .Refresh(null, 100, false),
+                    ).let { (it as androidx.paging.PagingSource.LoadResult.Page).data }
+
+            val hidden = spec(global)
+            val join = page(hidden).single()
+            assertEquals("join", join.msgid)
+            assertEquals(join.id, reader.latestEffectiveAnchor(room.id, hidden)?.id)
+            assertEquals(0, reader.countTimelineNewer(room.id, join.serverTime, join.id, hidden))
+
+            db.bufferDao().setShowModeChangesOverride(room.id, null)
+            val shown = spec(global)
+            val restored = page(shown)
+            assertEquals(listOf("live-mode", "past-mode", "join"), restored.map { it.msgid })
+            assertEquals(2, reader.countTimelineNewer(room.id, join.serverTime, join.id, shown))
+            val live = restored.first()
+            assertFalse(MessageVisibilityPolicy(hidden).timeline(live))
+            assertEquals(join.id, reader.resolveSavedAnchor(room.id, live.msgid, live.serverTime, live.id, hidden)?.id)
+            assertEquals(live.id, reader.resolveSavedAnchor(room.id, live.msgid, live.serverTime, live.id, shown)?.id)
+
+            val hideAll = global.copy(showModeChanges = false, presenceMode = PresenceMode.HIDDEN)
+            assertTrue(page(spec(hideAll)).isEmpty())
+            db.bufferDao().setShowModeChangesOverride(room.id, true)
+            assertEquals(listOf("live-mode", "past-mode"), page(spec(hideAll)).map { it.msgid })
         }
 
     @Test

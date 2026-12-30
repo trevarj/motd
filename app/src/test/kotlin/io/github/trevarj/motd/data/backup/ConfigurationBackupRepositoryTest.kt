@@ -828,17 +828,21 @@ class ConfigurationBackupRepositoryTest {
                 for (selected in listOf(setOf(MessageKind.JOIN, MessageKind.NETJOIN), emptySet())) {
                     settings.setPresenceMode(PresenceMode.CUSTOM)
                     settings.setCustomPresenceKinds(selected)
+                    settings.setShowModeChanges(false)
                     val raw = backup.exportToString(mode = BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 1_000L)
+                    settings.setShowModeChanges(true)
                     settings.setPresenceMode(PresenceMode.HIDDEN)
                     settings.setCustomPresenceKinds(setOf(MessageKind.QUIT))
                     backup.import(raw, importMode = BackupImportMode.MERGE)
                     val restored = settings.settings.first()
                     assertEquals(PresenceMode.CUSTOM, restored.presenceMode)
                     assertEquals(selected, restored.customPresenceKinds)
+                    assertFalse(restored.showModeChanges)
                 }
             } finally {
                 settings.setPresenceMode(original.presenceMode)
                 settings.setCustomPresenceKinds(original.customPresenceKinds)
+                settings.setShowModeChanges(original.showModeChanges)
                 db.close()
             }
         }

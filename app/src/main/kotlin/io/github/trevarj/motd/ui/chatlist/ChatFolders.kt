@@ -113,6 +113,7 @@ internal fun ChatListState.keyboardTarget(
             locale,
             botOverrides = views.saved.botOverrides,
             navigationCursor = unreadCursor,
+            drawerOrder = if (rules.groupBy.byNetwork) drawerOrderIds(drawerRows) else emptyList(),
         )
     return action.target(presentation.navigationRows(foolsExpanded, unreadCursor), current)
 }
@@ -148,6 +149,7 @@ fun presentChatFolders(
     locale: Locale = Locale.getDefault(),
     botOverrides: Map<Long, Boolean> = emptyMap(),
     navigationCursor: Long? = null,
+    drawerOrder: List<Long> = emptyList(),
 ): FolderChatListPresentation {
     val matching = if (rules.restrictsMembership) rows.filter { it.bufferId == navigationCursor || rules.matches(it, botOverrides) } else rows
     val anchored = matching.filter { it.anchorOrder != null }.sortedWith(compareBy<ChatListRow> { it.anchorOrder }.thenBy { it.bufferId })
@@ -160,14 +162,14 @@ fun presentChatFolders(
             if (children.isEmpty()) return@mapNotNull null
             PresentedChatFolder(
                 folder = folder,
-                children = rules.orderRows(children, locale),
+                children = rules.order.orderRows(children, locale),
                 summary = summarizeFolder(children),
                 temporarilyExpanded = !folder.expanded && children.any { it.bufferId == activeBufferId },
             )
         }
     val knownFolderIds = folders.mapTo(mutableSetOf(), ChatFolderEntity::id)
     val remaining = unpinned.filter { it.folderId == null || it.folderId !in knownFolderIds }
-    return FolderChatListPresentation(matching, pinned, presented, sectionChatList(remaining, friends, fools, foolAccounts, rules, locale), anchored)
+    return FolderChatListPresentation(matching, pinned, presented, sectionChatList(remaining, friends, fools, foolAccounts, rules, locale, drawerOrder), anchored)
 }
 
 internal fun folderAllRows(

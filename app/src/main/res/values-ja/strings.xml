@@ -1433,11 +1433,13 @@
     <string name="activity_filter_mentions">メンション</string>
     <string name="activity_filter_keywords">キーワード</string>
     <string name="activity_filter_reactions">リアクション</string>
-    <string name="activity_hide_bot_senders">ボットからのメンションを非表示</string>
+    <string name="activity_filter_scope">このタブのみ：%1$s</string>
+    <string name="activity_hide_bot_senders">ボットを非表示</string>
+    <string name="activity_show_bots">ボットを表示</string>
     <string name="activity_empty">アクティビティはまだありません</string>
     <string name="activity_mentions_empty">メンションはまだありません</string>
-    <string name="activity_mentions_filtered_empty">条件に一致するメンションはありません</string>
-    <string name="activity_mentions_filtered_message">ボットからのメンションも表示するには、「ボットからのメンションを非表示」をオフにしてください。</string>
+    <string name="activity_filtered_empty">一致するアクティビティはありません</string>
+    <string name="activity_bots_hidden">このタブではボットが非表示になっています。</string>
     <string name="activity_keywords_empty">キーワードに一致するメッセージはまだありません</string>
     <string name="activity_empty_message">メンション、返信、キーワードに一致したメッセージがここに表示されます。</string>
     <string name="activity_all_empty_message">メンション、返信、キーワードに一致したメッセージ、自分のメッセージへのリアクションがここに表示されます。</string>
@@ -2540,7 +2542,6 @@
     </plurals>
     <string name="drawer_open">ナビゲーションドロワーを開く</string>
     <string name="drawer_networks">ネットワーク</string>
-    <string name="drawer_clear_filter">すべてのチャットを表示</string>
     <string name="drawer_add_network">ネットワークを追加</string>
     <string name="drawer_feed">全体フィード</string>
     <string name="drawer_go_offline">オフラインにする</string>
@@ -2631,7 +2632,11 @@
     <string name="chatlist_views_neither">どちらでもない</string>
     <string name="chatlist_views_in_folder">フォルダ内</string>
     <string name="chatlist_views_latest">最新メッセージ順</string>
-    <string name="chatlist_views_group">チャットの種類でグループ化</string>
+    <string name="chatlist_views_group">グループ化の基準</string>
+    <string name="chatlist_views_group_none">なし</string>
+    <string name="chatlist_views_group_type">チャットの種類</string>
+    <string name="chatlist_views_group_network_type">ネットワーク → チャットの種類</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">保存して適用</string>
     <plurals name="chatlist_views_matches">
         <item quantity="other">条件に一致するチャット：%1$d件</item>

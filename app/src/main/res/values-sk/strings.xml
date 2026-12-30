@@ -1529,11 +1529,13 @@
     <string name="activity_filter_mentions">Zmienky</string>
     <string name="activity_filter_keywords">Kľúčové slová</string>
     <string name="activity_filter_reactions">Reakcie</string>
-    <string name="activity_hide_bot_senders">Skryť zmienky od botov</string>
+    <string name="activity_filter_scope">Iba táto karta: %1$s</string>
+    <string name="activity_hide_bot_senders">Skryť botov</string>
+    <string name="activity_show_bots">Zobraziť botov</string>
     <string name="activity_empty">Zatiaľ žiadna aktivita</string>
     <string name="activity_mentions_empty">Zatiaľ žiadne zmienky</string>
-    <string name="activity_mentions_filtered_empty">Filtru nezodpovedajú žiadne zmienky</string>
-    <string name="activity_mentions_filtered_message">Vypnite možnosť „Skryť zmienky od botov“, aby sa zobrazili aj zmienky od botov.</string>
+    <string name="activity_filtered_empty">Žiadna zodpovedajúca aktivita</string>
+    <string name="activity_bots_hidden">Na tejto karte sú boti skrytí.</string>
     <string name="activity_keywords_empty">Zatiaľ žiadne zhody s kľúčovými slovami</string>
     <string name="activity_empty_message">Tu sa zobrazujú zmienky, odpovede a zhody s kľúčovými slovami.</string>
     <string name="activity_all_empty_message">Tu sa zobrazujú zmienky, odpovede, zhody s kľúčovými slovami a reakcie na vaše správy.</string>
@@ -2678,7 +2680,6 @@
     </plurals>
     <string name="drawer_open">Otvoriť navigačnú ponuku</string>
     <string name="drawer_networks">Siete</string>
-    <string name="drawer_clear_filter">Zobraziť všetky konverzácie</string>
     <string name="drawer_add_network">Pridať sieť</string>
     <string name="drawer_feed">Globálny prehľad</string>
     <string name="drawer_go_offline">Prejsť do režimu offline</string>
@@ -2772,7 +2773,11 @@
     <string name="chatlist_views_neither">Neukotvené ani nepripnuté</string>
     <string name="chatlist_views_in_folder">V priečinku</string>
     <string name="chatlist_views_latest">Posledná správa</string>
-    <string name="chatlist_views_group">Zoskupiť podľa typu konverzácie</string>
+    <string name="chatlist_views_group">Zoskupiť podľa</string>
+    <string name="chatlist_views_group_none">Bez zoskupenia</string>
+    <string name="chatlist_views_group_type">Typ konverzácie</string>
+    <string name="chatlist_views_group_network_type">Sieť → Typ konverzácie</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Uložiť a použiť</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d vyhovujúca konverzácia</item>

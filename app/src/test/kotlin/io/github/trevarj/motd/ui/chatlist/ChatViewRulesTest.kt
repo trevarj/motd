@@ -8,6 +8,7 @@ import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.ChatViewActivity
 import io.github.trevarj.motd.data.prefs.ChatViewBots
 import io.github.trevarj.motd.data.prefs.ChatViewFolder
+import io.github.trevarj.motd.data.prefs.ChatViewGrouping
 import io.github.trevarj.motd.data.prefs.ChatViewLatest
 import io.github.trevarj.motd.data.prefs.ChatViewMute
 import io.github.trevarj.motd.data.prefs.ChatViewOrder
@@ -49,7 +50,7 @@ class ChatViewRulesTest {
         assertEquals(listOf(anchor), rows.filter(BuiltInChatView.CHANNELS_ONLY.rules::matches))
         assertTrue(BuiltInChatView.DMS_ONLY.rules.restrictsMembership)
         assertFalse(BuiltInChatView.DMS_FIRST.rules.restrictsMembership)
-        assertFalse(ChatViewRules(groupByType = true, order = ChatViewOrder.NAME).restrictsMembership)
+        assertFalse(ChatViewRules(groupBy = ChatViewGrouping.CHAT_TYPE, order = ChatViewOrder.NAME).restrictsMembership)
     }
 
     @Test
@@ -134,7 +135,8 @@ class ChatViewRulesTest {
         val blocked = channel.copy(bufferId = 4, muted = true, pendingSend = queued.copy(delivery = ComposerDelivery.BLOCKED), hasDraft = true)
         val rejected = channel.copy(bufferId = 5, pendingSend = queued.copy(delivery = null))
         val rows = listOf(waiting, draft, uncertain, blocked, rejected)
-        assertSame(rows, BuiltInChatView.ALL.rules.orderRows(rows, Locale.ROOT))
+        val order = BuiltInChatView.ALL.rules.order
+        assertSame(rows, order.orderRows(rows, Locale.ROOT))
         assertEquals(listOf(draft, blocked), rows.filter(BuiltInChatView.DRAFTS.rules::matches))
         assertEquals(listOf(uncertain, blocked, rejected), rows.filter(BuiltInChatView.NEEDS_SENDING_ATTENTION.rules::matches))
         assertTrue(rows.none(BuiltInChatView.NEEDS_ATTENTION.rules::matches))
@@ -175,14 +177,16 @@ class ChatViewRulesTest {
         val unread = channel.copy(bufferId = 3, unreadCount = 1)
         val loud = dm.copy(bufferId = 4, unreadCount = 50, mentionCount = 9)
         val rows = listOf(muted, advertised, unread, loud)
-        assertSame(rows, BuiltInChatView.ALL.rules.orderRows(rows, Locale.ROOT))
-        assertEquals(listOf(advertised, loud, muted, unread), BuiltInChatView.DMS_FIRST.rules.orderRows(rows, Locale.ROOT))
-        assertEquals(listOf(unread, loud, muted, advertised), ChatViewRules(order = ChatViewOrder.UNREAD_FIRST).orderRows(rows, Locale.ROOT))
-        assertEquals(listOf(muted, loud, advertised, unread), ChatViewRules(order = ChatViewOrder.MENTIONS_FIRST).orderRows(rows, Locale.ROOT))
-        val grouped = ChatViewRules(groupByType = true)
-        assertEquals(listOf(advertised, loud, muted, unread), grouped.orderRows(rows, Locale.ROOT))
-        assertEquals(listOf(loud, advertised, unread, muted), grouped.copy(order = ChatViewOrder.UNREAD_FIRST).orderRows(rows, Locale.ROOT))
-        assertEquals(listOf(muted, unread, advertised, loud), grouped.copy(order = ChatViewOrder.CHANNELS_FIRST).orderRows(rows, Locale.ROOT))
+        val allOrder = BuiltInChatView.ALL.rules.order
+        val dmsFirstOrder = BuiltInChatView.DMS_FIRST.rules.order
+        assertSame(rows, allOrder.orderRows(rows, Locale.ROOT))
+        assertEquals(listOf(advertised, loud, muted, unread), dmsFirstOrder.orderRows(rows, Locale.ROOT))
+        assertEquals(listOf(unread, loud, muted, advertised), ChatViewOrder.UNREAD_FIRST.orderRows(rows, Locale.ROOT))
+        assertEquals(listOf(muted, loud, advertised, unread), ChatViewOrder.MENTIONS_FIRST.orderRows(rows, Locale.ROOT))
+        val grouped = ChatViewGrouping.CHAT_TYPE
+        assertEquals(listOf(advertised, loud, muted, unread), ChatViewOrder.RECENT.orderRows(rows, Locale.ROOT, grouped))
+        assertEquals(listOf(loud, advertised, unread, muted), ChatViewOrder.UNREAD_FIRST.orderRows(rows, Locale.ROOT, grouped))
+        assertEquals(listOf(muted, unread, advertised, loud), ChatViewOrder.CHANNELS_FIRST.orderRows(rows, Locale.ROOT, grouped))
     }
 
     @Test
@@ -192,8 +196,7 @@ class ChatViewRulesTest {
         val otherNetwork = ake.copy(bufferId = 5, networkId = 1, networkName = "Libera")
         val sameName = ake.copy(bufferId = 4)
         val rows = listOf(sameName, zoe, ake, otherNetwork)
-        val rules = ChatViewRules(order = ChatViewOrder.NAME)
-        assertEquals(listOf(otherNetwork, ake, sameName, zoe), rules.orderRows(rows, Locale.ENGLISH))
-        assertEquals(listOf(zoe, otherNetwork, ake, sameName), rules.orderRows(rows, Locale.forLanguageTag("sv-SE")))
+        assertEquals(listOf(otherNetwork, ake, sameName, zoe), ChatViewOrder.NAME.orderRows(rows, Locale.ENGLISH))
+        assertEquals(listOf(zoe, otherNetwork, ake, sameName), ChatViewOrder.NAME.orderRows(rows, Locale.forLanguageTag("sv-SE")))
     }
 }

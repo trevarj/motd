@@ -1466,11 +1466,13 @@
     <string name="activity_filter_mentions">Споменавания</string>
     <string name="activity_filter_keywords">Ключови думи</string>
     <string name="activity_filter_reactions">Реакции</string>
-    <string name="activity_hide_bot_senders">Скриване на ботове</string>
+    <string name="activity_filter_scope">Само този раздел: %1$s</string>
+    <string name="activity_hide_bot_senders">Скриване на ботовете</string>
+    <string name="activity_show_bots">Показване на ботовете</string>
     <string name="activity_empty">Все още няма активност</string>
     <string name="activity_mentions_empty">Все още няма споменавания</string>
-    <string name="activity_mentions_filtered_empty">Няма споменавания, които отговарят на филтъра</string>
-    <string name="activity_mentions_filtered_message">Изключете „Скриване на ботове“, за да виждате и споменаванията от ботове.</string>
+    <string name="activity_filtered_empty">Няма съответстваща активност</string>
+    <string name="activity_bots_hidden">Ботовете са скрити в този раздел.</string>
     <string name="activity_keywords_empty">Все още няма съвпадения по ключови думи</string>
     <string name="activity_empty_message">Тук се показват споменаванията, отговорите и съвпаденията по ключови думи.</string>
     <string name="activity_all_empty_message">Тук се показват споменаванията, отговорите, съвпаденията по ключови думи и реакциите на съобщенията ви.</string>
@@ -2587,7 +2589,6 @@
     </plurals>
     <string name="drawer_open">Отваряне на менюто за навигация</string>
     <string name="drawer_networks">Мрежи</string>
-    <string name="drawer_clear_filter">Показване на всички чатове</string>
     <string name="drawer_add_network">Добавяне на мрежа</string>
     <string name="drawer_feed">Общ поток</string>
     <string name="drawer_go_offline">Прекъсване на връзката</string>
@@ -2679,7 +2680,11 @@
     <string name="chatlist_views_neither">Нито закотвени, нито закачени</string>
     <string name="chatlist_views_in_folder">В папка</string>
     <string name="chatlist_views_latest">Последно съобщение</string>
-    <string name="chatlist_views_group">Групиране по тип чат</string>
+    <string name="chatlist_views_group">Групиране по</string>
+    <string name="chatlist_views_group_none">Без групиране</string>
+    <string name="chatlist_views_group_type">Тип чат</string>
+    <string name="chatlist_views_group_network_type">Мрежа → Тип чат</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Запазване и прилагане</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d чат отговаря на условията</item>

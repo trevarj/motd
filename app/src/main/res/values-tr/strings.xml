@@ -1466,11 +1466,13 @@
     <string name="activity_filter_mentions">Bahsetmeler</string>
     <string name="activity_filter_keywords">Anahtar kelimeler</string>
     <string name="activity_filter_reactions">Tepkiler</string>
-    <string name="activity_hide_bot_senders">Botlardan gelen bahsetmeleri gizle</string>
+    <string name="activity_filter_scope">Yalnızca bu sekme: %1$s</string>
+    <string name="activity_hide_bot_senders">Botları gizle</string>
+    <string name="activity_show_bots">Botları göster</string>
     <string name="activity_empty">Henüz etkinlik yok</string>
     <string name="activity_mentions_empty">Henüz sizden bahsedilmedi</string>
-    <string name="activity_mentions_filtered_empty">Eşleşen bahsetme yok</string>
-    <string name="activity_mentions_filtered_message">Botlardan gelen bahsetmeleri de görmek için “Botlardan gelen bahsetmeleri gizle” seçeneğini kapatın.</string>
+    <string name="activity_filtered_empty">Eşleşen etkinlik yok</string>
+    <string name="activity_bots_hidden">Bu sekmede botlar gizleniyor.</string>
     <string name="activity_keywords_empty">Henüz anahtar kelime eşleşmesi yok</string>
     <string name="activity_empty_message">Bahsetmeler, yanıtlar ve anahtar kelime eşleşmeleri burada görünür.</string>
     <string name="activity_all_empty_message">Bahsetmeler, yanıtlar, anahtar kelime eşleşmeleri ve mesajlarınıza verilen tepkiler burada görünür.</string>
@@ -2587,7 +2589,6 @@
     </plurals>
     <string name="drawer_open">Gezinme panelini aç</string>
     <string name="drawer_networks">Ağlar</string>
-    <string name="drawer_clear_filter">Tüm sohbetleri göster</string>
     <string name="drawer_add_network">Ağ ekle</string>
     <string name="drawer_feed">Genel akış</string>
     <string name="drawer_go_offline">Çevrimdışı ol</string>
@@ -2679,7 +2680,11 @@
     <string name="chatlist_views_neither">Ne çapalanmış ne sabitlenmiş</string>
     <string name="chatlist_views_in_folder">Bir klasörde</string>
     <string name="chatlist_views_latest">Son mesaj</string>
-    <string name="chatlist_views_group">Sohbet türüne göre grupla</string>
+    <string name="chatlist_views_group">Gruplama ölçütü</string>
+    <string name="chatlist_views_group_none">Yok</string>
+    <string name="chatlist_views_group_type">Sohbet türü</string>
+    <string name="chatlist_views_group_network_type">Ağ → Sohbet türü</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Kaydet ve kullan</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d eşleşen sohbet</item>

@@ -1498,11 +1498,13 @@
     <string name="activity_filter_mentions">Помињања</string>
     <string name="activity_filter_keywords">Кључне речи</string>
     <string name="activity_filter_reactions">Реакције</string>
+    <string name="activity_filter_scope">Само ова картица: %1$s</string>
     <string name="activity_hide_bot_senders">Сакриј ботове</string>
+    <string name="activity_show_bots">Прикажи ботове</string>
     <string name="activity_empty">Још нема активности</string>
     <string name="activity_mentions_empty">Још нема помињања</string>
-    <string name="activity_mentions_filtered_empty">Нема помињања која одговарају филтеру</string>
-    <string name="activity_mentions_filtered_message">Искључи опцију „Сакриј ботове“ да би се приказала и помињања од ботова.</string>
+    <string name="activity_filtered_empty">Нема одговарајућих активности</string>
+    <string name="activity_bots_hidden">Ботови су сакривени на овој картици.</string>
     <string name="activity_keywords_empty">Још нема порука које садрже кључне речи</string>
     <string name="activity_empty_message">Овде се приказују помињања, одговори и поруке које садрже кључне речи.</string>
     <string name="activity_all_empty_message">Овде се приказују помињања, одговори, поруке које садрже кључне речи и реакције на ваше поруке.</string>
@@ -2633,7 +2635,6 @@
     </plurals>
     <string name="drawer_open">Отвори мени за навигацију</string>
     <string name="drawer_networks">Мреже</string>
-    <string name="drawer_clear_filter">Прикажи сва ћаскања</string>
     <string name="drawer_add_network">Додај мрежу</string>
     <string name="drawer_feed">Глобални ток</string>
     <string name="drawer_go_offline">Пређи у режим ван мреже</string>
@@ -2725,7 +2726,11 @@
     <string name="chatlist_views_neither">Ни једно ни друго</string>
     <string name="chatlist_views_in_folder">У фасцикли</string>
     <string name="chatlist_views_latest">Најновија порука</string>
-    <string name="chatlist_views_group">Групиши по врсти разговора</string>
+    <string name="chatlist_views_group">Групиши по</string>
+    <string name="chatlist_views_group_none">Без груписања</string>
+    <string name="chatlist_views_group_type">Врста разговора</string>
+    <string name="chatlist_views_group_network_type">Мрежа → Врста разговора</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Сачувај и примени</string>
     <string name="chatlist_views_chats">Разговори</string>
     <plurals name="chatlist_views_matches">

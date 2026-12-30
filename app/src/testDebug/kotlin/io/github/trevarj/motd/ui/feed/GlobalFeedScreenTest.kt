@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -66,6 +67,7 @@ import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.SearchHit
+import io.github.trevarj.motd.data.prefs.ActivityPageKey
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.KeywordMatch
@@ -938,7 +940,7 @@ class GlobalFeedScreenTest {
     }
 
     @Test
-    fun hideBotSendersCanBeClearedFromEmptyMentionsAndResetsTheViewport() {
+    fun toolbarFilterCanBeClearedFromEmptyMentionsAndResetsTheViewport() {
         val mentions = ActivityPage(ActivityPageKey(ActivityFilter.MENTIONS), flowOf(PagingData.from((1L..80L).map { row(it) }))) {}
         val empty = flowOf(PagingData.from<SearchHit>(emptyList(), settled(LoadState.NotLoading(endOfPaginationReached = true))))
         val filtered = ActivityPage(ActivityPageKey(ActivityFilter.MENTIONS, hideBotSenders = true), empty) {}
@@ -961,24 +963,99 @@ class GlobalFeedScreenTest {
         }
 
         val resources = RuntimeEnvironment.getApplication().resources
-        val chip = compose.onNodeWithTag("activity_hide_bot_senders")
+        val menu = compose.onNodeWithTag("activity_filter_menu")
+        val checkbox = compose.onNodeWithTag("activity_hide_bot_senders")
         awaitTag("activity_navigation_down")
         compose.onNodeWithTag("activity_navigation_down").performClick()
         assertLanding("activity_row_2")
-        chip
+        checkbox.assertDoesNotExist()
+        menu.assertIsDisplayed().assertIsNotSelected().performClick()
+        compose.onNodeWithText(resources.getString(R.string.activity_filter_scope, resources.getString(R.string.activity_filter_mentions))).assertIsDisplayed()
+        checkbox
             .assertIsDisplayed()
             .assertTextContains(resources.getString(R.string.activity_hide_bot_senders))
             .assertIsOff()
             .performClick()
-        awaitText(resources.getString(R.string.activity_mentions_filtered_empty))
-        compose.onNodeWithText(resources.getString(R.string.activity_mentions_filtered_message)).assertIsDisplayed()
+        awaitText(resources.getString(R.string.activity_filtered_empty))
+        menu.assertIsSelected()
+        compose.onNodeWithText(resources.getString(R.string.activity_bots_hidden)).assertIsDisplayed()
         compose.onNodeWithTag("activity_filter_mentions").assertIsSelected()
         compose.onNodeWithTag("activity_row_2").assertDoesNotExist()
-        chip.assertIsDisplayed().assertIsOn().performClick()
+        compose.onNodeWithText(resources.getString(R.string.activity_show_bots)).assertIsDisplayed().performClick()
         awaitTag("activity_row_1")
         compose.onNodeWithTag("activity_row_1").assertIsDisplayed()
-        chip.assertIsOff()
+        menu.assertIsNotSelected()
         assertLanding()
+    }
+
+    @Test
+    fun toolbarCheckboxIsAvailableOnAllTabsAndReflectsOnlyTheCurrentTab() {
+        var key by mutableStateOf(ActivityPageKey(ActivityFilter.ALL))
+        val empty = flowOf(PagingData.from<SearchHit>(emptyList(), settled(LoadState.NotLoading(endOfPaginationReached = true))))
+        compose.setContent {
+            CompositionLocalProvider(LocalLottieMotionEnabled provides false) {
+                MotdTheme(dynamicColor = false) {
+                    ActivityFeed(
+                        page = ActivityPage(key, empty) {},
+                        onFilterSelected = { key = ActivityPageKey(it) },
+                        onHideBotSendersChanged = { key = key.copy(hideBotSenders = it) },
+                        showNetwork = false,
+                        visibilitySpec = MessageVisibilitySpec(),
+                        onBack = {},
+                        onOpenMessage = { _, _, _ -> },
+                    )
+                }
+            }
+        }
+        val menu = compose.onNodeWithTag("activity_filter_menu")
+        val checkbox = compose.onNodeWithTag("activity_hide_bot_senders")
+        for (tab in ActivityFilter.entries) {
+            val chip = compose.onNodeWithTag("activity_filter_${tab.name.lowercase()}")
+            chip.performScrollTo().performClick()
+            menu.assertIsNotSelected().performClick()
+            checkbox.assertIsOff().performClick()
+            chip.assertIsSelected()
+            menu.assertIsSelected().performClick()
+            checkbox.assertIsOn().performClick()
+            menu.assertIsNotSelected()
+        }
+    }
+
+    @Test
+    fun backFromAResultRestoresTheReadingPositionOnTheSelectedTab() {
+        val items = flowOf(PagingData.from((1L..80L).map { row(it, text = "Result $it") }))
+        val page = ActivityPage(ActivityPageKey(ActivityFilter.KEYWORDS, true), items) {}
+        var inChat by mutableStateOf(false)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                val destinations = rememberSaveableStateHolder()
+                if (!inChat) {
+                    destinations.SaveableStateProvider("activity") {
+                        ActivityFeed(page, {}, {}, false, MessageVisibilitySpec(), {}, { _, _, _ -> inChat = true })
+                    }
+                }
+            }
+        }
+        awaitTag("activity_row_1")
+        compose.onNodeWithTag("activity_list").performScrollToIndex(40)
+        val result = compose.onNodeWithTag("activity_row_41")
+        val top =
+            result
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        compose.onNodeWithText("Result 41").performClick()
+        compose.onNodeWithTag("activity_list").assertDoesNotExist()
+        compose.runOnIdle { inChat = false }
+        awaitTag("activity_row_41")
+        val restoredTop =
+            result
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        assertEquals(top, restoredTop, 1f)
+        compose.onNodeWithTag("activity_filter_keywords").assertIsSelected()
+        compose.onNodeWithTag("activity_filter_menu").assertIsSelected()
     }
 
     @Test
@@ -995,7 +1072,7 @@ class GlobalFeedScreenTest {
                     ActivityFeed(
                         page = page,
                         onFilterSelected = { if (it == ActivityFilter.KEYWORDS) page = keywordsPage },
-                        onHideBotSendersChanged = { error("Not in Mentions") },
+                        onHideBotSendersChanged = { error("Tab selection must not toggle bot filtering") },
                         showNetwork = false,
                         visibilitySpec = MessageVisibilitySpec(),
                         onBack = {},

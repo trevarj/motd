@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,7 +45,6 @@ import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -96,12 +94,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.ChatListRow
-import io.github.trevarj.motd.data.db.NetworkEntity
+import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.BuiltInChatView
 import io.github.trevarj.motd.data.prefs.CHAT_VIEW_NAME_LIMIT
 import io.github.trevarj.motd.data.prefs.ChatViewActivity
 import io.github.trevarj.motd.data.prefs.ChatViewBots
 import io.github.trevarj.motd.data.prefs.ChatViewFolder
+import io.github.trevarj.motd.data.prefs.ChatViewGrouping
 import io.github.trevarj.motd.data.prefs.ChatViewLatest
 import io.github.trevarj.motd.data.prefs.ChatViewMute
 import io.github.trevarj.motd.data.prefs.ChatViewOrder
@@ -198,7 +197,7 @@ private class ViewDraft(
                     if (draft == null) {
                         emptyList()
                     } else {
-                        with(draft.rules) { listOf(draft.editingId, draft.name, type, activity, order, mute, priority, folder, latest, groupByType, draft.networkId, bots) }
+                        with(draft.rules) { listOf(draft.editingId, draft.name, type, activity, order, mute, priority, folder, latest, groupBy, draft.networkId, bots) }
                     }
                 },
                 restore = {
@@ -214,7 +213,7 @@ private class ViewDraft(
                             priority = it[6] as ChatViewPriority,
                             folder = it[7] as ChatViewFolder,
                             latest = it[8] as ChatViewLatest,
-                            groupByType = it[9] as Boolean,
+                            groupBy = it[9] as? ChatViewGrouping ?: if (it[9] == true) ChatViewGrouping.CHAT_TYPE else ChatViewGrouping.NONE,
                         ),
                         it.getOrNull(10) as Long?,
                     )
@@ -243,14 +242,17 @@ private class ViewScopes(
 private fun ChatFolderScope.folderName(): String = tabs.firstOrNull { it.folder.id == folderId }?.folder?.displayName ?: stringResource(R.string.folders_all)
 
 @Composable
+internal fun DrawerRow.scopeName(): String = if (duplicateName) stringResource(R.string.chatlist_views_network_with_id, name, networkId.toString()) else name
+
+@Composable
 private fun networkName(
-    networks: List<NetworkEntity>,
+    networks: List<DrawerRow>,
     id: Long?,
 ): String =
     if (id == null) {
         stringResource(R.string.chatlist_views_networks)
     } else {
-        networks.firstOrNull { it.id == id }?.name ?: stringResource(R.string.chatlist_views_network_unavailable)
+        networks.firstOrNull { it.networkId == id }?.scopeName() ?: stringResource(R.string.chatlist_views_network_unavailable)
     }
 
 @Composable
@@ -263,7 +265,7 @@ internal fun chatViewsMenuLabel(list: ChatListState): String {
         if (session.networkId == session.saved.networkFor(session.activeId)) {
             name
         } else {
-            stringResource(R.string.chatlist_views_scope_pair, name, networkName(list.networks, session.networkId))
+            stringResource(R.string.chatlist_views_scope_pair, name, networkName(list.drawerRows, session.networkId))
         }
     return stringResource(R.string.chatlist_views_scope_pair, title, context)
 }
@@ -346,7 +348,7 @@ internal fun ChatViewsSheet(
         ) {
             when {
                 editing != null -> {
-                    ViewEditor(editing, presets, state.custom, scopes[editing.networkId], state.botOverrides, previewRows, list.networks, ::back) { view, use ->
+                    ViewEditor(editing, presets, state.custom, scopes[editing.networkId], state.botOverrides, previewRows, list.drawerRows, ::back) { view, use ->
                         onUpdate { latest ->
                             val updated = latest.withSaved(latest.saved.saveView(view, editing.editingId != null))
                             if (use) updated.select(view.id) else updated
@@ -357,7 +359,7 @@ internal fun ChatViewsSheet(
                 }
 
                 managing -> {
-                    ManageViews(session, presets, list.networks, managerScroll, onUpdate, ::back, { draft = it }, ::delete, ::setDefault)
+                    ManageViews(session, presets, list.drawerRows, managerScroll, onUpdate, ::back, { draft = it }, ::delete, ::setDefault)
                 }
 
                 else -> {
@@ -365,7 +367,7 @@ internal fun ChatViewsSheet(
                         session,
                         presets,
                         scopes,
-                        list.networks,
+                        list.drawerRows,
                         onSelectNetwork,
                         pickerScroll,
                         onManage = { managing = true },
@@ -448,7 +450,7 @@ private fun ColumnScope.ViewPicker(
     session: ChatViewSession,
     presets: List<SavedChatView>,
     scopes: ViewScopes,
-    networks: List<NetworkEntity>,
+    networks: List<DrawerRow>,
     onSelectNetwork: (Long?) -> Unit,
     scroll: ScrollState,
     onManage: () -> Unit,
@@ -496,7 +498,7 @@ private fun ViewChoice(
     view: SavedChatView,
     session: ChatViewSession,
     scopes: ViewScopes,
-    networks: List<NetworkEntity>,
+    networks: List<DrawerRow>,
     numbers: NumberFormat,
     onSelect: (String) -> Unit,
 ) {
@@ -555,7 +557,7 @@ private fun ColumnScope.ViewEditor(
     folderScope: ChatFolderScope,
     botOverrides: Map<Long, Boolean>,
     previewRows: PreviewRows,
-    networks: List<NetworkEntity>,
+    networks: List<DrawerRow>,
     onBack: () -> Unit,
     onSave: (SavedChatView, Boolean) -> Unit,
 ) {
@@ -659,7 +661,7 @@ private fun ViewRuleFields(
     onChange: (ChatViewRules) -> Unit,
 ) {
     var expanded by rememberSaveable {
-        mutableStateOf(rules.mute != ChatViewMute.ANY || rules.priority != ChatViewPriority.ANY || rules.folder != ChatViewFolder.ANY || rules.latest != ChatViewLatest.ANY || rules.groupByType)
+        mutableStateOf(rules.mute != ChatViewMute.ANY || rules.priority != ChatViewPriority.ANY || rules.folder != ChatViewFolder.ANY || rules.latest != ChatViewLatest.ANY)
     }
     val focus = LocalFocusManager.current
     RuleMenu("type", R.string.network_activity_show, rules.type, ChatViewType.entries, ChatViewType::label, enabled = { it != ChatViewType.CHANNELS || rules.bots != ChatViewBots.ONLY }) {
@@ -675,6 +677,7 @@ private fun ViewRuleFields(
         onChange(rules.copy(activity = it))
     }
     RuleMenu("order", R.string.chatlist_views_order, rules.order, ChatViewOrder.entries, ChatViewOrder::label) { onChange(rules.copy(order = it)) }
+    RuleMenu("group", R.string.chatlist_views_group, rules.groupBy, ChatViewGrouping.entries, ChatViewGrouping::label) { onChange(rules.copy(groupBy = it)) }
     HorizontalDivider()
     Row(
         modifier =
@@ -713,18 +716,6 @@ private fun ViewRuleFields(
     RuleMenu("priority", R.string.chatlist_views_priority, rules.priority, ChatViewPriority.entries, ChatViewPriority::label) { onChange(rules.copy(priority = it)) }
     RuleMenu("folder", R.string.gesture_icon_folder, rules.folder, ChatViewFolder.entries, ChatViewFolder::label) { onChange(rules.copy(folder = it)) }
     RuleMenu("latest", R.string.chatlist_views_latest, rules.latest, ChatViewLatest.entries, ChatViewLatest::label) { onChange(rules.copy(latest = it)) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .testTag("chatlist_views_group")
-            .toggleable(rules.groupByType, role = Role.Switch) { onChange(rules.copy(groupByType = it)) },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(R.string.chatlist_views_group), modifier = Modifier.weight(1f))
-        Switch(checked = rules.groupByType, onCheckedChange = null)
-    }
 }
 
 @Composable
@@ -737,17 +728,36 @@ private fun <T : Enum<T>> RuleMenu(
     enabled: (T) -> Boolean = { true },
     onSelect: (T) -> Unit,
 ) {
-    ChoiceMenu(field, title, value, choices, { stringResource(label(it)) }, { it.name.lowercase(Locale.ROOT) }, enabled, onSelect)
+    ChoiceMenu(field, title, value, choices, { stringResource(label(it)) }, { it.name.lowercase(Locale.ROOT) }, enabled, onSelect = onSelect)
 }
 
 @Composable
 private fun NetworkMenu(
-    networks: List<NetworkEntity>,
+    networks: List<DrawerRow>,
     value: Long?,
     onSelect: (Long?) -> Unit,
 ) {
-    val choices = remember(networks) { networks.mapTo(mutableListOf<Long?>(null)) { it.id } }
-    ChoiceMenu("network", R.string.chatlist_views_network_scope, value, choices, { networkName(networks, it) }, { it?.toString() ?: "all" }, onSelect = onSelect)
+    val byId = remember(networks) { networks.associateBy(DrawerRow::networkId) }
+    val choices = remember(networks) { networks.mapTo(mutableListOf<Long?>(null)) { it.networkId } }
+    ChoiceMenu(
+        field = "network",
+        title = R.string.chatlist_views_network_scope,
+        value = value,
+        choices = choices,
+        label = { networkName(networks, it) },
+        tag = { it?.toString() ?: "all" },
+        depth = { byId[it]?.depth ?: 0 },
+        optionLabel = { id ->
+            val row = byId[id]
+            when (row?.role) {
+                NetworkRole.BOUNCER_ROOT -> stringResource(R.string.chatlist_views_scope_pair, row.scopeName(), stringResource(R.string.drawer_bouncer_icon))
+                NetworkRole.BOUNCER_CHILD -> stringResource(R.string.settings_network_via_suffix, row.scopeName(), byId.getValue(checkNotNull(row.parentId)).scopeName())
+                NetworkRole.DIRECT -> row.scopeName()
+                null -> stringResource(R.string.chatlist_views_networks)
+            }
+        },
+        onSelect = onSelect,
+    )
 }
 
 @Composable
@@ -759,6 +769,8 @@ private fun <T> ChoiceMenu(
     label: @Composable (T) -> String,
     tag: (T) -> String,
     enabled: (T) -> Boolean = { true },
+    depth: (T) -> Int = { 0 },
+    optionLabel: @Composable (T) -> String = label,
     onSelect: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -785,8 +797,8 @@ private fun <T> ChoiceMenu(
                 val current = option == value
                 val available = enabled(option)
                 DropdownMenuItem(
-                    text = { Text(label(option)) },
-                    leadingIcon = { RadioButton(selected = current, enabled = available, onClick = null) },
+                    text = { Text(optionLabel(option)) },
+                    leadingIcon = { RadioButton(selected = current, enabled = available, onClick = null, modifier = Modifier.padding(start = (16 * depth(option)).dp)) },
                     enabled = available,
                     onClick = {
                         open = false
@@ -837,6 +849,14 @@ private fun ChatViewOrder.label(): Int =
         ChatViewOrder.NAME -> R.string.channel_list_sort_name
     }
 
+private fun ChatViewGrouping.label(): Int =
+    when (this) {
+        ChatViewGrouping.NONE -> R.string.chatlist_views_group_none
+        ChatViewGrouping.CHAT_TYPE -> R.string.chatlist_views_group_type
+        ChatViewGrouping.NETWORK -> R.string.new_sheet_network
+        ChatViewGrouping.NETWORK_THEN_CHAT_TYPE -> R.string.chatlist_views_group_network_type
+    }
+
 private fun ChatViewMute.label(): Int =
     when (this) {
         ChatViewMute.ANY -> R.string.chatlist_views_any
@@ -869,7 +889,7 @@ private fun ChatViewLatest.label(): Int =
 private fun ColumnScope.ManageViews(
     session: ChatViewSession,
     presets: List<SavedChatView>,
-    networks: List<NetworkEntity>,
+    networks: List<DrawerRow>,
     scroll: ScrollState,
     onUpdate: UpdateViews,
     onBack: () -> Unit,
@@ -946,7 +966,7 @@ private enum class ViewGroup(
 private fun ManageGroup(
     views: List<SavedChatView>,
     session: ChatViewSession,
-    networks: List<NetworkEntity>,
+    networks: List<DrawerRow>,
     group: ViewGroup,
     onDraft: (ViewDraft) -> Unit,
     onDelete: (SavedChatView) -> Unit,

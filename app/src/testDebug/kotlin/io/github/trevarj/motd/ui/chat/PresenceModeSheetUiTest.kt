@@ -61,6 +61,7 @@ class PresenceModeSheetUiTest {
                     onOpenFools = {},
                     onOpenDirectConnections = {},
                     onPresenceMode = { settings.value = settings.value.copy(presenceMode = it) },
+                    onShowModeChanges = { settings.value = settings.value.copy(showModeChanges = it) },
                     onCustomPresenceKind = { kind ->
                         val current = settings.value.customPresenceKinds
                         settings.value = settings.value.copy(customPresenceKinds = if (kind in current) current - kind else current + kind)
@@ -101,6 +102,12 @@ class PresenceModeSheetUiTest {
             }
         }
         compose.onNodeWithTag("chat_settings_conversation").performScrollTo().performClick()
+        compose
+            .onNodeWithTag("settings_switch_show_mode_changes_row")
+            .performScrollTo()
+            .assertIsOn()
+            .performClick()
+            .assertIsOff()
         compose.onNodeWithTag("settings_presence_picker").performScrollTo().performClick()
         scrollTo("settings_presence_sheet_options", "settings_presence_mode_custom")
         compose.onNodeWithTag("settings_presence_mode_custom").performClick().assertIsSelected()
@@ -110,8 +117,30 @@ class PresenceModeSheetUiTest {
             .assertIsOn()
             .performClick()
             .assertIsOff()
-        compose.runOnIdle { assertEquals(emptySet<MessageKind>(), settings.value.customPresenceKinds) }
+        compose.runOnIdle {
+            assertEquals(emptySet<MessageKind>(), settings.value.customPresenceKinds)
+            assertEquals(false, settings.value.showModeChanges)
+        }
         compose.onNodeWithTag("settings_presence_sheet").assertIsDisplayed()
+    }
+
+    @Test
+    fun modeChangesDistinguishInheritedFromExplicitChoices() {
+        val selection = mutableStateOf<Boolean?>(null)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                ModeChangesSheet(global = false, override = selection.value, onSelect = { selection.value = it }, onDismiss = {})
+            }
+        }
+        compose.onNodeWithTag("chat_mode_changes_global").assertIsSelected()
+        for ((key, expected) in listOf("hide" to false, "show" to true, "global" to null)) {
+            compose
+                .onNodeWithTag("chat_mode_changes_$key")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+                .performClick()
+                .assertIsSelected()
+            compose.runOnIdle { assertEquals(expected, selection.value) }
+        }
     }
 
     @Test

@@ -292,6 +292,12 @@ interface BufferRepository {
         globalKinds: Set<MessageKind>,
     ): Boolean = false
 
+    /** Null inherits global MODE visibility. Returns false if the target is not a channel. */
+    suspend fun setShowModeChangesOverride(
+        id: Long,
+        show: Boolean?,
+    ): Boolean = false
+
     /** Persists a nullable CHANNEL/QUERY override; false means the room is missing or a SERVER. */
     suspend fun setHistorySyncModeOverride(
         id: Long,

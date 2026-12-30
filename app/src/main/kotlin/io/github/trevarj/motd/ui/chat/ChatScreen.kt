@@ -931,6 +931,7 @@ internal fun ChatScreen(
         foolPreferences = settings.foolPreferences,
         foolAccounts = settings.foolAccounts,
         presentedVisibilitySpec = pagingGeneration?.spec,
+        globalShowModeChanges = settings.showModeChanges,
         showRedactedMessages = settings.showRedactedMessages,
         hiddenFoolsRevealed = hiddenFoolsRevealed,
         expandAllFools = expandAllFools,
@@ -1226,6 +1227,7 @@ internal fun ChatScreen(
                 setTwoLineMessageBorders = viewModel::setTwoLineMessageBordersOverride,
             ),
         onPresenceModeSelected = viewModel::setPresenceModeOverride,
+        onModeChangesSelected = viewModel::setShowModeChangesOverride,
         onPresenceCustomKindSelected = viewModel::togglePresenceCustomKind,
         onHistorySyncModeSelected = viewModel::setHistorySyncModeOverride,
         diagnostics = viewModel.diagnostics,
@@ -1767,6 +1769,7 @@ internal fun ChatContent(
     foolPreferences: Map<String, FoolPreferences> = emptyMap(),
     foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
     presentedVisibilitySpec: MessageVisibilitySpec? = null,
+    globalShowModeChanges: Boolean = true,
     showRedactedMessages: Boolean = true,
     hiddenFoolsRevealed: Boolean = false,
     expandAllFools: Boolean = false,
@@ -1889,6 +1892,7 @@ internal fun ChatContent(
     conversationLayout: ConversationLayoutState = ConversationLayoutState(),
     conversationLayoutActions: ConversationLayoutActions = ConversationLayoutActions(),
     onPresenceModeSelected: (io.github.trevarj.motd.data.prefs.PresenceMode?) -> Unit = {},
+    onModeChangesSelected: (Boolean?) -> Unit = {},
     onPresenceCustomKindSelected: (io.github.trevarj.motd.data.db.MessageKind) -> Unit = {},
     onHistorySyncModeSelected: (io.github.trevarj.motd.data.prefs.HistorySyncMode?) -> Unit = {},
     // Opt-in journal for the timeline's own Paging generations. Noop by default so previews and
@@ -1997,10 +2001,12 @@ internal fun ChatContent(
         val autoFollow = remember { AutoFollowTracker(items.itemCount) }
         var receiveSoundParked by remember { mutableStateOf(false) }
         val presenceMode = state.conversationPresence.effective
+        val showModeChanges = buffer?.showModeChangesOverride ?: globalShowModeChanges
         val visibleSpec =
             remember(
                 presenceMode,
                 state.conversationPresence.effectiveCustomKinds,
+                showModeChanges,
                 fools,
                 foolsMode,
                 foolPreferences,
@@ -2011,6 +2017,7 @@ internal fun ChatContent(
                 MessageVisibilitySpec(
                     presenceMode = presenceMode,
                     customPresenceKinds = state.conversationPresence.effectiveCustomKinds,
+                    showModeChanges = showModeChanges,
                     showRedactedMessages = showRedactedMessages,
                     fools = fools,
                     foolsMode = foolsMode,
@@ -2447,6 +2454,7 @@ internal fun ChatContent(
         var conversationLayoutSheetOpen by rememberSaveable { mutableStateOf(false) }
         var notificationSheetOpen by rememberSaveable { mutableStateOf(false) }
         var presenceModeSheetOpen by rememberSaveable { mutableStateOf(false) }
+        var modeChangesSheetOpen by rememberSaveable { mutableStateOf(false) }
         var historySyncModeSheetOpen by rememberSaveable { mutableStateOf(false) }
         var readAloudOptionsOpen by remember(state.buffer?.id) { mutableStateOf(false) }
         if (readAloudOptionsOpen) {
@@ -2973,6 +2981,10 @@ internal fun ChatContent(
 
                     ChatUiEvent.PresenceModeWriteFailed -> {
                         stringResource(R.string.chat_presence_write_failed)
+                    }
+
+                    ChatUiEvent.ModeChangesWriteFailed -> {
+                        stringResource(R.string.chat_mode_changes_write_failed)
                     }
 
                     ChatUiEvent.HistorySyncModeWriteFailed -> {
@@ -4584,7 +4596,7 @@ internal fun ChatContent(
         val compactHeader by remember { derivedStateOf { headerExpansion.value < 0.5f } }
         val ordinaryChatOrVoiceRecording =
             !keyboardOverlayOpen && !overflowOpen && !datePickerOpen && !shortcutsOpen && activeSelectionId == null && sheetRequest == null &&
-                !conversationLayoutSheetOpen && !notificationSheetOpen && !presenceModeSheetOpen && !historySyncModeSheetOpen &&
+                !conversationLayoutSheetOpen && !notificationSheetOpen && !presenceModeSheetOpen && !modeChangesSheetOpen && !historySyncModeSheetOpen &&
                 !longDraftPrompt && scheduledDraft == null && !unfinishedAttachment &&
                 !readAloudOptionsOpen && redactionTarget == null && reactionPickerTarget == null && translationTarget == null &&
                 forwardState == null && aiTextState == AiTextUiState.Closed && !ebooksOffersOpen && !ebooksHelpOpen &&
@@ -5086,6 +5098,26 @@ internal fun ChatContent(
                         presenceModeSheetOpen = true
                     },
                 )
+                if (buffer?.type == BufferType.CHANNEL) {
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag("chat_mode_changes_menu"),
+                        text = {
+                            Column {
+                                Text(stringResource(R.string.chat_mode_changes_title))
+                                val label = stringResource(modeChangesLabel(showModeChanges))
+                                Text(
+                                    if (buffer.showModeChangesOverride == null) stringResource(R.string.chat_history_sync_inherit, label) else label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        },
+                        leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+                        onClick = {
+                            overflowOpen = false
+                            modeChangesSheetOpen = true
+                        },
+                    )
+                }
             }
         }
         Scaffold(
@@ -6862,6 +6894,14 @@ internal fun ChatContent(
                 onSelect = onPresenceModeSelected,
                 onCustomKindSelected = onPresenceCustomKindSelected,
                 onDismiss = { presenceModeSheetOpen = false },
+            )
+        }
+        if (modeChangesSheetOpen && buffer?.type == BufferType.CHANNEL) {
+            ModeChangesSheet(
+                global = globalShowModeChanges,
+                override = buffer.showModeChangesOverride,
+                onSelect = onModeChangesSelected,
+                onDismiss = { modeChangesSheetOpen = false },
             )
         }
         if (conversationLayoutSheetOpen) {

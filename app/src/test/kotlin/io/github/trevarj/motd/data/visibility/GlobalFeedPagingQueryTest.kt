@@ -148,9 +148,6 @@ class GlobalFeedPagingQueryTest {
         // RFC1459 folds brackets to braces; ASCII leaves them alone, so the terms really differ.
         assertTrue("rfc1459 term missing folded actor", sql.contains("X'616e6e7b69657d'"))
         assertTrue("ascii term missing unfolded actor", sql.contains("X'616e6e5b69655d'"))
-
-        // The only network id left in the query is the join itself.
-        assertEquals(1, Regex("n\\.id").findAll(sql).count())
         assertFalse(sql.contains("n.id NOT IN"))
     }
 

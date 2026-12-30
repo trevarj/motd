@@ -349,6 +349,8 @@ data class Settings(
     val presenceMode: PresenceMode = PresenceMode.SMART,
     /** Types shown when [presenceMode] is [PresenceMode.CUSTOM]. */
     val customPresenceKinds: Set<MessageKind> = DEFAULT_CUSTOM_PRESENCE_KINDS,
+    /** Channel MODE rows are independent of every presence preset. */
+    val showModeChanges: Boolean = true,
     /** Keep visible accountability tombstones for messages deleted through IRCv3 redaction. */
     val showRedactedMessages: Boolean = true,
     val revealSameColorIrcText: Boolean = false,

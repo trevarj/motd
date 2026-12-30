@@ -1465,11 +1465,13 @@
     <string name="activity_filter_mentions">Mga pagbanggit</string>
     <string name="activity_filter_keywords">Mga keyword</string>
     <string name="activity_filter_reactions">Mga reaksyon</string>
-    <string name="activity_hide_bot_senders">Itago ang mga pagbanggit ng bot</string>
+    <string name="activity_filter_scope">Sa tab na ito lang: %1$s</string>
+    <string name="activity_hide_bot_senders">Itago ang mga bot</string>
+    <string name="activity_show_bots">Ipakita ang mga bot</string>
     <string name="activity_empty">Wala pang aktibidad</string>
     <string name="activity_mentions_empty">Wala pang pagbanggit</string>
-    <string name="activity_mentions_filtered_empty">Walang tumutugmang pagbanggit</string>
-    <string name="activity_mentions_filtered_message">I-off ang opsyong Itago ang mga pagbanggit ng bot para makita rin ang mga pagbanggit mula sa mga bot.</string>
+    <string name="activity_filtered_empty">Walang tumutugmang aktibidad</string>
+    <string name="activity_bots_hidden">Nakatago ang mga bot sa tab na ito.</string>
     <string name="activity_keywords_empty">Wala pang tumugmang keyword</string>
     <string name="activity_empty_message">Dito lumalabas ang mga pagbanggit, sagot, at tumugmang keyword.</string>
     <string name="activity_all_empty_message">Dito lumalabas ang mga pagbanggit, sagot, tumugmang keyword, at reaksyon sa mga mensahe mo.</string>
@@ -2586,7 +2588,6 @@
     </plurals>
     <string name="drawer_open">Buksan ang navigation drawer</string>
     <string name="drawer_networks">Mga network</string>
-    <string name="drawer_clear_filter">Ipakita ang lahat ng chat</string>
     <string name="drawer_add_network">Magdagdag ng network</string>
     <string name="drawer_feed">Feed ng lahat ng network</string>
     <string name="drawer_go_offline">Mag-offline</string>
@@ -2678,7 +2679,11 @@
     <string name="chatlist_views_neither">Wala sa dalawa</string>
     <string name="chatlist_views_in_folder">Nasa isang folder</string>
     <string name="chatlist_views_latest">Pinakabagong mensahe</string>
-    <string name="chatlist_views_group">Pangkatin ayon sa uri ng chat</string>
+    <string name="chatlist_views_group">Pangkatin ayon sa</string>
+    <string name="chatlist_views_group_none">Wala</string>
+    <string name="chatlist_views_group_type">Uri ng chat</string>
+    <string name="chatlist_views_group_network_type">Network → Uri ng chat</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">I-save at gamitin</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d chat ang tumutugma</item>

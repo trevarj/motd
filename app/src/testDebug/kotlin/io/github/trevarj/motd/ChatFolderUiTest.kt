@@ -80,6 +80,7 @@ import io.github.trevarj.motd.ui.chatlist.ChatListSource
 import io.github.trevarj.motd.ui.chatlist.ChatListState
 import io.github.trevarj.motd.ui.chatlist.ChatViewSession
 import io.github.trevarj.motd.ui.chatlist.FolderTabStrip
+import io.github.trevarj.motd.ui.chatlist.buildDrawerRows
 import io.github.trevarj.motd.ui.chatlist.ordinaryChatListRows
 import io.github.trevarj.motd.ui.chatlist.partitionArchivedRows
 import io.github.trevarj.motd.ui.chatlist.summarizeFolder
@@ -387,6 +388,51 @@ class ChatFolderUiTest {
         first.assertIsDisplayed()
         channel.assertDoesNotExist()
         other.assertDoesNotExist()
+    }
+
+    @Test
+    fun groupedViewUsesDrawerFamiliesAndClearingScopeKeepsTheView() {
+        val root = NetworkEntity(1, "Soju", NetworkRole.BOUNCER_ROOT, host = "test.invalid", port = 6697, nick = "me", username = "me", realname = "Me")
+        val child = root.copy(id = 2, name = "Libera", role = NetworkRole.BOUNCER_CHILD, parentId = 1)
+        val other = root.copy(id = 3, name = "Libera", role = NetworkRole.DIRECT)
+        val dm = row(1, "maya", folderId = null).copy(networkId = child.id, networkName = child.name, type = BufferType.QUERY)
+        val channel = dm.copy(bufferId = 2, displayName = "#motd", type = BufferType.CHANNEL)
+        val outside = dm.copy(bufferId = 3, displayName = "robin", networkId = other.id)
+        val rows = listOf(outside, channel, dm)
+        setContent(mutableStateOf(ChatListState(rows = rows, networks = listOf(root, other, child), loading = false)))
+
+        openViews()
+        compose.onNodeWithTag("chatlist_views_create").performScrollTo().performClick()
+        compose.onNodeWithTag("chatlist_views_name").performTextInput("By network")
+        compose.onNodeWithTag("chatlist_views_group").performScrollTo().performClick()
+        compose.onNodeWithTag("chatlist_views_group_network_then_chat_type").performClick()
+        compose.onNodeWithTag("chatlist_views_preview").performScrollTo()
+        val preview = hasAnyAncestor(hasTestTag("chatlist_views_preview"))
+
+        fun previewTop(name: String) = compose.onNode(hasText(name) and preview, true).getUnclippedBoundsInRoot().top
+
+        assertTrue(previewTop("maya") < previewTop("#motd"))
+        assertTrue(previewTop("#motd") < previewTop("robin"))
+        compose.onNodeWithTag("chatlist_views_save_use").performClick()
+        val first = compose.onNodeWithText("LIBERA (#2) · DMS")
+        val second = compose.onNodeWithText("LIBERA (#2) · CHANNELS")
+        val third = compose.onNodeWithText("LIBERA (#3) · DMS")
+        assertTrue(first.getUnclippedBoundsInRoot().top < second.getUnclippedBoundsInRoot().top)
+        assertTrue(second.getUnclippedBoundsInRoot().top < third.getUnclippedBoundsInRoot().top)
+
+        compose.onNodeWithTag("chatlist_selection_close").performClick()
+        compose.onNodeWithTag("drawer_network_row_1").performClick()
+        compose.onNodeWithTag("chatlist_row_3").assertDoesNotExist()
+        compose.onNodeWithText("DMS").assertIsDisplayed()
+        openViews("Views · By network · Soju")
+        compose.onNodeWithTag("chatlist_views_network").performClick()
+        compose.onNodeWithTag("chatlist_views_network_1").assertIsSelected()
+        compose.onNodeWithTag("chatlist_views_network_2").assert(hasText("Libera (#2) · via Soju"))
+        compose.onNodeWithTag("chatlist_views_network_all").performClick()
+        third.assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_views_reset_default").performClick()
+        third.assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_views_reset_default").assertDoesNotExist()
     }
 
     @Test
@@ -2116,13 +2162,14 @@ class ChatFolderUiTest {
             MotdTheme(dynamicColor = false) {
                 MaterialTheme(colorScheme = colorScheme ?: MaterialTheme.colorScheme) {
                     val base = state.value
+                    val drawerRows = buildDrawerRows(base.networks, base.source.rows, base.connection)
                     val current = chatViews.value ?: base.views
                     val list =
                         if (current.networkId == base.selectedNetworkId) {
-                            base.copy(views = current)
+                            base.copy(views = current, drawerRows = drawerRows)
                         } else {
                             val scoped = base.source.project(current.networkId, base.networks, base.dickordEnabled)
-                            base.copy(views = current, rows = scoped.active, archivedRows = scoped.archived, invitations = scoped.invitations)
+                            base.copy(views = current, rows = scoped.active, archivedRows = scoped.archived, invitations = scoped.invitations, drawerRows = drawerRows)
                         }
                     ChatListContent(
                         state = list,

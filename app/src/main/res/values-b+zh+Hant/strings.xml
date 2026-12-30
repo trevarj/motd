@@ -1433,11 +1433,13 @@
     <string name="activity_filter_mentions">提及</string>
     <string name="activity_filter_keywords">關鍵字</string>
     <string name="activity_filter_reactions">表情回應</string>
-    <string name="activity_hide_bot_senders">隱藏來自機器人的提及</string>
+    <string name="activity_filter_scope">僅限此分頁：%1$s</string>
+    <string name="activity_hide_bot_senders">隱藏機器人</string>
+    <string name="activity_show_bots">顯示機器人</string>
     <string name="activity_empty">目前沒有活動</string>
     <string name="activity_mentions_empty">目前沒有提及</string>
-    <string name="activity_mentions_filtered_empty">沒有符合條件的提及</string>
-    <string name="activity_mentions_filtered_message">關閉「隱藏來自機器人的提及」，即可一併顯示機器人發出的提及。</string>
+    <string name="activity_filtered_empty">沒有符合條件的動態</string>
+    <string name="activity_bots_hidden">此分頁已隱藏機器人。</string>
     <string name="activity_keywords_empty">目前沒有符合關鍵字的訊息</string>
     <string name="activity_empty_message">提及、回覆和符合關鍵字的訊息會顯示在這裡。</string>
     <string name="activity_all_empty_message">提及你的訊息、回覆、符合關鍵字的訊息，以及別人對你訊息的表情回應都會顯示在這裡。</string>
@@ -2540,7 +2542,6 @@
     </plurals>
     <string name="drawer_open">開啟導覽選單</string>
     <string name="drawer_networks">網路</string>
-    <string name="drawer_clear_filter">顯示所有聊天</string>
     <string name="drawer_add_network">新增網路</string>
     <string name="drawer_feed">全域動態</string>
     <string name="drawer_go_offline">切換為離線</string>
@@ -2631,7 +2632,11 @@
     <string name="chatlist_views_neither">兩者皆否</string>
     <string name="chatlist_views_in_folder">位於資料夾中</string>
     <string name="chatlist_views_latest">依最新訊息排序</string>
-    <string name="chatlist_views_group">依聊天類型分組</string>
+    <string name="chatlist_views_group">分組依據</string>
+    <string name="chatlist_views_group_none">無</string>
+    <string name="chatlist_views_group_type">聊天類型</string>
+    <string name="chatlist_views_group_network_type">網路 → 聊天類型</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">儲存並套用</string>
     <plurals name="chatlist_views_matches">
         <item quantity="other">%1$d 個聊天符合條件</item>

@@ -1497,11 +1497,13 @@
     <string name="activity_filter_mentions">Mențiuni</string>
     <string name="activity_filter_keywords">Cuvinte-cheie</string>
     <string name="activity_filter_reactions">Reacții</string>
+    <string name="activity_filter_scope">Doar această filă: %1$s</string>
     <string name="activity_hide_bot_senders">Ascunde boții</string>
+    <string name="activity_show_bots">Afișează boții</string>
     <string name="activity_empty">Nicio activitate deocamdată</string>
     <string name="activity_mentions_empty">Nicio mențiune deocamdată</string>
-    <string name="activity_mentions_filtered_empty">Nicio mențiune nu corespunde filtrului</string>
-    <string name="activity_mentions_filtered_message">Dezactivează opțiunea „Ascunde boții” pentru a vedea și mențiunile de la boți.</string>
+    <string name="activity_filtered_empty">Nicio activitate corespunzătoare</string>
+    <string name="activity_bots_hidden">Boții sunt ascunși în această filă.</string>
     <string name="activity_keywords_empty">Niciun rezultat pentru cuvintele-cheie deocamdată</string>
     <string name="activity_empty_message">Aici apar mențiunile, răspunsurile și mesajele care conțin cuvintele-cheie.</string>
     <string name="activity_all_empty_message">Aici apar mențiunile, răspunsurile, mesajele care conțin cuvintele-cheie și reacțiile la mesajele tale.</string>
@@ -2632,7 +2634,6 @@
     </plurals>
     <string name="drawer_open">Deschide meniul de navigare</string>
     <string name="drawer_networks">Rețele</string>
-    <string name="drawer_clear_filter">Afișează toate conversațiile</string>
     <string name="drawer_add_network">Adaugă o rețea</string>
     <string name="drawer_feed">Flux global</string>
     <string name="drawer_go_offline">Treci offline</string>
@@ -2725,7 +2726,11 @@
     <string name="chatlist_views_neither">Nici fixate, nici ancorate</string>
     <string name="chatlist_views_in_folder">Într-un dosar</string>
     <string name="chatlist_views_latest">Ultimul mesaj</string>
-    <string name="chatlist_views_group">Grupează după tipul conversației</string>
+    <string name="chatlist_views_group">Grupează după</string>
+    <string name="chatlist_views_group_none">Fără grupare</string>
+    <string name="chatlist_views_group_type">Tipul conversației</string>
+    <string name="chatlist_views_group_network_type">Rețea → Tipul conversației</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Salvează și aplică</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d conversație corespunde</item>

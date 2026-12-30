@@ -441,6 +441,7 @@ class EventMapper(
             typing = msg.tags["+typing"],
             reactEmoji = react,
             reactTargetMsgid = if (react != null) replyTag else null,
+            isBot = "bot" in msg.tags,
         )
     }
 

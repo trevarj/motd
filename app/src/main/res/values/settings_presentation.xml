@@ -185,6 +185,7 @@
     <string name="settings_search_keywords_notifications">notifications alerts mentions mute watch all messages privacy previews lock screen <xliff:g id="technical_term_1">%1$s</xliff:g> Auto</string>
     <string name="settings_search_keywords_persistent_delivery">persistent connection</string>
     <string name="settings_search_keywords_presence">join part quit away</string>
+    <string name="settings_search_keywords_mode_changes">events channel modes operator voice permissions hide</string>
     <string name="settings_search_keywords_profile_display_name_first"><xliff:g id="technical_term_1">%1$s</xliff:g> identity profile nick channel name order</string>
     <string name="settings_search_keywords_project">source project repository</string>
     <string name="settings_search_keywords_read_aloud">read aloud <xliff:g id="technical_term_1">%1$s</xliff:g> speech <xliff:g id="technical_term_2">%2$s</xliff:g> installed offline voice style masculine feminine speed rate pitch gap</string>

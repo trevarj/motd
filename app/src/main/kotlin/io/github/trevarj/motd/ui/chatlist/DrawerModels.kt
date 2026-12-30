@@ -24,6 +24,8 @@ data class DrawerRow(
     val unreadIncomplete: Boolean = false,
     val mentionsIncomplete: Boolean = false,
     val isZnc: Boolean = false,
+    val duplicateName: Boolean = false,
+    val parentId: Long? = null,
 )
 
 internal class ChatBadgeTotals {
@@ -64,6 +66,7 @@ fun buildDrawerRows(
     states: Map<Long, IrcClientState>,
     zncNetworkIds: Set<Long> = emptySet(),
 ): List<DrawerRow> {
+    val nameCounts = networks.groupingBy { it.name.lowercase() }.eachCount()
     val children = networks.filter { it.role == NetworkRole.BOUNCER_CHILD && it.parentId != null }
     val childrenByParent = children.groupBy { it.parentId!! }
     val parentIds = children.associate { it.id to it.parentId }
@@ -89,6 +92,8 @@ fun buildDrawerRows(
             nick = (state as? IrcClientState.Ready)?.nick,
             iconUrl = net.serverIconUrl,
             isZnc = net.role == NetworkRole.DIRECT && net.id in zncNetworkIds,
+            duplicateName = nameCounts.getValue(net.name.lowercase()) > 1,
+            parentId = net.parentId,
             unread = badges?.unread ?: 0,
             mentions = badges?.mentions ?: 0,
             unreadIncomplete = badges?.unreadIncomplete == true,

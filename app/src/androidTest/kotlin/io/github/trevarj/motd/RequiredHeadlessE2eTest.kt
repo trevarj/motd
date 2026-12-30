@@ -1707,6 +1707,7 @@ class RequiredHeadlessE2eTest {
             val mentionRow = "activity_row_${mention.id}"
             chats.click("chatlist_selection_close")
             chats.click("drawer_open_activity")
+            chats.click("activity_filter_all")
             chats.awaitTag(keywordRow)
             chats.awaitTag(mentionRow)
             chats.click("activity_filter_mentions")
@@ -1724,7 +1725,27 @@ class RequiredHeadlessE2eTest {
             compose.onNodeWithTag(reactionTarget.tag(), useUnmergedTree = true).assertIsNotDisplayed()
             requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
             chats.awaitTag("activity_filter_keywords")
+            compose.onNodeWithTag("activity_filter_keywords").assertIsSelected()
             exerciseReactionActivity(bootstrap, reactionTarget, mentionRow, keywordRow)
+            requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            chats.awaitTag("chatlist_row_$bufferId")
+            runBlocking { preferences.setMentionsPlacement(MentionsPlacement.CHAT_LIST) }
+            chats.click("chatlist_pinned_activity")
+            chats.awaitTag("activity_filter_reactions")
+            compose.onNodeWithTag("activity_filter_reactions").assertIsSelected()
+            chats.click("activity_filter_menu")
+            chats.awaitTag("activity_hide_bot_senders")
+            compose.onNodeWithTag("activity_hide_bot_senders").assertIsOff().performClick()
+            chats.awaitTagGone("activity_hide_bot_senders")
+            compose.waitUntil(10_000) {
+                runCatching { compose.onNodeWithTag("activity_filter_menu").assertIsSelected() }.isSuccess
+            }
+            chats.click("activity_filter_menu")
+            chats.awaitTag("activity_hide_bot_senders")
+            compose.onNodeWithTag("activity_hide_bot_senders").assertIsOn().performClick()
+            chats.awaitTagGone("activity_hide_bot_senders")
+            chats.click("activity_filter_all")
+            chats.awaitTag(keywordRow)
             requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
             chats.awaitTag("chatlist_row_$bufferId")
             milestones.record("activity_keyword_origin_visible", "buffer=$bufferId event=${keyword.id}")
@@ -2239,6 +2260,29 @@ class RequiredHeadlessE2eTest {
                 click("chatlist_more")
                 click("chatlist_views_open")
                 click("chatlist_view_dms_only")
+                awaitTag("chatlist_views_reset_default")
+                awaitTagGone("chatlist_anchored_$roomId")
+                assertAnchoredOrder(queryId)
+                click("chatlist_selection_close")
+                click("drawer_network_row_${network.rootId}")
+                assertAnchoredOrder(queryId)
+                click("chatlist_more")
+                click("chatlist_views_open")
+                click("chatlist_views_network")
+                val rootScope = "chatlist_views_network_${network.rootId}"
+                awaitTag(rootScope)
+                compose.onNodeWithTag(rootScope, useUnmergedTree = true).assertIsSelected()
+                val childScope = "chatlist_views_network_${network.childId}"
+                click(childScope)
+                awaitTagGone("chatlist_views_sheet")
+                assertAnchoredOrder(queryId)
+                click("chatlist_more")
+                click("chatlist_views_open")
+                click("chatlist_views_network")
+                awaitTag(childScope)
+                compose.onNodeWithTag(childScope, useUnmergedTree = true).assertIsSelected()
+                click("chatlist_views_network_all")
+                awaitTagGone("chatlist_views_sheet")
                 awaitTag("chatlist_views_reset_default")
                 awaitTagGone("chatlist_anchored_$roomId")
                 assertAnchoredOrder(queryId)

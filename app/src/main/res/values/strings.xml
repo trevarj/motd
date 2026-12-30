@@ -799,11 +799,13 @@
     <string name="activity_filter_mentions">Mentions</string>
     <string name="activity_filter_keywords">Keywords</string>
     <string name="activity_filter_reactions">Reactions</string>
-    <string name="activity_hide_bot_senders">Hide Bot Senders</string>
+    <string name="activity_filter_scope">This tab only: %1$s</string>
+    <string name="activity_hide_bot_senders">Hide Bots</string>
+    <string name="activity_show_bots">Show Bots</string>
     <string name="activity_empty">No activity yet</string>
     <string name="activity_mentions_empty">No mentions yet</string>
-    <string name="activity_mentions_filtered_empty">No matching mentions</string>
-    <string name="activity_mentions_filtered_message">Turn off Hide Bot Senders to include mentions from bots.</string>
+    <string name="activity_filtered_empty">No matching activity</string>
+    <string name="activity_bots_hidden">Bots are hidden on this tab.</string>
     <string name="activity_keywords_empty">No keyword matches yet</string>
     <string name="activity_empty_message">Mentions, replies, and keyword matches appear here.</string>
     <string name="activity_all_empty_message">Mentions, replies, keyword matches, and reactions to your messages appear here.</string>
@@ -1447,6 +1449,9 @@
     <string name="settings_palette_vivid">Vivid palette</string>
     <string name="settings_nick_color_overrides">Custom nickname colors</string>
     <string name="settings_nick_color_overrides_desc">Choose colors for individual nicknames and their avatars.</string>
+    <string name="settings_events_section">Events</string>
+    <string name="settings_show_mode_changes">Show Mode Changes</string>
+    <string name="settings_show_mode_changes_desc">Show channel mode changes, such as giving someone voice or operator status. Hiding these events does not change permissions.</string>
     <string name="settings_presence_title">Presence Changes</string>
     <string name="settings_show_redacted_messages">Show deleted messages</string>
     <string name="settings_show_redacted_messages_desc">Keep accountability placeholders when messages are deleted</string>
@@ -1475,6 +1480,11 @@
     <string name="chat_presence_global_summary">Current global setting: %1$s</string>
     <string name="chat_presence_overflow_summary">Current: %1$s</string>
     <string name="chat_presence_write_failed">Couldn\'t save presence setting</string>
+    <string name="chat_mode_changes_title">Mode Changes</string>
+    <string name="chat_mode_changes_use_global">Use Global</string>
+    <string name="chat_mode_changes_show">Show</string>
+    <string name="chat_mode_changes_hide">Hide</string>
+    <string name="chat_mode_changes_write_failed">Couldn\'t save mode visibility</string>
     <string name="settings_auto_away_section">Auto-away</string>
     <string name="settings_auto_away">Away when backgrounded</string>
     <string name="settings_auto_away_desc">Mark yourself away on every connected network after the app has been in the background for a while, and back when you return.</string>
@@ -1950,7 +1960,6 @@
     <!-- Server drawer (WP-V1, §3) -->
     <string name="drawer_open">Open navigation drawer</string>
     <string name="drawer_networks">Networks</string>
-    <string name="drawer_clear_filter">Show all chats</string>
     <string name="drawer_add_network">Add network</string>
     <string name="drawer_feed">Global Feed</string>
     <string name="drawer_go_offline">Go offline</string>
@@ -2044,7 +2053,11 @@
     <string name="chatlist_views_neither">Neither</string>
     <string name="chatlist_views_in_folder">In a folder</string>
     <string name="chatlist_views_latest">Latest message</string>
-    <string name="chatlist_views_group">Group by Chat Type</string>
+    <string name="chatlist_views_group">Group By</string>
+    <string name="chatlist_views_group_none">None</string>
+    <string name="chatlist_views_group_type">Chat Type</string>
+    <string name="chatlist_views_group_network_type">Network → Chat Type</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Save and Use</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d matching chat</item>

@@ -6,6 +6,7 @@ import io.github.trevarj.motd.data.isServiceBotNick
 import io.github.trevarj.motd.data.prefs.ChatViewActivity
 import io.github.trevarj.motd.data.prefs.ChatViewBots
 import io.github.trevarj.motd.data.prefs.ChatViewFolder
+import io.github.trevarj.motd.data.prefs.ChatViewGrouping
 import io.github.trevarj.motd.data.prefs.ChatViewLatest
 import io.github.trevarj.motd.data.prefs.ChatViewMute
 import io.github.trevarj.motd.data.prefs.ChatViewOrder
@@ -85,40 +86,41 @@ private val dmsFirst = compareByDescending<ChatListRow> { it.type == BufferType.
 private val channelsFirst = compareByDescending<ChatListRow> { it.type == BufferType.CHANNEL }
 private val unreadFirst = compareByDescending<ChatListRow>(::isUnreadChat)
 private val mentionsFirst = compareByDescending<ChatListRow>(::hasMentions)
+private val serverLast = compareBy<ChatListRow> { it.type == BufferType.SERVER }
 
-internal fun ChatViewRules.orderRows(
+private fun nameOrder(locale: Locale): Comparator<ChatListRow> {
+    val collator = Collator.getInstance(locale)
+    return compareBy(collator) { row: ChatListRow -> row.displayName }
+        .thenBy(collator) { it.networkName }
+        .thenBy { it.bufferId }
+}
+
+internal fun ChatViewOrder.orderRows(
     rows: List<ChatListRow>,
     locale: Locale,
+    groupBy: ChatViewGrouping = ChatViewGrouping.NONE,
+    drawerOrder: List<Long> = emptyList(),
 ): List<ChatListRow> {
     if (rows.size < 2) return rows
-    val comparator =
-        when (order) {
-            ChatViewOrder.RECENT -> {
-                return if (groupByType) rows.sortedWith(dmsFirst) else rows
-            }
-
-            ChatViewOrder.DMS_FIRST -> {
-                return rows.sortedWith(dmsFirst)
-            }
-
-            ChatViewOrder.CHANNELS_FIRST -> {
-                return rows.sortedWith(channelsFirst)
-            }
-
-            ChatViewOrder.UNREAD_FIRST -> {
-                unreadFirst
-            }
-
-            ChatViewOrder.MENTIONS_FIRST -> {
-                mentionsFirst
-            }
-
-            ChatViewOrder.NAME -> {
-                val collator = Collator.getInstance(locale)
-                compareBy(collator) { row: ChatListRow -> row.displayName }
-                    .thenBy(collator) { it.networkName }
-                    .thenBy { it.bufferId }
-            }
+    var comparator =
+        when (this) {
+            ChatViewOrder.RECENT -> null
+            ChatViewOrder.DMS_FIRST -> if (groupBy.byType) null else dmsFirst
+            ChatViewOrder.CHANNELS_FIRST -> if (groupBy.byType) null else channelsFirst
+            ChatViewOrder.UNREAD_FIRST -> unreadFirst
+            ChatViewOrder.MENTIONS_FIRST -> mentionsFirst
+            ChatViewOrder.NAME -> nameOrder(locale)
         }
-    return rows.sortedWith(if (groupByType) dmsFirst.then(comparator) else comparator)
+    val first = rows.first()
+    if (groupBy.byType && rows.any { it.type != first.type }) {
+        val types = (if (this == ChatViewOrder.CHANNELS_FIRST) channelsFirst else dmsFirst).then(serverLast)
+        comparator = if (comparator == null) types else types.then(comparator)
+    }
+    if (groupBy.byNetwork && rows.any { it.networkId != first.networkId }) {
+        val rank = drawerOrder.withIndex().associate { (index, id) -> id to index }
+        // Rows and networks are separate flows. Unranked networks stay distinct until both catch up.
+        val networks = compareBy<ChatListRow> { rank[it.networkId] ?: Int.MAX_VALUE }.thenBy { it.networkId }
+        comparator = if (comparator == null) networks else networks.then(comparator)
+    }
+    return if (comparator == null) rows else rows.sortedWith(comparator)
 }

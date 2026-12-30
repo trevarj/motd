@@ -82,6 +82,7 @@ internal object PrefKeys {
     val SHOW_JOIN_PART_QUIT = stringPreferencesKey("show_join_part_quit")
     val PRESENCE_MODE = stringPreferencesKey("presence_mode")
     val CUSTOM_PRESENCE_KINDS = stringPreferencesKey("custom_presence_kinds")
+    val SHOW_MODE_CHANGES = stringPreferencesKey("show_mode_changes")
     val SHOW_REDACTED_MESSAGES = stringPreferencesKey("show_redacted_messages")
     val REVEAL_SAME_COLOR_IRC_TEXT = stringPreferencesKey("reveal_same_color_irc_text")
     val CHAT_LIST_MESSAGES_ONLY = stringPreferencesKey("chat_list_messages_only")
@@ -284,6 +285,7 @@ class DataStoreSettingsRepository
                             prefs[PrefKeys.SHOW_JOIN_PART_QUIT],
                         ),
                     customPresenceKinds = customPresenceKindsFromPreference(prefs[PrefKeys.CUSTOM_PRESENCE_KINDS]),
+                    showModeChanges = prefs[PrefKeys.SHOW_MODE_CHANGES]?.toBooleanStrictOrNull() ?: true,
                     showRedactedMessages = prefs[PrefKeys.SHOW_REDACTED_MESSAGES]?.toBooleanStrictOrNull() ?: true,
                     revealSameColorIrcText = prefs[PrefKeys.REVEAL_SAME_COLOR_IRC_TEXT]?.toBooleanStrictOrNull() ?: false,
                     chatListMessagesOnly = prefs[PrefKeys.CHAT_LIST_MESSAGES_ONLY]?.toBooleanStrictOrNull() ?: true,
@@ -743,6 +745,10 @@ class DataStoreSettingsRepository
                 val current = customPresenceKindsFromPreference(prefs[PrefKeys.CUSTOM_PRESENCE_KINDS])
                 prefs[PrefKeys.CUSTOM_PRESENCE_KINDS] = encodeCustomPresenceKinds(if (kind in current) current - kind else current + kind)
             }
+        }
+
+        internal suspend fun setShowModeChanges(show: Boolean) {
+            store.edit { it[PrefKeys.SHOW_MODE_CHANGES] = show.toString() }
         }
 
         override suspend fun setShowRedactedMessages(show: Boolean) {

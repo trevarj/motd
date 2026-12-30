@@ -986,6 +986,40 @@ class AllMigrationsTest {
             }
         }
 
+    @Test
+    fun migrateVersion70ToCurrent_preservesReactorWithoutInventingBotEvidenceAndInheritsModeVisibility() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            legacyHelper = openExportedDatabase(context, 70)
+            legacyHelper!!.writableDatabase.apply {
+                execSQL(
+                    """INSERT INTO networks(id,name,role,host,port,tls,nick,username,realname,saslMechanism,autoConnect,ordering,restoreAutoConnect)
+                       VALUES (1,'Net','DIRECT','irc.example.org',6697,1,'me','me','Me','NONE',1,0,1)""",
+                )
+                execSQL(
+                    """INSERT INTO buffers(id,networkId,name,displayName,type,joined,membershipCycle,pinned,muted,archived,ordering,historyComplete,dismissed)
+                       VALUES (1,1,'#room','#room','CHANNEL',1,0,0,0,0,0,0,0)""",
+                )
+                execSQL(
+                    """INSERT INTO reactions(id,bufferId,targetMsgid,actorKey,sender,emoji,serverTime,activityAt,activitySender)
+                       VALUES (1,1,'parent','nick:alice','Alice','+1',1000,1000,'Alice')""",
+                )
+            }
+            legacyHelper!!.close()
+            legacyHelper = null
+
+            val migrated = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS).build()
+            try {
+                assertNull(checkNotNull(migrated.bufferDao().byName(1, "#room")).showModeChangesOverride)
+                val reaction = migrated.reactionDao().forRoom(1).single()
+                assertEquals("Alice", reaction.activitySender)
+                assertEquals(1000L, reaction.activityAt)
+                assertEquals(false, reaction.activityIsBot)
+            } finally {
+                migrated.close()
+            }
+        }
+
     private fun openExportedDatabase(
         context: Context,
         version: Int,
@@ -1016,6 +1050,6 @@ class AllMigrationsTest {
         const val DB_NAME = "all-migrations-test.db"
 
         /** Mirrors the CLASS-retained `@Database` version for the migrated database check. */
-        const val DECLARED_VERSION = 70
+        const val DECLARED_VERSION = 71
     }
 }

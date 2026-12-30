@@ -1433,11 +1433,13 @@
     <string name="activity_filter_mentions">Sebutan</string>
     <string name="activity_filter_keywords">Kata kunci</string>
     <string name="activity_filter_reactions">Reaksi</string>
-    <string name="activity_hide_bot_senders">Sembunyikan sebutan dari bot</string>
+    <string name="activity_filter_scope">Hanya tab ini: %1$s</string>
+    <string name="activity_hide_bot_senders">Sembunyikan bot</string>
+    <string name="activity_show_bots">Tampilkan bot</string>
     <string name="activity_empty">Belum ada aktivitas</string>
     <string name="activity_mentions_empty">Belum ada sebutan</string>
-    <string name="activity_mentions_filtered_empty">Tidak ada sebutan yang cocok</string>
-    <string name="activity_mentions_filtered_message">Nonaktifkan “Sembunyikan sebutan dari bot” agar sebutan dari bot ikut ditampilkan.</string>
+    <string name="activity_filtered_empty">Tidak ada aktivitas yang cocok</string>
+    <string name="activity_bots_hidden">Bot disembunyikan di tab ini.</string>
     <string name="activity_keywords_empty">Belum ada kecocokan kata kunci</string>
     <string name="activity_empty_message">Sebutan, balasan, dan kecocokan kata kunci akan muncul di sini.</string>
     <string name="activity_all_empty_message">Sebutan, balasan, kecocokan kata kunci, dan reaksi terhadap pesan Anda muncul di sini.</string>
@@ -2540,7 +2542,6 @@
     </plurals>
     <string name="drawer_open">Buka panel navigasi</string>
     <string name="drawer_networks">Jaringan</string>
-    <string name="drawer_clear_filter">Tampilkan semua chat</string>
     <string name="drawer_add_network">Tambahkan jaringan</string>
     <string name="drawer_feed">Linimasa global</string>
     <string name="drawer_go_offline">Beralih ke mode offline</string>
@@ -2631,7 +2632,11 @@
     <string name="chatlist_views_neither">Tanpa sematan atau posisi tetap</string>
     <string name="chatlist_views_in_folder">Di dalam folder</string>
     <string name="chatlist_views_latest">Pesan terbaru</string>
-    <string name="chatlist_views_group">Kelompokkan menurut jenis chat</string>
+    <string name="chatlist_views_group">Kelompokkan menurut</string>
+    <string name="chatlist_views_group_none">Tidak ada</string>
+    <string name="chatlist_views_group_type">Jenis chat</string>
+    <string name="chatlist_views_group_network_type">Jaringan → Jenis chat</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Simpan dan gunakan</string>
     <plurals name="chatlist_views_matches">
         <item quantity="other">%1$d chat yang cocok</item>

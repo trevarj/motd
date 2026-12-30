@@ -1465,11 +1465,13 @@
     <string name="activity_filter_mentions">मेंशन</string>
     <string name="activity_filter_keywords">कीवर्ड</string>
     <string name="activity_filter_reactions">प्रतिक्रियाएँ</string>
-    <string name="activity_hide_bot_senders">बॉट से आए मेंशन छिपाएँ</string>
+    <string name="activity_filter_scope">सिर्फ़ यह टैब: %1$s</string>
+    <string name="activity_hide_bot_senders">बॉट छिपाएँ</string>
+    <string name="activity_show_bots">बॉट दिखाएँ</string>
     <string name="activity_empty">अभी कोई गतिविधि नहीं है</string>
     <string name="activity_mentions_empty">अभी कोई मेंशन नहीं है</string>
-    <string name="activity_mentions_filtered_empty">मेल खाने वाला कोई मेंशन नहीं मिला</string>
-    <string name="activity_mentions_filtered_message">बॉट से आए मेंशन भी देखने के लिए “बॉट से आए मेंशन छिपाएँ” विकल्प बंद करें।</string>
+    <string name="activity_filtered_empty">कोई मेल खाती गतिविधि नहीं मिली</string>
+    <string name="activity_bots_hidden">इस टैब में बॉट छिपे हुए हैं।</string>
     <string name="activity_keywords_empty">अभी किसी कीवर्ड से मेल नहीं मिला</string>
     <string name="activity_empty_message">मेंशन, जवाब और कीवर्ड से मेल खाने वाले मैसेज यहाँ दिखते हैं।</string>
     <string name="activity_all_empty_message">मेंशन, जवाब, कीवर्ड से मेल खाने वाले मैसेज और आपके मैसेज पर मिली प्रतिक्रियाएँ यहाँ दिखती हैं।</string>
@@ -2586,7 +2588,6 @@
     </plurals>
     <string name="drawer_open">नेविगेशन मेन्यू खोलें</string>
     <string name="drawer_networks">नेटवर्क</string>
-    <string name="drawer_clear_filter">सभी चैट दिखाएँ</string>
     <string name="drawer_add_network">नेटवर्क जोड़ें</string>
     <string name="drawer_feed">सभी नेटवर्क की फ़ीड</string>
     <string name="drawer_go_offline">ऑफ़लाइन हों</string>
@@ -2678,7 +2679,11 @@
     <string name="chatlist_views_neither">दोनों में से कोई नहीं</string>
     <string name="chatlist_views_in_folder">किसी फ़ोल्डर में</string>
     <string name="chatlist_views_latest">सबसे नया संदेश</string>
-    <string name="chatlist_views_group">चैट के प्रकार के हिसाब से समूह बनाएँ</string>
+    <string name="chatlist_views_group">समूह का आधार</string>
+    <string name="chatlist_views_group_none">कोई नहीं</string>
+    <string name="chatlist_views_group_type">चैट का प्रकार</string>
+    <string name="chatlist_views_group_network_type">नेटवर्क → चैट का प्रकार</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">सेव करें और इस्तेमाल करें</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">मेल खाने वाली %1$d चैट</item>

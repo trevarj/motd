@@ -347,6 +347,8 @@ data class RoomEntity(
     val presenceModeOverride: PresenceMode? = null,
     /** Null inherits global Custom kinds; an empty set is an explicit local hide. */
     val presenceCustomKindsOverride: Set<MessageKind>? = null,
+    /** Channel-only override, independent of presence. Null inherits the global choice. */
+    val showModeChangesOverride: Boolean? = null,
     /** Null inherits the global history-sync policy; explicit BALANCED remains an override. */
     val historySyncModeOverride: HistorySyncMode? = null,
     /** User-selected HTTPS URL or app-owned file URI. SERVER rooms always leave this null. */
@@ -881,6 +883,8 @@ data class ReactionEntity(
     @ColumnInfo(defaultValue = "0") val activityHasWireTime: Boolean = false,
     val activityEventMsgid: String? = null,
     val activityAccount: String? = null,
+    /** Positive evidence attached to this live add, never looked up from a later roster. */
+    @ColumnInfo(defaultValue = "0") val activityIsBot: Boolean = false,
 )
 
 internal val TimelineEventEntity.canReceiveReactionActivity: Boolean

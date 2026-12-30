@@ -62,6 +62,15 @@ class EventMapperMessageTagsTest {
     }
 
     @Test
+    fun `only server bot tags identify a reactor`() {
+        fun reaction(tag: String) = mapper.map(IrcMessage.parse("@$tag;+draft/react=+1;+reply=parent :worker!u@h TAGMSG #chan")) as IrcEvent.TagMessage
+
+        assertTrue(reaction("bot").isBot)
+        assertTrue(reaction("bot=future").isBot)
+        assertFalse(reaction("+bot").isBot)
+    }
+
+    @Test
     fun `reaction aliases map onto tag message`() {
         val event =
             mapper.map(

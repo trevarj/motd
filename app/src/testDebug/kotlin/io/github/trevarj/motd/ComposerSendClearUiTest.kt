@@ -4904,6 +4904,7 @@ class ComposerSendClearUiTest {
                 "chat_layout_menu",
                 "chat_history_sync_menu",
                 "chat_presence_menu",
+                "chat_mode_changes_menu",
             )
         val bounds = menuOrder.map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot() }
         bounds.zipWithNext().forEachIndexed { index, (above, below) ->
@@ -4980,6 +4981,7 @@ class ComposerSendClearUiTest {
 
         compose.onNodeWithTag("chat_overflow").performClick()
         compose.onNodeWithTag("chat_invite_user").assertDoesNotExist()
+        compose.onNodeWithTag("chat_mode_changes_menu").assertDoesNotExist()
     }
 
     @Test

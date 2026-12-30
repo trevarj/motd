@@ -1529,11 +1529,13 @@
     <string name="activity_filter_mentions">Zmínky</string>
     <string name="activity_filter_keywords">Klíčová slova</string>
     <string name="activity_filter_reactions">Reakce</string>
-    <string name="activity_hide_bot_senders">Skrýt zmínky od botů</string>
+    <string name="activity_filter_scope">Jen tato karta: %1$s</string>
+    <string name="activity_hide_bot_senders">Skrýt boty</string>
+    <string name="activity_show_bots">Zobrazit boty</string>
     <string name="activity_empty">Zatím žádná aktivita</string>
     <string name="activity_mentions_empty">Zatím žádné zmínky</string>
-    <string name="activity_mentions_filtered_empty">Filtru neodpovídají žádné zmínky</string>
-    <string name="activity_mentions_filtered_message">Vypněte možnost „Skrýt zmínky od botů“, aby se zobrazily i zmínky od botů.</string>
+    <string name="activity_filtered_empty">Žádná odpovídající aktivita</string>
+    <string name="activity_bots_hidden">Na této kartě jsou boti skrytí.</string>
     <string name="activity_keywords_empty">Zatím žádné shody s klíčovými slovy</string>
     <string name="activity_empty_message">Tady se zobrazují zmínky, odpovědi a shody s klíčovými slovy.</string>
     <string name="activity_all_empty_message">Tady se zobrazují zmínky, odpovědi, shody s klíčovými slovy a reakce na vaše zprávy.</string>
@@ -2678,7 +2680,6 @@
     </plurals>
     <string name="drawer_open">Otevřít navigační panel</string>
     <string name="drawer_networks">Sítě</string>
-    <string name="drawer_clear_filter">Zobrazit všechny chaty</string>
     <string name="drawer_add_network">Přidat síť</string>
     <string name="drawer_feed">Přehled všech zpráv</string>
     <string name="drawer_go_offline">Přejít do režimu offline</string>
@@ -2772,7 +2773,11 @@
     <string name="chatlist_views_neither">Neukotvené ani nepřipnuté</string>
     <string name="chatlist_views_in_folder">Ve složce</string>
     <string name="chatlist_views_latest">Poslední zpráva</string>
-    <string name="chatlist_views_group">Seskupit podle typu chatu</string>
+    <string name="chatlist_views_group">Seskupit podle</string>
+    <string name="chatlist_views_group_none">Bez seskupení</string>
+    <string name="chatlist_views_group_type">Typ chatu</string>
+    <string name="chatlist_views_group_network_type">Síť → Typ chatu</string>
+    <string name="chatlist_views_network_with_id">%1$s (#%2$s)</string>
     <string name="chatlist_views_save_use">Uložit a použít</string>
     <plurals name="chatlist_views_matches">
         <item quantity="one">%1$d odpovídající chat</item>
