@@ -1,0 +1,138 @@
+name: App Test Trial
+
+on:
+  push:
+    branches: [perf/app-tests-first-pass]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-test-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MOTD_FUZZ_PROFILE: pr
+  MOTD_FUZZ_SEED: d86422920b43dd1251ccb3112069a3701b86c07c
+  ROBOLECTRIC_SDK_VERSIONS: >-
+    8.0.0_r4-robolectric-r1-i7 8.1.0-robolectric-4611349-i7 9-robolectric-4913185-2-i7
+    10-robolectric-5803371-i7 11-robolectric-6757853-i7 12-robolectric-7732740-i7
+    12.1-robolectric-8229987-i7 13-robolectric-9030017-i7 14-robolectric-10818077-i7
+    15-robolectric-14663667-2-i7 16-robolectric-13921718-2-i7 17-robolectric-16653203-i7
+
+jobs:
+  app:
+    name: App tests (${{ matrix.case }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: baseline
+            ref: d86422920b43dd1251ccb3112069a3701b86c07c
+          - case: optimized
+            ref: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with: { cache-read-only: true }
+      - uses: ./.github/actions/setup-native-toolchain
+        with: { install-rust: 'false' }
+      - name: Kotlin test formatting
+        run: ./gradlew :app:ktlintTestSourceSetCheck :app:ktlintTestDebugSourceSetCheck --stacktrace
+      - name: Key the instrumented Android SDK cache
+        id: robolectric_cache
+        run: |
+          digest="$(printf '%s' "$ROBOLECTRIC_SDK_VERSIONS" | sha256sum | cut -d ' ' -f1)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Restore instrumented Android SDKs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-sdks-v2-${{ runner.os }}-${{ steps.robolectric_cache.outputs.digest }}
+      - name: Fetch only missing instrumented Android SDKs
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          artifact=android-all-instrumented
+          repository=org/robolectric/$artifact
+          fetch() {
+            curl --fail --silent --show-error --location --retry 7 --retry-max-time 240 --connect-timeout 15 "$@"
+          }
+          read -r -a versions <<< "$ROBOLECTRIC_SDK_VERSIONS"
+          for version in "${versions[@]}"; do
+            path=$repository/$version/$artifact-$version.jar
+            jar=$HOME/.m2/repository/$path
+            [[ ! -s "$jar" ]] || continue
+            url=https://repo.maven.apache.org/maven2/$path
+            mkdir -p "$(dirname "$jar")"
+            checksum=$(fetch "$url.sha512")
+            fetch --output "$jar.part" "$url"
+            printf '%s  %s\n' "$checksum" "$jar.part" | sha512sum --check --status
+            mv "$jar.part" "$jar"
+          done
+      - name: Measure the full app test invocation
+        run: >-
+          ./gradlew -PmotdParallelAppTests=true
+          :ai-whisper:testDebugUnitTest :ai-nemotron:testDebugUnitTest
+          :app:testDebugUnitTest --rerun --profile --console=plain --stacktrace
+      - name: Export counts and timings without test logs
+        if: always()
+        env:
+          TRIAL_CASE: ${{ matrix.case }}
+          TRIAL_COMMIT: ${{ matrix.ref }}
+        run: |
+          python3 - <<'PY'
+          import csv
+          import json
+          import os
+          from collections import Counter
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          rows = []
+          suites = {}
+          output = Path('build/app-test-trial')
+          output.mkdir(parents=True, exist_ok=True)
+          for path in sorted(Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')):
+              suite = ET.parse(path).getroot()
+              suites[suite.attrib['name']] = float(suite.attrib['time'])
+              for case in suite.findall('testcase'):
+                  state = next((c.tag for c in case if c.tag in {'failure', 'error', 'skipped'}), 'passed')
+                  rows.append((case.attrib['classname'], case.attrib['name'], state, float(case.attrib['time'])))
+          with (output / 'timings.tsv').open('w', newline='') as stream:
+              writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
+              writer.writerow(('class', 'case', 'status', 'seconds'))
+              writer.writerows(sorted(rows))
+          counts = dict(Counter(row[2] for row in rows))
+          summary = {'trial': os.environ['TRIAL_CASE'], 'sha': os.environ['TRIAL_COMMIT'], 'suites': len(suites),
+                     'cases': len(rows), 'case_status': counts, 'aggregate_suite_seconds': round(sum(suites.values()), 3),
+                     'suite_seconds': suites}
+          (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as page:
+              print(f"### {summary['trial']}: {summary['cases']} test cases in {len(suites)} suites", file=page)
+              print(f"Aggregate suite time: {summary['aggregate_suite_seconds']:.2f}s. Outcomes: `{counts}`.", file=page)
+              print('\n| Slowest class | Seconds |\n| --- | ---: |', file=page)
+              for name, seconds in sorted(suites.items(), key=lambda item: item[1], reverse=True)[:12]:
+                  print(f'| `{name}` | {seconds:.2f} |', file=page)
+          PY
+      - name: Upload timing and coverage manifests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-test-trial-${{ matrix.case }}
+          path: |
+            build/app-test-trial/
+            build/reports/profile/*.html
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify checked-in Room schemas
+        run: |
+          git diff --exit-code -- app/schemas
+          test -z "$(git ls-files --others --exclude-standard -- app/schemas)"
