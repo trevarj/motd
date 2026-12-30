@@ -1113,6 +1113,8 @@
     <string name="settings_background_reliability">Zanesljivost v ozadju</string>
     <string name="settings_delivery_socket">Trajna povezava</string>
     <string name="settings_delivery_socket_desc">Ohranja povezavo prek storitve v ospredju.</string>
+    <string name="settings_delivery_google_push">Googlova potisna obvestila (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Z uporabo storitev Google Play združljivi posredniki soju pošiljajo šifrirana sporočila prek Googla. Povezave z drugimi omrežji ostanejo aktivne.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Varčna potisna obvestila prek vašega posrednika.</string>
     <string name="settings_delivery_push_unavailable">Potreben je posrednik s podporo za Web Push (najprej povežite svojega posrednika soju).</string>

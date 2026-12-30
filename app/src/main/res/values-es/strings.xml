@@ -1081,6 +1081,8 @@
     <string name="settings_background_reliability">Fiabilidad en segundo plano</string>
     <string name="settings_delivery_socket">Conexión persistente</string>
     <string name="settings_delivery_socket_desc">Mantiene activa una conexión en primer plano.</string>
+    <string name="settings_delivery_google_push">Notificaciones push de Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Con los servicios de Google Play, los bouncers soju compatibles envían mensajes cifrados a través de Google. Las demás redes siguen conectadas.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Entrega push a través de tu bouncer con bajo consumo de batería.</string>
     <string name="settings_delivery_push_unavailable">Requiere un bouncer compatible con Web Push (primero conéctate a tu bouncer soju).</string>

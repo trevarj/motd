@@ -902,8 +902,12 @@ flowchart TD
   and the live PREFIX rank, and the server remains the final authority.
   Presentation order never changes canonical nicks, channel targets, or mentions.
   Shared avatar publication and device-only conversation overrides remain separate.
-- The app ships as a single Google-free build with no product flavors; push
-  delivery is UnifiedPush only. The E2E build is x86_64-compatible and
+- The default GitHub and F-Droid build is Google-free. The opt-in Play build
+  (`-PmotdPlay=true`) adds a Google Play services distributor to the same
+  UnifiedPush path; it does not add a Firebase SDK or a MOTD push relay.
+  Compatible soju connections can use their advertised VAPID key to send
+  encrypted push directly. A network stays socket-backed until its current
+  subscription is verified. The E2E build is x86_64-compatible and
   intentionally omits the arm64-only libbox JNI.
 - TTS Reader is explicitly enabled from a channel/query overflow menu for the
   current resumed chat. `EventProcessor` admits only newly inserted live

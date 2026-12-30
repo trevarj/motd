@@ -1081,6 +1081,8 @@
     <string name="settings_background_reliability">Fiabilitate în fundal</string>
     <string name="settings_delivery_socket">Conexiune persistentă</string>
     <string name="settings_delivery_socket_desc">Menține activă o conexiune în prim-plan.</string>
+    <string name="settings_delivery_google_push">Notificări push Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Cu serviciile Google Play, bouncerele soju compatibile trimit mesaje criptate prin Google. Conexiunile la celelalte rețele rămân active.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Livrare push prin bouncer, cu un consum redus de baterie.</string>
     <string name="settings_delivery_push_unavailable">Necesită un bouncer compatibil cu Web Push (conectează-te mai întâi la bouncerul soju).</string>

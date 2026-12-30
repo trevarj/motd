@@ -1052,6 +1052,8 @@
     <string name="settings_background_reliability">ব্যাকগ্রাউন্ডে নির্ভরযোগ্যতা</string>
     <string name="settings_delivery_socket">স্থায়ী সংযোগ</string>
     <string name="settings_delivery_socket_desc">ফোরগ্রাউন্ডে একটি সংযোগ সক্রিয় রাখে।</string>
+    <string name="settings_delivery_google_push">Google পুশ (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Google Play পরিষেবা ব্যবহার করে সামঞ্জস্যপূর্ণ soju বাউন্সারগুলো Google-এর মাধ্যমে এনক্রিপ্ট করা বার্তা পাঠায়। অন্য নেটওয়ার্কগুলোর সংযোগ চালু থাকে।</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">আপনার বাউন্সারের মাধ্যমে ব্যাটারি-সাশ্রয়ী পুশ।</string>
     <string name="settings_delivery_push_unavailable">Web Push সমর্থন করে এমন বাউন্সার প্রয়োজন (প্রথমে আপনার soju বাউন্সারে সংযোগ করুন)।</string>

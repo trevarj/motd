@@ -1055,6 +1055,8 @@
     <string name="settings_background_reliability">Сигурност при работа во заднина</string>
     <string name="settings_delivery_socket">Постојана врска</string>
     <string name="settings_delivery_socket_desc">Одржува активна врска преку услуга во преден план.</string>
+    <string name="settings_delivery_google_push">Push-известувања од Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Со услугите на Google Play, компатибилните посредници soju испраќаат шифрирани пораки преку Google. Врските со другите мрежи остануваат активни.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Известувања преку посредникот со помала потрошувачка на батеријата.</string>
     <string name="settings_delivery_push_unavailable">Потребен е посредник со Web Push (прво поврзи се на посредникот soju).</string>

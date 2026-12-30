@@ -1084,6 +1084,8 @@
     <string name="settings_background_reliability">אמינות המסירה ברקע</string>
     <string name="settings_delivery_socket">חיבור קבוע</string>
     <string name="settings_delivery_socket_desc">שומר על חיבור פעיל בחזית.</string>
+    <string name="settings_delivery_google_push">התראות דחיפה של Google‏ (FCM)</string>
+    <string name="settings_delivery_google_push_desc">בעזרת שירותי Google Play, באונסרים תואמים של soju שולחים הודעות מוצפנות דרך Google. החיבורים לרשתות האחרות נשארים פעילים.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">התראות דחיפה חסכוניות בסוללה דרך הבאונסר שלך.</string>
     <string name="settings_delivery_push_unavailable">נדרש באונסר עם Web Push (תחילה יש להתחבר לבאונסר soju שלך).</string>

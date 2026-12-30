@@ -1,8 +1,37 @@
-# Push notifications with ntfy
+# Push notifications with soju
 
-motd can use [ntfy](https://ntfy.sh/) as its UnifiedPush distributor. This keeps Firebase out of
-motd and works with the Google-free `foss` APK. Your soju bouncer must support
-`soju.im/webpush`.
+motd uses [UnifiedPush](https://unifiedpush.org/) with bouncers that support
+[`soju.im/webpush`](https://github.com/emersion/soju/blob/master/doc/ext/webpush.md).
+GitHub and F-Droid builds use an external distributor such as [ntfy](https://ntfy.sh/).
+The Play build can also deliver through Google Play services without installing ntfy.
+
+## Google Push in the Play build
+
+1. Allow motd to post notifications and connect to soju. Leave motd open for setup.
+2. On a fresh installation with Google Play services as the only distributor, motd selects
+   **Google Push (FCM)** when a connected network negotiates Web Push and advertises a
+   VAPID public key. An existing delivery choice, including an imported setting, takes
+   precedence. If multiple distributors are installed, use **Settings → Message Delivery →
+   UnifiedPush → Choose Distributor** and choose **Google Push (FCM)**.
+3. Check how many networks the status card says are protected. A distributor endpoint alone
+   is not enough: motd waits for soju to acknowledge the current subscription and for the
+   device to decrypt a test push or message on that endpoint. Test with a direct message
+   or highlight from another IRC client. The local **Test This Alert**
+   action only checks Android notifications.
+4. To stop using Google, select **Persistent connection**, or use **Change distributor**
+   to switch to an installed external distributor.
+
+soju sends encrypted Web Push payloads directly to Google’s push service. There is no motd
+gateway or shared Firebase project. Google receives delivery information such as the
+subscription, the bouncer’s public key, and message timing and size. Web Push encryption
+protects the payload between soju and motd; it does not hide messages from the IRC server or
+bouncer and does not provide end-to-end encryption between IRC users.
+
+If Play services is missing or disabled, use an external distributor or a persistent
+connection. If soju does not provide VAPID, Google registration fails, or the bouncer
+cannot reach the endpoint, the affected network stays on its socket. Open **Message
+Delivery** and use **Retry** after correcting the problem. Plain IRC and ordinary ZNC
+connections without Web Push use sockets regardless of which distributor you choose.
 
 ## Install ntfy
 
@@ -17,7 +46,7 @@ You do not need to create an ntfy topic or account for UnifiedPush when using th
 
 1. Open ntfy once after installing it.
 2. Connect motd to your soju bouncer. motd must connect at least once to detect Web Push support.
-3. Open **Settings → Message delivery**.
+3. Open **Settings → Message Delivery**.
 4. Select **UnifiedPush**.
 5. If Android asks which distributor to use, select **ntfy**. When ntfy is the only installed
    distributor, motd selects it automatically.
@@ -26,7 +55,7 @@ You do not need to create an ntfy topic or account for UnifiedPush when using th
 7. Background motd and send a message from another IRC client to verify that a notification
    arrives.
 
-motd closes an IRC socket only after soju acknowledges the current endpoint for that network.
+In Android Doze, motd hands a network over to push only after soju acknowledges its current endpoint.
 Networks without Web Push support, or whose registration fails, remain connected through motd's
 foreground service. The setting remains UnifiedPush and the status card reports this as socket
 fallback rather than silently changing modes. Push payloads are encrypted by soju and decrypted on
@@ -108,7 +137,7 @@ UnifiedPush mode, ntfy is the application that must remain reachable in the back
 The public ntfy service has its own usage policy and availability. Self-host ntfy if you need
 control over retention, accounts, or service reliability.
 
-## Local physical-device verification
+## Local physical-device verification with ntfy
 
 The IRC network and bouncer remain local; only encrypted Web Push delivery uses public `ntfy.sh`.
 The destructive setup is hard-gated to the debug package and never clears the release app.
@@ -122,7 +151,7 @@ MOTD_SOJU_HOST=127.0.0.1 MOTD_SOJU_USER=motd MOTD_SOJU_PASS=motdtest \
 E2E_PHASES="a k" nix develop -c ./test/e2e/runbook.sh
 ```
 
-Phase K verifies server acknowledgement, the 30-second socket hand-off, tagged DM and highlight
+Phase K verifies server acknowledgement, socket hand-off, tagged DM and highlight
 notifications, notification navigation, cold-process delivery via `am kill`, and forced-idle
 delivery. It uses `am kill`, never force-stop, because Android intentionally disables receivers for
 a force-stopped application. Device-idle state is restored even when the run fails.

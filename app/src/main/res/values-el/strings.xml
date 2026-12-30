@@ -1052,6 +1052,8 @@
     <string name="settings_background_reliability">Αξιοπιστία στο παρασκήνιο</string>
     <string name="settings_delivery_socket">Μόνιμη σύνδεση</string>
     <string name="settings_delivery_socket_desc">Διατηρεί ενεργή μια σύνδεση στο προσκήνιο.</string>
+    <string name="settings_delivery_google_push">Ειδοποιήσεις push της Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Με τις υπηρεσίες Google Play, οι συμβατοί bouncer soju στέλνουν κρυπτογραφημένα μηνύματα μέσω της Google. Οι συνδέσεις με τα άλλα δίκτυα παραμένουν ενεργές.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Push μέσω του bouncer σας, με χαμηλή κατανάλωση μπαταρίας.</string>
     <string name="settings_delivery_push_unavailable">Απαιτείται bouncer με Web Push (συνδεθείτε πρώτα στον bouncer soju).</string>

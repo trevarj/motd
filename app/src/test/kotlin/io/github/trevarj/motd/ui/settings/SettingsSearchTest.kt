@@ -71,6 +71,16 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun embeddedDeliveryIsSearchableByGoogleAndUnifiedPushWithoutAdvertisingItInStock() {
+        val embedded = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle, usesGooglePush = true)
+        val external = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle)
+        val target = SettingsSearchDestination.Page(SettingsSearchPage.DELIVERY, SettingsTarget.UNIFIED_PUSH)
+        assertEquals(target, searchSettings("FCM", embedded).single().destination)
+        assertEquals(target, searchSettings("UnifiedPush", embedded).single { it.destination == target }.destination)
+        assertFalse(searchSettings("FCM", external).any { it.destination == target })
+    }
+
+    @Test
     fun testAlertIsSearchableByItsVisibleTitle() {
         val entries = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle)
         val result = searchSettings("Test this alert", entries).first()

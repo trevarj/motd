@@ -1026,6 +1026,8 @@
     <string name="settings_background_reliability">ความเสถียรขณะทำงานเบื้องหลัง</string>
     <string name="settings_delivery_socket">เชื่อมต่อค้างไว้</string>
     <string name="settings_delivery_socket_desc">รักษาการเชื่อมต่อด้วยบริการเบื้องหน้า</string>
+    <string name="settings_delivery_google_push">การแจ้งเตือนแบบพุชของ Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">เมื่อใช้บริการ Google Play บาวน์เซอร์ soju ที่รองรับจะส่งข้อความที่เข้ารหัสผ่าน Google ส่วนการเชื่อมต่อกับเครือข่ายอื่นจะยังคงอยู่</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">รับการแจ้งเตือนแบบพุชผ่านบาวน์เซอร์โดยประหยัดแบตเตอรี่</string>
     <string name="settings_delivery_push_unavailable">ต้องใช้บาวน์เซอร์ที่รองรับ Web Push (เชื่อมต่อบาวน์เซอร์ soju ก่อน)</string>

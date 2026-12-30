@@ -48,6 +48,7 @@ internal object PrefKeys {
     val SUPPRESS_ALERTS_WHILE_AWAY = booleanPreferencesKey("suppress_alerts_while_away")
     val HIDE_RECENTS_PREVIEWS = booleanPreferencesKey("hide_recents_previews")
     val PUSH_ENDPOINTS = stringPreferencesKey("push_endpoints")
+    val EMBEDDED_INSTANCES = stringPreferencesKey("push_embedded_instances")
     val PUSH_KEYS = stringPreferencesKey("push_keys")
     val STS_POLICIES = stringPreferencesKey("sts_policies")
     val CERT_PINS = stringPreferencesKey("cert_pins")
@@ -840,24 +841,42 @@ class DataStoreSettingsRepository
 
         // -- PushPrefs (values base64url; keys stored as JSON) --
 
-        // Per-network endpoints persisted as a JSON object {"<networkId>": "<url>"} under one key,
-        // using the same manual-JSON approach as push_keys.
-        override suspend fun endpoints(): Map<Long, String> = decodeEndpoints(store.data.first()[PrefKeys.PUSH_ENDPOINTS])
+        override suspend fun enablePushIfUnset(): Boolean {
+            var enabled = false
+            store.edit { prefs ->
+                if (PrefKeys.DELIVERY_MODE !in prefs && PrefKeys.PUSH_ENDPOINTS !in prefs) {
+                    prefs[PrefKeys.DELIVERY_MODE] = DeliveryMode.UNIFIED_PUSH.name
+                    enabled = true
+                }
+            }
+            return enabled
+        }
+
+        override suspend fun embeddedInstances(): Map<Long, String> = decodeNetworkValues(store.data.first()[PrefKeys.EMBEDDED_INSTANCES])
+
+        override suspend fun setEmbeddedInstance(
+            networkId: Long,
+            instance: String?,
+        ) = setNetworkValue(PrefKeys.EMBEDDED_INSTANCES, networkId, instance)
+
+        override suspend fun endpoints(): Map<Long, String> = decodeNetworkValues(store.data.first()[PrefKeys.PUSH_ENDPOINTS])
 
         override suspend fun endpointFor(networkId: Long): String? = endpoints()[networkId]
 
         override suspend fun setEndpointFor(
             networkId: Long,
             endpoint: String?,
+        ) = setNetworkValue(PrefKeys.PUSH_ENDPOINTS, networkId, endpoint)
+
+        private suspend fun setNetworkValue(
+            key: Preferences.Key<String>,
+            networkId: Long,
+            value: String?,
         ) {
             store.edit { prefs ->
-                val current = decodeEndpoints(prefs[PrefKeys.PUSH_ENDPOINTS]).toMutableMap()
-                if (endpoint == null) current.remove(networkId) else current[networkId] = endpoint
-                if (current.isEmpty()) {
-                    prefs.remove(PrefKeys.PUSH_ENDPOINTS)
-                } else {
-                    prefs[PrefKeys.PUSH_ENDPOINTS] = encodeEndpoints(current)
-                }
+                val current = decodeNetworkValues(prefs[key]).toMutableMap()
+                if (value == null) current.remove(networkId) else current[networkId] = value
+                if (current.isEmpty()) prefs.remove(key) else prefs[key] = encodeNetworkValues(current)
             }
         }
 
@@ -865,7 +884,7 @@ class DataStoreSettingsRepository
             store.edit { it.remove(PrefKeys.PUSH_ENDPOINTS) }
         }
 
-        private fun decodeEndpoints(raw: String?): Map<Long, String> {
+        private fun decodeNetworkValues(raw: String?): Map<Long, String> {
             if (raw == null) return emptyMap()
             return runCatching {
                 val obj = json.parseToJsonElement(raw) as kotlinx.serialization.json.JsonObject
@@ -877,7 +896,7 @@ class DataStoreSettingsRepository
             }.getOrDefault(emptyMap())
         }
 
-        private fun encodeEndpoints(map: Map<Long, String>): String =
+        private fun encodeNetworkValues(map: Map<Long, String>): String =
             buildJsonObject {
                 for ((id, url) in map) put(id.toString(), url)
             }.toString()

@@ -1052,6 +1052,8 @@
     <string name="settings_background_reliability">Zuverlässigkeit im Hintergrund</string>
     <string name="settings_delivery_socket">Dauerhafte Verbindung</string>
     <string name="settings_delivery_socket_desc">Hält eine Vordergrundverbindung aufrecht.</string>
+    <string name="settings_delivery_google_push">Google-Push (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Mit den Google Play-Diensten senden kompatible soju-Bouncer verschlüsselte Nachrichten über Google. Verbindungen zu anderen Netzwerken bleiben bestehen.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Akkuschonende Push-Zustellung über deinen Bouncer.</string>
     <string name="settings_delivery_push_unavailable">Erfordert einen Bouncer mit Web Push. Verbinde dich zuerst mit deinem soju-Bouncer.</string>

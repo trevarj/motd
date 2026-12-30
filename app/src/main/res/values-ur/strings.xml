@@ -1052,6 +1052,8 @@
     <string name="settings_background_reliability">پس منظر میں قابل اعتماد ترسیل</string>
     <string name="settings_delivery_socket">مستقل کنکشن</string>
     <string name="settings_delivery_socket_desc">پیش منظر کا کنکشن برقرار رکھتا ہے۔</string>
+    <string name="settings_delivery_google_push">Google پُش (FCM)</string>
+    <string name="settings_delivery_google_push_desc">مطابقت رکھنے والے soju باؤنسرز Google Play کی سروسز استعمال کرتے ہوئے خفیہ کردہ پیغامات Google کے ذریعے بھیجتے ہیں۔ دیگر نیٹ ورکس سے کنکشن برقرار رہتے ہیں۔</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">اپنے باؤنسر سے پُش اطلاعات پائیں اور بیٹری بچائیں۔</string>
     <string name="settings_delivery_push_unavailable">Web Push کی سہولت والا باؤنسر درکار ہے (پہلے اپنے soju باؤنسر سے جڑیں)۔</string>

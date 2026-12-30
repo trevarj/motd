@@ -1052,6 +1052,8 @@
     <string name="settings_background_reliability">Tillförlitlighet i bakgrunden</string>
     <string name="settings_delivery_socket">Beständig anslutning</string>
     <string name="settings_delivery_socket_desc">Håller en anslutning i förgrunden aktiv.</string>
+    <string name="settings_delivery_google_push">Pushnotiser från Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Med Google Play-tjänster skickar kompatibla soju-bouncrar krypterade meddelanden via Google. Anslutningarna till andra nätverk förblir aktiva.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Batterisnåla pushaviseringar via din bouncer.</string>
     <string name="settings_delivery_push_unavailable">Kräver en bouncer med Web Push (anslut först till din soju-bouncer).</string>

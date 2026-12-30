@@ -1052,6 +1052,8 @@
     <string name="settings_background_reliability">Betrouwbaarheid op de achtergrond</string>
     <string name="settings_delivery_socket">Permanente verbinding</string>
     <string name="settings_delivery_socket_desc">Houdt een verbinding op de voorgrond actief.</string>
+    <string name="settings_delivery_google_push">Pushmeldingen van Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Met Google Play-services sturen compatibele soju-bouncers versleutelde berichten via Google. Verbindingen met andere netwerken blijven actief.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Batterijvriendelijke push via je bouncer.</string>
     <string name="settings_delivery_push_unavailable">Vereist een bouncer met Web Push. Maak eerst verbinding met je soju-bouncer.</string>

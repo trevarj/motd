@@ -1055,6 +1055,8 @@
     <string name="settings_background_reliability">Arka planda güvenilir çalışma</string>
     <string name="settings_delivery_socket">Kalıcı bağlantı</string>
     <string name="settings_delivery_socket_desc">Ön plandaki bağlantıyı açık tutar.</string>
+    <string name="settings_delivery_google_push">Google anlık bildirimleri (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Google Play Hizmetleri kullanıldığında uyumlu soju aracı sunucuları şifrelenmiş iletileri Google üzerinden gönderir. Diğer ağlarla bağlantı kesilmez.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Aracı sunucunuz üzerinden az pil tüketen anlık bildirimler.</string>
     <string name="settings_delivery_push_unavailable">Web Push destekleyen bir aracı sunucu gerekir. Önce soju aracı sunucunuza bağlanın.</string>

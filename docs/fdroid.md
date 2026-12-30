@@ -21,8 +21,8 @@ stay update-compatible on the same key.
 - Application ID: `io.github.trevarj.motd`
 - Source: `https://github.com/trevarj/motd.git`, `subdir: app`, recursive
   submodules
-- One Google-free build with no product flavors. The former `foss`/`google`
-  split is gone; see "Recipe change pending" below.
+- Use the default Google-free build with no product flavors. Do not pass
+  `-PmotdPlay=true`; the opt-in Play build is not an F-Droid build input.
 - arm64-v8a only, because that is the only ABI covered by the pinned libbox
   source and manifest.
 

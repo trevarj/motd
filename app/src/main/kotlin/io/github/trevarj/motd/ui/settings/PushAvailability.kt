@@ -35,11 +35,15 @@ data class PushAvailability(
 
     /** True when push is selectable but no distributor is installed yet (show install guidance). */
     val needsDistributor: Boolean get() = bouncerWebpush && !distributorInstalled
+
+    val usesGooglePush: Boolean
+        get() = distributors.any { it.embedded && (selectedDistributor == it.packageName || distributors.size == 1) }
 }
 
 data class PushDistributor(
     val packageName: String,
     val label: String,
+    val embedded: Boolean = false,
 )
 
 enum class PushSetupStatus {

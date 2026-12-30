@@ -1110,6 +1110,8 @@
     <string name="settings_background_reliability">Надёжность работы в фоне</string>
     <string name="settings_delivery_socket">Постоянное подключение</string>
     <string name="settings_delivery_socket_desc">Поддерживает подключение через службу переднего плана.</string>
+    <string name="settings_delivery_google_push">Push-уведомления Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">При наличии сервисов Google Play совместимые баунсеры soju отправляют зашифрованные сообщения через Google. Подключения к другим сетям сохраняются.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Push-уведомления через ваш баунсер с меньшим расходом заряда.</string>
     <string name="settings_delivery_push_unavailable">Требуется баунсер с поддержкой Web Push. Сначала подключитесь к своему баунсеру soju.</string>

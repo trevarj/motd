@@ -50,6 +50,7 @@ class SettingsScreenViewModelsTest {
                         AppearancePrefsImpl(context),
                         AttachmentPrefsImpl(context),
                         CallPrefs(context),
+                        PushAvailabilityProvider(),
                     )
                 vm.setQuery("presence")
                 val state = vm.state.first { it.query == "presence" && it.networks.isNotEmpty() }

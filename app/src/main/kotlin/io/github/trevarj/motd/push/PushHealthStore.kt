@@ -72,7 +72,10 @@ interface PushHealthStore {
 
     suspend fun verifying(networkId: Long)
 
-    suspend fun registered(networkId: Long)
+    suspend fun registered(
+        networkId: Long,
+        endpoint: String,
+    )
 
     suspend fun probeDelivered(networkId: Long)
 
@@ -114,7 +117,10 @@ internal object NoopPushHealthStore : PushHealthStore {
 
     override suspend fun verifying(networkId: Long) = Unit
 
-    override suspend fun registered(networkId: Long) = Unit
+    override suspend fun registered(
+        networkId: Long,
+        endpoint: String,
+    ) = Unit
 
     override suspend fun probeDelivered(networkId: Long) = Unit
 
@@ -163,8 +169,12 @@ class DataStorePushHealthStore
             endpoint: String,
         ) = update(networkId) { old ->
             val fingerprint = fingerprintEndpoint(endpoint)
+            val unchanged = old.endpointFingerprint == fingerprint
             old.copy(
                 endpointFingerprint = fingerprint,
+                registeredAt = old.registeredAt.takeIf { unchanged },
+                probeAt = old.probeAt.takeIf { unchanged },
+                lastDeliveryAt = old.lastDeliveryAt.takeIf { unchanged },
                 registrationState = PushRegistrationState.WAITING_FOR_SERVER,
                 errorCode = null,
                 errorAt = null,
@@ -202,25 +212,31 @@ class DataStorePushHealthStore
                 )
             }
 
-        override suspend fun registered(networkId: Long) =
-            update(networkId) { old ->
-                old.copy(
-                    capability = PushCapability.SUPPORTED,
-                    registrationState = PushRegistrationState.ACTIVE,
-                    registeredAt = System.currentTimeMillis(),
-                    errorCode = null,
-                    errorAt = null,
-                )
+        override suspend fun registered(
+            networkId: Long,
+            endpoint: String,
+        ) = update(networkId) { old ->
+            if (old.registrationState != PushRegistrationState.VERIFYING || old.endpointFingerprint != fingerprintEndpoint(endpoint)) {
+                return@update old
             }
+            old.copy(
+                capability = PushCapability.SUPPORTED,
+                registrationState = PushRegistrationState.ACTIVE,
+                registeredAt = System.currentTimeMillis(),
+                errorCode = null,
+                errorAt = null,
+            )
+        }
 
         override suspend fun probeDelivered(networkId: Long) =
             update(networkId) { old ->
-                old.copy(probeAt = System.currentTimeMillis(), errorCode = null, errorAt = null)
+                old.copy(probeAt = System.currentTimeMillis())
             }
 
         override suspend fun messageDelivered(networkId: Long) =
             update(networkId) { old ->
-                old.copy(lastDeliveryAt = System.currentTimeMillis(), errorCode = null, errorAt = null)
+                val delivered = old.copy(lastDeliveryAt = System.currentTimeMillis())
+                if (old.registrationState == PushRegistrationState.FALLBACK) delivered else delivered.copy(errorCode = null, errorAt = null)
             }
 
         override suspend fun failed(

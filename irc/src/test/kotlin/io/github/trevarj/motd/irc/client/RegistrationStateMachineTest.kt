@@ -682,6 +682,35 @@ class RegistrationStateMachineTest {
     }
 
     @Test
+    fun `soju child negotiates Web Push in time for the welcome VAPID token`() {
+        for (binding in listOf("2", null)) {
+            val machine =
+                RegistrationStateMachine(
+                    IrcClientConfig(
+                        "soju",
+                        6697,
+                        true,
+                        "motd",
+                        "motd",
+                        "motd",
+                        saslUser = if (binding == null) "motd/libera" else "motd",
+                        bouncerNetId = binding,
+                    ),
+                )
+            machine.start()
+            val requested = machine.onMessage(cap("LS", "soju.im/bouncer-networks soju.im/webpush echo-message")).sentLines()
+            val early = requested.single().removePrefix("CAP REQ :")
+            assertTrue("soju.im/webpush" in early.split(' '))
+            assertTrue("echo-message" !in early)
+            machine.onMessage(cap("ACK", early))
+            val welcome = machine.onMessage(IrcMessage(command = "001", params = listOf("motd", "Welcome")))
+            val ready = welcome.filterIsInstance<RegistrationStateMachine.Action.Complete>().single()
+            assertTrue("soju.im/webpush" in ready.caps)
+            assertTrue("soju.im/webpush" !in ready.deferredCaps)
+        }
+    }
+
+    @Test
     fun `normal bouncer welcome exposes deferred capability decisions`() {
         val machine =
             RegistrationStateMachine(

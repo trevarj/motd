@@ -1026,6 +1026,8 @@
     <string name="settings_background_reliability">バックグラウンド動作の安定化</string>
     <string name="settings_delivery_socket">常時接続</string>
     <string name="settings_delivery_socket_desc">フォアグラウンドサービスで接続を維持します。</string>
+    <string name="settings_delivery_google_push">Google プッシュ通知（FCM）</string>
+    <string name="settings_delivery_google_push_desc">Google Play 開発者サービスを利用して、対応する soju バウンサーが Google 経由で暗号化されたメッセージを送信します。他のネットワークへの接続は維持されます。</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">バウンサー経由で電池消費を抑えながらプッシュ通知を受け取ります。</string>
     <string name="settings_delivery_push_unavailable">Web Push 対応のバウンサーが必要です（先に soju バウンサーに接続してください）。</string>

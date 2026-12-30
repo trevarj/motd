@@ -14,6 +14,7 @@ import io.github.trevarj.motd.data.prefs.PushPrefs
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.di.ApplicationScope
 import io.github.trevarj.motd.push.PushHealthStore
+import io.github.trevarj.motd.push.UnifiedPushApi
 import io.github.trevarj.motd.push.socketFallbackNetworkIds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -62,6 +63,8 @@ class BootReceiver : BroadcastReceiver() {
 
     @Inject lateinit var pushHealthStore: PushHealthStore
 
+    @Inject lateinit var unifiedPush: UnifiedPushApi
+
     @Inject @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -74,7 +77,7 @@ class BootReceiver : BroadcastReceiver() {
             val mode = settings.settings.first().deliveryMode
             val networks = db.networkDao().connectable()
             val shouldRun =
-                if (mode == DeliveryMode.PERSISTENT_SOCKET) {
+                if (mode == DeliveryMode.PERSISTENT_SOCKET || unifiedPush.getSavedDistributor() == null) {
                     networks.isNotEmpty()
                 } else {
                     socketFallbackNetworkIds(

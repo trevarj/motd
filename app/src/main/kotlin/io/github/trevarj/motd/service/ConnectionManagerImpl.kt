@@ -85,7 +85,6 @@ import io.github.trevarj.motd.irc.transport.TransportFactory
 import io.github.trevarj.motd.obfs.VlessLink
 import io.github.trevarj.motd.profile.IrcProfileRepository
 import io.github.trevarj.motd.push.PushHealthStore
-import io.github.trevarj.motd.push.WebPushRegistrar
 import io.github.trevarj.motd.push.pushSuspendedNetworkIds
 import io.github.trevarj.motd.ui.chat.ChatCommand
 import io.github.trevarj.motd.ui.chat.parseCommand
@@ -934,8 +933,6 @@ class ConnectionManagerImpl
         private val pushHealthStore: PushHealthStore,
         private val diagnostics: DiagnosticLogger,
         @ApplicationScope private val scope: CoroutineScope,
-        // Lazy to break the WebPushRegistrar <-> ConnectionManager ctor cycle.
-        private val webPushRegistrar: dagger.Lazy<WebPushRegistrar>,
         // Lazy to break the history filler <-> ConnectionManager constructor cycle.
         private val historyGapFillCoordinator: dagger.Lazy<HistoryGapFillCoordinator>,
         private val bufferStore: BufferStore = BufferStore(db),
@@ -1180,7 +1177,7 @@ class ConnectionManagerImpl
                         settings.settings.map { it.deliveryMode }.distinctUntilChanged().collect { mode ->
                             if (mode == DeliveryMode.UNIFIED_PUSH) {
                                 val all = networkDao.observeVisible().first()
-                                if (appForeground && hasWantedEmbeddedReality(all)) {
+                                if (appForeground && shouldArmKeeperOnForeground(mode, all)) {
                                     startForegroundKeeper()
                                 } else if (!appForeground) {
                                     beginEmbeddedRealityBackgroundRetention(all)
@@ -1238,13 +1235,6 @@ class ConnectionManagerImpl
             }
         }
 
-        /**
-         * Under UNIFIED_PUSH: tear the sockets down only once EVERY live webpush-capable client
-         * holds a persisted endpoint (and at least one such client exists). This gates teardown on
-         * push actually being armed on all push-eligible networks, so a network still awaiting its
-         * endpoint keeps its socket. Non-webpush DIRECT networks are ignored here (documented
-         * limitation).
-         */
         private suspend fun maybeStopForPush() {
             if (!registry.snapshot.value.started ||
                 !shouldApplyDozePushHandoff(
@@ -1325,15 +1315,20 @@ class ConnectionManagerImpl
         }
 
         /** [startForegroundKeeper] precondition for a visibly-foreground process. */
-        private fun shouldArmKeeperOnForeground(
+        private suspend fun shouldArmKeeperOnForeground(
             mode: DeliveryMode,
             all: List<NetworkEntity>,
-        ): Boolean =
-            shouldArmForegroundKeeper(
+        ): Boolean {
+            val wanted = wantedNetworkIds(all, userIntents)
+            return shouldArmForegroundKeeper(
                 deliveryMode = mode,
                 hasWantedEmbeddedReality = hasWantedEmbeddedReality(all),
-                hasWantedNetwork = wantedNetworkIds(all, userIntents).isNotEmpty(),
+                hasWantedNetwork = wanted.isNotEmpty(),
+                hasSocketFallback =
+                    mode == DeliveryMode.UNIFIED_PUSH && wanted.isNotEmpty() &&
+                        pushSuspendedNetworkIds(all, wanted, pushPrefs.endpoints(), pushHealthStore.snapshot()).size < wanted.size,
             )
+        }
 
         // A warm notification tap is a foreground entry that ProcessLifecycleOwner never reports, so it
         // runs the same reconnect-then-verify pair ON_START does rather than the verification alone.
@@ -2018,20 +2013,6 @@ class ConnectionManagerImpl
 
                 is IrcEvent.CapsChanged -> {
                     if (event.removed.any { it in NO_IMPLICIT_NAMES_ALIASES }) invalidateRosters(networkId)
-                    if (event.added.any { it.substringBefore('=') == WEBPUSH_CAP }) {
-                        // This also covers an endpoint callback racing a soju child's initial Ready
-                        // snapshot: re-arm precisely when the post-BIND CAP ACK makes WEBPUSH usable.
-                        val client = clientFor(networkId)
-                        if (client != null && settings.settings.first().deliveryMode == DeliveryMode.UNIFIED_PUSH &&
-                            pushPrefs.endpointFor(networkId) != null
-                        ) {
-                            scope.launch {
-                                if (clientFor(networkId) !== client) return@launch
-                                webPushRegistrar.get().reRegisterIfNeeded(networkId)
-                                if (clientFor(networkId) === client) evaluatePushMode()
-                            }
-                        }
-                    }
                     if (
                         event.added.any { it.substringBefore('=') in io.github.trevarj.motd.irc.client.EXTENDED_MONITOR_ALIASES } ||
                         event.removed.any { it in io.github.trevarj.motd.irc.client.EXTENDED_MONITOR_ALIASES }
@@ -2675,36 +2656,6 @@ class ConnectionManagerImpl
                             )
                         },
                     )
-                }
-                launch {
-                    // A bouncer child publishes its post-BIND CAP ACK after the first Ready snapshot.
-                    // Keep an endpoint in a non-protecting state until that exact connection can prove
-                    // it has re-registered it, rather than turning an early snapshot into a permanent
-                    // false "unsupported" fallback.
-                    if (settings.settings.first().deliveryMode != DeliveryMode.UNIFIED_PUSH ||
-                        pushPrefs.endpointFor(row.id) == null
-                    ) {
-                        return@launch
-                    }
-                    pushHealthStore.waitingForServer(row.id)
-                    when {
-                        client.hasCap(WEBPUSH_CAP) -> {}
-
-                        row.role == NetworkRole.BOUNCER_CHILD -> {
-                            awaitCapabilityAvailable(client, WEBPUSH_CAP)
-                        }
-
-                        else -> {
-                            pushHealthStore.capability(row.id, supported = false)
-                            if (isCurrent()) evaluatePushMode()
-                            return@launch
-                        }
-                    }
-                    if (!isCurrent() || settings.settings.first().deliveryMode != DeliveryMode.UNIFIED_PUSH) {
-                        return@launch
-                    }
-                    webPushRegistrar.get().reRegisterIfNeeded(row.id)
-                    if (isCurrent()) evaluatePushMode()
                 }
             }
         }
@@ -4200,9 +4151,14 @@ class ConnectionManagerImpl
         }
 
         override suspend fun evaluatePushMode() {
-            // Re-run the push teardown check after per-network endpoint changes; no-op off push mode.
-            // Fixes v1: the settings-collect fired before any endpoint existed and never re-ran.
-            if (settings.settings.first().deliveryMode == DeliveryMode.UNIFIED_PUSH) maybeStopForPush()
+            if (!registry.snapshot.value.started) return
+            val mode = settings.settings.first().deliveryMode
+            if (mode != DeliveryMode.UNIFIED_PUSH) return
+            if (appForeground) {
+                if (shouldArmKeeperOnForeground(mode, networkDao.observeVisible().first())) startForegroundKeeper()
+            } else {
+                maybeStopForPush()
+            }
         }
 
         // -- TOFU cert trust -----------------------------------------
@@ -4283,7 +4239,6 @@ class ConnectionManagerImpl
             const val READ_MARKER_CAP = "draft/read-marker"
             const val CHATHISTORY_CAP = "draft/chathistory"
             const val SOJU_READ_CAP = "soju.im/read"
-            const val WEBPUSH_CAP = "soju.im/webpush"
             const val READ_MARKER_RESPONSE_TIMEOUT_MS = 5_000L
             const val ECHO_TIMEOUT_MS = 30_000L
             private const val STARTUP_SEND_READY_TIMEOUT_MS = 30_000L
@@ -4312,18 +4267,19 @@ class ConnectionManagerImpl
  * `MainActivity.onCreate`. Three reachable states then left a live socket with no service behind
  * it: the first network added after that check, a runtime UNIFIED_PUSH → PERSISTENT_SOCKET switch,
  * and a re-entry after the user tapped the status notification's Stop (singleTop routes that
- * through `onNewIntent`, which never re-armed it). Under UNIFIED_PUSH the keeper is still only for
- * embedded REALITY, whose transport cannot survive a frozen process during the background grace.
+ * through `onNewIntent`, which never re-armed it). UNIFIED_PUSH also needs the keeper for socket
+ * fallback and embedded REALITY, whose transport cannot survive a frozen background process.
  * Same pure-function testing style as [shouldApplyDozePushHandoff].
  */
 internal fun shouldArmForegroundKeeper(
     deliveryMode: DeliveryMode,
     hasWantedEmbeddedReality: Boolean,
     hasWantedNetwork: Boolean,
+    hasSocketFallback: Boolean = false,
 ): Boolean =
     when (deliveryMode) {
         DeliveryMode.UNIFIED_PUSH -> {
-            hasWantedEmbeddedReality
+            hasWantedEmbeddedReality || hasSocketFallback
         }
 
         DeliveryMode.PERSISTENT_SOCKET -> {

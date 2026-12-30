@@ -81,6 +81,7 @@ fun buildSettingsSearchEntries(
     uploads: PasteBackendConfig = PasteBackendConfig(),
     locale: Locale = Locale.ROOT,
     voiceInvitesEnabled: Boolean = false,
+    usesGooglePush: Boolean = false,
 ): List<SettingsSearchEntry> =
     (STATIC_SEARCH_SPECS + uploadSearchSpecs(uploads.backend)).mapNotNull { spec ->
         if (spec.target == SettingsTarget.HIDE_RECENTS_PREVIEWS && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
@@ -89,10 +90,12 @@ fun buildSettingsSearchEntries(
         if (!voiceInvitesEnabled && (spec.target == SettingsTarget.CALL_CARDS || spec.target == SettingsTarget.CALL_PROVIDERS)) {
             return@mapNotNull null
         }
+        val googlePush = usesGooglePush && spec.target == SettingsTarget.UNIFIED_PUSH
+        val keywords = resolve(spec.keywords).withTechnicalTokens(spec.tokens)
         SettingsSearchEntry(
-            title = resolve(spec.title),
-            summary = resolve(spec.summary),
-            keywords = resolve(spec.keywords).withTechnicalTokens(spec.tokens),
+            title = resolve(if (googlePush) R.string.settings_delivery_google_push else spec.title),
+            summary = resolve(if (googlePush) R.string.settings_delivery_google_push_desc else spec.summary),
+            keywords = if (googlePush) "$keywords ${resolve(spec.title)}" else keywords,
             destination = SettingsSearchDestination.Page(spec.page, spec.target),
             locale = locale,
         )

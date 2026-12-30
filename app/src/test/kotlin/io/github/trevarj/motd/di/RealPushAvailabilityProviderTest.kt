@@ -12,6 +12,7 @@ import io.github.trevarj.motd.push.WebPushRegistrar
 import io.github.trevarj.motd.service.CertPrompt
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.testing.NoopConnectionManager
+import io.github.trevarj.motd.ui.settings.PushDistributor
 import io.github.trevarj.motd.ui.settings.PushSetupStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -131,6 +132,28 @@ class RealPushAvailabilityProviderTest {
 
             provider.availability().test {
                 assertEquals(PushSetupStatus.WAITING_FOR_SERVER, awaitItem().setupStatus)
+            }
+        }
+
+    @Test
+    fun staleGoogleHealthCannotLabelOrdinaryIrcOrMissingVapidAsProtected() =
+        runTest {
+            val states = MutableStateFlow<Map<Long, IrcClientState>>(mapOf(1L to readyNoCap, 2L to readyWithCap))
+            val active = NetworkPushHealth(capability = PushCapability.SUPPORTED, registrationState = PushRegistrationState.ACTIVE)
+            val provider =
+                RealPushAvailabilityProvider(
+                    connectionManager = FakeConnectionManager(states),
+                    hasDistributor = { true },
+                    networks = flowOf(listOf(network(1L), network(2L))),
+                    health = flowOf(mapOf(1L to active, 2L to active)),
+                    distributors = { listOf(PushDistributor("self", "Google Push", embedded = true)) },
+                    selectedDistributor = { "self" },
+                )
+            provider.availability().test {
+                val availability = awaitItem()
+                assertTrue(availability.usesGooglePush)
+                assertEquals(0, availability.protectedNetworks)
+                assertFalse(availability.setupStatus == PushSetupStatus.ACTIVE)
             }
         }
 

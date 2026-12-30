@@ -292,6 +292,8 @@ internal class RegistrationStateMachine(
                         add("batch")
                         add("message-tags")
                         addAll(SERVER_TIME_ALIASES)
+                        // soju emits VAPID in the welcome 005 only when Web Push is already enabled.
+                        add("soju.im/webpush")
                     }.filterTo(linkedSetOf()) { it in desired }
                 postWelcomeCapReqs.clear()
                 postWelcomeCapReqs.addAll(deferredFeatureCaps(desired - preBind))

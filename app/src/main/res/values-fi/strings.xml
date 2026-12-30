@@ -1055,6 +1055,8 @@
     <string name="settings_background_reliability">Taustatoimituksen luotettavuus</string>
     <string name="settings_delivery_socket">Jatkuva yhteys</string>
     <string name="settings_delivery_socket_desc">Pitää yhteyden auki etualapalvelussa.</string>
+    <string name="settings_delivery_google_push">Googlen push-ilmoitukset (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Google Play ‑palveluiden avulla yhteensopivat soju-välityspalvelimet lähettävät salattuja viestejä Googlen kautta. Yhteydet muihin verkkoihin pysyvät auki.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Virtaa säästävät push-ilmoitukset välityspalvelimesi kautta.</string>
     <string name="settings_delivery_push_unavailable">Vaatii Web Pushia tukevan IRC-välityspalvelimen. Yhdistä ensin soju-välityspalvelimeen.</string>

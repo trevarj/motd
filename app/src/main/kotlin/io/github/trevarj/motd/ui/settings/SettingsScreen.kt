@@ -76,9 +76,11 @@ fun SettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val voiceInvitesEnabled by viewModel.voiceInvitesEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val usesGooglePush by viewModel.usesGooglePush.collectAsStateWithLifecycle(initialValue = false)
     SettingsContent(
         state = state,
         voiceInvitesEnabled = voiceInvitesEnabled,
+        usesGooglePush = usesGooglePush,
         onQueryChange = viewModel::setQuery,
         onBack = onBack,
         onOpenAppearance = onOpenAppearance,
@@ -114,6 +116,7 @@ fun SettingsContent(
     onOpenSearchResult: (SettingsSearchDestination) -> Unit,
     onOpenHistory: () -> Unit = {},
     voiceInvitesEnabled: Boolean = false,
+    usesGooglePush: Boolean = false,
 ) {
     var searching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
     var searchFocusRequested by rememberSaveable(searching) { mutableStateOf(false) }
@@ -172,7 +175,7 @@ fun SettingsContent(
                 val configuration = LocalConfiguration.current
                 val locale = configuration.locales[0] ?: Locale.ROOT
                 val entries =
-                    remember(resources, configuration, state.networks, state.uploads, voiceInvitesEnabled) {
+                    remember(resources, configuration, state.networks, state.uploads, voiceInvitesEnabled, usesGooglePush) {
                         buildSettingsSearchEntries(
                             networks = state.networks,
                             uploads = state.uploads,
@@ -180,6 +183,7 @@ fun SettingsContent(
                             networkTitle = { network, section -> resources.getString(R.string.settings_search_network_title, network, section) },
                             locale = locale,
                             voiceInvitesEnabled = voiceInvitesEnabled,
+                            usesGooglePush = usesGooglePush,
                         )
                     }
                 val results = remember(state.query, entries, locale) { searchSettings(state.query, entries, locale) }
@@ -217,6 +221,7 @@ fun SettingsContent(
         } else {
             SettingsRoot(
                 state = state,
+                usesGooglePush = usesGooglePush,
                 onOpenAppearance = onOpenAppearance,
                 onOpenChat = onOpenChat,
                 onOpenSecurity = onOpenSecurity,
@@ -266,6 +271,7 @@ private fun SettingsSearchDestination.directoryIcon() =
 @Composable
 private fun SettingsRoot(
     state: SettingsHomeUiState,
+    usesGooglePush: Boolean,
     onOpenAppearance: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenSecurity: () -> Unit = {},
@@ -334,10 +340,10 @@ private fun SettingsRoot(
             summary = stringResource(R.string.settings_delivery_summary),
             value =
                 stringResource(
-                    if (state.settings.deliveryMode == DeliveryMode.UNIFIED_PUSH) {
-                        R.string.settings_delivery_push
-                    } else {
-                        R.string.settings_delivery_socket
+                    when {
+                        state.settings.deliveryMode != DeliveryMode.UNIFIED_PUSH -> R.string.settings_delivery_socket
+                        usesGooglePush -> R.string.settings_delivery_google_push
+                        else -> R.string.settings_delivery_push
                     },
                 ),
             modifier = Modifier.testTag("settings_category_delivery"),

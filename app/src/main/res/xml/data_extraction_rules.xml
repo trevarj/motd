@@ -5,6 +5,7 @@
     <cloud-backup>
         <exclude domain="database" path="." />
         <exclude domain="file" path="datastore/" />
+        <exclude domain="sharedpref" path="UP-embedded_fcm.xml" />
         <exclude domain="file" path="diagnostics/" />
         <exclude domain="device_database" path="." />
         <exclude domain="device_file" path="datastore/" />
@@ -13,6 +14,7 @@
     <device-transfer>
         <exclude domain="database" path="." />
         <exclude domain="file" path="datastore/" />
+        <exclude domain="sharedpref" path="UP-embedded_fcm.xml" />
         <exclude domain="file" path="diagnostics/" />
         <exclude domain="device_database" path="." />
         <exclude domain="device_file" path="datastore/" />

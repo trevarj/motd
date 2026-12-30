@@ -152,6 +152,15 @@ the AI corresponding-source archive. Mozilla publishes the
 [training pipeline and model registry](https://github.com/mozilla/translations)
 separately.
 
+## Push delivery: UnifiedPush
+
+motd uses the [UnifiedPush Android connector](https://codeberg.org/UnifiedPush/android-connector)
+3.3.6. Only the optional Play build also includes the
+[embedded FCM distributor](https://codeberg.org/UnifiedPush/android-embedded_fcm_distributor)
+3.1.0, which communicates with Google Play services on the device. Both libraries are
+distributed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0),
+included in the app as `assets/Apache-2.0.txt`.
+
 ## QR encoding: ZXing
 
 QR invitation generation and decoding use

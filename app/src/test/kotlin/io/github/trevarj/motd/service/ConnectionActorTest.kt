@@ -940,7 +940,14 @@ class ConnectionActorTest {
                 hasWantedNetwork = false,
             ),
         )
-        // UNIFIED_PUSH is unchanged: only embedded REALITY gets a keeper, and only while wanted.
+        assertTrue(
+            shouldArmForegroundKeeper(
+                deliveryMode = DeliveryMode.UNIFIED_PUSH,
+                hasWantedEmbeddedReality = false,
+                hasWantedNetwork = true,
+                hasSocketFallback = true,
+            ),
+        )
         assertTrue(
             shouldArmForegroundKeeper(
                 deliveryMode = DeliveryMode.UNIFIED_PUSH,

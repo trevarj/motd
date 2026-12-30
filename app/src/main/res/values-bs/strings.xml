@@ -1084,6 +1084,8 @@
     <string name="settings_background_reliability">Pouzdanost u pozadini</string>
     <string name="settings_delivery_socket">Stalna veza</string>
     <string name="settings_delivery_socket_desc">Održava aktivnu vezu u prvom planu.</string>
+    <string name="settings_delivery_google_push">Google push obavijesti (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Uz usluge Google Play, kompatibilni soju posrednici šalju šifrirane poruke preko Googlea. Veze s ostalim mrežama ostaju aktivne.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Push putem posrednika uz manju potrošnju baterije.</string>
     <string name="settings_delivery_push_unavailable">Potreban je posrednik s podrškom za Web Push (prvo se povežite sa svojim soju posrednikom).</string>

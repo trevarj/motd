@@ -1026,6 +1026,8 @@
     <string name="settings_background_reliability">백그라운드 안정성</string>
     <string name="settings_delivery_socket">연결 유지</string>
     <string name="settings_delivery_socket_desc">포그라운드 연결을 유지합니다.</string>
+    <string name="settings_delivery_google_push">Google 푸시 알림(FCM)</string>
+    <string name="settings_delivery_google_push_desc">Google Play 서비스를 사용하면 호환되는 soju 바운서가 Google을 통해 암호화된 메시지를 전송합니다. 다른 네트워크와의 연결은 유지됩니다.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">바운서를 통해 배터리 사용량이 적은 푸시 알림을 받습니다.</string>
     <string name="settings_delivery_push_unavailable">Web Push를 지원하는 바운서가 필요합니다. 먼저 soju 바운서에 연결하세요.</string>

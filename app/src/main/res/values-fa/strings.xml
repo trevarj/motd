@@ -1055,6 +1055,8 @@
     <string name="settings_background_reliability">پایداری در پس‌زمینه</string>
     <string name="settings_delivery_socket">اتصال پایدار</string>
     <string name="settings_delivery_socket_desc">اتصال پیش‌زمینه را باز نگه می‌دارد.</string>
+    <string name="settings_delivery_google_push">پوش گوگل (FCM)</string>
+    <string name="settings_delivery_google_push_desc">بانسرهای سازگار soju با استفاده از خدمات Google Play پیام‌های رمزگذاری‌شده را از طریق گوگل می‌فرستند. اتصال به شبکه‌های دیگر برقرار می‌ماند.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">ارسال پوش از طریق بانسر با مصرف کمتر باتری.</string>
     <string name="settings_delivery_push_unavailable">به بانسر دارای Web Push نیاز دارد (ابتدا به بانسر soju خود متصل شوید).</string>

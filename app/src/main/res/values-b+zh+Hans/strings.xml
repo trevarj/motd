@@ -1023,6 +1023,8 @@
     <string name="settings_background_reliability">后台接收可靠性</string>
     <string name="settings_delivery_socket">保持连接</string>
     <string name="settings_delivery_socket_desc">保持前台连接。</string>
+    <string name="settings_delivery_google_push">Google 推送（FCM）</string>
+    <string name="settings_delivery_google_push_desc">使用 Google Play 服务时，兼容的 soju 中继会通过 Google 发送加密消息。其他网络将保持连接。</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">通过 IRC 中继接收推送，更省电。</string>
     <string name="settings_delivery_push_unavailable">需要支持 Web Push 的 IRC 中继（请先连接到你的 soju 中继）。</string>

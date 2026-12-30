@@ -603,6 +603,17 @@ data class PushKeys(
 )
 
 interface PushPrefs {
+    suspend fun enablePushIfUnset(): Boolean
+
+    suspend fun embeddedInstances(): Map<Long, String>
+
+    suspend fun setEmbeddedInstance(
+        networkId: Long,
+        instance: String?,
+    )
+
+    suspend fun instanceFor(networkId: Long): String = embeddedInstances()[networkId] ?: networkId.toString()
+
     // Per-network endpoints (keyed by network row id).
     suspend fun endpoints(): Map<Long, String>
 

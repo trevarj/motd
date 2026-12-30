@@ -1026,6 +1026,8 @@
     <string name="settings_background_reliability">Độ ổn định khi chạy nền</string>
     <string name="settings_delivery_socket">Kết nối liên tục</string>
     <string name="settings_delivery_socket_desc">Duy trì kết nối bằng dịch vụ tiền cảnh.</string>
+    <string name="settings_delivery_google_push">Thông báo đẩy của Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Khi dùng Dịch vụ Google Play, các bouncer soju tương thích sẽ gửi tin nhắn đã mã hóa qua Google. Kết nối với các mạng khác vẫn được duy trì.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Nhận thông báo đẩy qua bouncer để tiết kiệm pin.</string>
     <string name="settings_delivery_push_unavailable">Cần bouncer hỗ trợ Web Push (trước tiên hãy kết nối với bouncer soju của bạn).</string>

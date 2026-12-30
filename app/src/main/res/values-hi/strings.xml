@@ -1052,6 +1052,8 @@
     <string name="settings_background_reliability">बैकग्राउंड में डिलीवरी की विश्वसनीयता</string>
     <string name="settings_delivery_socket">लगातार चालू कनेक्शन</string>
     <string name="settings_delivery_socket_desc">फ़ोरग्राउंड कनेक्शन चालू रखता है।</string>
+    <string name="settings_delivery_google_push">Google पुश (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Google Play सेवाओं की मदद से, संगत soju बाउंसर Google के ज़रिए एन्क्रिप्ट किए गए मैसेज भेजते हैं। दूसरे नेटवर्क से कनेक्शन बना रहता है।</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">अपने बाउंसर से पुश पाएँ और बैटरी बचाएँ।</string>
     <string name="settings_delivery_push_unavailable">Web Push वाला बाउंसर ज़रूरी है (पहले अपने soju बाउंसर से कनेक्ट करें)।</string>

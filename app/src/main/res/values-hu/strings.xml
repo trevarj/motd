@@ -1052,6 +1052,8 @@
     <string name="settings_background_reliability">Megbízható háttérműködés</string>
     <string name="settings_delivery_socket">Állandó kapcsolat</string>
     <string name="settings_delivery_socket_desc">Fenntart egy előtérben futó kapcsolatot.</string>
+    <string name="settings_delivery_google_push">Google push-értesítések (FCM)</string>
+    <string name="settings_delivery_google_push_desc">A Google Play-szolgáltatások segítségével a kompatibilis soju bouncerek titkosított üzeneteket küldenek a Google-on keresztül. A többi hálózattal megmarad a kapcsolat.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Akkukímélő push-kézbesítés a bouncereden keresztül.</string>
     <string name="settings_delivery_push_unavailable">Web Push-t támogató bouncer szükséges (előbb csatlakozz a soju bounceredhez).</string>

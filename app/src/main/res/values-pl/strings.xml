@@ -1110,6 +1110,8 @@
     <string name="settings_background_reliability">Niezawodność działania w tle</string>
     <string name="settings_delivery_socket">Stałe połączenie</string>
     <string name="settings_delivery_socket_desc">Utrzymuje aktywne połączenie na pierwszym planie.</string>
+    <string name="settings_delivery_google_push">Powiadomienia push Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Dzięki usługom Google Play zgodne bouncery soju wysyłają zaszyfrowane wiadomości przez Google. Połączenia z pozostałymi sieciami pozostają aktywne.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Powiadomienia push przez bouncera zużywają mniej energii.</string>
     <string name="settings_delivery_push_unavailable">Wymaga bouncera z obsługą Web Push (najpierw połącz się ze swoim bouncerem soju).</string>

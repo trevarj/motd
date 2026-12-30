@@ -1081,6 +1081,8 @@
     <string name="settings_background_reliability">Поузданост рада у позадини</string>
     <string name="settings_delivery_socket">Стална веза</string>
     <string name="settings_delivery_socket_desc">Одржава активну везу у првом плану.</string>
+    <string name="settings_delivery_google_push">Google пуш обавештења (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Уз Google Play услуге, компатибилни soju баунсери шаљу шифроване поруке преко Google-а. Везе са осталим мрежама остају активне.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Испорука пуш обавештења преко баунсера уз мању потрошњу батерије.</string>
     <string name="settings_delivery_push_unavailable">Потребан је баунсер са подршком за Web Push (прво се повежите са својим баунсером soju).</string>

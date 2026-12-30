@@ -3,12 +3,16 @@ package io.github.trevarj.motd.push
 import io.github.trevarj.motd.data.prefs.PushKeys
 import io.github.trevarj.motd.data.prefs.PushPrefs
 import io.github.trevarj.motd.irc.client.IrcClient
-import io.github.trevarj.motd.irc.event.IrcClientState
-import io.github.trevarj.motd.service.ConnectionManager
+import io.github.trevarj.motd.irc.client.IrcClientConfig
+import io.github.trevarj.motd.irc.transport.IrcTransport
+import io.github.trevarj.motd.irc.transport.TransportFactory
 import io.github.trevarj.motd.testing.NoopConnectionManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,11 +58,20 @@ class WebPushRegistrarTest {
             supported: Boolean,
         ) = Unit
 
-        override suspend fun verifying(networkId: Long) = Unit
+        override suspend fun verifying(networkId: Long) {
+            values.value += networkId to values.value.getValue(networkId).copy(registrationState = PushRegistrationState.VERIFYING)
+        }
 
-        override suspend fun registered(networkId: Long) = Unit
+        override suspend fun registered(
+            networkId: Long,
+            endpoint: String,
+        ) {
+            values.value += networkId to values.value.getValue(networkId).copy(registrationState = PushRegistrationState.ACTIVE)
+        }
 
-        override suspend fun probeDelivered(networkId: Long) = Unit
+        override suspend fun probeDelivered(networkId: Long) {
+            values.value += networkId to values.value.getValue(networkId).copy(probeAt = 1L)
+        }
 
         override suspend fun messageDelivered(networkId: Long) = Unit
 
@@ -85,6 +98,18 @@ class WebPushRegistrarTest {
     private class FakePushPrefs : PushPrefs {
         var keys: PushKeys? = null
         private val perNetwork = mutableMapOf<Long, String>()
+        private val instances = mutableMapOf<Long, String>()
+
+        override suspend fun enablePushIfUnset(): Boolean = error("Registrar must not change delivery mode")
+
+        override suspend fun embeddedInstances() = instances.toMap()
+
+        override suspend fun setEmbeddedInstance(
+            networkId: Long,
+            instance: String?,
+        ) {
+            if (instance == null) instances.remove(networkId) else instances[networkId] = instance
+        }
 
         override suspend fun endpoints(): Map<Long, String> = perNetwork.toMap()
 
@@ -115,7 +140,7 @@ class WebPushRegistrarTest {
     fun loadOrCreateKeys_generates_and_persists_once() =
         runTest {
             val prefs = FakePushPrefs()
-            val registrar = WebPushRegistrar(prefs, FakeConnectionManager(), FakePushHealthStore())
+            val registrar = WebPushRegistrar(prefs, FakeConnectionManager(), FakePushHealthStore(), backgroundScope)
 
             val first = registrar.loadOrCreateKeys()
             assertNotNull("keys persisted after first load", prefs.keys)
@@ -133,7 +158,7 @@ class WebPushRegistrarTest {
         runTest {
             val prefs = FakePushPrefs()
             val health = FakePushHealthStore()
-            val registrar = WebPushRegistrar(prefs, FakeConnectionManager(), health)
+            val registrar = WebPushRegistrar(prefs, FakeConnectionManager(), health, backgroundScope)
 
             val sent = registrar.onNewEndpoint(7L, "https://push.example/abc")
 
@@ -151,7 +176,7 @@ class WebPushRegistrarTest {
     fun onUnregisteredNetwork_drops_only_that_network_and_keeps_keys() =
         runTest {
             val prefs = FakePushPrefs()
-            val registrar = WebPushRegistrar(prefs, FakeConnectionManager(), FakePushHealthStore())
+            val registrar = WebPushRegistrar(prefs, FakeConnectionManager(), FakePushHealthStore(), backgroundScope)
             registrar.onNewEndpoint(1L, "https://push.example/one")
             registrar.onNewEndpoint(2L, "https://push.example/two")
             val keysBefore = prefs.keys
@@ -163,11 +188,81 @@ class WebPushRegistrarTest {
             assertEquals("key material retained across unregister", keysBefore, prefs.keys)
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun rotatedEndpointAndBouncerKeyRequireTheirOwnAcknowledgements() =
+        runTest {
+            val wire = Channel<String>(Channel.UNLIMITED)
+            val sent = mutableListOf<String>()
+            val transport =
+                object : IrcTransport {
+                    override val isSecure = true
+                    override val incoming = wire.consumeAsFlow()
+
+                    override suspend fun connect() = Unit
+
+                    override suspend fun send(line: String) {
+                        sent += line
+                    }
+
+                    override suspend fun close() {
+                        wire.close()
+                    }
+                }
+            val client =
+                IrcClient(
+                    IrcClientConfig("irc.example", 6697, true, "me", "me", "Me"),
+                    TransportFactory { _, _, _, _, _ -> transport },
+                    backgroundScope,
+                )
+            val connections =
+                object : FakeConnectionManager() {
+                    override fun clientFor(networkId: Long) = client
+                }
+            val vapid = WebPushCrypto.encodeB64Url(WebPushCrypto.generateKeyMaterial().publicUncompressed)
+            val prefs = FakePushPrefs()
+            val health = FakePushHealthStore()
+            val registrar = WebPushRegistrar(prefs, connections, health, backgroundScope)
+            client.start()
+            runCurrent()
+            wire.send(":srv CAP * LS :message-tags soju.im/webpush")
+            runCurrent()
+            wire.send(":srv CAP me ACK :message-tags soju.im/webpush")
+            wire.send(":srv 001 me :Welcome")
+            wire.send(":srv 005 me VAPID=$vapid CHANTYPES=# :supported")
+            runCurrent()
+            val first = "https://fcm.googleapis.com/fcm/send/first"
+            val second = "https://fcm.googleapis.com/fcm/send/second"
+            prefs.setEmbeddedInstance(1L, embeddedInstance(1L, vapid))
+            registrar.onNewEndpoint(1L, first)
+            runCurrent()
+            registrar.onNewEndpoint(1L, second)
+            runCurrent()
+            assertTrue(sent.any { it.startsWith("WEBPUSH REGISTER $second ") })
+            assertTrue(sent.any { it.startsWith("WEBPUSH UNREGISTER $first") })
+            wire.send(":srv WEBPUSH REGISTER $first")
+            runCurrent()
+            assertFalse(health.snapshot().getValue(1L).protects(second))
+            wire.send(":srv WEBPUSH REGISTER $second")
+            runCurrent()
+            assertFalse(health.snapshot().getValue(1L).protects(second))
+            health.probeDelivered(1L)
+            runCurrent()
+            assertTrue(health.snapshot().getValue(1L).protects(second))
+
+            val nextKey = WebPushCrypto.encodeB64Url(WebPushCrypto.generateKeyMaterial().publicUncompressed)
+            wire.send(":srv 005 me VAPID=$nextKey :supported")
+            runCurrent()
+            assertFalse(registrar.reRegisterIfNeeded(1L))
+            assertFalse(health.snapshot().getValue(1L).protects(second))
+            assertEquals(1, sent.count { it.startsWith("WEBPUSH REGISTER $second ") })
+        }
+
     @Test
     fun reRegisterIfNeeded_returns_false_when_no_endpoint() =
         runTest {
             val prefs = FakePushPrefs()
-            val registrar = WebPushRegistrar(prefs, FakeConnectionManager(), FakePushHealthStore())
+            val registrar = WebPushRegistrar(prefs, FakeConnectionManager(), FakePushHealthStore(), backgroundScope)
             assertFalse(registrar.reRegisterIfNeeded(99L))
         }
 }

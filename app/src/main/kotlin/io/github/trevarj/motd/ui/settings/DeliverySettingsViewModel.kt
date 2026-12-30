@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.trevarj.motd.data.prefs.SettingsRepository
-import io.github.trevarj.motd.push.PushDistributorController
+import io.github.trevarj.motd.push.PushInstanceCoordinator
 import io.github.trevarj.motd.service.DeliveryMode
 import io.github.trevarj.motd.service.MotdNotifications
 import io.github.trevarj.motd.service.TestAlertCategory
@@ -26,7 +26,7 @@ class DeliverySettingsViewModel
     constructor(
         private val settingsRepository: SettingsRepository,
         private val pushAvailability: PushAvailabilityProvider,
-        private val pushDistributorController: PushDistributorController,
+        private val pushInstances: PushInstanceCoordinator,
         private val notifications: MotdNotifications,
     ) : ViewModel() {
         val state =
@@ -36,9 +36,9 @@ class DeliverySettingsViewModel
 
         fun setDeliveryMode(value: DeliveryMode) = viewModelScope.launch { settingsRepository.setDeliveryMode(value) }
 
-        fun selectPushDistributor(packageName: String) = viewModelScope.launch { runCatching { pushDistributorController.select(packageName) } }
+        fun selectPushDistributor(packageName: String) = viewModelScope.launch { runCatching { pushInstances.select(packageName) } }
 
-        fun retryPushSetup() = viewModelScope.launch { runCatching { pushDistributorController.retry() } }
+        fun retryPushSetup() = viewModelScope.launch { runCatching { pushInstances.retry() } }
 
         fun refreshNotificationPermission() = pushAvailability.refreshNotificationPermission()
 

@@ -1023,6 +1023,8 @@
     <string name="settings_background_reliability">Keandalan di latar belakang</string>
     <string name="settings_delivery_socket">Koneksi persisten</string>
     <string name="settings_delivery_socket_desc">Menjaga koneksi tetap aktif di latar depan.</string>
+    <string name="settings_delivery_google_push">Notifikasi push Google (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Dengan layanan Google Play, bouncer soju yang kompatibel mengirim pesan terenkripsi melalui Google. Jaringan lain tetap terhubung.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Push hemat baterai melalui bouncer Anda.</string>
     <string name="settings_delivery_push_unavailable">Memerlukan bouncer yang mendukung Web Push (hubungkan ke bouncer soju Anda terlebih dahulu).</string>

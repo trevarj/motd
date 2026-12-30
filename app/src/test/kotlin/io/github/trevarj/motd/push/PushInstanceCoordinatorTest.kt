@@ -14,53 +14,83 @@ import io.github.trevarj.motd.data.prefs.PushPrefs
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.prefs.ThemeMode
+import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.DeliveryMode
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import io.github.trevarj.motd.testing.NoopConnectionManager
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PushInstanceCoordinatorTest {
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
     /** Records every UnifiedPush call in order; distributor state is configurable. */
     private class FakeUnifiedPushApi(
         private var installed: List<String> = listOf("dist.a"),
         private var acked: String? = null,
+        override val embeddedDistributor: String? = null,
     ) : UnifiedPushApi {
         val registered = mutableListOf<String>()
+        val keys = mutableMapOf<String, String?>()
         val unregistered = mutableListOf<String>()
         val saved = mutableListOf<String>()
 
         override fun getDistributors(): List<String> = installed
 
-        override fun getAckDistributor(): String? = acked
+        override fun getSavedDistributor(): String? = acked
 
         override fun saveDistributor(distributor: String) {
             saved.add(distributor)
             acked = distributor
         }
 
-        override fun registerApp(instance: String) {
+        override fun removeDistributor() {
+            acked = null
+            keys.clear()
+        }
+
+        override fun registerApp(
+            instance: String,
+            vapid: String?,
+        ) {
+            checkNotNull(acked)
             registered.add(instance)
+            keys[instance] = vapid
         }
 
         override fun unregisterApp(instance: String) {
             unregistered.add(instance)
+            val registeredInstance = instance in keys
+            keys.remove(instance)
+            if (registeredInstance && keys.isEmpty()) acked = null
         }
     }
 
     private class FakePushPrefs(
         private val endpoints: MutableMap<Long, String> = mutableMapOf(),
     ) : PushPrefs {
+        private val instances = mutableMapOf<Long, String>()
+        var enableDefault: suspend () -> Boolean = { false }
+
+        override suspend fun enablePushIfUnset(): Boolean = enableDefault()
+
+        override suspend fun embeddedInstances() = instances.toMap()
+
+        override suspend fun setEmbeddedInstance(
+            networkId: Long,
+            instance: String?,
+        ) {
+            if (instance == null) instances.remove(networkId) else instances[networkId] = instance
+        }
+
         override suspend fun endpoints(): Map<Long, String> = endpoints.toMap()
 
         override suspend fun endpointFor(networkId: Long): String? = endpoints[networkId]
@@ -84,6 +114,7 @@ class PushInstanceCoordinatorTest {
     private class RecordingHealthStore : PushHealthStore {
         override val health: Flow<Map<Long, NetworkPushHealth>> = MutableStateFlow(emptyMap())
         val endpointRequests = mutableListOf<Long>()
+        val failures = mutableMapOf<Long, String>()
 
         override suspend fun snapshot() = emptyMap<Long, NetworkPushHealth>()
 
@@ -105,7 +136,10 @@ class PushInstanceCoordinatorTest {
 
         override suspend fun verifying(networkId: Long) = Unit
 
-        override suspend fun registered(networkId: Long) = Unit
+        override suspend fun registered(
+            networkId: Long,
+            endpoint: String,
+        ) = Unit
 
         override suspend fun probeDelivered(networkId: Long) = Unit
 
@@ -114,7 +148,9 @@ class PushInstanceCoordinatorTest {
         override suspend fun failed(
             networkId: Long,
             code: String,
-        ) = Unit
+        ) {
+            failures[networkId] = code
+        }
 
         override suspend fun warning(
             networkId: Long,
@@ -362,19 +398,181 @@ class PushInstanceCoordinatorTest {
         autoConnect = autoConnect,
     )
 
-    private fun coordinator(
+    private fun TestScope.coordinator(
         up: UnifiedPushApi,
         prefs: PushPrefs = FakePushPrefs(),
-        mode: DeliveryMode = DeliveryMode.PERSISTENT_SOCKET,
+        settings: FakeSettingsRepository = FakeSettingsRepository(DeliveryMode.UNIFIED_PUSH),
         health: PushHealthStore = NoopPushHealthStore,
+        connections: NoopConnectionManager = NoopConnectionManager(),
+        dao: FakeNetworkDao = FakeNetworkDao(emptyList()),
     ) = PushInstanceCoordinator(
-        FakeSettingsRepository(mode),
-        FakeNetworkDao(emptyList()),
+        settings,
+        dao,
         prefs,
         up,
-        healthStore = health,
-        scope = applicationScope,
+        health,
+        connections,
+        WebPushRegistrar(prefs, connections, health, backgroundScope),
+        backgroundScope,
     )
+
+    private fun ready(
+        vapid: String?,
+        supportsWebPush: Boolean = true,
+    ) = IrcClientState.Ready(
+        nick = "me",
+        caps = if (supportsWebPush) setOf("soju.im/webpush") else emptySet(),
+        isupport = if (vapid != null) mapOf("VAPID" to vapid) else emptyMap(),
+    )
+
+    private fun key() = WebPushCrypto.encodeB64Url(WebPushCrypto.generateKeyMaterial().publicUncompressed)
+
+    @Test
+    fun freshPlayDefaultsOnlyAfterLiveChildNegotiatesValidVapid() =
+        runTest {
+            val up = FakeUnifiedPushApi(listOf("self"), embeddedDistributor = "self")
+            val prefs = FakePushPrefs()
+            val settings = FakeSettingsRepository(DeliveryMode.PERSISTENT_SOCKET)
+            prefs.enableDefault = {
+                settings.setDeliveryMode(DeliveryMode.UNIFIED_PUSH)
+                true
+            }
+            val key = key()
+            val connections = NoopConnectionManager(mapOf(1L to ready(key), 2L to ready(key, false)))
+            val dao = FakeNetworkDao(listOf(net(1).copy(role = NetworkRole.BOUNCER_ROOT), net(2).copy(role = NetworkRole.BOUNCER_CHILD)))
+            val coordinator = coordinator(up, prefs, settings, connections = connections, dao = dao)
+            coordinator.start()
+            runCurrent()
+            for (missing in listOf(null, "not-a-key", "A".repeat(87))) {
+                connections.states.value = mapOf(2L to ready(missing))
+                runCurrent()
+                assertEquals(DeliveryMode.PERSISTENT_SOCKET, settings.settings.value.deliveryMode)
+                assertTrue(up.registered.isEmpty())
+            }
+            connections.states.value = mapOf(2L to ready("$key="))
+            runCurrent()
+            assertEquals(DeliveryMode.UNIFIED_PUSH, settings.settings.value.deliveryMode)
+            assertEquals(mapOf(prefs.instanceFor(2) to key), up.keys)
+        }
+
+    @Test
+    fun embeddedKeyRotationRejectsOldCallbacksAndDoesNotReregisterOtherBouncers() =
+        runTest {
+            val up = FakeUnifiedPushApi(listOf("self"), embeddedDistributor = "self")
+            val prefs = FakePushPrefs()
+            val first = key()
+            val second = key()
+            val connections = NoopConnectionManager(mapOf(1L to ready(first), 2L to ready(second)))
+            val coordinator = coordinator(up, prefs, connections = connections, dao = FakeNetworkDao(listOf(net(1), net(2))))
+            coordinator.start()
+            runCurrent()
+            val old = prefs.instanceFor(1)
+            val other = prefs.instanceFor(2)
+            assertEquals(mapOf(old to first, other to second), up.keys)
+            coordinator.onNewEndpoint(old, "https://fcm.googleapis.com/fcm/send/old")
+            coordinator.onNewEndpoint(other, "https://fcm.googleapis.com/fcm/send/other")
+            val replacement = key()
+            connections.states.value += 1L to ready(replacement)
+            runCurrent()
+            val current = prefs.instanceFor(1)
+            assertTrue(old != current)
+            assertEquals(listOf(old), up.unregistered)
+            assertEquals(listOf(old, other, current), up.registered)
+            assertEquals(replacement, up.keys[current])
+            assertNull(prefs.endpointFor(1))
+            coordinator.onNewEndpoint(current, "https://fcm.googleapis.com/fcm/send/new")
+            coordinator.onNewEndpoint(old, "https://fcm.googleapis.com/fcm/send/stale")
+            coordinator.onUnregistered(old)
+            assertEquals("https://fcm.googleapis.com/fcm/send/new", prefs.endpointFor(1))
+            assertEquals("https://fcm.googleapis.com/fcm/send/other", prefs.endpointFor(2))
+        }
+
+    @Test
+    fun missingVapidAndMissingEndpointsStayOnSocketsWhileOtherSubscriptionsSurvive() =
+        runTest {
+            val up = FakeUnifiedPushApi(listOf("self"), embeddedDistributor = "self")
+            val prefs = FakePushPrefs()
+            val health = RecordingHealthStore()
+            val connections = NoopConnectionManager(mapOf(1L to ready(null), 2L to ready(key()), 3L to ready(key())))
+            val coordinator = coordinator(up, prefs, health = health, connections = connections, dao = FakeNetworkDao(listOf(net(1), net(2), net(3))))
+            coordinator.start()
+            runCurrent()
+            assertEquals(setOf(prefs.instanceFor(2), prefs.instanceFor(3)), up.keys.keys)
+            coordinator.onNewEndpoint(prefs.instanceFor(3), "https://fcm.googleapis.com/fcm/send/working")
+            advanceTimeBy(45_001)
+            assertEquals(mapOf(1L to "VAPID_REQUIRED", 2L to "ENDPOINT_TIMEOUT"), health.failures)
+            assertEquals("https://fcm.googleapis.com/fcm/send/working", prefs.endpointFor(3))
+        }
+
+    @Test
+    fun explicitExternalChoiceKeepsNumericInstancesAndNoVapidEvenOnPlay() =
+        runTest {
+            val up = FakeUnifiedPushApi(listOf("self", "external"), acked = "external", embeddedDistributor = "self")
+            val prefs = FakePushPrefs(mutableMapOf(1L to "https://push.example/1"))
+            val connections = NoopConnectionManager(mapOf(1L to ready(key())))
+            coordinator(up, prefs, connections = connections).reconcile(DeliveryMode.UNIFIED_PUSH, setOf(1))
+            assertTrue(up.saved.isEmpty())
+            assertEquals(mapOf("1" to null), up.keys)
+            assertEquals("https://push.example/1", prefs.endpointFor(1))
+        }
+
+    @Test
+    fun changingDistributorReplacesItsSubscriptionsWithoutWaitingForAnUnregistrationBroadcast() =
+        runTest {
+            val up = FakeUnifiedPushApi(listOf("self", "external"), acked = "external", embeddedDistributor = "self")
+            val prefs = FakePushPrefs(mutableMapOf(1L to "https://push.example/old"))
+            val vapid = key()
+            val connections = NoopConnectionManager(mapOf(1L to ready(vapid)))
+            val coordinator = coordinator(up, prefs, connections = connections, dao = FakeNetworkDao(listOf(net(1))))
+            coordinator.start()
+            runCurrent()
+            coordinator.select("self")
+            val embedded = prefs.instanceFor(1)
+            assertNull(prefs.endpointFor(1))
+            assertEquals(mapOf(embedded to vapid), up.keys)
+            coordinator.onNewEndpoint(embedded, "https://fcm.googleapis.com/fcm/send/new")
+            coordinator.select("external")
+            coordinator.onUnregistered(embedded)
+            assertTrue(prefs.embeddedInstances().isEmpty())
+            assertNull(prefs.endpointFor(1))
+            assertEquals(mapOf("1" to null), up.keys)
+        }
+
+    @Test
+    fun embeddedRegistrationRejectsRelayEndpointsAndRetainsTheDeliveryChoiceOnFailure() =
+        runTest {
+            val up = FakeUnifiedPushApi(listOf("self"), embeddedDistributor = "self")
+            val prefs = FakePushPrefs()
+            val health = RecordingHealthStore()
+            val settings = FakeSettingsRepository(DeliveryMode.UNIFIED_PUSH)
+            val connections = NoopConnectionManager(mapOf(1L to ready(key())))
+            val coordinator = coordinator(up, prefs, settings, health, connections, FakeNetworkDao(listOf(net(1))))
+            coordinator.start()
+            runCurrent()
+            val instance = prefs.instanceFor(1)
+            coordinator.onNewEndpoint(instance, "https://relay.example/send/invalid")
+            assertEquals("ENDPOINT_INVALID", health.failures[1])
+            assertNull(prefs.endpointFor(1))
+            coordinator.onFailure(instance, "DISTRIBUTOR_REGISTRATION_NETWORK")
+            assertEquals("DISTRIBUTOR_REGISTRATION_NETWORK", health.failures[1])
+            assertEquals(DeliveryMode.UNIFIED_PUSH, settings.settings.value.deliveryMode)
+        }
+
+    @Test
+    fun coldProcessDoesNotRefreshEmbeddedEndpointsUntilAConnectionCanVerifyThem() =
+        runTest {
+            val up = FakeUnifiedPushApi(listOf("self"), acked = "self", embeddedDistributor = "self")
+            val prefs = FakePushPrefs(mutableMapOf(1L to "https://fcm.googleapis.com/fcm/send/cold"))
+            val instance = embeddedInstance(1L, key())
+            prefs.setEmbeddedInstance(1L, instance)
+            val coordinator = coordinator(up, prefs, dao = FakeNetworkDao(listOf(net(1))))
+            coordinator.start()
+            runCurrent()
+            assertEquals(1L, coordinator.resolveInstance(instance))
+            assertTrue(up.registered.isEmpty())
+            assertTrue(up.unregistered.isEmpty())
+            assertEquals("https://fcm.googleapis.com/fcm/send/cold", prefs.endpointFor(1))
+        }
 
     @Test
     fun push_mode_registers_every_connectable_and_saves_distributor() =
@@ -429,15 +627,15 @@ class PushInstanceCoordinatorTest {
         }
 
     @Test
-    fun socket_mode_unregisters_all_connectable_and_held_endpoints() =
+    fun socket_mode_clears_held_endpoints_without_a_distributor_callback() =
         runTest {
             val up = FakeUnifiedPushApi()
             val prefs = FakePushPrefs(mutableMapOf(3L to "https://e/3"))
             coordinator(up, prefs).reconcile(DeliveryMode.PERSISTENT_SOCKET, setOf(1L, 2L))
 
             assertTrue(up.registered.isEmpty())
-            // connectable {1,2} + held endpoint {3} all unregistered under socket mode.
-            assertEquals(setOf("1", "2", "3"), up.unregistered.toSet())
+            assertEquals(listOf("3"), up.unregistered)
+            assertTrue(prefs.endpoints().isEmpty())
         }
 
     @Test
@@ -453,7 +651,6 @@ class PushInstanceCoordinatorTest {
             assertEquals(setOf("9"), up.unregistered.toSet())
         }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun start_collects_and_reconciles_when_a_child_is_hidden() =
         runTest {
@@ -461,7 +658,7 @@ class PushInstanceCoordinatorTest {
             val settings = FakeSettingsRepository(DeliveryMode.UNIFIED_PUSH)
             val dao = FakeNetworkDao(listOf(net(1L), net(2L, autoConnect = false), net(9L).copy(role = NetworkRole.BOUNCER_CHILD)))
             val prefs = FakePushPrefs(mutableMapOf(9L to "https://e/9"))
-            val coordinator = PushInstanceCoordinator(settings, dao, prefs, up, scope = backgroundScope)
+            val coordinator = coordinator(up, prefs, settings, dao = dao)
 
             coordinator.start()
             coordinator.start()

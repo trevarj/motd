@@ -46,6 +46,7 @@ if (providers.gradleProperty("motdComposeMetrics").map(String::toBoolean).getOrE
     }
 }
 
+val motdPlay = providers.gradleProperty("motdPlay").map(String::toBooleanStrict).getOrElse(false)
 val libboxSourceBuild = providers.gradleProperty("motdLibboxSource").orNull?.toBoolean() ?: false
 val libboxAar =
     providers.gradleProperty("motdLibboxAar").orNull?.let(::file)
@@ -83,6 +84,10 @@ abstract class BundleThirdPartyNotices : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val documents: ConfigurableFileCollection
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apacheLicense: RegularFileProperty
+
     @get:OutputDirectory abstract val assets: DirectoryProperty
 
     @TaskAction
@@ -90,6 +95,7 @@ abstract class BundleThirdPartyNotices : DefaultTask() {
         for (document in documents.files) {
             document.copyTo(assets.file(document.name).get().asFile, overwrite = true)
         }
+        apacheLicense.get().asFile.copyTo(assets.file("Apache-2.0.txt").get().asFile, overwrite = true)
     }
 }
 
@@ -421,6 +427,7 @@ android {
         versionName = configuredVersionName
         versionCode = configuredVersionCode
         buildConfigField("String", "MOTD_SOURCE_COMMIT", quotedBuildConfigValue(sourceCommit))
+        buildConfigField("boolean", "MOTD_PLAY", motdPlay.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
@@ -430,14 +437,15 @@ android {
     }
 
     // Signing only when CI secrets are present; local/debug builds never fail on this.
-    val keystorePath = System.getenv("MOTD_KEYSTORE_PATH")
+    val signingPrefix = if (motdPlay) "MOTD_PLAY_UPLOAD_" else "MOTD_"
+    val keystorePath = System.getenv("${signingPrefix}KEYSTORE_PATH")
     if (keystorePath != null) {
         signingConfigs {
             create("release") {
                 storeFile = file(keystorePath)
-                storePassword = System.getenv("MOTD_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("MOTD_KEY_ALIAS")
-                keyPassword = System.getenv("MOTD_KEY_PASSWORD")
+                storePassword = System.getenv("${signingPrefix}KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("${signingPrefix}KEY_ALIAS")
+                keyPassword = System.getenv("${signingPrefix}KEY_PASSWORD")
             }
         }
     }
@@ -446,7 +454,7 @@ android {
         debug {
             // Distinct applicationId so a debug build can coexist with the released APK
             // (they carry different signing keys; same id + different key = install failure).
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = if (motdPlay) ".play.debug" else ".debug"
             versionNameSuffix = "-debug"
             isPseudoLocalesEnabled = true
             ndk { abiFilters += "arm64-v8a" }
@@ -560,6 +568,7 @@ androidComponents.onVariants { variant ->
     val bundleNotices =
         tasks.register<BundleThirdPartyNotices>("bundle${variant.name.replaceFirstChar(Char::uppercaseChar)}ThirdPartyNotices") {
             documents.from(rootProject.file("THIRD_PARTY_NOTICES.md"), rootProject.file("LICENSE"))
+            apacheLicense.set(rootProject.file("third_party/material-icons/LICENSE"))
         }
     variant.sources.assets?.addGeneratedSourceDirectory(bundleNotices, BundleThirdPartyNotices::assets)
 }
@@ -646,6 +655,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.serialization.json)
     implementation(libs.unifiedpush.connector)
+    if (motdPlay) implementation(libs.unifiedpush.embedded.fcm)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.turbine)

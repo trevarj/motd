@@ -1,139 +1,151 @@
 package io.github.trevarj.motd.push
 
-import io.github.trevarj.motd.data.db.NetworkDao
-import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.PushKeys
 import io.github.trevarj.motd.data.prefs.PushPrefs
+import io.github.trevarj.motd.di.ApplicationScope
 import io.github.trevarj.motd.irc.client.IrcCommandException
 import io.github.trevarj.motd.irc.client.IrcDisconnectedException
 import io.github.trevarj.motd.irc.client.IrcTimeoutException
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.ConnectionManager
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import javax.inject.Singleton
 
-/**
- * Per-network Web Push endpoint persistence and REGISTER/UNREGISTER orchestration against the
- * live client of a single network advertising `soju.im/webpush`.
- *
- * The UnifiedPush instance scheme is `instance = networkId.toString()`, so each network owns its
- * own endpoint. The client keypair is shared across networks — the server encrypts to our public
- * key regardless of endpoint, so one keypair covers all subscriptions.
- */
+@Singleton
 class WebPushRegistrar
     @Inject
     constructor(
         private val pushPrefs: PushPrefs,
         private val connectionManager: ConnectionManager,
         private val healthStore: PushHealthStore,
-        private val networkDao: NetworkDao? = null,
+        @ApplicationScope private val scope: CoroutineScope,
     ) {
-        private val registrationLocks = ConcurrentHashMap<Long, Mutex>()
+        private val keyLock = Mutex()
+        private val verifications = ConcurrentHashMap<Long, Job>()
 
         companion object {
             const val WEBPUSH_CAP = "soju.im/webpush"
+            private const val DELIVERY_PROOF_TIMEOUT_MS = 45_000L
         }
 
-        /** Load persisted key material, generating and persisting a fresh set on first use. */
-        suspend fun loadOrCreateKeys(): WebPushCrypto.KeyMaterial {
-            pushPrefs.keys()?.let { return it.toKeyMaterial() }
-            val fresh = WebPushCrypto.generateKeyMaterial()
-            pushPrefs.setKeys(fresh.toPushKeys())
-            return fresh
-        }
+        suspend fun loadOrCreateKeys(): WebPushCrypto.KeyMaterial =
+            keyLock.withLock {
+                pushPrefs.keys()?.let { return it.toKeyMaterial() }
+                val fresh = WebPushCrypto.generateKeyMaterial()
+                pushPrefs.setKeys(fresh.toPushKeys())
+                fresh
+            }
 
-        /**
-         * Handle a new/updated UnifiedPush endpoint for [networkId]: persist it, ensure key material
-         * exists, and WEBPUSH REGISTER it on that network's live client if the cap is present.
-         * Returns true when a REGISTER was actually sent to the live client.
-         */
         suspend fun onNewEndpoint(
             networkId: Long,
             endpoint: String,
         ): Boolean {
-            if (networkDao?.byId(networkId)?.hiddenLocally == true) return false
+            cancelVerification(networkId)
+            val previous = pushPrefs.endpointFor(networkId)
             pushPrefs.setEndpointFor(networkId, endpoint)
             healthStore.endpointReceived(networkId, endpoint)
-            val keys = loadOrCreateKeys()
-            return registerOn(networkId, endpoint, keys)
+            if (previous != null && previous != endpoint) unregisterFromServer(networkId, previous)
+            return registerOn(networkId, endpoint, loadOrCreateKeys())
         }
 
-        /**
-         * Client for [networkId] reached Ready while we hold its endpoint: re-send WEBPUSH REGISTER
-         * so a reconnected socket re-arms push. Returns true when a REGISTER was sent.
-         */
         suspend fun reRegisterIfNeeded(networkId: Long): Boolean {
             val endpoint = pushPrefs.endpointFor(networkId) ?: return false
-            if (networkDao?.byId(networkId)?.hiddenLocally == true) return false
-            // A new IRC connection has not proved that its old WEBPUSH subscription is still armed.
-            // Keep the socket alive until this exact endpoint has been registered again.
+            cancelVerification(networkId)
             healthStore.waitingForServer(networkId)
-            val keys = loadOrCreateKeys()
-            return registerOn(networkId, endpoint, keys)
+            return registerOn(networkId, endpoint, loadOrCreateKeys())
+        }
+
+        internal fun cancelVerification(networkId: Long) {
+            verifications.remove(networkId)?.cancel()
         }
 
         private suspend fun registerOn(
             networkId: Long,
             endpoint: String,
             keys: WebPushCrypto.KeyMaterial,
-        ): Boolean =
-            registrationLocks.getOrPut(networkId) { Mutex() }.withLock {
-                val client = connectionManager.clientFor(networkId)
-                if (client == null) {
-                    healthStore.waitingForServer(networkId)
-                    return@withLock false
-                }
-                if (!client.hasCap(WEBPUSH_CAP)) {
-                    if (connectionManager.clientFor(networkId) !== client) {
-                        healthStore.failed(networkId, "NETWORK_DISCONNECTED")
-                        return@withLock false
-                    }
-                    // Soju bound children become Ready before their post-BIND CAP ACK. The manager holds
-                    // a connection-scoped waiter and retries registration as soon as it arrives; never
-                    // turn that temporary state into an unsupported/fallback verdict here.
-                    if (networkDao?.byId(networkId)?.role == NetworkRole.BOUNCER_CHILD ||
-                        client.state.value !is IrcClientState.Ready
-                    ) {
-                        healthStore.waitingForServer(networkId)
-                    } else {
-                        healthStore.capability(networkId, supported = false)
-                    }
-                    return@withLock false
-                }
-                healthStore.verifying(networkId)
-                return@withLock try {
-                    client.webpushRegister(endpoint, keys.publicUncompressed, keys.auth)
-                    // An endpoint may have changed while the round trip was in flight. Never let an ACK
-                    // for the old value arm the replacement endpoint.
-                    if (pushPrefs.endpointFor(networkId) != endpoint) return@withLock false
-                    healthStore.registered(networkId)
-                    true
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    healthStore.failed(networkId, e.toHealthErrorCode())
-                    false
-                }
+        ): Boolean {
+            val client = connectionManager.clientFor(networkId) ?: return false
+            val instance = pushPrefs.embeddedInstances()[networkId]
+
+            fun matchesConnection(): Boolean {
+                val state = client.state.value as? IrcClientState.Ready ?: return false
+                if (connectionManager.clientFor(networkId) !== client || !client.hasCap(WEBPUSH_CAP)) return false
+                return instance == null || state.vapidKey()?.let { embeddedInstance(networkId, it) } == instance
             }
 
-        /**
-         * Per-network unregistration: best-effort WEBPUSH UNREGISTER on the live client and drop the
-         * persisted endpoint for [networkId]. Key material is retained (re-usable for a future
-         * endpoint on any network).
-         */
+            if (!matchesConnection()) {
+                if (client.state.value is IrcClientState.Ready) {
+                    if (!client.hasCap(WEBPUSH_CAP)) {
+                        healthStore.capability(networkId, supported = false)
+                    } else {
+                        healthStore.failed(networkId, "VAPID_REQUIRED")
+                    }
+                }
+                return false
+            }
+            healthStore.verifying(networkId)
+            // WEBPUSH can take 30 seconds. Do not hold a broadcast or block a distributor change
+            // while waiting for the acknowledgement on this particular connection.
+            val verification =
+                scope.launch {
+                    try {
+                        if (!matchesConnection()) return@launch
+                        client.webpushRegister(endpoint, keys.publicUncompressed, keys.auth)
+                        val delivered = instance == null || awaitDeliveryProof(networkId)
+                        if (!matchesConnection() || pushPrefs.endpointFor(networkId) != endpoint) return@launch
+                        if (delivered) {
+                            healthStore.registered(networkId, endpoint)
+                        } else {
+                            healthStore.failed(networkId, "DELIVERY_TIMEOUT")
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        healthStore.failed(networkId, e.toHealthErrorCode())
+                    }
+                    connectionManager.evaluatePushMode()
+                }
+            verifications[networkId] = verification
+            verification.invokeOnCompletion { verifications.remove(networkId, verification) }
+            return true
+        }
+
+        private suspend fun awaitDeliveryProof(networkId: Long): Boolean =
+            withTimeoutOrNull(DELIVERY_PROOF_TIMEOUT_MS) {
+                healthStore.health.first { entries ->
+                    val health = entries[networkId]
+                    health?.probeAt != null || health?.lastDeliveryAt != null
+                }
+            } != null
+
         suspend fun onUnregisteredNetwork(networkId: Long) {
+            cancelVerification(networkId)
             val endpoint = pushPrefs.endpointFor(networkId)
-            if (endpoint != null) {
-                val client = connectionManager.clientFor(networkId)
-                if (client != null && client.hasCap(WEBPUSH_CAP)) {
+            pushPrefs.setEndpointFor(networkId, null)
+            healthStore.clear(networkId)
+            if (endpoint != null) unregisterFromServer(networkId, endpoint)
+        }
+
+        private fun unregisterFromServer(
+            networkId: Long,
+            endpoint: String,
+        ) {
+            val client = connectionManager.clientFor(networkId) ?: return
+            if (!client.hasCap(WEBPUSH_CAP)) return
+            scope.launch {
+                if (connectionManager.clientFor(networkId) === client && pushPrefs.endpointFor(networkId) != endpoint) {
                     runCatching { client.webpushUnregister(endpoint) }
                 }
             }
-            pushPrefs.setEndpointFor(networkId, null)
-            healthStore.clear(networkId)
         }
     }
 

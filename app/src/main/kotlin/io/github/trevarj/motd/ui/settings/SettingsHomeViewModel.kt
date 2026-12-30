@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.attachment.AttachmentPrefs
 import io.github.trevarj.motd.attachment.PasteBackendConfig
 import io.github.trevarj.motd.call.CallPrefs
@@ -16,6 +17,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -36,10 +40,17 @@ class SettingsHomeViewModel
         appearancePrefs: AppearancePrefs,
         attachmentPrefs: AttachmentPrefs,
         callPrefs: CallPrefs,
+        pushAvailability: PushAvailabilityProvider,
     ) : ViewModel() {
         private val query = MutableStateFlow("")
 
         internal val voiceInvitesEnabled = callPrefs.enabled
+        internal val usesGooglePush =
+            if (BuildConfig.MOTD_PLAY) {
+                pushAvailability.availability().map { it.usesGooglePush }.distinctUntilChanged()
+            } else {
+                flowOf(false)
+            }
 
         val state: StateFlow<SettingsHomeUiState> =
             combine(

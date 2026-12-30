@@ -1,7 +1,7 @@
 package io.github.trevarj.motd.di
 
 import android.content.Context
-import io.github.trevarj.motd.BuildConfig
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.NetworkDao
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.irc.event.IrcClientState
@@ -12,6 +12,7 @@ import io.github.trevarj.motd.push.PushRegistrationState
 import io.github.trevarj.motd.push.UnifiedPushApi
 import io.github.trevarj.motd.push.WebPushRegistrar
 import io.github.trevarj.motd.push.isPushEligible
+import io.github.trevarj.motd.push.vapidKey
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.ui.settings.PushAvailability
 import io.github.trevarj.motd.ui.settings.PushAvailabilityProvider
@@ -63,10 +64,12 @@ class RealPushAvailabilityProvider(
         health = healthStore.health,
         distributors = {
             unifiedPush.getDistributors().map { packageName ->
-                PushDistributor(packageName, context.applicationLabel(packageName))
+                val embedded = packageName == unifiedPush.embeddedDistributor
+                val label = if (embedded) context.getString(R.string.settings_delivery_google_push) else context.applicationLabel(packageName)
+                PushDistributor(packageName, label, embedded)
             }
         },
-        selectedDistributor = unifiedPush::getAckDistributor,
+        selectedDistributor = unifiedPush::getSavedDistributor,
         notificationPermission = notificationPermission.granted,
         refreshNotificationPermission = notificationPermission::refresh,
     )
@@ -78,13 +81,14 @@ class RealPushAvailabilityProvider(
             health,
             notificationPermission,
         ) { states, networkRows, healthByNetwork, notificationsGranted ->
+            val installed = distributors()
             buildAvailability(
                 states = states,
                 networks = networkRows,
                 health = healthByNetwork,
-                installed = distributors(),
+                installed = installed,
                 selected = selectedDistributor(),
-                hasDistributor = hasDistributor(),
+                hasDistributor = installed.isNotEmpty() || hasDistributor(),
                 notificationsGranted = notificationsGranted,
             )
         }.distinctUntilChanged()
@@ -110,7 +114,17 @@ class RealPushAvailabilityProvider(
                 id !in hiddenIds && state is IrcClientState.Ready && state.caps.hasCap(WebPushRegistrar.WEBPUSH_CAP)
             }
         val durableWebpush = health.any { (id, entry) -> id !in hiddenIds && entry.capability == PushCapability.SUPPORTED }
-        val protected = eligible.count { health[it.id]?.registrationState == PushRegistrationState.ACTIVE }
+        val embedded = installed.any { it.embedded && it.packageName == selected }
+        val protected =
+            eligible.count {
+                val state = states[it.id]
+                hasDistributor && selected != null &&
+                    health[it.id]?.registrationState == PushRegistrationState.ACTIVE &&
+                    (
+                        state !is IrcClientState.Ready ||
+                            state.caps.hasCap(WebPushRegistrar.WEBPUSH_CAP) && (!embedded || state.vapidKey() != null)
+                    )
+            }
         val latest =
             eligible
                 .mapNotNull { row ->

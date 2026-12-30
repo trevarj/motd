@@ -1081,6 +1081,8 @@
     <string name="settings_background_reliability">Pouzdanost rada u pozadini</string>
     <string name="settings_delivery_socket">Trajna veza</string>
     <string name="settings_delivery_socket_desc">Održava vezu aktivnom putem usluge u prvom planu.</string>
+    <string name="settings_delivery_google_push">Googleove push obavijesti (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Uz usluge Google Play, kompatibilni bounceri soju šalju šifrirane poruke putem Googlea. Veze s ostalim mrežama ostaju aktivne.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Push dostava putem vašeg bouncera štedi bateriju.</string>
     <string name="settings_delivery_push_unavailable">Potreban je bouncer s podrškom za Web Push (najprije se povežite sa svojim bouncerom soju).</string>

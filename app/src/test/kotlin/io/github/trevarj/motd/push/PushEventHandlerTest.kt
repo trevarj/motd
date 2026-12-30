@@ -38,7 +38,10 @@ class PushEventHandlerTest {
 
         override suspend fun verifying(networkId: Long) = Unit
 
-        override suspend fun registered(networkId: Long) = Unit
+        override suspend fun registered(
+            networkId: Long,
+            endpoint: String,
+        ) = Unit
 
         override suspend fun probeDelivered(networkId: Long) {
             probes++

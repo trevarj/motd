@@ -176,7 +176,7 @@ internal fun DeliverySettingsContent(
                     summary =
                         stringResource(
                             when {
-                                deliveryMode != DeliveryMode.UNIFIED_PUSH -> R.string.settings_battery_desc
+                                deliveryMode != DeliveryMode.UNIFIED_PUSH || pushAvailability.usesGooglePush -> R.string.settings_battery_desc
                                 pushAvailability.protectedNetworks in 1 until pushAvailability.eligibleNetworks -> R.string.settings_battery_hybrid_desc
                                 else -> R.string.settings_battery_push_desc
                             },
@@ -377,12 +377,13 @@ private fun DeliveryGroup(
         val subtitle =
             when {
                 availability.needsDistributor -> stringResource(R.string.settings_delivery_push_needs_distributor)
+                availability.selectable && availability.usesGooglePush -> stringResource(R.string.settings_delivery_google_push_desc)
                 availability.selectable -> stringResource(R.string.settings_delivery_push_desc)
                 else -> stringResource(R.string.settings_delivery_push_unavailable)
             }
         SettingsTarget(target?.name, SettingsTarget.UNIFIED_PUSH.name) { targetModifier ->
             RadioRow(
-                label = stringResource(R.string.settings_delivery_push),
+                label = stringResource(if (availability.usesGooglePush) R.string.settings_delivery_google_push else R.string.settings_delivery_push),
                 subtitle = subtitle,
                 selected = current == DeliveryMode.UNIFIED_PUSH,
                 enabled = availability.selectable,
@@ -449,7 +450,7 @@ private fun PushStatus(
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             availability.distributors
-                .firstOrNull { it.packageName == availability.selectedDistributor }
+                .firstOrNull { it.packageName == availability.selectedDistributor && !it.embedded }
                 ?.let { Text(it.label, style = detailStyle) }
             if (availability.eligibleNetworks > 0) {
                 Text(

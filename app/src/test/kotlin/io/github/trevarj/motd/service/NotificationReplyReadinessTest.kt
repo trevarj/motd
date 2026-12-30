@@ -45,7 +45,6 @@ import io.github.trevarj.motd.irc.transport.IrcTransport
 import io.github.trevarj.motd.irc.transport.OkioLineTransport
 import io.github.trevarj.motd.irc.transport.TransportFactory
 import io.github.trevarj.motd.push.NoopPushHealthStore
-import io.github.trevarj.motd.push.WebPushRegistrar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -1481,7 +1480,6 @@ class NotificationReplyReadinessTest {
                 pushHealthStore = NoopPushHealthStore,
                 diagnostics = DiagnosticLogger.Noop,
                 scope = scope,
-                webPushRegistrar = Lazy { WebPushRegistrar(settings, manager, NoopPushHealthStore, db.networkDao()) },
                 historyGapFillCoordinator =
                     Lazy {
                         HistoryGapFillCoordinator(

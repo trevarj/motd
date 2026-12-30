@@ -1110,6 +1110,8 @@
     <string name="settings_background_reliability">Spolehlivost na pozadí</string>
     <string name="settings_delivery_socket">Trvalé připojení</string>
     <string name="settings_delivery_socket_desc">Udržuje připojení pomocí služby na popředí.</string>
+    <string name="settings_delivery_google_push">Oznámení push od Googlu (FCM)</string>
+    <string name="settings_delivery_google_push_desc">Při použití služeb Google Play odesílají kompatibilní bouncery soju šifrované zprávy přes Google. Připojení k ostatním sítím zůstávají aktivní.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Úsporné doručování push přes váš bouncer.</string>
     <string name="settings_delivery_push_unavailable">Vyžaduje bouncer s podporou Web Push (nejprve se připojte ke svému bounceru soju).</string>

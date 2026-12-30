@@ -1168,6 +1168,8 @@
     <string name="settings_background_reliability">موثوقية العمل في الخلفية</string>
     <string name="settings_delivery_socket">اتصال مستمر</string>
     <string name="settings_delivery_socket_desc">يُبقي الاتصال نشطًا في المقدّمة.</string>
+    <string name="settings_delivery_google_push">إشعارات Google الفورية (FCM)</string>
+    <string name="settings_delivery_google_push_desc">باستخدام خدمات Google Play، ترسل خوادم soju الوسيطة المتوافقة رسائل مشفّرة عبر Google. تظلّ الشبكات الأخرى متصلة.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">إشعارات فورية عبر وسيط IRC باستهلاك أقل للبطارية.</string>
     <string name="settings_delivery_push_unavailable">يتطلب وسيط IRC يدعم Web Push (اتصل أولًا بوسيط soju الخاص بك).</string>
