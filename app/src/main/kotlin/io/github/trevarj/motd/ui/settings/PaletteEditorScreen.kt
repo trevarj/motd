@@ -29,6 +29,7 @@ import io.github.trevarj.motd.ui.chat.parseColorHex
 import io.github.trevarj.motd.ui.chat.wallpaperColorHex
 import io.github.trevarj.motd.ui.components.ThemeColorSwatches
 import io.github.trevarj.motd.ui.theme.UiIcon
+import io.github.trevarj.motd.ui.theme.paletteColor
 import io.github.trevarj.motd.ui.theme.paletteColorScheme
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.toRawColorScheme
@@ -36,6 +37,31 @@ import io.github.trevarj.motd.ui.theme.withTrueBlackSurfaces
 import android.graphics.Color as AndroidColor
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
+
+private val basicRoles =
+    mapOf(
+        "primary" to R.string.palette_editor_primary,
+        "secondary" to R.string.palette_editor_secondary,
+        "tertiary" to R.string.palette_editor_tertiary,
+        "background" to R.string.palette_editor_background,
+        "surface" to R.string.palette_editor_surface,
+    )
+private val advancedRoles =
+    mapOf(
+        "surfaceContainer" to R.string.palette_editor_container,
+        "onBackground" to R.string.palette_editor_on_background,
+        "onSurface" to R.string.palette_editor_on_surface,
+        "onSurfaceVariant" to R.string.palette_editor_supporting,
+        "outlineVariant" to R.string.palette_editor_outline,
+    )
+private val allRoles = basicRoles + advancedRoles
+private val badgeSources = allRoles + ("surfaceContainerHighest" to R.string.palette_editor_muted_surface)
+private val badgeRoles =
+    mapOf(
+        "unreadBadge" to R.string.palette_editor_unread_badge,
+        "mentionBadge" to R.string.palette_editor_mention_badge,
+        "mutedUnreadBadge" to R.string.palette_editor_muted_unread_badge,
+    )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +79,6 @@ fun PaletteEditorScreen(
     var discard by rememberSaveable { mutableStateOf(false) }
     var removeMode by rememberSaveable { mutableStateOf<String?>(null) }
     var colorRole by rememberSaveable { mutableStateOf<String?>(null) }
-    var colorMode by rememberSaveable { mutableStateOf(PaletteMode.LIGHT.name) }
 
     fun back() {
         if (state.dirty) discard = true else onBack()
@@ -149,6 +174,30 @@ fun PaletteEditorScreen(
                     remember(fitted, dark, state.appearance.trueBlack) {
                         if (dark && state.appearance.trueBlack) fitted.withTrueBlackSurfaces() else fitted
                     }
+                colorRole?.let { role ->
+                    val key = "${editMode.name}:$role"
+                    val rejectedLink = state.rejectedBadgeLink(key)
+                    val source = rejectedLink ?: colors.role(role)
+                    val authored = if (role in badgeRoles) wallpaperColorHex(applied.paletteColor(source).toArgb()) else source
+                    EditorColorDialog(
+                        value = if (rejectedLink != null) authored else state.fields[key] ?: authored,
+                        authored = authored,
+                        rejected = key in state.rejectedFields,
+                        errorLabel = if (rejectedLink != null) R.string.palette_editor_badge_limit else R.string.palette_editor_hex_error,
+                        onChange = { viewModel.setColor(editMode, role, it) },
+                        onDismiss = { colorRole = null },
+                    ) {
+                        if (role in badgeRoles) {
+                            BadgeSourcePicker(applied, source) { choice ->
+                                if (choice == null) {
+                                    viewModel.setColor(editMode, role, authored)
+                                } else if (viewModel.followBadgeColor(editMode, role, choice)) {
+                                    colorRole = null
+                                }
+                            }
+                        }
+                    }
+                }
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -212,12 +261,14 @@ fun PaletteEditorScreen(
                     if (!state.appearance.useThemeTextColors) Text(stringResource(R.string.palette_editor_neutral_mask), style = MaterialTheme.typography.bodySmall)
                     if (state.appearance.trueBlack) Text(stringResource(R.string.palette_editor_black_mask), style = MaterialTheme.typography.bodySmall)
                     if (!state.settings.nickColorsEnabled || state.settings.nickColorPalette != NickColorPalette.THEME) Text(stringResource(R.string.palette_editor_nick_mask), style = MaterialTheme.typography.bodySmall)
-                    val roles = listOf("primary" to R.string.palette_editor_primary, "secondary" to R.string.palette_editor_secondary, "tertiary" to R.string.palette_editor_tertiary, "background" to R.string.palette_editor_background, "surface" to R.string.palette_editor_surface)
-                    val extra = listOf("surfaceContainer" to R.string.palette_editor_container, "onBackground" to R.string.palette_editor_on_background, "onSurface" to R.string.palette_editor_on_surface, "onSurfaceVariant" to R.string.palette_editor_supporting, "outlineVariant" to R.string.palette_editor_outline)
-                    (roles + if (advanced) extra else emptyList()).forEach { (role, label) ->
-                        EditorRoleRow(colors, editMode, role, stringResource(label), state, applied) {
-                            colorMode = editMode.name
-                            colorRole = role
+                    (if (advanced) allRoles else basicRoles).forEach { (role, label) ->
+                        EditorRoleRow(colors, editMode, role, stringResource(label), state, applied) { colorRole = role }
+                    }
+                    if (advanced) {
+                        Text(stringResource(R.string.palette_editor_badges), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.palette_editor_badges_hint), style = MaterialTheme.typography.bodySmall)
+                        badgeRoles.forEach { (role, label) ->
+                            EditorRoleRow(colors, editMode, role, stringResource(label), state, applied) { colorRole = role }
                         }
                     }
                     TextButton(colors = readableTextButtonColors(), onClick = { advanced = !advanced }, modifier = Modifier.testTag("palette_editor_advanced")) { Text(stringResource(if (advanced) R.string.palette_editor_hide_advanced else R.string.palette_editor_advanced)) }
@@ -226,7 +277,6 @@ fun PaletteEditorScreen(
                     colors.nicknameColors.forEachIndexed { index, color ->
                         Column {
                             OutlinedButton(onClick = {
-                                colorMode = editMode.name
                                 colorRole = "nick_$index"
                             }, modifier = Modifier.fillMaxWidth().testTag("palette_editor_nick_$index")) {
                                 Column {
@@ -262,15 +312,6 @@ fun PaletteEditorScreen(
             }, modifier = Modifier.testTag("palette_editor_confirm_remove")) { Text(stringResource(R.string.palette_editor_remove)) }
         }, dismissButton = { TextButton(colors = readableTextButtonColors(), onClick = { removeMode = null }) { Text(stringResource(R.string.palette_editor_cancel)) } })
     }
-    colorRole?.let { role ->
-        val mode = PaletteMode.valueOf(colorMode)
-        val colors = if (mode == PaletteMode.DARK) draft?.dark else draft?.light
-        if (colors != null) {
-            val authored = colors.role(role)
-            val value = state.fields["${mode.name}:$role"] ?: authored
-            EditorColorDialog(value, authored, "${mode.name}:$role" in state.rejectedFields, { viewModel.setColor(mode, role, it) }, { colorRole = null })
-        }
-    }
 }
 
 @Composable
@@ -283,46 +324,85 @@ private fun EditorRoleRow(
     applied: ColorScheme,
     onClick: () -> Unit,
 ) {
-    val authored = Color(parseColorHex(colors.role(role))!!)
-    val field = state.fields["${mode.name}:$role"] ?: colors.role(role)
+    val key = "${mode.name}:$role"
+    val rejectedLink = state.rejectedBadgeLink(key)
+    val source = rejectedLink ?: colors.role(role)
+    val authored = applied.paletteColor(source)
+    val field =
+        when {
+            rejectedLink != null -> wallpaperColorHex(authored.toArgb())
+            key in state.fields -> state.fields.getValue(key)
+            source in badgeSources -> wallpaperColorHex(authored.toArgb())
+            else -> source
+        }
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("palette_editor_$role")) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.palette_editor_color_value, label, field))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(24.dp).background(authored, CircleShape))
-                Text(stringResource(R.string.palette_editor_authored))
-                val appliedColor = applied.paletteRole(role)
+                if (role in badgeRoles) Text(badgeSourceLabel(source)) else Text(stringResource(R.string.palette_editor_authored))
+                val appliedColor = if (role in badgeRoles) authored else applied.paletteColor(role)
                 if (authored.toArgb() != appliedColor.toArgb()) {
                     Box(Modifier.size(24.dp).background(appliedColor, CircleShape))
                     Text(stringResource(R.string.palette_editor_applied))
                 }
             }
-            if ("${mode.name}:$role" in state.rejectedFields || parseColorHex(field) == null) Text(stringResource(R.string.palette_editor_hex_error), color = MaterialTheme.colorScheme.error)
+            if (key in state.rejectedFields || parseColorHex(field) == null) {
+                Text(stringResource(if (rejectedLink != null) R.string.palette_editor_badge_limit else R.string.palette_editor_hex_error), color = MaterialTheme.colorScheme.error)
+            }
         }
     }
 }
 
-private fun ColorScheme.paletteRole(role: String): Color =
-    when (role) {
-        "primary" -> primary
-        "secondary" -> secondary
-        "tertiary" -> tertiary
-        "background" -> background
-        "surface" -> surface
-        "surfaceContainer" -> surfaceContainer
-        "onBackground" -> onBackground
-        "onSurface" -> onSurface
-        "onSurfaceVariant" -> onSurfaceVariant
-        else -> outlineVariant
+@Composable
+private fun badgeSourceLabel(source: String): String {
+    val label = badgeSources[source] ?: return stringResource(R.string.palette_editor_custom_badge)
+    return stringResource(R.string.palette_editor_follow_role, stringResource(label))
+}
+
+@Composable
+private fun BadgeSourcePicker(
+    scheme: ColorScheme,
+    source: String,
+    onSelect: (String?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().testTag("palette_editor_badge_source")) {
+            Text(badgeSourceLabel(source))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.palette_editor_custom_badge)) },
+                onClick = {
+                    expanded = false
+                    onSelect(null)
+                },
+            )
+            badgeSources.keys.forEach { role ->
+                DropdownMenuItem(
+                    modifier = Modifier.testTag("palette_editor_follow_$role"),
+                    text = { Text(badgeSourceLabel(role)) },
+                    leadingIcon = { Box(Modifier.size(20.dp).background(scheme.paletteColor(role), CircleShape)) },
+                    onClick = {
+                        expanded = false
+                        onSelect(role)
+                    },
+                )
+            }
+        }
     }
+}
 
 @Composable
 private fun EditorColorDialog(
     value: String,
     authored: String,
     rejected: Boolean,
+    errorLabel: Int,
     onChange: (String) -> Unit,
     onDismiss: () -> Unit,
+    sourcePicker: @Composable () -> Unit,
 ) {
     val parsed = parseColorHex(value)
     val invalid = rejected || parsed == null
@@ -342,7 +422,8 @@ private fun EditorColorDialog(
         title = { Text(stringResource(R.string.palette_editor_color)) },
         text = {
             ColorEditorScrollColumn {
-                OutlinedTextField(value = value, onValueChange = { if (it != value) onChange(it) }, singleLine = true, label = { Text(stringResource(R.string.palette_editor_hex)) }, isError = invalid, supportingText = { if (invalid) Text(stringResource(R.string.palette_editor_hex_error)) }, modifier = Modifier.fillMaxWidth().testTag("palette_editor_hex"))
+                sourcePicker()
+                OutlinedTextField(value = value, onValueChange = { if (it != value) onChange(it) }, singleLine = true, label = { Text(stringResource(R.string.palette_editor_hex)) }, isError = invalid, supportingText = { if (invalid) Text(stringResource(errorLabel)) }, modifier = Modifier.fillMaxWidth().testTag("palette_editor_hex"))
                 ThemeColorSwatches(selected = parsed, onSelect = { onChange(wallpaperColorHex(it)) })
                 ColorWheel(hsv[0], hsv[1], { h, s -> update(hue = h, saturation = s) }, tag = "palette_editor_wheel", label = stringResource(R.string.palette_editor_wheel))
                 ColorComponentSlider(stringResource(R.string.palette_editor_hue), hsv[0], 0f..360f, stringResource(R.string.palette_editor_hue_value, hsv[0].toInt()), "palette_editor_hue") { update(hue = it) }

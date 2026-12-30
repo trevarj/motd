@@ -29,6 +29,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -48,11 +49,13 @@ import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.data.prefs.BadgePresentation
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
 import io.github.trevarj.motd.ui.nav.target
+import io.github.trevarj.motd.ui.theme.LocalBadgePresentation
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.contrastRatio
 import io.github.trevarj.motd.ui.theme.ensureContrast
@@ -75,6 +78,20 @@ class DickordPortalUiTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun bridgedDmKeepsItsNumberAndMentionDespiteChannelStorage() {
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(LocalBadgePresentation provides BadgePresentation.MentionsAndDms) {
+                    DickordPortalContent(state = portalState().copy(selectedGroupKey = DICKORD_PORTAL_DMS_KEY))
+                }
+            }
+        }
+        val dm = hasAnyAncestor(hasTestTag("dickord_conversation_21"))
+        compose.onNode(dm and hasText("2"), useUnmergedTree = true).assertIsDisplayed()
+        compose.onNode(dm and hasText("@1"), useUnmergedTree = true).assertIsDisplayed()
+    }
 
     @Test
     fun offlineNoticeUsesUprightSemanticWarningOnTheTrueBlackUtilityCanvas() {

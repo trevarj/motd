@@ -610,7 +610,10 @@ internal class MotdWindow
                 surfaceEffects = appearance.surfaceEffects,
                 sentBubbleColor = appearance.sentBubbleColor,
                 receivedBubbleColor = appearance.receivedBubbleColor,
+                badgePresentation = appearance.badgePresentation,
+                unreadBadgeColor = appearance.unreadBadgeColor,
                 mentionBadgeColor = appearance.mentionBadgeColor,
+                mutedUnreadBadgeColor = appearance.mutedUnreadBadgeColor,
             ) {
                 val liberaLogoNetworkIds by liberaLogoNetworks.collectAsStateWithLifecycle(initialValue = emptySet())
                 val feedback = remember { WindowFeedback() }

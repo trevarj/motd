@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.data.prefs
 
 import androidx.annotation.Keep
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
@@ -36,6 +38,7 @@ data class PaletteDocument(
     val version: Int = 1,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class PaletteColors(
     val primary: String,
@@ -49,6 +52,10 @@ data class PaletteColors(
     val onSurfaceVariant: String,
     val outlineVariant: String,
     val nicknameColors: List<String> = emptyList(),
+    // A live role reference or #RRGGBB. Omission preserves v1 palette bytes and native badge defaults.
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadBadge: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val mentionBadge: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val mutedUnreadBadge: String? = null,
 )
 
 @Serializable
@@ -121,6 +128,14 @@ private val roleNames =
         "outlineVariant",
     )
 
+internal val paletteBadgeSources = roleNames + "surfaceContainerHighest"
+internal val paletteBadgeDefaults =
+    mapOf(
+        "unreadBadge" to "primary",
+        "mentionBadge" to "secondary",
+        "mutedUnreadBadge" to "surfaceContainerHighest",
+    )
+
 fun decodePalette(bytes: ByteArray): PaletteDocument = decodePaletteTree(parsePaletteJson(bytes))
 
 internal fun parsePaletteJson(
@@ -186,12 +201,19 @@ private fun validatePaletteFields(
     paletteRequire(!requireBothModes || (palette.light != null && palette.dark != null), "Palette needs both modes")
     for (colors in listOfNotNull(palette.light, palette.dark)) {
         paletteRequire(colors.roles().all(paletteColor::matches), "Invalid palette color")
+        validateBadgeColor(colors.unreadBadge)
+        validateBadgeColor(colors.mentionBadge)
+        validateBadgeColor(colors.mutedUnreadBadge)
         paletteRequire(colors.nicknameColors.size <= 24, "Too many nickname colors")
         paletteRequire(colors.nicknameColors.all(paletteColor::matches), "Invalid nickname color")
     }
     palette.sourceUrl?.let(::validatePaletteHttpsUrl)
     palette.license?.let { paletteRequire(it.paletteCharacterCount() <= 128, "Palette license is too long") }
     palette.notices?.let { paletteRequire(it.paletteCharacterCount() <= 4096, "Palette notices are too long") }
+}
+
+private fun validateBadgeColor(value: String?) {
+    paletteRequire(value == null || value in paletteBadgeSources || paletteColor.matches(value), "Invalid badge color or role")
 }
 
 fun validateInstalledPalette(palette: InstalledPalette) {
@@ -253,6 +275,7 @@ private fun validatePaletteTree(element: JsonElement) {
         if (value == null || value == JsonNull) continue
         val colors = value as? JsonObject ?: throw PaletteException(PaletteError.INVALID, "Invalid $mode mode")
         for (role in roleNames) paletteRequire(colors[role].isJsonString(), "Missing or invalid $role")
+        for (role in paletteBadgeDefaults.keys) paletteRequire(role !in colors || colors[role].isJsonString(), "Invalid $role")
         colors["nicknameColors"]?.let { nicknames ->
             paletteRequire(nicknames is kotlinx.serialization.json.JsonArray && nicknames.all { it.isJsonString() }, "Invalid nickname colors")
         }
@@ -262,6 +285,8 @@ private fun validatePaletteTree(element: JsonElement) {
 private fun JsonElement?.isJsonString() = this is JsonPrimitive && isString
 
 private fun PaletteColors.roles() = listOf(primary, secondary, tertiary, background, surface, surfaceContainer, onBackground, onSurface, onSurfaceVariant, outlineVariant)
+
+private fun String.canonicalBadgeColor(): String = if (startsWith('#')) uppercase(Locale.ROOT) else this
 
 private fun PaletteColors.canonical() =
     copy(
@@ -276,6 +301,9 @@ private fun PaletteColors.canonical() =
         onSurfaceVariant = onSurfaceVariant.uppercase(Locale.ROOT),
         outlineVariant = outlineVariant.uppercase(Locale.ROOT),
         nicknameColors = nicknameColors.map { it.uppercase(Locale.ROOT) },
+        unreadBadge = unreadBadge?.canonicalBadgeColor(),
+        mentionBadge = mentionBadge?.canonicalBadgeColor(),
+        mutedUnreadBadge = mutedUnreadBadge?.canonicalBadgeColor(),
     )
 
 private fun canonicalPaletteBytes(palette: PaletteDocument) =

@@ -61,6 +61,32 @@ class CustomPaletteTest {
         assertEquals(authored.notices, decoded.notices)
     }
 
+    @Test fun badgeRolesPreserveLiveAliasesAndIndependentCustomColorsWithoutExpandingLegacyDocuments() {
+        val legacy = tree().getValue("dark").jsonObject
+        for (role in listOf("unreadBadge", "mentionBadge", "mutedUnreadBadge")) assertFalse(role in legacy)
+        val light = colors.copy(unreadBadge = "tertiary", mentionBadge = "#abcdef", mutedUnreadBadge = "surfaceContainerHighest")
+        val dark = colors.copy(unreadBadge = "#ddefe0", mutedUnreadBadge = "onSurfaceVariant")
+        val authored = document.copy(light = light, dark = dark)
+        val decoded = decodePalette(encodePalette(authored))
+        assertEquals(light.copy(mentionBadge = "#ABCDEF"), decoded.light)
+        assertEquals(dark.copy(unreadBadge = "#DDEFE0"), decoded.dark)
+        assertArrayEquals(encodePalette(authored), encodePalette(decoded))
+    }
+
+    @Test fun badgeColorsRejectCyclesPrivatePreferencesAndMalformedRgb() {
+        val root = tree()
+        val dark = root.getValue("dark").jsonObject
+        for (role in listOf("unreadBadge", "mentionBadge", "mutedUnreadBadge")) {
+            for (value in listOf(JsonPrimitive("mentionBadge"), JsonPrimitive("PRIMARY"), JsonPrimitive("#12345678"), JsonNull, JsonPrimitive(123))) {
+                invalid(JsonObject(root + ("dark" to JsonObject(dark + (role to value)))))
+            }
+        }
+        for (role in listOf("badgePresentation", "unreadBadgeColor", "mentionBadgeColor", "mutedUnreadBadgeColor")) {
+            invalid(JsonObject(root + ("dark" to JsonObject(dark + (role to JsonPrimitive("#123456"))))))
+        }
+        assertError(PaletteError.INVALID) { encodePalette(document.copy(dark = colors.copy(unreadBadge = "unknown"))) }
+    }
+
     @Test fun omittedOrEmptyNicknameColorsMeanAutomaticFallback() {
         val root = tree()
         val dark = JsonObject(root.getValue("dark").jsonObject - "nicknameColors")

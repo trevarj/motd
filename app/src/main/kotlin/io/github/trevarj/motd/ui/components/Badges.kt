@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
@@ -29,54 +30,101 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.prefs.MentionBadgeStyle
+import io.github.trevarj.motd.data.prefs.UnreadBadgeStyle
+import io.github.trevarj.motd.ui.theme.LocalBadgePresentation
 import io.github.trevarj.motd.ui.theme.LocalMentionBadgeColor
+import io.github.trevarj.motd.ui.theme.LocalMutedUnreadBadgeColor
+import io.github.trevarj.motd.ui.theme.LocalPaletteBadgeColors
+import io.github.trevarj.motd.ui.theme.LocalUnreadBadgeColor
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import io.github.trevarj.motd.ui.theme.contrastRatio
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
-/** Unread count pill. Renders "99+" for large counts and preserves the full accessible count. */
+private fun countLabel(
+    count: Int,
+    lowerBound: Boolean,
+): String =
+    when {
+        count > 99 -> "99+"
+        lowerBound -> "$count+"
+        else -> count.toString()
+    }
+
+@Composable
+private fun unreadColorOverride(muted: Boolean): Color? =
+    if (muted) {
+        LocalMutedUnreadBadgeColor.current?.let(::Color) ?: LocalPaletteBadgeColors.current.mutedUnread
+    } else {
+        LocalUnreadBadgeColor.current?.let(::Color) ?: LocalPaletteBadgeColors.current.unread
+    }
+
+/** A dot with a known count still announces that count, including any lower bound. */
 @Composable
 fun UnreadBadge(
     count: Int,
+    style: UnreadBadgeStyle,
     modifier: Modifier = Modifier,
     lowerBound: Boolean = false,
+    muted: Boolean = false,
+    backing: Color = MaterialTheme.colorScheme.surface,
 ) {
-    // CD carries the real count (the visible text caps at "99+") so the e2e harness can read it.
+    if (style == UnreadBadgeStyle.OFF) return
+    val scheme = MaterialTheme.colorScheme
+    val custom = unreadColorOverride(muted)
+    val fill = custom ?: if (muted) scheme.surfaceContainerHighest else scheme.primary
     val cd =
         pluralStringResource(
             if (lowerBound) R.plurals.badge_unread_at_least else R.plurals.badge_unread,
             count,
             count,
         )
-    CountBadge(
-        text =
-            when {
-                count > 99 -> "99+"
-                lowerBound -> "$count+"
-                else -> count.toString()
-            },
-        background = MaterialTheme.colorScheme.primary,
-        foreground = MaterialTheme.colorScheme.onPrimary,
-        modifier = modifier,
-        contentDescription = cd,
-    )
+    if (style == UnreadBadgeStyle.DOT) {
+        // Unlike a count pill, a dot has no contrasting text to keep it visible on a matching fill.
+        val ring =
+            remember(scheme, fill, backing) {
+                if (contrastRatio(fill, backing) < 3.0) {
+                    scheme.readableForeground(scheme.onSurface, backing, minimumContrast = 3.0)
+                } else {
+                    Color.Unspecified
+                }
+            }
+        ActivityDot(modifier, fill, cd, ring)
+    } else {
+        val ink = if (muted) scheme.onSurfaceVariant else scheme.onPrimary
+        CountBadge(
+            text = countLabel(count, lowerBound),
+            background = fill,
+            foreground = if (custom == null) ink else remember(scheme, ink, fill) { scheme.readableForeground(ink, fill) },
+            modifier = modifier,
+            contentDescription = cd,
+        )
+    }
 }
 
 /**
  * Count-less unread cue: the server has advertised newer activity for this chat than the device
- * holds, so there IS something unread but nothing local to count. Same primary color as
- * [UnreadBadge] because it means the same thing to the reader; a dot rather than a pill because the
- * only honest number here is none.
+ * holds. This recovery marker stays visible independently of the style for known counts.
  */
 @Composable
 fun AdvertisedActivityDot(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val cd = stringResource(R.string.badge_unread_pending)
+    ActivityDot(modifier, color, stringResource(R.string.badge_unread_pending))
+}
+
+@Composable
+private fun ActivityDot(
+    modifier: Modifier,
+    color: Color,
+    cd: String,
+    ring: Color = Color.Unspecified,
+) {
     Box(
         modifier =
             modifier
@@ -88,7 +136,8 @@ fun AdvertisedActivityDot(
             modifier =
                 Modifier
                     .size(10.dp)
-                    .background(color, CircleShape),
+                    .background(color, CircleShape)
+                    .then(if (ring == Color.Unspecified) Modifier else Modifier.border(1.dp, ring, CircleShape)),
         )
     }
 }
@@ -131,48 +180,18 @@ fun MentionBadge(
     count: Int,
     modifier: Modifier = Modifier,
     lowerBound: Boolean = false,
+    style: MentionBadgeStyle = LocalBadgePresentation.current.mentions,
 ) {
+    if (style == MentionBadgeStyle.OFF) return
     val scheme = MaterialTheme.colorScheme
-    val custom = LocalMentionBadgeColor.current
-    val fill = custom?.let(::Color) ?: scheme.secondary
+    val custom = LocalMentionBadgeColor.current?.let(::Color) ?: LocalPaletteBadgeColors.current.mention
+    val fill = custom ?: scheme.secondary
     CountBadge(
-        text =
-            when {
-                count > 99 -> "@99+"
-                lowerBound -> "@$count+"
-                else -> "@$count"
-            },
+        text = if (style == MentionBadgeStyle.SYMBOL) "@" else "@${countLabel(count, lowerBound)}",
         background = fill,
         foreground = if (custom == null) scheme.onSecondary else remember(scheme, fill) { scheme.readableForeground(scheme.onSecondary, fill) },
         modifier = modifier,
         contentDescription = mentionBadgeDescription(count, lowerBound),
-    )
-}
-
-/** Subdued total activity count shown only on a muted chat row. */
-@Composable
-fun MutedActivityBadge(
-    count: Int,
-    modifier: Modifier = Modifier,
-    lowerBound: Boolean = false,
-) {
-    val cd =
-        pluralStringResource(
-            if (lowerBound) R.plurals.badge_unread_at_least else R.plurals.badge_unread,
-            count,
-            count,
-        )
-    CountBadge(
-        text =
-            when {
-                count > 99 -> "99+"
-                lowerBound -> "$count+"
-                else -> count.toString()
-            },
-        background = MaterialTheme.colorScheme.surfaceContainerHighest,
-        foreground = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-        contentDescription = cd,
     )
 }
 
@@ -303,8 +322,8 @@ private fun BadgesPreview() {
                 androidx.compose.foundation.layout.Arrangement
                     .spacedBy(8.dp),
         ) {
-            UnreadBadge(count = 4)
-            UnreadBadge(count = 128)
+            UnreadBadge(count = 4, style = UnreadBadgeStyle.COUNT)
+            UnreadBadge(count = 128, style = UnreadBadgeStyle.DOT)
             MentionBadge(count = 1)
             MentionBadge(count = 3)
             NetworkChip(name = "Libera")

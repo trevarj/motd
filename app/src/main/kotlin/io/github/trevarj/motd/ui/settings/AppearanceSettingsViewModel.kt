@@ -11,6 +11,7 @@ import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.AppearancePrefs
 import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.data.prefs.BadgePresentation
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
@@ -308,7 +309,13 @@ class AppearanceSettingsViewModel
 
         fun setReceivedBubbleColor(value: ComfortableBubbleColor) = launch { appearancePrefs.setReceivedBubbleColor(value) }
 
+        fun setBadgePresentation(value: BadgePresentation) = launch { appearancePrefs.setBadgePresentation(value) }
+
+        fun setUnreadBadgeColor(value: Int?) = launch { appearancePrefs.setUnreadBadgeColor(value) }
+
         fun setMentionBadgeColor(value: Int?) = launch { appearancePrefs.setMentionBadgeColor(value) }
+
+        fun setMutedUnreadBadgeColor(value: Int?) = launch { appearancePrefs.setMutedUnreadBadgeColor(value) }
 
         fun setLauncherIcon(value: LauncherIcon) = launch { appearancePrefs.setLauncherIcon(value) }
 

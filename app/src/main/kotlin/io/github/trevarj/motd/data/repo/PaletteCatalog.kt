@@ -38,7 +38,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val CATALOG_MAX_BYTES = 1024 * 1024
-private const val CATALOG_ENDPOINT = "https://raw.githubusercontent.com/trevarj/motd/main/palettes/index.json"
+private const val CATALOG_ENDPOINT = "https://raw.githubusercontent.com/trevarj/motd/main/palettes/index-full.json"
 
 data class PaletteCatalogState(
     val palettes: List<PaletteDocument> = emptyList(),

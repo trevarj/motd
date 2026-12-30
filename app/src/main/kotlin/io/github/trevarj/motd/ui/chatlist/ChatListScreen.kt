@@ -233,6 +233,7 @@ import io.github.trevarj.motd.data.prefs.ChatListSwipeAction
 import io.github.trevarj.motd.data.prefs.ChatViewActivity
 import io.github.trevarj.motd.data.prefs.ChatViewOrder
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
+import io.github.trevarj.motd.data.prefs.MentionBadgeStyle
 import io.github.trevarj.motd.data.prefs.MentionsPlacement
 import io.github.trevarj.motd.data.repo.FolderIconRef
 import io.github.trevarj.motd.irc.event.IrcClientState
@@ -259,6 +260,7 @@ import io.github.trevarj.motd.ui.nav.ChatKeyboardShortcutsDialog
 import io.github.trevarj.motd.ui.nav.ChatKeyboardShortcutsIcon
 import io.github.trevarj.motd.ui.nav.chatKeyboardAction
 import io.github.trevarj.motd.ui.nav.hasPhysicalKeyboard
+import io.github.trevarj.motd.ui.theme.LocalBadgePresentation
 import io.github.trevarj.motd.ui.theme.LocalChatCardCornerStyle
 import io.github.trevarj.motd.ui.theme.LocalNickColors
 import io.github.trevarj.motd.ui.theme.LocalSpacing
@@ -2002,7 +2004,7 @@ private fun FolderSelector(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            FolderActivityBadge(current?.summary ?: allSummary)
+            FolderActivityBadge(current?.summary ?: allSummary, backing = chatListRowContainer(ChatListRowVisualState.UNREAD, MaterialTheme.colorScheme))
             UiDropdownTrailingIcon(open, Modifier.size(20.dp))
         }
         DropdownMenu(open, { open = false }, modifier = Modifier.semantics { testTagsAsResourceId = true }.selectableGroup()) {
@@ -2015,7 +2017,7 @@ private fun FolderSelector(
                     leadingIcon = { FolderChoiceIcon(folder) },
                     trailingIcon = {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            FolderActivityBadge(folder?.summary ?: allSummary)
+                            FolderActivityBadge(folder?.summary ?: allSummary, backing = MaterialTheme.colorScheme.surfaceContainerLow)
                             if (chosen) Icon(Icons.Filled.Check, null, Modifier.size(20.dp))
                         }
                     },
@@ -2116,7 +2118,13 @@ private fun FolderTabLabel(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (summary != null) FolderActivityBadge(summary, selected = selected)
+        if (summary != null) {
+            FolderActivityBadge(
+                summary,
+                selected = selected,
+                backing = if (selected) MaterialTheme.colorScheme.secondaryContainer else chatListRowContainer(ChatListRowVisualState.UNREAD, MaterialTheme.colorScheme),
+            )
+        }
     }
 }
 
@@ -2124,10 +2132,12 @@ private fun FolderTabLabel(
 private fun FolderActivityBadge(
     summary: ChatFolderSummary,
     selected: Boolean = false,
+    backing: Color = MaterialTheme.colorScheme.surface,
 ) {
+    val presentation = LocalBadgePresentation.current
     when {
-        summary.mentionCount > 0 -> MentionBadge(count = summary.mentionCount, lowerBound = summary.mentionIncomplete)
-        summary.unreadCount > 0 -> UnreadBadge(count = summary.unreadCount, lowerBound = summary.unreadIncomplete)
+        summary.mentionCount > 0 && presentation.mentions != MentionBadgeStyle.OFF -> MentionBadge(count = summary.mentionCount, lowerBound = summary.mentionIncomplete)
+        summary.unreadCount > 0 -> UnreadBadge(count = summary.unreadCount, style = presentation.navigationUnread, lowerBound = summary.unreadIncomplete, backing = backing)
         summary.advertisedActivity -> AdvertisedActivityDot(color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary)
         summary.historyIncomplete -> HistoryIncompleteBadge(color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
     }

@@ -524,18 +524,35 @@ class AppearancePrefsTest {
             }
         }
 
-    @Test fun mentionBadgeDefaultsToThemeAndPersistsOpaqueRgbUntilReset() =
+    @Test fun independentBadgeOverridesPersistOpaqueRgbAndResetWithoutChangingPresentation() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val original = prefs.config.first().mentionBadgeColor
+            val original = prefs.config.first()
+            val custom = BadgePresentation.MentionsAndDms.copy(mutedUnread = MutedUnreadBadgeStyle.OFF, navigationUnread = UnreadBadgeStyle.DOT)
             try {
                 assertEquals(null, Json.decodeFromString<AppearanceConfig>("{}").mentionBadgeColor)
                 prefs.setMentionBadgeColor(0x003412ab)
-                assertEquals(0xff3412ab.toInt(), AppearancePrefsImpl(context).config.first().mentionBadgeColor)
+                prefs.setBadgePresentation(custom)
+                prefs.setUnreadBadgeColor(0x00412356)
+                prefs.setMutedUnreadBadgeColor(0x80556677.toInt())
+                val reloaded = AppearancePrefsImpl(context).config.first()
+                assertEquals(0xff3412ab.toInt(), reloaded.mentionBadgeColor)
+                assertEquals(0xff412356.toInt(), reloaded.unreadBadgeColor)
+                assertEquals(0xff556677.toInt(), reloaded.mutedUnreadBadgeColor)
+                prefs.setUnreadBadgeColor(null)
+                prefs.setMutedUnreadBadgeColor(null)
+                val reset = AppearancePrefsImpl(context).config.first()
+                assertEquals(null, reset.unreadBadgeColor)
+                assertEquals(null, reset.mutedUnreadBadgeColor)
+                assertEquals(reloaded.mentionBadgeColor, reset.mentionBadgeColor)
+                assertEquals(custom, reset.badgePresentation)
                 prefs.setMentionBadgeColor(null)
                 assertEquals(null, AppearancePrefsImpl(context).config.first().mentionBadgeColor)
             } finally {
-                prefs.setMentionBadgeColor(original)
+                prefs.setBadgePresentation(original.badgePresentation)
+                prefs.setUnreadBadgeColor(original.unreadBadgeColor)
+                prefs.setMentionBadgeColor(original.mentionBadgeColor)
+                prefs.setMutedUnreadBadgeColor(original.mutedUnreadBadgeColor)
             }
         }
 

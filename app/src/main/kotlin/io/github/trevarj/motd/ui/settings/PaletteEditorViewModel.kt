@@ -24,6 +24,9 @@ import kotlinx.serialization.json.Json
 import java.util.UUID
 import javax.inject.Inject
 
+// Name, then per mode: ten base roles, three optional badges and up to 24 nicknames.
+private const val MAX_EDITOR_FIELDS = 1 + 2 * (10 + 3 + 24)
+
 data class PaletteEditorState(
     val draft: PaletteDocument? = null,
     val fields: Map<String, String> = emptyMap(),
@@ -37,6 +40,11 @@ data class PaletteEditorState(
     val revisionLimit: Boolean = false,
     val rejectedFields: Set<String> = emptySet(),
 ) {
+    fun rejectedBadgeLink(key: String): String? {
+        if (key !in rejectedFields || key.substringAfter(':') !in paletteBadgeDefaults) return null
+        return fields[key]?.takeIf { it in paletteBadgeSources }
+    }
+
     val invalidFields: Boolean get() =
         rejectedFields.isNotEmpty() ||
             fields.any { (key, value) ->
@@ -91,7 +99,7 @@ class PaletteEditorViewModel
                         if (fieldsJson != null) {
                             if (!(fieldsJson.toByteArray().size <= 8192)) throw SettingsMessageException(R.string.palette_editor_fields_too_large)
                             Json.decodeFromString<Map<String, String>>(fieldsJson).also { values ->
-                                if (!(values.size <= 69 && values.all { (key, value) -> key.length <= 40 && value.length <= if (key == "name") 256 else 32 })) throw SettingsMessageException(R.string.palette_editor_invalid_fields)
+                                if (!(values.size <= MAX_EDITOR_FIELDS && values.all { (key, value) -> key.length <= 40 && value.length <= if (key == "name") 256 else 32 })) throw SettingsMessageException(R.string.palette_editor_invalid_fields)
                             }
                         } else {
                             emptyMap()
@@ -101,7 +109,7 @@ class PaletteEditorViewModel
                             .get<ArrayList<String>>("palette_editor_rejected_fields")
                             .orEmpty()
                             .also { keys ->
-                                if (!(keys.size <= 69 && keys.all { it.length <= 40 })) throw SettingsMessageException(R.string.palette_editor_invalid_rejected_fields)
+                                if (!(keys.size <= MAX_EDITOR_FIELDS && keys.all { it.length <= 40 })) throw SettingsMessageException(R.string.palette_editor_invalid_rejected_fields)
                             }.toSet()
                     mutableState.value = PaletteEditorState(draft, fields, appearance = appearance, assignmentTarget = assignmentTarget, dirty = savedStateHandle["palette_editor_dirty"] ?: false, rejectedFields = rejectedFields)
                     persist()
@@ -133,6 +141,7 @@ class PaletteEditorViewModel
             when (role) {
                 "primary", "secondary", "tertiary", "background", "surface", "surfaceContainer",
                 "onBackground", "onSurface", "onSurfaceVariant", "outlineVariant",
+                in paletteBadgeDefaults,
                 -> Unit
 
                 else -> if (colors.nicknameColors.indices.none { role == "nick_$it" }) return
@@ -143,26 +152,47 @@ class PaletteEditorViewModel
             }
         }
 
+        fun followBadgeColor(
+            mode: PaletteMode,
+            role: String,
+            source: String,
+        ): Boolean {
+            require(role in paletteBadgeDefaults && source in paletteBadgeSources)
+            return editField("${mode.name}:$role", source, badgeLink = true) { it.updateMode(mode) { colors -> colors.withRole(role, source) } }
+        }
+
         private fun editField(
             key: String,
             value: String,
+            badgeLink: Boolean = false,
             update: (PaletteDocument) -> PaletteDocument,
-        ) {
+        ): Boolean {
             val current = mutableState.value
-            val draft = current.draft ?: return
-            if (current.saving) return
+            val draft = current.draft ?: return false
+            if (current.saving) return false
             val fields = current.fields + (key to value)
             if (value.length > (if (key == "name") 256 else 32) ||
-                fields.size > 69 || Json.encodeToString(fields).toByteArray(Charsets.UTF_8).size > 8192
+                fields.size > MAX_EDITOR_FIELDS || Json.encodeToString(fields).toByteArray(Charsets.UTF_8).size > 8192
             ) {
                 mutableState.value = current.copy(rejectedFields = current.rejectedFields + key, dirty = true, error = SettingsMessage.Resource(R.string.palette_editor_fields_too_large))
                 persist()
-                return
+                return false
             }
             val candidate = update(draft)
             val result = runCatching { decodePalette(encodePalette(candidate)) }
-            mutableState.value = current.copy(draft = result.getOrDefault(draft), fields = fields, rejectedFields = current.rejectedFields - key, dirty = true, error = result.exceptionOrNull()?.message?.let { SettingsMessage.Raw(it) }, revisionLimit = false)
+            // A successful link replaces any hex draft. A rejected link stays visible, but must
+            // never be replayed as hex or silently dropped in favor of the previous color.
+            mutableState.value =
+                current.copy(
+                    draft = result.getOrDefault(draft),
+                    fields = if (badgeLink && result.isSuccess) current.fields - key else fields,
+                    rejectedFields = if (badgeLink && result.isFailure) current.rejectedFields + key else current.rejectedFields - key,
+                    dirty = true,
+                    error = result.exceptionOrNull()?.message?.let { SettingsMessage.Raw(it) },
+                    revisionLimit = false,
+                )
             persist()
+            return result.isSuccess
         }
 
         fun addMode(mode: PaletteMode) =
@@ -312,6 +342,9 @@ internal fun PaletteColors.role(role: String): String =
         "onSurface" -> onSurface
         "onSurfaceVariant" -> onSurfaceVariant
         "outlineVariant" -> outlineVariant
+        "unreadBadge" -> unreadBadge ?: paletteBadgeDefaults.getValue(role)
+        "mentionBadge" -> mentionBadge ?: paletteBadgeDefaults.getValue(role)
+        "mutedUnreadBadge" -> mutedUnreadBadge ?: paletteBadgeDefaults.getValue(role)
         else -> nicknameColors[role.removePrefix("nick_").toInt()]
     }
 
@@ -330,6 +363,9 @@ internal fun PaletteColors.withRole(
         "onSurface" -> copy(onSurface = value)
         "onSurfaceVariant" -> copy(onSurfaceVariant = value)
         "outlineVariant" -> copy(outlineVariant = value)
+        "unreadBadge" -> copy(unreadBadge = value.takeUnless { it == paletteBadgeDefaults[role] })
+        "mentionBadge" -> copy(mentionBadge = value.takeUnless { it == paletteBadgeDefaults[role] })
+        "mutedUnreadBadge" -> copy(mutedUnreadBadge = value.takeUnless { it == paletteBadgeDefaults[role] })
         else -> copy(nicknameColors = nicknameColors.toMutableList().apply { this[role.removePrefix("nick_").toInt()] = value })
     }
 

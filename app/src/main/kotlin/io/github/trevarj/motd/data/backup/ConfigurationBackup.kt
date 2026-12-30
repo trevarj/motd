@@ -1120,7 +1120,10 @@ class ConfigurationBackupRepositoryImpl
                 appearancePrefs.restoreGlobalEffects(it)
                 appearancePrefs.setSentBubbleColor(it.sentBubbleColor)
                 appearancePrefs.setReceivedBubbleColor(it.receivedBubbleColor)
+                appearancePrefs.setBadgePresentation(it.badgePresentation)
+                appearancePrefs.setUnreadBadgeColor(it.unreadBadgeColor)
                 appearancePrefs.setMentionBadgeColor(it.mentionBadgeColor)
+                appearancePrefs.setMutedUnreadBadgeColor(it.mutedUnreadBadgeColor)
                 if (launcherIcon != null) appearancePrefs.setLauncherIcon(launcherIcon)
                 appearancePrefs.setSplashScreenAnimation(it.splashScreenAnimation)
                 // The font binary itself is not backed up; only the display name travels. A restored

@@ -13,6 +13,7 @@ import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.AppearancePrefs
 import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.data.prefs.BadgePresentation
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ChatWallpaper
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
@@ -489,8 +490,20 @@ internal class FakeAppearance(
         state.value = state.value.copy(receivedBubbleColor = color)
     }
 
+    override suspend fun setBadgePresentation(presentation: BadgePresentation) {
+        state.value = state.value.copy(badgePresentation = presentation)
+    }
+
+    override suspend fun setUnreadBadgeColor(color: Int?) {
+        state.value = state.value.copy(unreadBadgeColor = color)
+    }
+
     override suspend fun setMentionBadgeColor(color: Int?) {
         state.value = state.value.copy(mentionBadgeColor = color)
+    }
+
+    override suspend fun setMutedUnreadBadgeColor(color: Int?) {
+        state.value = state.value.copy(mutedUnreadBadgeColor = color)
     }
 
     override suspend fun setBubbleCornerStyle(style: BubbleCornerStyle) = Unit

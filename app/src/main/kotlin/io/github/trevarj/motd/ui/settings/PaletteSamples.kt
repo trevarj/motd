@@ -31,19 +31,23 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
+import io.github.trevarj.motd.data.prefs.BadgePresentation
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.PaletteColors
 import io.github.trevarj.motd.data.prefs.PaletteDocument
 import io.github.trevarj.motd.data.prefs.PaletteMode
 import io.github.trevarj.motd.data.prefs.Settings
+import io.github.trevarj.motd.data.prefs.UnreadBadgeStyle
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
 import io.github.trevarj.motd.ui.chatlist.SettingSampleChatRow
 import io.github.trevarj.motd.ui.chatlist.settingSampleChats
 import io.github.trevarj.motd.ui.components.ChatLayoutPreview
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
+import io.github.trevarj.motd.ui.components.MentionBadge
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
+import io.github.trevarj.motd.ui.components.UnreadBadge
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.TimestampConfig
@@ -95,6 +99,11 @@ internal fun PaletteSamples(
         surfaceEffects = appearance.surfaceEffects,
         sentBubbleColor = appearance.sentBubbleColor,
         receivedBubbleColor = appearance.receivedBubbleColor,
+        // Preview the shared definition even when the user hides or recolors badges locally.
+        badgePresentation = BadgePresentation.Current,
+        unreadBadgeColor = null,
+        mentionBadgeColor = null,
+        mutedUnreadBadgeColor = null,
         syncSystemBars = false,
     ) {
         CompositionLocalProvider(LocalAutomaticRemoteMedia provides false, LocalRemoteAvatars provides avatars) {
@@ -105,6 +114,16 @@ internal fun PaletteSamples(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().testTag("palette_sample_badges"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(stringResource(R.string.palette_editor_badges), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                        UnreadBadge(3, style = UnreadBadgeStyle.COUNT)
+                        MentionBadge(2)
+                        UnreadBadge(7, style = UnreadBadgeStyle.COUNT, muted = true)
+                    }
                     ChatLayoutPreview(
                         density = layout,
                         messageSpacing = appearance.messageSpacing,

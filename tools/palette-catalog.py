@@ -10,8 +10,12 @@ from urllib.parse import urlsplit
 
 PALETTE_LIMIT = 16 * 1024
 CATALOG_LIMIT = 1024 * 1024
+LEGACY_INDEX = "index.json"
+FULL_INDEX = "index-full.json"
 ROLES = ("primary", "secondary", "tertiary", "background", "surface", "surfaceContainer",
          "onBackground", "onSurface", "onSurfaceVariant", "outlineVariant")
+BADGE_ROLES = ("unreadBadge", "mentionBadge", "mutedUnreadBadge")
+BADGE_SOURCES = ROLES + ("surfaceContainerHighest",)
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}\Z")
 COLOR = re.compile(r"#[0-9A-Fa-f]{6}\Z")
 REVISION_PATH = re.compile(r"palettes/([a-z0-9][a-z0-9-]{0,63})/([1-9][0-9]*)\.motd-palette\.json\Z")
@@ -84,7 +88,7 @@ def validate_palette(root, require_both=True):
         if colors is None:
             result[mode] = None
             continue
-        require(type(colors) is dict and not colors.keys() - set(ROLES) - {"nicknameColors"}, "Invalid mode keys")
+        require(type(colors) is dict and not colors.keys() - set(ROLES) - set(BADGE_ROLES) - {"nicknameColors"}, "Invalid mode keys")
         normalized = {}
         for role in ROLES:
             color = scalar_string(colors.get(role))
@@ -95,6 +99,11 @@ def validate_palette(root, require_both=True):
         for color in nicknames:
             require(COLOR.fullmatch(scalar_string(color)), "Invalid nickname color")
         normalized["nicknameColors"] = [color.upper() for color in nicknames]
+        for role in BADGE_ROLES:
+            if role in colors:
+                value = scalar_string(colors[role])
+                require(value in BADGE_SOURCES or COLOR.fullmatch(value), "Invalid badge color or role")
+                normalized[role] = value.upper() if value.startswith("#") else value
         result[mode] = normalized
     require(result["light"] is not None or result["dark"] is not None, "Palette needs a mode")
     require(not require_both or (result["light"] is not None and result["dark"] is not None), "Community palette needs both modes")
@@ -141,7 +150,7 @@ def revisions(repo):
         if path.is_dir():
             require(path.parent == directory and ID.fullmatch(path.name), "Invalid palette directory")
             continue
-        if path == directory / "index.json":
+        if path in (directory / LEGACY_INDEX, directory / FULL_INDEX):
             continue
         relative = path.relative_to(repo).as_posix()
         match = REVISION_PATH.fullmatch(relative)
@@ -154,9 +163,13 @@ def revisions(repo):
     return found
 
 
-def generate_index(found):
+def generate_index(found, *, legacy=False):
     latest = {}
     for (identifier, revision), (_, palette) in found.items():
+        # Older clients reject the entire catalog on one unknown key. Select a compatible
+        # published revision, never a modified copy of the latest one under the same ID.
+        if legacy and any(role in palette[mode] for mode in ("light", "dark") for role in BADGE_ROLES):
+            continue
         if identifier not in latest or revision > latest[identifier]["revision"]:
             latest[identifier] = palette
     require(len(latest) <= 256, "Catalog exceeds 256 entries")
@@ -208,17 +221,18 @@ def main(argv=None, repo=None):
     repo = Path(repo) if repo is not None else Path(__file__).resolve().parent.parent
     try:
         found = revisions(repo)
-        data = generate_index(found)
+        indexes = {LEGACY_INDEX: generate_index(found, legacy=True), FULL_INDEX: generate_index(found)}
         for base in args.base or [None]:
             proven = check_history(repo, base, found)
             print("History " + ("validated against " + str(base) if proven else "unproven (base unavailable: " + str(base) + ")"), file=sys.stderr)
-        index = repo / "palettes/index.json"
-        if args.write:
-            index.write_bytes(data)
-        else:
-            actual = read_bounded(index, CATALOG_LIMIT)
-            decode_catalog(actual)
-            require(actual == data, "Index differs from generated output; run --write")
+        for name, data in indexes.items():
+            index = repo / "palettes" / name
+            if args.write:
+                index.write_bytes(data)
+            else:
+                actual = read_bounded(index, CATALOG_LIMIT)
+                decode_catalog(actual)
+                require(actual == data, f"{name} differs from generated output; run --write")
         return 0
     except (ValueError, OSError, subprocess.CalledProcessError, RecursionError) as error:
         print("Palette catalog: " + str(error), file=sys.stderr)

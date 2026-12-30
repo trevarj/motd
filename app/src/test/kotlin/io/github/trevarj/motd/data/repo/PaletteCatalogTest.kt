@@ -83,18 +83,19 @@ class PaletteCatalogTest {
     @Test
     fun validPairPersistsAndReloadsOfflineWithoutAnotherSource() =
         runBlocking {
-            val bytes = index(validFixture()).toByteArray()
+            val legacy = decodePalette(validFixture().toByteArray())
+            val document = legacy.copy(dark = requireNotNull(legacy.dark).copy(unreadBadge = "tertiary", mentionBadge = "#AAF011"))
+            val bytes = index(encodePalette(document).decodeToString()).toByteArray()
             server.enqueue(MockResponse().setBody(Buffer().write(bytes)))
-            val endpoint = server.url("/index.json").toUrl()
+            val endpoint = server.url("/index-full.json").toUrl()
             val first = catalog()
             first.refresh()
-            val document = decodePalette(validFixture().toByteArray())
             assertEquals(listOf(document), first.state.value.palettes)
             assertFalse(first.state.value.cached)
             assertFalse(first.state.value.refreshFailed)
             assertArrayEquals(bytes, cache.readBytes())
             val request = server.takeRequest(1, TimeUnit.SECONDS)!!
-            assertEquals("/index.json", request.path)
+            assertEquals("/index-full.json", request.path)
             assertNull(request.getHeader("Authorization"))
             assertNull(request.getHeader("Cookie"))
             server.shutdown()
@@ -242,7 +243,7 @@ class PaletteCatalogTest {
             val reading = CompletableDeferred<Unit>()
             val disconnected = CountDownLatch(1)
             val cancellation = CompletableDeferred<CancellationException>()
-            val endpoint = server.url("/index.json").toUrl()
+            val endpoint = server.url("/index-full.json").toUrl()
             val connection =
                 object : HttpURLConnection(endpoint) {
                     override fun connect() = Unit
@@ -349,7 +350,7 @@ class PaletteCatalogTest {
         assertThrows(IllegalArgumentException::class.java) { catalogPaletteLink("valid-id", 0) }
     }
 
-    private fun catalog() = PaletteCatalog(context, server.url("/index.json").toUrl())
+    private fun catalog() = PaletteCatalog(context, server.url("/index-full.json").toUrl())
 
     private fun validFixture() = fixture("duplicate-last-valid")
 

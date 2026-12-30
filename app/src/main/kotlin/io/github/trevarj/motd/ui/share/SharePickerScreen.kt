@@ -194,6 +194,7 @@ fun SharePickerScreen(
                         ChatListRowItem(
                             row = row,
                             showNetworkChip = true,
+                            badgeBacking = MaterialTheme.colorScheme.surfaceContainerLowest,
                             onClick = {
                                 if (viewModel.pick(row.bufferId)) onPicked(row.bufferId) else onCancel()
                             },

@@ -52,6 +52,7 @@ class PaletteCatalogTest(unittest.TestCase):
         self.assertEqual(self.command("--check")[0], 0)
         index = self.root / "palettes/index.json"
         self.assertEqual(json.loads(index.read_bytes())["palettes"], [])
+        self.assertEqual(index.read_bytes(), (self.root / "palettes/index-full.json").read_bytes())
         index.write_bytes(index.read_bytes() + b" ")
         self.assertEqual(self.command("--check")[0], 1)
 
@@ -74,6 +75,42 @@ class PaletteCatalogTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.decode_palette((FIXTURES / "duplicate-last-invalid.motd-palette.json").read_bytes())
 
+    def test_badge_sources_are_optional_live_roles_or_opaque_colors(self):
+        document = palette()
+        document["light"].update(unreadBadge="tertiary", mentionBadge="#abcdef",
+                                 mutedUnreadBadge="surfaceContainerHighest")
+        document["dark"]["unreadBadge"] = "#ddefe0"
+        self.save(document)
+        self.assertEqual(self.command("--write")[0], 0)
+        normalized, = catalog.decode_catalog((self.root / "palettes/index-full.json").read_bytes())
+        self.assertEqual(normalized["light"]["unreadBadge"], "tertiary")
+        self.assertEqual(normalized["light"]["mentionBadge"], "#ABCDEF")
+        self.assertEqual(normalized["light"]["mutedUnreadBadge"], "surfaceContainerHighest")
+        self.assertEqual(normalized["dark"]["unreadBadge"], "#DDEFE0")
+        self.assertNotIn("mentionBadge", normalized["dark"])
+        self.assertNotIn("mutedUnreadBadge", normalized["dark"])
+
+    def test_legacy_index_selects_latest_compatible_revision_without_rewriting_it(self):
+        previous = palette("updated", 2)
+        previous["name"] = "Before badges"
+        latest = palette("updated", 3)
+        latest["dark"]["mentionBadge"] = "tertiary"
+        badge_only = palette("new", 1)
+        badge_only["light"]["mutedUnreadBadge"] = "#FAB123"
+        unchanged = palette("unchanged", 4)
+        for document in (badge_only, latest, previous, palette("updated", 1), unchanged):
+            self.save(document)
+        self.assertEqual(self.command("--write")[0], 0)
+        self.assertEqual(self.command("--check")[0], 0)
+        legacy = self.root / "palettes/index.json"
+        full = self.root / "palettes/index-full.json"
+        self.assertEqual(catalog.decode_catalog(legacy.read_bytes()),
+                         [catalog.validate_palette(p) for p in (unchanged, previous)])
+        self.assertEqual(catalog.decode_catalog(full.read_bytes()),
+                         [catalog.validate_palette(p) for p in (badge_only, unchanged, latest)])
+        full.write_bytes(legacy.read_bytes())
+        self.assertEqual(self.command("--check")[0], 1)
+
     def test_strict_schema(self):
         invalid = []
         for key, value in (("version", True), ("version", 1.0), ("version", 2), ("revision", True),
@@ -89,6 +126,9 @@ class PaletteCatalogTest(unittest.TestCase):
             invalid.append(document)
         for key, value in (("primary", "#1234"), ("primary", "#12345678"), ("primary", False),
                            ("unknown", "#123456"), ("nicknameColors", None),
+                           ("unreadBadge", "mentionBadge"), ("mentionBadge", "#12345678"),
+                           ("mutedUnreadBadge", None), ("mutedUnreadBadge", "PRIMARY"),
+                           ("badgePresentation", {}), ("mentionBadgeColor", "#123456"),
                            ("nicknameColors", ["#123456"] * 25)):
             document = palette()
             document["light"][key] = value

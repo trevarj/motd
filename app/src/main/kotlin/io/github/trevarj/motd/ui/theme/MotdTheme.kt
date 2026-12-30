@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -30,6 +31,7 @@ import androidx.core.view.WindowCompat
 import io.github.trevarj.motd.data.emoji.EmojiSequenceCatalog
 import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.data.prefs.BadgePresentation
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
@@ -202,7 +204,36 @@ data class ComfortableBubbleColors(
 val LocalComfortableBubbleColors: ProvidableCompositionLocal<ComfortableBubbleColors> =
     staticCompositionLocalOf { ComfortableBubbleColors() }
 
+internal val LocalBadgePresentation = staticCompositionLocalOf { BadgePresentation.Current }
+internal val LocalUnreadBadgeColor = staticCompositionLocalOf<Int?> { null }
 internal val LocalMentionBadgeColor = staticCompositionLocalOf<Int?> { null }
+internal val LocalMutedUnreadBadgeColor = staticCompositionLocalOf<Int?> { null }
+
+/** Null leaves the component's original fill and foreground intact, including selected states. */
+internal data class PaletteBadgeColors(
+    val unread: Color? = null,
+    val mention: Color? = null,
+    val mutedUnread: Color? = null,
+)
+
+internal val LocalPaletteBadgeColors = staticCompositionLocalOf { PaletteBadgeColors() }
+
+/** Resolve a validated role against the applied scheme, never the app's surrounding theme. */
+internal fun ColorScheme.paletteColor(value: String): Color =
+    when (value) {
+        "primary" -> primary
+        "secondary" -> secondary
+        "tertiary" -> tertiary
+        "background" -> background
+        "surface" -> surface
+        "surfaceContainer" -> surfaceContainer
+        "surfaceContainerHighest" -> surfaceContainerHighest
+        "onBackground" -> onBackground
+        "onSurface" -> onSurface
+        "onSurfaceVariant" -> onSurfaceVariant
+        "outlineVariant" -> outlineVariant
+        else -> Color(0xFF000000L or value.substring(1).toLong(16))
+    }
 
 internal fun resolveComfortableBubbleColor(
     selection: ComfortableBubbleColor,
@@ -314,7 +345,10 @@ fun MotdTheme(
     surfaceEffects: SurfaceEffects = LocalSurfaceEffects.current,
     sentBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
     receivedBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
+    badgePresentation: BadgePresentation = LocalBadgePresentation.current,
+    unreadBadgeColor: Int? = LocalUnreadBadgeColor.current,
     mentionBadgeColor: Int? = LocalMentionBadgeColor.current,
+    mutedUnreadBadgeColor: Int? = LocalMutedUnreadBadgeColor.current,
     // Nested previews can render a different palette from the app shell without restyling its bars.
     syncSystemBars: Boolean = true,
     content: @Composable () -> Unit,
@@ -377,6 +411,14 @@ fun MotdTheme(
     val colorScheme =
         remember(resolvedScheme, useTrueBlack) {
             if (useTrueBlack) resolvedScheme.withTrueBlackSurfaces() else resolvedScheme
+        }
+    val paletteBadgeColors =
+        remember(colorScheme, customColors) {
+            PaletteBadgeColors(
+                unread = customColors?.unreadBadge?.let(colorScheme::paletteColor),
+                mention = customColors?.mentionBadge?.let(colorScheme::paletteColor),
+                mutedUnread = customColors?.mutedUnreadBadge?.let(colorScheme::paletteColor),
+            )
         }
     val comfortableBubbleColors =
         remember(colorScheme, sentBubbleColor, receivedBubbleColor) {
@@ -478,7 +520,11 @@ fun MotdTheme(
             LocalTwoLineMessageBorders provides twoLineMessageBorders,
             LocalEventPillStyle provides eventPillStyle,
             LocalComfortableBubbleColors provides comfortableBubbleColors,
+            LocalBadgePresentation provides badgePresentation,
+            LocalPaletteBadgeColors provides paletteBadgeColors,
+            LocalUnreadBadgeColor provides unreadBadgeColor,
             LocalMentionBadgeColor provides mentionBadgeColor,
+            LocalMutedUnreadBadgeColor provides mutedUnreadBadgeColor,
             LocalMotdDark provides dark,
             LocalNickColors provides nickColorScheme,
             LocalAvatarStyle provides avatarStyle,

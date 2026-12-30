@@ -68,6 +68,10 @@ import io.github.trevarj.motd.audio.parseAudioAttachments
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.ComposerDelivery
+import io.github.trevarj.motd.data.prefs.BadgePresentation
+import io.github.trevarj.motd.data.prefs.MentionBadgeStyle
+import io.github.trevarj.motd.data.prefs.MutedUnreadBadgeStyle
+import io.github.trevarj.motd.data.prefs.UnreadBadgeStyle
 import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.dickord.dickordChannelLabel
 import io.github.trevarj.motd.dickord.dickordNickLabel
@@ -82,7 +86,6 @@ import io.github.trevarj.motd.ui.components.HistoryIncompleteBadge
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.MentionBadge
-import io.github.trevarj.motd.ui.components.MutedActivityBadge
 import io.github.trevarj.motd.ui.components.NetworkChip
 import io.github.trevarj.motd.ui.components.SenderLabel
 import io.github.trevarj.motd.ui.components.TypingIndicatorRow
@@ -92,6 +95,7 @@ import io.github.trevarj.motd.ui.components.typingText
 import io.github.trevarj.motd.ui.profile.ircIdentityLabels
 import io.github.trevarj.motd.ui.profile.rememberIrcProfile
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
+import io.github.trevarj.motd.ui.theme.LocalBadgePresentation
 import io.github.trevarj.motd.ui.theme.LocalChatCardCornerStyle
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.LocalNickColors
@@ -264,6 +268,8 @@ fun ChatListRowItem(
     onPreview: ((Long) -> Unit)? = null,
     showComposerSignals: Boolean = false,
     showSendStatus: Boolean = false,
+    directMessageBadges: Boolean = row.type == BufferType.QUERY,
+    badgeBacking: Color = MaterialTheme.colorScheme.surface,
 ) {
     // Resolved per-nick color (also used to tint the friend star), matching sender coloring.
     val nickColor = LocalNickColors.current.nick(row.displayName, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -282,7 +288,6 @@ fun ChatListRowItem(
     val displayName = rememberIrcProfile(profileNetwork, row.displayName)[ProfileKey.DISPLAY_NAME]
     val profileLabels = displayName?.let { ircIdentityLabels(row.displayName, it) }
     val queryPresence = presence.takeIf { row.type == BufferType.QUERY }
-    val badges = chatListBadgeState(row)
     val isUnread = !row.muted && row.unreadCount > 0
     val visualState = chatListRowVisualState(selected, active, isUnread)
     // Ease select/deselect, unread clearing, and the active highlight moving between rows. Rows
@@ -572,48 +577,82 @@ fun ChatListRowItem(
                         )
                     }
                 }
-                if (badges.mutedActivity != null || badges.mentions != null || badges.unread != null ||
-                    (badges.recoveryNeeded && !activityRecoveryInProgress)
-                ) {
-                    FlowRow(
-                        modifier = ChatCardBadgeWidth,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        badges.mutedActivity?.let { count ->
-                            MutedActivityBadge(
-                                count = count,
-                                lowerBound = badges.mutedActivityIncomplete,
-                                modifier = Modifier.testTag("chatlist_row_muted_activity_badge"),
-                            )
-                        }
-                        badges.mentions?.let { count ->
-                            MentionBadge(
-                                count = count,
-                                lowerBound = badges.mentionsIncomplete,
-                                modifier = Modifier.testTag("chatlist_row_mention_badge"),
-                            )
-                        }
-                        badges.unread?.let { count ->
-                            UnreadBadge(
-                                count = count,
-                                lowerBound = badges.unreadIncomplete,
-                                modifier = Modifier.testTag("chatlist_row_unread_badge"),
-                            )
-                        }
-                        if (badges.advertisedActivity && !activityRecoveryInProgress) {
-                            AdvertisedActivityDot(
-                                modifier = Modifier.testTag("chatlist_row_advertised_activity_dot"),
-                            )
-                        }
-                        if (badges.historyIncomplete && !activityRecoveryInProgress) {
-                            HistoryIncompleteBadge(
-                                modifier = Modifier.testTag("chatlist_row_history_incomplete"),
-                            )
-                        }
-                    }
-                }
+                ChatListRowBadges(
+                    badges = chatListBadgeState(row),
+                    directMessage = directMessageBadges,
+                    modifier = ChatCardBadgeWidth,
+                    backing = if (rowContainer.alpha == 0f) badgeBacking else paintedRow,
+                    activityRecoveryInProgress = activityRecoveryInProgress,
+                )
             }
+        }
+    }
+}
+
+internal fun BadgePresentation.chatUnreadStyle(
+    directMessage: Boolean,
+    muted: Boolean,
+): UnreadBadgeStyle {
+    val ordinary = if (directMessage) dmUnread else channelUnread
+    if (!muted) return ordinary
+    return when (mutedUnread) {
+        MutedUnreadBadgeStyle.FOLLOW_CHAT_TYPE -> ordinary
+        MutedUnreadBadgeStyle.COUNT -> UnreadBadgeStyle.COUNT
+        MutedUnreadBadgeStyle.DOT -> UnreadBadgeStyle.DOT
+        MutedUnreadBadgeStyle.OFF -> UnreadBadgeStyle.OFF
+    }
+}
+
+@Composable
+internal fun ChatListRowBadges(
+    badges: ChatListBadgeState,
+    directMessage: Boolean,
+    modifier: Modifier = Modifier,
+    backing: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    activityRecoveryInProgress: Boolean = false,
+) {
+    val presentation = LocalBadgePresentation.current
+    val style = presentation.chatUnreadStyle(directMessage, muted = badges.mutedActivity != null)
+    val showUnread = style != UnreadBadgeStyle.OFF && (badges.mutedActivity != null || badges.unread != null)
+    val showMention = presentation.mentions != MentionBadgeStyle.OFF && badges.mentions != null
+    if (!showUnread && !showMention && (!badges.recoveryNeeded || activityRecoveryInProgress)) return
+
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        badges.mutedActivity?.let { count ->
+            UnreadBadge(
+                count = count,
+                style = style,
+                muted = true,
+                backing = backing,
+                lowerBound = badges.mutedActivityIncomplete,
+                modifier = Modifier.testTag("chatlist_row_muted_activity_badge"),
+            )
+        }
+        badges.mentions?.let { count ->
+            MentionBadge(
+                count = count,
+                lowerBound = badges.mentionsIncomplete,
+                modifier = Modifier.testTag("chatlist_row_mention_badge"),
+            )
+        }
+        badges.unread?.let { count ->
+            UnreadBadge(
+                count = count,
+                style = style,
+                lowerBound = badges.unreadIncomplete,
+                backing = backing,
+                modifier = Modifier.testTag("chatlist_row_unread_badge"),
+            )
+        }
+        if (badges.advertisedActivity && !activityRecoveryInProgress) {
+            AdvertisedActivityDot(modifier = Modifier.testTag("chatlist_row_advertised_activity_dot"))
+        }
+        if (badges.historyIncomplete && !activityRecoveryInProgress) {
+            HistoryIncompleteBadge(modifier = Modifier.testTag("chatlist_row_history_incomplete"))
         }
     }
 }

@@ -31,6 +31,15 @@
     <string name="palette_editor_on_surface">Panel text</string>
     <string name="palette_editor_supporting">Supporting text</string>
     <string name="palette_editor_outline">Outline</string>
+    <string name="palette_editor_badges">Badge colors</string>
+    <string name="palette_editor_badges_hint">Shared with this palette. Personal badge settings don’t affect the preview.</string>
+    <string name="palette_editor_badge_limit">This link would exceed the 16 KiB palette limit. Choose a different color or role.</string>
+    <string name="palette_editor_unread_badge">Unread badge</string>
+    <string name="palette_editor_mention_badge">Mention badge</string>
+    <string name="palette_editor_muted_unread_badge">Muted unread badge</string>
+    <string name="palette_editor_muted_surface">Neutral muted surface</string>
+    <string name="palette_editor_follow_role">Follow %1$s</string>
+    <string name="palette_editor_custom_badge">Custom color</string>
     <string name="palette_editor_advanced">Advanced colors</string>
     <string name="palette_editor_hide_advanced">Hide advanced colors</string>
     <string name="palette_editor_nicknames">Nickname Swatches</string>

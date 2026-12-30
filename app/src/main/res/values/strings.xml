@@ -1388,7 +1388,7 @@
     <string name="settings_chat_card_shape">Chat card shape</string>
     <string name="settings_chat_card_shape_desc">Corners for chats and the archive card.</string>
     <string name="settings_mention_badge_color">Mention Badge Color</string>
-    <string name="settings_mention_badge_color_desc">Background for unread mention counts, including in muted chats.</string>
+    <string name="settings_mention_badge_color_desc">Background for the mention count or symbol, including in muted chats.</string>
     <string name="settings_mention_badge_preview">Mention Badge Preview</string>
     <string name="settings_media_shape">Media Preview Shape</string>
     <string name="settings_media_shape_desc">Corners for images, videos, links, and audio messages.</string>

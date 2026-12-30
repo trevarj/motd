@@ -96,6 +96,8 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.avatar.expandAvatarUrl
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.data.prefs.MentionBadgeStyle
+import io.github.trevarj.motd.data.prefs.UnreadBadgeStyle
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.ui.components.IrcNetworkBadge
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
@@ -105,6 +107,7 @@ import io.github.trevarj.motd.ui.components.mentionBadgeDescription
 import io.github.trevarj.motd.ui.components.routedRemoteMediaData
 import io.github.trevarj.motd.ui.theme.LocalAvatarShape
 import io.github.trevarj.motd.ui.theme.LocalAvatarStyle
+import io.github.trevarj.motd.ui.theme.LocalBadgePresentation
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -380,7 +383,8 @@ internal fun DrawerActionTile(
     mentions: Int = 0,
     mentionsIncomplete: Boolean = false,
 ) {
-    val badgeDescription = if (mentions > 0) mentionBadgeDescription(mentions, mentionsIncomplete) else null
+    val showMentions = mentions > 0 && LocalBadgePresentation.current.mentions != MentionBadgeStyle.OFF
+    val badgeDescription = if (showMentions) mentionBadgeDescription(mentions, mentionsIncomplete) else null
     TextButton(
         colors = readableTextButtonColors(),
         onClick = onClick,
@@ -396,7 +400,7 @@ internal fun DrawerActionTile(
             },
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (mentions > 0) {
+            if (showMentions) {
                 MentionBadge(mentions, lowerBound = mentionsIncomplete)
             } else {
                 Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceContainerLow, minimumContrast = 3.0))
@@ -475,7 +479,7 @@ private fun NetworksHeader(
                     Text(stringResource(R.string.chatlist_views_networks))
                 }
             }
-        } else if (totalMentions > 0) {
+        } else if (totalMentions > 0 && LocalBadgePresentation.current.mentions != MentionBadgeStyle.OFF) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -688,10 +692,20 @@ private fun DrawerNetworkItem(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (row.mentions > 0 || row.unread > 0) {
+                val presentation = LocalBadgePresentation.current
+                val showMentions = row.mentions > 0 && presentation.mentions != MentionBadgeStyle.OFF
+                val showUnread = row.unread > 0 && presentation.navigationUnread != UnreadBadgeStyle.OFF
+                if (showMentions || showUnread) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (row.mentions > 0) MentionBadge(row.mentions, lowerBound = row.mentionsIncomplete)
-                        if (row.unread > 0) UnreadBadge(row.unread, lowerBound = row.unreadIncomplete)
+                        if (showMentions) MentionBadge(row.mentions, lowerBound = row.mentionsIncomplete)
+                        if (showUnread) {
+                            UnreadBadge(
+                                row.unread,
+                                style = presentation.navigationUnread,
+                                lowerBound = row.unreadIncomplete,
+                                backing = if (selected || dragging) background else MaterialTheme.colorScheme.surfaceContainerLow,
+                            )
+                        }
                     }
                 }
             }

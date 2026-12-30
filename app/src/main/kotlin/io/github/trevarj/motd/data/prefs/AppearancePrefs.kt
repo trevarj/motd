@@ -302,6 +302,37 @@ enum class AvatarShape { DEFAULT, SQUARE, SOFT, ROUNDED, CIRCLE }
 
 enum class UiIconSet { MATERIAL, LUCIDE }
 
+@Serializable
+enum class UnreadBadgeStyle { COUNT, DOT, OFF }
+
+@Serializable
+enum class MutedUnreadBadgeStyle { FOLLOW_CHAT_TYPE, COUNT, DOT, OFF }
+
+@Serializable
+enum class MentionBadgeStyle { COUNT, SYMBOL, OFF }
+
+/** Presets are starting values, not another layer over the individual choices. */
+@Serializable
+data class BadgePresentation(
+    val channelUnread: UnreadBadgeStyle = UnreadBadgeStyle.COUNT,
+    val dmUnread: UnreadBadgeStyle = UnreadBadgeStyle.COUNT,
+    val mutedUnread: MutedUnreadBadgeStyle = MutedUnreadBadgeStyle.FOLLOW_CHAT_TYPE,
+    val mentions: MentionBadgeStyle = MentionBadgeStyle.COUNT,
+    val navigationUnread: UnreadBadgeStyle = UnreadBadgeStyle.COUNT,
+) {
+    companion object {
+        val Current = BadgePresentation()
+        val MentionsAndDms = BadgePresentation(channelUnread = UnreadBadgeStyle.DOT)
+        val Minimal =
+            BadgePresentation(
+                channelUnread = UnreadBadgeStyle.DOT,
+                dmUnread = UnreadBadgeStyle.DOT,
+                mentions = MentionBadgeStyle.SYMBOL,
+                navigationUnread = UnreadBadgeStyle.DOT,
+            )
+    }
+}
+
 /** A theme role stays adaptive; CUSTOM retains the user-picked opaque sRGB color. */
 enum class ComfortableBubbleColorRole {
     DEFAULT,
@@ -460,7 +491,11 @@ data class AppearanceConfig(
     val composerCaretTrailStyle: ComposerCaretTrailStyle = ComposerCaretTrailStyle.TORPEDO,
     val twoLineMessageBorders: Boolean = true,
     val eventPillStyle: EventPillStyle = EventPillStyle.SMALL_CAPSULE,
+    val badgePresentation: BadgePresentation = BadgePresentation.Current,
+    // Personal opaque sRGB overrides. Palette files contain only the theme author's choices.
+    val unreadBadgeColor: Int? = null,
     val mentionBadgeColor: Int? = null,
+    val mutedUnreadBadgeColor: Int? = null,
 )
 
 interface AppearancePrefs {
@@ -562,7 +597,13 @@ interface AppearancePrefs {
 
     suspend fun setReceivedBubbleColor(color: ComfortableBubbleColor)
 
+    suspend fun setBadgePresentation(presentation: BadgePresentation)
+
+    suspend fun setUnreadBadgeColor(color: Int?)
+
     suspend fun setMentionBadgeColor(color: Int?)
+
+    suspend fun setMutedUnreadBadgeColor(color: Int?)
 
     suspend fun setLauncherIcon(icon: LauncherIcon)
 

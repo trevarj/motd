@@ -139,6 +139,7 @@ internal fun MessageForwardSheet(
                                 row = row,
                                 showNetworkChip = true,
                                 onClick = { onSelectDestination(row) },
+                                badgeBacking = MaterialTheme.colorScheme.surfaceContainerLow,
                                 onLongClick = {},
                                 modifier = Modifier.testTag("message_forward_target_${row.bufferId}"),
                             )

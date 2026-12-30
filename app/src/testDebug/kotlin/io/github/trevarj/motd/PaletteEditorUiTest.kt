@@ -226,6 +226,43 @@ class PaletteEditorUiTest {
         assertEquals(edited, saved.customPalettes.single { it.document.id == base.id }.document)
     }
 
+    @Test fun badgeLinkReplacesCustomDraftAndTracksOnlyTheEditedModeDespitePersonalOverrides() {
+        val base = rawDraft()
+        runBlocking {
+            prefs.setUnreadBadgeColor(0xff009922.toInt())
+            prefs.setBadgePresentation(BadgePresentation.Current.copy(channelUnread = UnreadBadgeStyle.OFF))
+        }
+        editor = editorModel(editorHandle(base, assignmentTarget = PaletteMode.DARK))
+        mount()
+        compose.onNodeWithTag("palette_editor_preview_dark").performClick()
+        compose.onNodeWithTag("palette_editor_edit_dark").performScrollTo().performClick()
+        compose.onNodeWithTag("palette_editor_advanced").performScrollTo().performClick()
+        editHex("palette_editor_unreadBadge", "#3C14B0")
+        editHex("palette_editor_mentionBadge", "#FA0179")
+        editHex("palette_editor_mutedUnreadBadge", "#41635E")
+        val badges = compose.onNodeWithTag("palette_sample_badges")
+        assertContainsColor(badges.captureToImage().asAndroidBitmap(), 0xff3c14b0.toInt())
+        compose.onNodeWithTag("palette_editor_unreadBadge").performScrollTo().performClick()
+        compose.onNodeWithTag("palette_editor_badge_source").performClick()
+        compose.onNodeWithTag("palette_editor_follow_tertiary").performScrollTo().performClick()
+        editHex("palette_editor_tertiary", "#91DE12")
+        val linked = badges.captureToImage().asAndroidBitmap()
+        assertContainsColor(linked, 0xff91de12.toInt())
+        assertContainsColor(linked, 0xfffa0179.toInt())
+        assertContainsColor(linked, 0xff41635e.toInt())
+        compose.onNodeWithTag("palette_editor_save").performClick()
+        awaitUi { editor == null }
+        val saved = current()
+        val document = saved.customPalettes.single().document
+        assertEquals(base.light, document.light)
+        assertEquals(
+            requireNotNull(base.dark).copy(tertiary = "#91DE12", unreadBadge = "tertiary", mentionBadge = "#FA0179", mutedUnreadBadge = "#41635E"),
+            document.dark,
+        )
+        assertEquals(0xff009922.toInt(), saved.unreadBadgeColor)
+        assertEquals(UnreadBadgeStyle.OFF, saved.badgePresentation.channelUnread)
+    }
+
     @Test fun dirtyBackAndModeRemoval_requireExplicitConfirmation_andLastModeSurvives() {
         editor = editorModel(editorHandle(rawDraft().copy(light = null)))
         mount()
@@ -529,9 +566,40 @@ class PaletteEditorUiTest {
         assertNull(current().paletteSelection.dark.installedId)
     }
 
-    @Test fun nearLimitDuplicateReportsError_withoutNavigatingOrChangingInstalledData() {
+    private fun nearLimitDraft(): PaletteDocument {
         val base = rawDraft().copy(id = "x", name = "N", light = null, sourceUrl = null, license = null, notices = "")
-        val nearLimit = base.copy(notices = "\u0001".repeat((PALETTE_MAX_BYTES - encodePalette(base).size) / 6))
+        return base.copy(notices = "\u0001".repeat((PALETTE_MAX_BYTES - encodePalette(base).size) / 6))
+    }
+
+    @Test fun nearLimitBadgeLinkStaysRejectedAcrossRestoreUntilCorrected() {
+        val base = nearLimitDraft()
+        val handle = editorHandle(base)
+        editor = editorModel(handle)
+        mount()
+        compose.onNodeWithTag("palette_editor_advanced").performScrollTo().performClick()
+        compose.onNodeWithTag("palette_editor_unreadBadge").performScrollTo().performClick()
+        compose.onNodeWithTag("palette_editor_badge_source").performClick()
+        compose.onNodeWithTag("palette_editor_follow_tertiary").performScrollTo().performClick()
+        compose.onNodeWithTag("palette_editor_color_done").assertIsNotEnabled()
+        compose.onNode(hasText(context.getString(R.string.palette_editor_badge_limit)) and hasAnyAncestor(hasTestTag("palette_editor_color_dialog"))).assertIsDisplayed()
+        val restored = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+        compose.runOnIdle { editor = editorModel(restored) }
+        awaitLoaded()
+        restoration.emulateSavedInstanceStateRestore()
+        val attempted = context.getString(R.string.palette_editor_follow_role, context.getString(R.string.palette_editor_tertiary))
+        compose.onNodeWithTag("palette_editor_badge_source").assertTextContains(attempted)
+        compose.onNodeWithTag("palette_editor_save").assertIsNotEnabled()
+        compose.runOnIdle { editor!!.save(true) }
+        assertTrue(current().customPalettes.isEmpty())
+        compose.onNodeWithTag("palette_editor_badge_source").performClick()
+        compose.onNodeWithTag("palette_editor_follow_primary").performScrollTo().performClick()
+        compose.onNodeWithTag("palette_editor_save").assertIsEnabled().performClick()
+        awaitUi { editor == null }
+        assertEquals(base, current().customPalettes.single().document)
+    }
+
+    @Test fun nearLimitDuplicateReportsError_withoutNavigatingOrChangingInstalledData() {
+        val nearLimit = nearLimitDraft()
         runBlocking { prefs.savePalette(InstalledPalette(nearLimit), false, PaletteMode.DARK) }
         hub =
             PaletteHubViewModel(
@@ -571,6 +639,10 @@ class PaletteEditorUiTest {
                 dynamicColor = false,
                 useThemeTextColors = appearance.useThemeTextColors,
                 adjustPaletteReadability = appearance.adjustPaletteReadability,
+                badgePresentation = appearance.badgePresentation,
+                unreadBadgeColor = appearance.unreadBadgeColor,
+                mentionBadgeColor = appearance.mentionBadgeColor,
+                mutedUnreadBadgeColor = appearance.mutedUnreadBadgeColor,
                 syncSystemBars = false,
             ) {
                 val primary = MaterialTheme.colorScheme.primary.toArgb()

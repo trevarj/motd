@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_badges">Badges</string>
+    <string name="settings_badges_summary">Choose counts, dots, or no badge for unread messages. Customize mentions and badge colors.</string>
+    <string name="settings_search_keywords_badges">channel unread dot dm unread direct messages muted chat unread off mention count symbol navigation unread totals folders networks minimal preset customize</string>
+    <string name="settings_search_keywords_unread_badge_color">unread badge color dot colour background palette override personal</string>
+    <string name="settings_badges_presets">Presets</string>
+    <string name="settings_badges_current">Current</string>
+    <string name="settings_badges_mentions_and_dms">Mentions &amp; DMs</string>
+    <string name="settings_badges_minimal">Minimal</string>
+    <string name="settings_badges_custom">Custom</string>
+    <string name="settings_badges_preview">Badge Preview</string>
+    <string name="settings_badges_sample_dm">Maya · DM</string>
+    <string name="settings_badges_sample_muted">#coffee · Muted</string>
+    <string name="settings_badges_sample_folder">Work · Folder</string>
+    <string name="settings_badges_customize">Customize</string>
+    <string name="settings_badges_channel">Channel unread</string>
+    <string name="settings_badges_dm">DM unread</string>
+    <string name="settings_badges_muted">Muted chat unread</string>
+    <string name="settings_badges_navigation">Folder and network unread totals</string>
+    <string name="settings_badges_count">Count</string>
+    <string name="settings_badges_dot">Dot</string>
+    <string name="settings_badges_off">Off</string>
+    <string name="settings_badges_follow">Follow chat type</string>
+    <string name="settings_badges_mention_count">Count (\@2)</string>
+    <string name="settings_badges_symbol">Symbol (\@)</string>
+    <string name="settings_badges_scope">Mentions are separate, even in muted chats. Badge choices don’t change notifications, read status, or which chats appear in Views.</string>
+    <string name="settings_badges_colors">Personal Badge Colors</string>
+    <string name="settings_badges_colors_desc">Personal colors override the palette in both light and dark mode. They aren’t included when you share a palette.</string>
+    <string name="settings_unread_badge_color">Unread Badge Color</string>
+    <string name="settings_muted_unread_badge_color">Muted Unread Badge Color</string>
+    <string name="settings_badges_use_palette">Use Palette</string>
+</resources>

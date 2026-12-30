@@ -108,7 +108,7 @@ class PaletteCatalogUiTest {
                     override fun getFilesDir(): File = catalogFiles
                 }
             server.start()
-            catalog = PaletteCatalog(isolatedContext, server.url("/palettes/index.json").toUrl())
+            catalog = PaletteCatalog(isolatedContext, server.url("/palettes/index-full.json").toUrl())
             hub = PaletteHubViewModel(prefs, settings, catalog).also { models.put("hub", it) }
         }
 

@@ -38,6 +38,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -67,6 +68,7 @@ import io.github.trevarj.motd.data.emoji.EmojiSets
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.data.prefs.BadgePresentation
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
@@ -92,6 +94,7 @@ import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.prefs.TypingIndicatorPlacement
 import io.github.trevarj.motd.data.prefs.UiCornerStyle
 import io.github.trevarj.motd.data.prefs.UiIconSet
+import io.github.trevarj.motd.data.prefs.UnreadBadgeStyle
 import io.github.trevarj.motd.data.prefs.WallpaperSelection
 import io.github.trevarj.motd.data.prefs.customPalette
 import io.github.trevarj.motd.data.prefs.paletteSelection
@@ -1930,6 +1933,102 @@ class AppearanceFolderLayoutUiTest {
     }
 
     @Test
+    fun badgePresetsUpdateThePreviewBeforePersistenceAndRemainEditable() {
+        val context = RuntimeEnvironment.getApplication()
+        val entries = buildSettingsSearchEntries(emptyList(), { context.getString(it) }, { network, section -> "$network · $section" })
+        val target = SettingsSearchDestination.Page(SettingsSearchPage.APPEARANCE, SettingsTarget.BADGES)
+        assertEquals(target, searchSettings("channel unread dot", entries).single().destination)
+        val changes = mutableListOf<BadgePresentation>()
+        setContent(onBadgePresentation = changes::add)
+        openAppearancePanel("badges")
+
+        fun tap(tag: String) = compose.onNodeWithTag("settings_badges_$tag").performScrollTo().performClick()
+
+        fun sample(
+            tag: String,
+            matcher: SemanticsMatcher,
+        ) = compose.onNode(hasAnyAncestor(hasTestTag("settings_badges_preview_$tag")) and matcher, useUnmergedTree = true)
+
+        val unread = context.resources.getQuantityString(io.github.trevarj.motd.R.plurals.badge_unread, 16, 16)
+        sample("channel", hasText("16")).assertExists()
+        tap("preset_mentions_and_dms")
+        sample("channel", hasText("16")).assertDoesNotExist()
+        sample("channel", hasContentDescription(unread)).assertExists()
+        sample("dm", hasText("4")).assertExists()
+        sample("mentions", hasText("@2")).assertExists()
+        sample("muted", hasText("7")).assertDoesNotExist()
+        sample("muted", hasText("@1")).assertExists()
+        tap("preset_minimal")
+        sample("dm", hasText("4")).assertDoesNotExist()
+        sample("mentions", hasText("@")).assertExists()
+        tap("channel_off")
+        sample("channel", hasContentDescription(unread)).assertDoesNotExist()
+        sample("mentions", hasText("@")).assertExists()
+        tap("dm_count")
+        sample("dm", hasText("4")).assertExists()
+        assertEquals(BadgePresentation.Minimal.copy(channelUnread = UnreadBadgeStyle.OFF, dmUnread = UnreadBadgeStyle.COUNT), changes.last())
+        tap("preset_current")
+        sample("channel", hasText("16")).assertExists()
+        sample("mentions", hasText("@2")).assertExists()
+    }
+
+    @Test
+    fun personalBadgeColorResetRestoresTheActivePaletteWithoutClearingOtherOverrides() {
+        val colors =
+            PaletteColors(
+                primary = "#CC8844",
+                secondary = "#4080CC",
+                tertiary = "#996633",
+                background = "#101010",
+                surface = "#202020",
+                surfaceContainer = "#303030",
+                onBackground = "#FFFFFF",
+                onSurface = "#FFFFFF",
+                onSurfaceVariant = "#CCCCCC",
+                outlineVariant = "#888888",
+                unreadBadge = "#215BCD",
+                mutedUnreadBadge = "#BBEEDD",
+            )
+        val palette = PaletteDocument("badges", "Badges", 1, dark = colors)
+        val changes = mutableListOf<Pair<String, Int?>>()
+        setContent(
+            appearance =
+                AppearanceConfig(
+                    paletteMode = PaletteMode.DARK,
+                    darkPalette = PaletteChoice(installedId = palette.id),
+                    customPalettes = listOf(InstalledPalette(palette)),
+                    unreadBadgeColor = Color.Black.toArgb(),
+                    mutedUnreadBadgeColor = Color.White.toArgb(),
+                ),
+            onUnreadBadgeColor = { changes += "unread" to it },
+            onMutedUnreadBadgeColor = { changes += "muted" to it },
+            onMentionBadgeColor = { changes += "mention" to it },
+        )
+        openAppearancePanel("badges")
+
+        fun reset(
+            prefix: String,
+            before: String,
+            after: String,
+        ) {
+            val picker = compose.onNodeWithTag("${prefix}_picker")
+            picker.performScrollTo().performClick()
+            val hex = compose.onNodeWithTag("${prefix}_hex")
+            hex.performScrollTo().assertTextContains(before)
+            compose.onNodeWithTag("${prefix}_default").performScrollTo().performClick()
+            hex.performScrollTo().assertTextContains(after)
+            compose.onNodeWithTag("${prefix}_apply").performClick()
+            picker.performScrollTo().performClick()
+            hex.performScrollTo().assertTextContains(after)
+            compose.onNodeWithTag("${prefix}_cancel").performClick()
+        }
+
+        reset("settings_unread_badge_color", "#000000", "#215BCD")
+        reset("settings_muted_unread_badge_color", "#FFFFFF", "#BBEEDD")
+        assertEquals(listOf("unread" to null, "muted" to null), changes)
+    }
+
+    @Test
     fun mentionBadgeSearchOpensLiveContrastingPreviewAndOnlyApplyCommits() {
         val context = RuntimeEnvironment.getApplication()
         val entries = buildSettingsSearchEntries(emptyList(), { context.getString(it) }, { network, section -> "$network · $section" })
@@ -2043,7 +2142,10 @@ class AppearanceFolderLayoutUiTest {
         onInputCornerStyle: (UiCornerStyle) -> Unit = {},
         onAvatarShape: (AvatarShape) -> Unit = {},
         onChatCardCornerStyle: (UiCornerStyle) -> Unit = {},
+        onBadgePresentation: (BadgePresentation) -> Unit = {},
+        onUnreadBadgeColor: (Int?) -> Unit = {},
         onMentionBadgeColor: (Int?) -> Unit = {},
+        onMutedUnreadBadgeColor: (Int?) -> Unit = {},
         onMediaCornerStyle: (UiCornerStyle) -> Unit = {},
         onUiIconSet: (UiIconSet) -> Unit = {},
         onFontChoice: (FontChoice) -> Unit = {},
@@ -2109,7 +2211,10 @@ class AppearanceFolderLayoutUiTest {
                         onInputCornerStyle = onInputCornerStyle,
                         onAvatarShape = onAvatarShape,
                         onChatCardCornerStyle = onChatCardCornerStyle,
+                        onBadgePresentation = onBadgePresentation,
+                        onUnreadBadgeColor = onUnreadBadgeColor,
                         onMentionBadgeColor = onMentionBadgeColor,
+                        onMutedUnreadBadgeColor = onMutedUnreadBadgeColor,
                         onMediaCornerStyle = onMediaCornerStyle,
                         onUiIconSet = onUiIconSet,
                         onFolderDisplayMode = onFolderDisplayMode,

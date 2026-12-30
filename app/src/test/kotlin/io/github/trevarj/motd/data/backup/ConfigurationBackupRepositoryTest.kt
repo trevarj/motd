@@ -24,6 +24,7 @@ import io.github.trevarj.motd.data.emoji.EmojiSets
 import io.github.trevarj.motd.data.prefs.AppearancePrefsImpl
 import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.data.prefs.BadgePresentation
 import io.github.trevarj.motd.data.prefs.BouncerKindPrefsImpl
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ChannelAutoLoad
@@ -1626,7 +1627,10 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setLinkGlobalBlur(true)
             appearancePrefs.setSentBubbleColor(ComfortableBubbleColor(ComfortableBubbleColorRole.PRIMARY))
             appearancePrefs.setReceivedBubbleColor(ComfortableBubbleColor(ComfortableBubbleColorRole.CUSTOM, 0xff12ab34.toInt()))
+            appearancePrefs.setBadgePresentation(BadgePresentation.Minimal)
+            appearancePrefs.setUnreadBadgeColor(0xff9a7654.toInt())
             appearancePrefs.setMentionBadgeColor(0xffab1234.toInt())
+            appearancePrefs.setMutedUnreadBadgeColor(0xff112233.toInt())
             appearancePrefs.setUseThemeTextColors(true)
             appearancePrefs.setAdjustPaletteReadability(true)
             appearancePrefs.setLauncherIcon(LauncherIcon.GRUVBOX)
@@ -1667,7 +1671,10 @@ class ConfigurationBackupRepositoryTest {
             )
             appearancePrefs.setSentBubbleColor(ComfortableBubbleColor())
             appearancePrefs.setReceivedBubbleColor(ComfortableBubbleColor())
+            appearancePrefs.setBadgePresentation(BadgePresentation.Current)
+            appearancePrefs.setUnreadBadgeColor(null)
             appearancePrefs.setMentionBadgeColor(null)
+            appearancePrefs.setMutedUnreadBadgeColor(null)
             appearancePrefs.setUseThemeTextColors(false)
             appearancePrefs.setAdjustPaletteReadability(false)
             appearancePrefs.setLauncherIcon(LauncherIcon.DEFAULT)
@@ -1701,7 +1708,10 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setLinkGlobalBlur(false)
             assertEquals(ComfortableBubbleColor(ComfortableBubbleColorRole.PRIMARY), config.sentBubbleColor)
             assertEquals(ComfortableBubbleColor(ComfortableBubbleColorRole.CUSTOM, 0xff12ab34.toInt()), config.receivedBubbleColor)
+            assertEquals(BadgePresentation.Minimal, config.badgePresentation)
+            assertEquals(0xff9a7654.toInt(), config.unreadBadgeColor)
             assertEquals(0xffab1234.toInt(), config.mentionBadgeColor)
+            assertEquals(0xff112233.toInt(), config.mutedUnreadBadgeColor)
             assertEquals(true, config.useThemeTextColors)
             assertEquals(true, config.adjustPaletteReadability)
             assertEquals(LauncherIcon.GRUVBOX, config.launcherIcon)
@@ -1725,11 +1735,15 @@ class ConfigurationBackupRepositoryTest {
             assertEquals(ComposerCaretTrailStyle.LIGHTNING, appearancePrefs.config.first().composerCaretTrailStyle)
             assertEquals(true, appearancePrefs.config.first().useThemeTextColors)
 
-            val legacyBackup = editBackupAppearance(raw) { JsonObject(it - "composerCaretTrailStyle") }
+            val legacyBackup = editBackupAppearance(raw) { JsonObject(it - "composerCaretTrailStyle" - "badgePresentation" - "unreadBadgeColor" - "mutedUnreadBadgeColor") }
             source.import(legacyBackup, importMode = BackupImportMode.MERGE)
             val legacyConfig = appearancePrefs.config.first()
             assertEquals(true, legacyConfig.composerCaretTrailEnabled)
             assertEquals(ComposerCaretTrailStyle.TORPEDO, legacyConfig.composerCaretTrailStyle)
+            assertEquals(BadgePresentation.Current, legacyConfig.badgePresentation)
+            assertNull(legacyConfig.unreadBadgeColor)
+            assertEquals(0xffab1234.toInt(), legacyConfig.mentionBadgeColor)
+            assertNull(legacyConfig.mutedUnreadBadgeColor)
         }
 
     @Test

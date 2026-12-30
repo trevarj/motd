@@ -82,6 +82,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.ui.chatlist.ChatBadgeTotals
+import io.github.trevarj.motd.ui.chatlist.ChatListRowBadges
 import io.github.trevarj.motd.ui.chatlist.ChatListRowItem
 import io.github.trevarj.motd.ui.chatlist.DeleteConfirmDialog
 import io.github.trevarj.motd.ui.chatlist.chatListBadgeState
@@ -93,13 +94,13 @@ import io.github.trevarj.motd.ui.components.HistoryIncompleteBadge
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.MentionBadge
-import io.github.trevarj.motd.ui.components.MutedActivityBadge
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
 import io.github.trevarj.motd.ui.components.UnreadBadge
 import io.github.trevarj.motd.ui.nav.ChatKeyboardNavigate
 import io.github.trevarj.motd.ui.nav.chatKeyboardAction
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
 import io.github.trevarj.motd.ui.theme.LocalAvatarStyle
+import io.github.trevarj.motd.ui.theme.LocalBadgePresentation
 import io.github.trevarj.motd.ui.theme.ensureContrast
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
@@ -367,6 +368,8 @@ private fun PortalRailAction(
             if (badges.unread > 0) {
                 UnreadBadge(
                     count = badges.unread,
+                    style = LocalBadgePresentation.current.navigationUnread,
+                    backing = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
                     lowerBound = badges.unreadIncomplete,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
                 )
@@ -662,6 +665,8 @@ private fun DickordConversationRow(
                     showDickordBadge = false,
                     avatarName = title,
                     avatarIsChannel = false,
+                    directMessageBadges = true,
+                    badgeBacking = MaterialTheme.colorScheme.surfaceContainerLowest,
                     avatarModel = if (sharedImagesEnabled) conversation.descriptor?.channelIconUrl else null,
                 )
             }
@@ -707,7 +712,6 @@ private fun DickordChannelRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val badges = chatListBadgeState(row)
     val scheme = MaterialTheme.colorScheme
     val rowColor = if (selected) scheme.secondaryContainer else Color.Transparent
     val readingInk =
@@ -768,13 +772,12 @@ private fun DickordChannelRow(
                 modifier = Modifier.padding(start = 4.dp).size(14.dp),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 6.dp)) {
-            badges.mutedActivity?.let { MutedActivityBadge(it, lowerBound = badges.mutedActivityIncomplete) }
-            badges.mentions?.let { MentionBadge(it, lowerBound = badges.mentionsIncomplete) }
-            badges.unread?.let { UnreadBadge(it, lowerBound = badges.unreadIncomplete) }
-            if (badges.advertisedActivity) AdvertisedActivityDot()
-            if (badges.historyIncomplete) HistoryIncompleteBadge()
-        }
+        Spacer(Modifier.width(6.dp))
+        ChatListRowBadges(
+            chatListBadgeState(row),
+            directMessage = false,
+            backing = if (selected) rowColor else scheme.surfaceContainerLowest,
+        )
     }
 }
 
