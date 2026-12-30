@@ -274,13 +274,16 @@ messages remain intact. Bridge refresh/discovery can rediscover a closed chat.
 ## Local AI
 
 In Labs → Local AI, set up Dictation, Voice Transcription, AI Editing and Translation
-separately. All are off by default. Download the recommended Whisper or Qwen model, or
+separately. Features that require a MOTD model are off until enabled. The Google
+Play build also offers Google Translate by default. Download the recommended
+Whisper or Qwen model, or
 import a compatible file, then choose **Use & Enable**. For English-only voice
 messages, choose **English Fast** (TinyASR) instead. It always transcribes in
 English; switch back to Whisper for other languages or automatic detection.
-Explicit model downloads contact Hugging Face, GitHub or Mozilla. Drafts, styles,
-translations and inference audio are processed locally, not uploaded. Opening a
-tool never downloads weights. Use Manage Models or Translation to remove installed models.
+Explicit model downloads contact Hugging Face, GitHub, Mozilla, or Google,
+depending on the provider. Built-in AI processes drafts, translations and audio
+on your device. Opening a tool never downloads weights. Use Manage Models or
+Translation to remove installed models.
 
 Under **Dictation → Model**, choose **English Fast** (TinyASR) for lightweight
 English dictation or **Nemotron 3.5 ASR** for 32 language variants. Nemotron
@@ -348,6 +351,12 @@ off keeps the actions available through the normal composer tools. Rewrite
 includes Formal, Business, Silly, and your saved styles.
 Custom styles and the AI Editing model's language defaults survive disabling or
 deleting that model.
+
+The Google Play build uses [Google Translate](https://cloud.google.com/translate)
+on-device by default for new setups. Choose which offline languages to download under
+**Local AI → Translation**. No downloadable packs are installed automatically.
+Select **motd (Firefox or Qwen)** there to use MOTD’s own models instead.
+GitHub and F-Droid builds use MOTD’s models.
 
 Under **Local AI → Translation → Add Languages**, search for the Firefox language
 directions you need and review their download size. No packs are bundled, selected,

@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.ai
 
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -49,12 +50,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -80,6 +83,8 @@ import io.github.trevarj.motd.ai.isValid
 import io.github.trevarj.motd.ai.text.TextOperation
 import io.github.trevarj.motd.ai.text.TextTermination
 import io.github.trevarj.motd.ai.text.TextTransformResult
+import io.github.trevarj.motd.ai.translation.GoogleTranslationSettings
+import io.github.trevarj.motd.ai.translation.TranslationBadge
 import io.github.trevarj.motd.ai.translation.TranslationDirection
 import io.github.trevarj.motd.ai.translation.TranslationSettings
 import io.github.trevarj.motd.ui.settings.RadioRow
@@ -89,6 +94,7 @@ import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.text.Collator
 import java.util.Locale
 import java.util.UUID
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
@@ -114,6 +120,23 @@ internal fun deviceTranslationTarget(): AiTranslationTarget {
 }
 
 internal fun AiTranslationTarget.displayName(locale: Locale): String = if (code == "other") name else Locale.forLanguageTag(code).getDisplayName(locale).ifBlank { name }
+
+internal fun googleTranslationTarget(code: String): AiTranslationTarget = AiTranslationTarget(code, Locale.forLanguageTag(code).getDisplayName(Locale.ENGLISH))
+
+@Composable
+internal fun GoogleTranslationSettings.deviceTarget(forDraft: Boolean): AiTranslationTarget {
+    val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
+    return remember(this, forDraft, context, locale) {
+        googleTranslationTarget(target(forDraft, LocaleManagerCompat.getSystemLocales(context)[0] ?: locale))
+    }
+}
+
+@Composable
+internal fun googleDownloadDetails(languages: Set<String>): String {
+    val locale = LocalLocale.current.platformLocale
+    return stringResource(R.string.ai_translation_pack_download, languages.joinToString { Locale.forLanguageTag(it).getDisplayName(locale) })
+}
 
 private enum class TextPage { TOOLS, REWRITE, TRANSLATE }
 
@@ -146,25 +169,33 @@ fun AiTextSheet(
             },
         )
     }
+    val google = translationSettings.google?.takeIf { it.selected }
     var picking by remember(source) { mutableStateOf(false) }
-    var oneOff by remember(source) { mutableStateOf<AiTranslationTarget?>(null) }
+    var pickingSource by remember(source) { mutableStateOf(false) }
+    var sourceLanguage by remember(source) { mutableStateOf<AiTranslationTarget?>(null) }
+    var warning by remember(state) { mutableStateOf((state as? AiTextUiState.Choosing)?.translationWarning) }
+    var oneOff by remember(source, google) { mutableStateOf<AiTranslationTarget?>(null) }
     var oneOffDirection by remember(source) { mutableStateOf<TranslationDirection?>(null) }
-    val effectiveTarget = oneOff ?: target ?: deviceTranslationTarget()
+    val effectiveTarget = oneOff ?: google?.deviceTarget(composer) ?: target ?: deviceTranslationTarget()
     val locale = LocalLocale.current.platformLocale
     val direction =
-        if (translationSettings.enabled) {
+        if (google != null) {
+            sourceLanguage?.let { TranslationDirection(it.code, effectiveTarget.code) }
+        } else if (translationSettings.enabled) {
             oneOffDirection?.takeIf { it in translationSettings.installed } ?: translationSettings.direction(composer)
         } else {
             null
         }
     val action =
         when (state) {
+            is AiTextUiState.Download -> state.action
             is AiTextUiState.Running -> state.action
             is AiTextUiState.Result -> state.action
             else -> null
         }
     val title =
         when {
+            state is AiTextUiState.Download -> stringResource(R.string.ai_translation_settings_review_download)
             action?.translationTarget != null -> stringResource(R.string.ai_text_translation_to, action.translationTarget.displayName(locale))
             !composer && state != AiTextUiState.DraftUnavailable -> stringResource(R.string.ai_text_translate_message)
             action != null -> action.label(styles)
@@ -175,7 +206,7 @@ fun AiTextSheet(
     val canGoBack =
         when (state) {
             is AiTextUiState.Choosing -> composer && editingAvailable && page != TextPage.TOOLS
-            is AiTextUiState.Result -> true
+            is AiTextUiState.Result, is AiTextUiState.Download -> true
             is AiTextUiState.Failed -> source != null && state.failure != AiRuntimeFailure.NO_TEXT
             else -> false
         }
@@ -223,16 +254,31 @@ fun AiTextSheet(
                         TextPage.TRANSLATE -> {
                             Text(stringResource(if (composer) R.string.ai_text_one_off_write else R.string.ai_text_one_off_read), style = MaterialTheme.typography.bodySmall)
                             if (translationAvailable) {
+                                if (google != null) {
+                                    Text(stringResource(R.string.ai_translation_google_disclosure), style = MaterialTheme.typography.bodySmall)
+                                    warning?.let { TextWarning(stringResource(it), "ai_text_error") }
+                                    AiTextToolRow(
+                                        Icons.Outlined.Translate,
+                                        sourceLanguage?.displayName(locale) ?: stringResource(R.string.ai_translation_detect),
+                                        stringResource(R.string.ai_translation_source),
+                                        "ai_text_source_language",
+                                    ) { pickingSource = true }
+                                }
                                 AiTextToolRow(
                                     Icons.Outlined.Translate,
-                                    direction?.let { directionLabel(it, locale) } ?: effectiveTarget.displayName(locale),
-                                    stringResource(R.string.ai_text_choose_language),
+                                    if (google != null) effectiveTarget.displayName(locale) else direction?.let { directionLabel(it, locale) } ?: effectiveTarget.displayName(locale),
+                                    stringResource(if (google != null) R.string.ai_text_translation_language else R.string.ai_text_choose_language),
                                     "ai_text_target",
                                 ) { picking = true }
                                 Button(
                                     onClick = { onGenerate(AiTextAction(TextOperation.TRANSLATE, translationTarget = effectiveTarget, direction = direction)) },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai_text_translate"),
-                                ) { Text(stringResource(R.string.ai_text_translate)) }
+                                ) { Text(stringResource(if (google != null) R.string.ai_translation_google_action else R.string.ai_text_translate)) }
+                                if (google != null) {
+                                    TextButton(colors = readableTextButtonColors(), onClick = onOpenSetup, modifier = Modifier.testTag("ai_text_setup")) {
+                                        Text(stringResource(R.string.ai_text_open_setup))
+                                    }
+                                }
                             } else {
                                 TextButton(colors = readableTextButtonColors(), onClick = onOpenSetup) { Text(stringResource(R.string.ai_text_open_setup)) }
                             }
@@ -241,10 +287,21 @@ fun AiTextSheet(
                     }
                 }
 
+                is AiTextUiState.Download -> {
+                    state.action.direction?.let { Text(directionLabel(it, locale), style = MaterialTheme.typography.titleMedium) }
+                    Text(googleDownloadDetails(state.missing))
+                    if (state.failed) TextWarning(stringResource(R.string.ai_translation_pack_error), "ai_text_error")
+                    Button(
+                        onClick = { onGenerate(state.action) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai_text_download"),
+                    ) { Text(stringResource(if (state.failed) R.string.chat_retry else R.string.ai_download)) }
+                    AiTextPreview(stringResource(R.string.ai_text_source), state.source.body(), "ai_text_source")
+                }
+
                 is AiTextUiState.Running -> {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         CircularProgressIndicator()
-                        Text(stringResource(R.string.ai_text_working), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(if (state.downloading) R.string.ai_translation_pack_wait else R.string.ai_text_working), style = MaterialTheme.typography.titleMedium)
                     }
                     AiTextPreview(stringResource(R.string.ai_text_source), state.source.body(), "ai_text_source")
                 }
@@ -298,7 +355,32 @@ fun AiTextSheet(
             }
         }
     }
-    if (picking && state is AiTextUiState.Choosing) {
+    if (state is AiTextUiState.Choosing && google != null && (picking || pickingSource)) {
+        AiTranslationTargetPicker(
+            selected = if (pickingSource) sourceLanguage else effectiveTarget,
+            onSelected = {
+                if (pickingSource) sourceLanguage = it else oneOff = it
+                warning = null
+                picking = false
+                pickingSource = false
+            },
+            onDismiss = {
+                picking = false
+                pickingSource = false
+            },
+            languages = google.languages,
+            onDetect =
+                if (pickingSource) {
+                    {
+                        sourceLanguage = null
+                        warning = null
+                        pickingSource = false
+                    }
+                } else {
+                    null
+                },
+        )
+    } else if (picking && state is AiTextUiState.Choosing) {
         if (translationSettings.enabled) {
             TranslationDirectionPicker(
                 translationSettings.installed,
@@ -515,7 +597,7 @@ private fun TextReview(state: AiTextUiState.Result) {
         TextWarning(stringResource(R.string.ai_text_literals_changed), "ai_text_literals_changed")
     }
     if (!state.unchanged) {
-        AiTextPreview(stringResource(R.string.ai_text_result), result, "ai_text_result", emphasized = true, selectable = state.complete, edits = edits)
+        AiTextPreview(stringResource(R.string.ai_text_result), result, "ai_text_result", emphasized = true, selectable = state.complete, edits = edits, translationBadge = state.translationBadge)
     }
     AiTextPreview(stringResource(if (composer) R.string.ai_text_original else R.string.ai_text_source), original, "ai_text_source", edits = edits)
     if (!state.unchanged) {
@@ -549,10 +631,12 @@ private fun AiTextPreview(
     emphasized: Boolean = false,
     selectable: Boolean = true,
     edits: EditedSection? = null,
+    translationBadge: TranslationBadge? = null,
 ) {
+    val background = if (emphasized) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = if (emphasized) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = background,
         contentColor = if (emphasized) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         shape = MaterialTheme.shapes.medium,
     ) {
@@ -582,6 +666,13 @@ private fun AiTextPreview(
                     }
                 }
             }
+            translationBadge?.let { badge ->
+                Image(
+                    painterResource(if (background.luminance() < 0.4f) badge.dark else badge.light),
+                    contentDescription = stringResource(R.string.ai_translation_google_badge),
+                    modifier = Modifier.align(Alignment.End).testTag("ai_text_google_badge"),
+                )
+            }
         }
     }
 }
@@ -597,15 +688,28 @@ fun AiTranslationTargetPicker(
     selected: AiTranslationTarget?,
     onSelected: (AiTranslationTarget) -> Unit,
     onDismiss: () -> Unit,
+    languages: Set<String>? = null,
+    onDetect: (() -> Unit)? = null,
 ) {
     var other by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(if (selected?.code == "other") selected.name else "") }
     var query by remember { mutableStateOf("") }
     val locale = LocalLocale.current.platformLocale
-    val labels = remember(locale) { aiTranslationTargets.associateWith { it.displayName(locale) } }
+    val labels =
+        remember(locale, languages) {
+            if (languages == null) {
+                aiTranslationTargets.associateWith { it.displayName(locale) }
+            } else {
+                val collator = Collator.getInstance(locale)
+                languages
+                    .map { googleTranslationTarget(it) to Locale.forLanguageTag(it).getDisplayName(locale) }
+                    .sortedWith { a, b -> collator.compare(a.second, b.second) }
+                    .toMap()
+            }
+        }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), modifier = Modifier.testTag("ai_translation_picker")) {
         SheetSystemBars()
-        Text(stringResource(R.string.ai_text_translation_language), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() })
+        Text(stringResource(if (onDetect != null) R.string.ai_translation_source else R.string.ai_text_translation_language), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() })
         OutlinedTextField(
             query,
             { query = it },
@@ -616,21 +720,28 @@ fun AiTranslationTargetPicker(
         )
         val filter = query.trim()
         Column(Modifier.fillMaxWidth().verticalScroll(key(filter) { rememberScrollState() }).selectableGroup()) {
+            if (onDetect != null && filter.isEmpty()) {
+                RadioRow(stringResource(R.string.ai_translation_detect), selected == null, true, onDetect, Modifier.testTag("ai_language_detect"))
+            }
             labels.forEach { (target, label) ->
-                if (label.contains(filter, true) || target.name.contains(filter, true) || target.code.equals(filter, true)) {
+                if (label.contains(filter, true) || target.name.contains(filter, true) || target.code.equals(filter, true) ||
+                    languages != null && Locale.forLanguageTag(target.code).let { it.getDisplayName(it).contains(filter, true) }
+                ) {
                     RadioRow(label, selected == target, true, { onSelected(target) }, Modifier.testTag("ai_language_${target.code}"))
                 }
             }
-            RadioRow(
-                label = if (selected?.code == "other") stringResource(R.string.ai_text_other) + " · " + selected.name else stringResource(R.string.ai_text_other),
-                selected = selected?.code == "other",
-                enabled = true,
-                onClick = {
-                    if (filter.isNotEmpty()) name = filter
-                    other = true
-                },
-                modifier = Modifier.testTag("ai_language_other"),
-            )
+            if (languages == null) {
+                RadioRow(
+                    label = if (selected?.code == "other") stringResource(R.string.ai_text_other) + " · " + selected.name else stringResource(R.string.ai_text_other),
+                    selected = selected?.code == "other",
+                    enabled = true,
+                    onClick = {
+                        if (filter.isNotEmpty()) name = filter
+                        other = true
+                    },
+                    modifier = Modifier.testTag("ai_language_other"),
+                )
+            }
         }
     }
     if (other) {

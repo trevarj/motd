@@ -904,7 +904,7 @@ flowchart TD
   Shared avatar publication and device-only conversation overrides remain separate.
 - The default GitHub and F-Droid build is Google-free. The opt-in Play build
   (`-PmotdPlay=true`) adds a Google Play services distributor to the same
-  UnifiedPush path; it does not add a Firebase SDK or a MOTD push relay.
+  UnifiedPush path; it does not add a Firebase Cloud Messaging client SDK or a MOTD push relay.
   Compatible soju connections can use their advertised VAPID key to send
   encrypted push directly. A network stays socket-backed until its current
   subscription is verified. The E2E build is x86_64-compatible and
@@ -937,8 +937,10 @@ flowchart TD
   caches and never enter IRC history. Legacy transcription and installed Android
   voice settings survive migration; retired model files/directories remain unused
   in private storage rather than being automatically deleted.
-- Chat translation uses one explicit picker: optional on-device AI, compatible
-  installed translators, and Android's text-processing chooser. External apps
+- Chat translation uses one explicit picker: on-device options, compatible
+  installed translators, and Android's text-processing chooser. Google Play
+  defaults to on-device Google Translate and downloads translation packs only
+  on request; the existing MOTD models remain available. External apps
   receive only the selected message's plain text and may use online services;
   SEND-only handlers open externally and do not promise an inline result.
   Returned text is validated and held in the chat entry's ViewModel, bound to its

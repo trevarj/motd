@@ -77,6 +77,7 @@
           <li><a href="#device">On-device storage and backups</a></li>
           <li><a href="#web">Attachments, previews, and links</a></li>
           <li><a href="#speech">Microphone and AI</a></li>
+          <li><a href="#updates">App updates</a></li>
           <li><a href="#delivery">Background delivery</a></li>
           <li><a href="#reports">Reports and diagnostics</a></li>
           <li><a href="#contact">Privacy questions</a></li>
@@ -102,6 +103,12 @@
         <h2 id="speech">Microphone and AI</h2>
         <p>motd uses the microphone when you start dictation, record a voice message, or record a saved voice note. Android lets you deny or revoke microphone access. Built-in dictation, transcription, text tools, and on-device translation process audio or text on the device; they do not send those inputs to a model host. Saved voice notes stay on your device unless you choose to share them. Sending a voice message uploads the recording to the chosen host, and sending text from dictation or another text tool transmits it through IRC, just like other messages.</p>
         <p>Downloading AI models or language packs and refreshing their catalogs connects to the relevant download or catalog provider, for example GitHub, Hugging Face, or Mozilla’s download infrastructure. Those services can see the requested resource and ordinary connection information such as IP address, not your recording, prompt, or conversation. You can remove downloaded models or packs in Settings. Choosing an external translation app gives it the selected text. Read Aloud through an installed Android speech engine gives that engine the text to speak. Those apps and engines have their own data handling.</p>
+
+        <p>In the Google Play build, Google Translate powers the default offline translation. Translation text is processed on the device. When you choose to download a language pack, Google receives the pack request and connection information. The ML Kit SDK also collects diagnostic and usage data, including detected and configured languages, app and device information, installation identifiers, performance, input and output sizes, and events or errors. See <a href="https://developers.google.com/ml-kit/android-data-disclosure">Google’s ML Kit data disclosure</a> and <a href="https://cloud.google.com/translate">Google Cloud Translation</a>.</p>
+        <p>THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.</p>
+
+        <h2 id="updates">App updates</h2>
+        <p>In the Google Play build, Google Play checks for and delivers updates. Play Core uses device metadata, the app version, and installed modules or asset packs to check whether an update is available and determine its size. The in-app update downloads only after you confirm and installs when you choose to restart. GitHub and F-Droid builds do not use Play Core or ML Kit.</p>
 
         <h2 id="delivery">Background delivery</h2>
         <p><strong>Persistent connection:</strong> motd can keep the IRC or bouncer connection open in the background with an Android service notification. This mode does not require Google push or an external push distributor.</p>

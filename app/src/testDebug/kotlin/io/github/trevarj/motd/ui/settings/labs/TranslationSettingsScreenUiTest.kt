@@ -18,11 +18,15 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.ai.translation.GoogleLanguagePackState
+import io.github.trevarj.motd.ai.translation.GoogleTranslationSettings
 import io.github.trevarj.motd.ai.translation.TRANSLATION_PACK_LICENSE
 import io.github.trevarj.motd.ai.translation.TRANSLATION_PACK_SOURCE
+import io.github.trevarj.motd.ai.translation.TranslationBadge
 import io.github.trevarj.motd.ai.translation.TranslationBenchmarkResult
 import io.github.trevarj.motd.ai.translation.TranslationDirection
 import io.github.trevarj.motd.ai.translation.TranslationDownload
+import io.github.trevarj.motd.ai.translation.TranslationLoadState
 import io.github.trevarj.motd.ai.translation.TranslationPack
 import io.github.trevarj.motd.ai.translation.TranslationSampleLength
 import io.github.trevarj.motd.ai.translation.TranslationSettings
@@ -45,6 +49,96 @@ class TranslationSettingsScreenUiTest {
     private val toSpanish = TranslationDirection("en", "es")
     private val toEnglish = TranslationDirection("es", "en")
     private val packs = listOf(TranslationPack(toSpanish, 31_000_000L, "1"), TranslationPack(toEnglish, 29_000_000L, "1"))
+
+    @Test
+    fun onDeviceProviderSeparatesLanguageDefaultsFromExplicitDownloads() {
+        val google = GoogleTranslationSettings(setOf("en", "pt", "ru"), TranslationBadge(android.R.drawable.ic_dialog_info))
+        val state = TranslationSettingsUiState(settings = TranslationSettings(google = google), googlePacks = GoogleLanguagePackState(installed = emptySet()))
+        val actions = mutableListOf<TranslationSettingsAction>()
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                TranslationSettingsContent(state, packs, supported = false, onBack = {}, onAction = { actions += it })
+            }
+        }
+        compose.onNodeWithTag("ai_translation_enabled_row").assertDoesNotExist()
+        compose.onNodeWithTag("ai_translation_drafts").performScrollTo().performClick()
+        compose.onNodeWithTag("ai_language_other").assertDoesNotExist()
+        compose.onNodeWithTag("ai_language_pt").performScrollTo().performClick()
+        compose.onNodeWithTag("ai_translation_add_languages").performScrollTo().performClick()
+        compose.onNodeWithTag("ai_language_en").assertDoesNotExist()
+        compose.onNodeWithTag("ai_language_search").performTextReplacement("Русский")
+        compose.onNodeWithTag("ai_language_ru").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(TranslationSettingsAction.CheckGooglePacks, TranslationSettingsAction.SetGoogleTarget("pt", true)), actions)
+        }
+        compose.onNodeWithTag("ai_translation_confirm_download").performClick()
+        compose.runOnIdle { assertEquals(TranslationSettingsAction.ChangeGooglePack("ru", remove = false), actions.last()) }
+        compose.onNodeWithTag("ai_translation_provider").performScrollTo().performClick()
+        compose.onNodeWithTag("ai_translation_provider_google").assertIsSelected()
+        compose.onNodeWithTag("ai_translation_provider_motd").performClick()
+        compose.runOnIdle { assertEquals(TranslationSettingsAction.SelectGoogle(false), actions.last()) }
+    }
+
+    @Test
+    fun settingsFailureExposesOnlyRetryUntilPreferencesAreAvailable() {
+        val actions = mutableListOf<TranslationSettingsAction>()
+        val failed = TranslationSettingsUiState(settings = TranslationSettings(loadState = TranslationLoadState.FAILED))
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                TranslationSettingsContent(failed, packs, supported = true, onBack = {}, onAction = { actions += it })
+            }
+        }
+        compose.onNodeWithTag("ai_translation_provider").assertDoesNotExist()
+        compose.onNodeWithTag("ai_translation_enabled_row").assertDoesNotExist()
+        compose.onNodeWithTag("ai_translation_add_languages").assertDoesNotExist()
+        compose.onNodeWithTag("ai_translation_load_retry").performClick()
+        compose.runOnIdle { assertEquals(listOf(TranslationSettingsAction.RetryLoad), actions) }
+    }
+
+    @Test
+    fun inactiveGooglePacksCanBeRemovedFromTranslationAndManageModelsWithoutSwitchingProviders() {
+        val google = GoogleTranslationSettings(setOf("en", "ru"), TranslationBadge(android.R.drawable.ic_dialog_info), selected = false)
+        val state = TranslationSettingsUiState(settings = TranslationSettings(google = google), googlePacks = GoogleLanguagePackState(installed = setOf("ru")))
+        val actions = mutableListOf<TranslationSettingsAction>()
+        var library by mutableStateOf(false)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                if (library) {
+                    AiModelLibraryContent(
+                        state = AiLabsUiState(),
+                        onBack = {},
+                        onDelete = { error("Not an AI editing model") },
+                        onReviewEnglishFast = { error("Unexpected speech download") },
+                        onConfirmSetup = {},
+                        onCancelSetup = {},
+                        onAssignModel = { _, _, _ -> error("Unexpected assignment") },
+                        translationState = state,
+                        onTranslationAction = { actions += it },
+                    )
+                } else {
+                    TranslationSettingsContent(state, packs, supported = true, onBack = {}, onAction = { actions += it })
+                }
+            }
+        }
+        compose.onNodeWithTag("ai_translation_enabled_row").assertExists()
+        compose.onNodeWithTag("ai_translation_google_pack_ru_remove").performScrollTo().performClick()
+        compose.onNodeWithTag("ai_translation_confirm_remove_cancel").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(TranslationSettingsAction.CheckGooglePacks), actions)
+            library = true
+        }
+        compose.onNodeWithTag("ai_model_library_empty").assertDoesNotExist()
+        val disclosure = ApplicationProvider.getApplicationContext<Application>().getString(R.string.ai_translation_google_disclosure)
+        compose.onNodeWithText(disclosure).assertExists()
+        compose.onNodeWithTag("ai_translation_google_pack_ru_remove").performScrollTo().performClick()
+        compose.onNodeWithTag("ai_translation_confirm_remove").performClick()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(TranslationSettingsAction.ChangeGooglePack("ru", remove = true)),
+                actions.filterNot { it == TranslationSettingsAction.CheckGooglePacks },
+            )
+        }
+    }
 
     @Test
     fun directionsRequireDownloadReviewAndInstallationDoesNotEnableTranslation() {

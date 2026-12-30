@@ -26,6 +26,7 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.ai.text.TextOperation
+import io.github.trevarj.motd.ai.translation.TranslationSettings
 import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
@@ -217,7 +218,7 @@ class DictationDraftToolsUiTest {
                         } else {
                             null
                         },
-                    showToolsAfterDictation = offerEnabled,
+                    translationSettings = TranslationSettings(showToolsAfterDictation = offerEnabled),
                     dictation =
                         ChatDictationUi(
                             available = speechAvailable,

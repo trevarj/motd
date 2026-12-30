@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,6 +42,7 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -53,6 +54,9 @@ private val ENABLED = booleanPreferencesKey("enabled")
 private val INCOMING = stringPreferencesKey("incoming")
 private val DRAFTS = stringPreferencesKey("drafts")
 private val SHOW_TOOLS = booleanPreferencesKey("show_draft_tools")
+private val GOOGLE_SELECTED = booleanPreferencesKey("google_selected")
+private val GOOGLE_INCOMING = stringPreferencesKey("google_incoming")
+private val GOOGLE_DRAFTS = stringPreferencesKey("google_drafts")
 private const val STAGING = "pending-"
 private const val WARM_REPEATS = 20
 
@@ -66,19 +70,21 @@ class TranslationRepository internal constructor(
     private val store: DataStore<Preferences>,
     private val directory: File,
     private val coordinator: AiExecutionCoordinator,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     val supported: Boolean,
     private val tryAllocateBytes: (File, Long) -> Boolean,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val catalog: List<PinnedTranslationPack> = pinnedTranslationPacks,
     private val open: (String, CancellationSignal) -> InputStream = { url, signal -> openModelDownload(url, signal, mozillaAttachment = true) },
     private val infer: suspend (File, String) -> String = { file, text -> NativeTranslationRuntime.translate(file, text) },
+    private val google: GoogleTranslation? = null,
 ) {
     @Inject
-    constructor(
+    internal constructor(
         @ApplicationContext context: Context,
         coordinator: AiExecutionCoordinator,
         @ApplicationScope scope: CoroutineScope,
+        google: Optional<GoogleTranslation>,
     ) : this(
         context.translationDataStore,
         File(context.noBackupFilesDir, "translation-models"),
@@ -99,10 +105,11 @@ class TranslationRepository internal constructor(
                 }
             }
         },
+        google = google.orElse(null),
     )
 
     val packs: List<TranslationPack> = catalog.map { it.pack }
-    private val mutableState = MutableStateFlow(TranslationSettings())
+    private val mutableState = MutableStateFlow(TranslationSettings(loadState = TranslationLoadState.LOADING))
     val state: StateFlow<TranslationSettings> = mutableState.asStateFlow()
     private val mutableDownload = MutableStateFlow<TranslationDownload?>(null)
     val download: StateFlow<TranslationDownload?> = mutableDownload.asStateFlow()
@@ -110,29 +117,62 @@ class TranslationRepository internal constructor(
     internal val version: StateFlow<Long> = mutableVersion.asStateFlow()
     private val edits = Mutex()
     private val policy = Any()
-    private val initialized =
-        scope.async(io) {
-            val prefs =
-                try {
-                    store.data.first()
-                } catch (_: IOException) {
-                    emptyPreferences()
-                }
-            directory.listFiles { file -> file.name.startsWith(STAGING) }?.forEach { it.deleteRecursively() }
-            val installed = if (supported) catalog.filter { it.isInstalled() }.mapTo(mutableSetOf()) { it.pack.direction } else emptySet()
-            publish(
-                TranslationSettings(
-                    enabled = prefs[ENABLED] == true && installed.isNotEmpty(),
-                    incoming = installed.firstOrNull { it.id == prefs[INCOMING] },
-                    drafts = installed.firstOrNull { it.id == prefs[DRAFTS] },
-                    installed = installed,
-                    showToolsAfterDictation = prefs[SHOW_TOOLS] ?: true,
-                ),
-            )
+    internal val googlePacks =
+        google?.let { engine ->
+            GoogleLanguagePacks(engine, scope, io) {
+                synchronized(policy) { mutableVersion.value++ }
+            }
         }
+    private val initialized = scope.async(io) { loadSettings() }
+
+    private suspend fun loadSettings() {
+        val prefs =
+            try {
+                store.data.first()
+            } catch (_: IOException) {
+                publish(TranslationSettings(loadState = TranslationLoadState.FAILED))
+                return
+            }
+        directory.listFiles { file -> file.name.startsWith(STAGING) }?.forEach { it.deleteRecursively() }
+        val installed = if (supported) catalog.filter { it.isInstalled() }.mapTo(mutableSetOf()) { it.pack.direction } else emptySet()
+        publish(
+            TranslationSettings(
+                enabled = prefs[ENABLED] == true && installed.isNotEmpty(),
+                incoming = installed.firstOrNull { it.id == prefs[INCOMING] },
+                drafts = installed.firstOrNull { it.id == prefs[DRAFTS] },
+                installed = installed,
+                showToolsAfterDictation = prefs[SHOW_TOOLS] ?: true,
+                google =
+                    google?.let { engine ->
+                        GoogleTranslationSettings(
+                            languages = engine.languages,
+                            badge = engine.badge,
+                            selected = prefs[GOOGLE_SELECTED] ?: (prefs[ENABLED] == null),
+                            incoming = prefs[GOOGLE_INCOMING]?.takeIf { it in engine.languages },
+                            drafts = prefs[GOOGLE_DRAFTS]?.takeIf { it in engine.languages },
+                        )
+                    },
+            ),
+        )
+    }
+
+    internal fun retryLoad() {
+        scope.launch(io) {
+            edits.withLock {
+                if (state.value.loadState != TranslationLoadState.FAILED) return@withLock
+                publish(TranslationSettings(loadState = TranslationLoadState.LOADING))
+                loadSettings()
+            }
+        }
+    }
+
+    private suspend fun awaitSettings() {
+        initialized.await()
+        if (state.value.loadState != TranslationLoadState.READY) throw IOException("Translation settings unavailable")
+    }
 
     suspend fun setEnabled(enabled: Boolean) {
-        initialized.await()
+        awaitSettings()
         edits.withLock {
             val old = state.value
             require(!enabled || supported && old.installed.isNotEmpty())
@@ -151,18 +191,38 @@ class TranslationRepository internal constructor(
         if (forDraft) it.copy(drafts = direction) else it.copy(incoming = direction)
     }
 
+    internal suspend fun selectGoogle(selected: Boolean) {
+        editSettings { it.copy(google = requireNotNull(it.google).copy(selected = selected)) }
+        if (selected) coordinator.releaseCompactTranslation()
+    }
+
+    internal suspend fun setGoogleTarget(
+        target: String,
+        forDraft: Boolean,
+    ) = editSettings {
+        val settings = requireNotNull(it.google)
+        require(target in settings.languages)
+        it.copy(google = if (forDraft) settings.copy(drafts = target) else settings.copy(incoming = target))
+    }
+
     suspend fun setShowToolsAfterDictation(show: Boolean) = editSettings { it.copy(showToolsAfterDictation = show) }
 
     private suspend fun editSettings(transform: (TranslationSettings) -> TranslationSettings) {
-        initialized.await()
+        awaitSettings()
         edits.withLock {
             val old = state.value
             val next = transform(old)
             if (old == next) return
             store.edit { prefs ->
-                prefs.setOrRemove(INCOMING, next.incoming?.id)
-                prefs.setOrRemove(DRAFTS, next.drafts?.id)
-                prefs[SHOW_TOOLS] = next.showToolsAfterDictation
+                if (old.incoming != next.incoming) prefs.setOrRemove(INCOMING, next.incoming?.id)
+                if (old.drafts != next.drafts) prefs.setOrRemove(DRAFTS, next.drafts?.id)
+                if (old.showToolsAfterDictation != next.showToolsAfterDictation) prefs[SHOW_TOOLS] = next.showToolsAfterDictation
+                if (old.google != next.google) {
+                    val settings = requireNotNull(next.google)
+                    prefs[GOOGLE_SELECTED] = settings.selected
+                    prefs.setOrRemove(GOOGLE_INCOMING, settings.incoming)
+                    prefs.setOrRemove(GOOGLE_DRAFTS, settings.drafts)
+                }
             }
             publish(next)
         }
@@ -180,14 +240,14 @@ class TranslationRepository internal constructor(
             val old = mutableState.value
             mutableState.value = next
             if (old.enabled != next.enabled || old.incoming != next.incoming || old.drafts != next.drafts ||
-                !next.installed.containsAll(old.installed)
+                old.google != next.google || !next.installed.containsAll(old.installed)
             ) {
                 mutableVersion.value++
             }
         }
 
     suspend fun install(direction: TranslationDirection) {
-        initialized.await()
+        awaitSettings()
         require(supported)
         val pack = pack(direction)
         edits.withLock {
@@ -253,7 +313,7 @@ class TranslationRepository internal constructor(
     }
 
     suspend fun remove(direction: TranslationDirection) {
-        initialized.await()
+        awaitSettings()
         val pack = pack(direction)
         edits.withLock {
             val old = state.value
@@ -292,7 +352,7 @@ class TranslationRepository internal constructor(
             val settings = state.value
             val preferred = settings.direction(forDraft)
             val direction = requested ?: preferred
-            if (!settings.enabled || preferred == null || direction !in settings.installed) return null
+            if (settings.usesGoogle || !settings.enabled || preferred == null || direction !in settings.installed) return null
             TranslationLease(requireNotNull(direction), version.value)
         }
 
@@ -306,10 +366,17 @@ class TranslationRepository internal constructor(
         apply: () -> Boolean,
     ): Boolean = synchronized(policy) { isCurrent(lease) && apply() }
 
-    internal fun applyIfLegacyCurrent(
+    internal fun applyIfVersion(
         expectedVersion: Long,
         apply: () -> Boolean,
-    ): Boolean = synchronized(policy) { version.value == expectedVersion && !state.value.enabled && apply() }
+    ): Boolean = synchronized(policy) { version.value == expectedVersion && apply() }
+
+    internal suspend fun identifyLanguage(text: String): String? = withContext(io) { requireNotNull(google).identify(text) }
+
+    internal suspend fun translateGoogle(
+        direction: TranslationDirection,
+        text: String,
+    ): String = withContext(io) { requireNotNull(google).translate(direction, text) }
 
     internal suspend fun translate(
         lease: TranslationLease,
@@ -325,7 +392,7 @@ class TranslationRepository internal constructor(
     }
 
     suspend fun runBenchmark(direction: TranslationDirection): List<TranslationBenchmarkResult> {
-        initialized.await()
+        awaitSettings()
         val model = packDirectory(pack(direction))
         return coordinator.withCompactTranslation({ direction in state.value.installed }) {
             TranslationSampleLength.entries.map { length ->

@@ -129,6 +129,15 @@ Perform these separately, only with maintainer authorization:
   channel-switch limitation rather than assuming an update or asking users to
   uninstall without a backup. This gate does not change the existing
   GitHub/F-Droid signing or update path.
+- Verify [flexible in-app updates](https://developer.android.com/guide/playcore/in-app-updates/test)
+  with two eligible Play builds of increasing versionCode. Check background
+  download while chatting, cancellation, resuming a downloaded update, and
+  explicit restart and installation. Internal App Sharing can exercise the
+  update UI but is not evidence for cross-store signing or updates.
+- In the Play listing and help, disclose that Google Translate powers offline
+  translation and link to [Google Cloud Translation](https://cloud.google.com/translate).
+  Include the ML Kit diagnostic data and Play Core update data in the
+  [Data Safety worksheet](android-distribution.md#data-safety-worksheet).
 
 ## Local dry-run
 

@@ -152,6 +152,7 @@ internal fun externalTranslationIntent(
 internal fun MessageTranslationPicker(
     targets: List<ExternalTranslationTarget>,
     localAvailable: Boolean,
+    usesGoogle: Boolean,
     otherAvailable: Boolean,
     onLocal: () -> Unit,
     onTarget: (ExternalTranslationTarget) -> Unit,
@@ -180,13 +181,20 @@ internal fun MessageTranslationPicker(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(stringResource(R.string.chat_translation_picker_title), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
+            if (localAvailable && usesGoogle) {
+                TranslationPickerRow(
+                    label = stringResource(R.string.ai_translation_google),
+                    tag = "message_translation_local",
+                    onClick = { hideThen(onLocal) },
+                )
+            }
             Text(
                 stringResource(R.string.chat_translation_disclosure),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 12.dp),
             )
-            if (localAvailable) {
+            if (localAvailable && !usesGoogle) {
                 TranslationPickerRow(
                     label = stringResource(R.string.chat_translation_local),
                     tag = "message_translation_local",

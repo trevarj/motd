@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -42,14 +43,20 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiTranslationTarget
+import io.github.trevarj.motd.ai.translation.GoogleLanguagePackState
+import io.github.trevarj.motd.ai.translation.GoogleTranslationSettings
+import io.github.trevarj.motd.ai.translation.LanguagePackOperation
 import io.github.trevarj.motd.ai.translation.TRANSLATION_PACK_LICENSE
 import io.github.trevarj.motd.ai.translation.TRANSLATION_PACK_SOURCE
 import io.github.trevarj.motd.ai.translation.TranslationDirection
+import io.github.trevarj.motd.ai.translation.TranslationLoadState
 import io.github.trevarj.motd.ai.translation.TranslationPack
 import io.github.trevarj.motd.ai.translation.TranslationSampleLength
 import io.github.trevarj.motd.ui.ai.AiTranslationTargetPicker
+import io.github.trevarj.motd.ui.ai.deviceTarget
 import io.github.trevarj.motd.ui.ai.deviceTranslationTarget
 import io.github.trevarj.motd.ui.ai.displayName
+import io.github.trevarj.motd.ui.ai.googleDownloadDetails
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.settings.ChoiceOption
 import io.github.trevarj.motd.ui.settings.PersistentStatusNotice
@@ -109,6 +116,8 @@ internal fun TranslationSettingsContent(
     legacyStatus: @Composable () -> Unit = {},
     legacyDefaults: @Composable () -> Unit = {},
 ) {
+    var pickingProvider by rememberSaveable { mutableStateOf(false) }
+    val google = state.settings.google
     var showBenchmarks by rememberSaveable { mutableStateOf(false) }
     var benchmarkDirection by rememberSaveable { mutableStateOf<String?>(null) }
     var picker by rememberSaveable { mutableStateOf<ScopePicker?>(null) }
@@ -117,7 +126,7 @@ internal fun TranslationSettingsContent(
     var selectedKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var removingKey by rememberSaveable { mutableStateOf<String?>(null) }
     val locale = LocalLocale.current.platformLocale
-    val groups = remember(packs, locale) { groupPacks(packs, locale) }
+    val groups = if (adding) remember(packs, locale) { groupPacks(packs, locale) } else emptyList()
     val installed =
         remember(packs, state.settings.installed) {
             packs.map { it.direction }.filter { it in state.settings.installed }
@@ -149,6 +158,26 @@ internal fun TranslationSettingsContent(
             legacyStatus()
         },
     ) {
+        if (state.settings.loadState != TranslationLoadState.READY) {
+            TranslationLoadStatus(state.settings.loadState, onAction)
+            return@SettingsScaffold
+        }
+        if (google != null) {
+            SettingsGroup {
+                SettingsNavigationRow(
+                    title = stringResource(R.string.ai_translation_provider),
+                    summary = stringResource(if (google.selected) R.string.ai_translation_google else R.string.ai_translation_motd),
+                    icon = Icons.Outlined.Translate,
+                    modifier = Modifier.testTag("ai_translation_provider"),
+                    requestedTarget = target?.name,
+                    targetName = SettingsTarget.AI_TRANSLATION.name,
+                    onClick = { pickingProvider = true },
+                )
+            }
+            if (google.selected) GoogleTranslationDefaults(google, state.settings.showToolsAfterDictation, onAction)
+            GoogleLanguagePackControls(google, requireNotNull(state.googlePacks), allowAdd = google.selected, onAction = onAction)
+            if (google.selected) return@SettingsScaffold
+        }
         SettingsGroup {
             SwitchRow(
                 title = stringResource(R.string.chat_translation_label),
@@ -161,7 +190,7 @@ internal fun TranslationSettingsContent(
                     ),
                 switchTag = "ai_translation_enabled",
                 icon = Icons.Outlined.Translate,
-                requestedTarget = target?.name,
+                requestedTarget = if (google == null) target?.name else null,
                 targetName = SettingsTarget.AI_TRANSLATION.name,
                 onCheckedChange = { onAction(TranslationSettingsAction.SetEnabled(it)) },
             )
@@ -229,13 +258,7 @@ internal fun TranslationSettingsContent(
                     SettingsDivider()
                 }
             }
-            SwitchRow(
-                title = stringResource(R.string.ai_translation_settings_show_tools),
-                subtitle = stringResource(R.string.ai_translation_settings_show_tools_summary),
-                checked = state.settings.showToolsAfterDictation,
-                switchTag = "ai_translation_show_tools",
-                onCheckedChange = { onAction(TranslationSettingsAction.SetShowTools(it)) },
-            )
+            DictationToolsSwitch(state.settings.showToolsAfterDictation, onAction)
         }
         if (supported) {
             SettingsGroup {
@@ -255,6 +278,20 @@ internal fun TranslationSettingsContent(
         legacyDefaults()
     }
 
+    if (pickingProvider && google != null) {
+        SingleChoiceSheet(
+            title = stringResource(R.string.ai_translation_provider),
+            selected = google.selected,
+            options =
+                listOf(
+                    ChoiceOption(true, stringResource(R.string.ai_translation_google), tag = "ai_translation_provider_google"),
+                    ChoiceOption(false, stringResource(R.string.ai_translation_motd), tag = "ai_translation_provider_motd"),
+                ),
+            onSelect = { onAction(TranslationSettingsAction.SelectGoogle(it)) },
+            onDismiss = { pickingProvider = false },
+            tag = "ai_translation_provider_picker",
+        )
+    }
     picker?.let { scope ->
         SingleChoiceSheet(
             title = stringResource(scope.title),
@@ -318,6 +355,170 @@ private enum class ScopePicker(
 ) {
     INCOMING(false, R.string.ai_translation_settings_incoming, "ai_translation_incoming"),
     DRAFTS(true, R.string.ai_translation_settings_drafts, "ai_translation_drafts"),
+}
+
+@Composable
+private fun DictationToolsSwitch(
+    show: Boolean,
+    onAction: (TranslationSettingsAction) -> Unit,
+) {
+    SwitchRow(
+        title = stringResource(R.string.ai_translation_settings_show_tools),
+        subtitle = stringResource(R.string.ai_translation_settings_show_tools_summary),
+        checked = show,
+        switchTag = "ai_translation_show_tools",
+        onCheckedChange = { onAction(TranslationSettingsAction.SetShowTools(it)) },
+    )
+}
+
+@Composable
+internal fun TranslationLoadStatus(
+    loadState: TranslationLoadState,
+    onAction: (TranslationSettingsAction) -> Unit,
+) {
+    if (loadState == TranslationLoadState.FAILED) {
+        PersistentStatusNotice(stringResource(R.string.ai_translation_settings_error_load), error = true)
+        TranslationTextButton(R.string.chat_retry, "ai_translation_load_retry") { onAction(TranslationSettingsAction.RetryLoad) }
+    } else {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun GoogleTranslationDefaults(
+    settings: GoogleTranslationSettings,
+    showTools: Boolean,
+    onAction: (TranslationSettingsAction) -> Unit,
+) {
+    val locale = LocalLocale.current.platformLocale
+    var picker by rememberSaveable { mutableStateOf<ScopePicker?>(null) }
+    SettingsGroup(title = stringResource(R.string.ai_translation_settings_scopes)) {
+        ScopePicker.entries.forEach { scope ->
+            SettingsNavigationRow(
+                title = stringResource(scope.title),
+                value = settings.deviceTarget(scope.forDraft).displayName(locale),
+                modifier = Modifier.testTag(scope.tag),
+                onClick = { picker = scope },
+            )
+            SettingsDivider()
+        }
+        DictationToolsSwitch(showTools, onAction)
+    }
+    picker?.let { scope ->
+        AiTranslationTargetPicker(
+            selected = settings.deviceTarget(scope.forDraft),
+            languages = settings.languages,
+            onSelected = {
+                picker = null
+                onAction(TranslationSettingsAction.SetGoogleTarget(it.code, scope.forDraft))
+            },
+            onDismiss = { picker = null },
+        )
+    }
+}
+
+@Composable
+internal fun GoogleLanguagePackControls(
+    settings: GoogleTranslationSettings,
+    packs: GoogleLanguagePackState,
+    allowAdd: Boolean,
+    onAction: (TranslationSettingsAction) -> Unit,
+) {
+    LaunchedEffect(Unit) { onAction(TranslationSettingsAction.CheckGooglePacks) }
+    val installed = packs.installed
+    val visible = remember(packs) { installed.orEmpty() + packs.operations.keys }
+    if (!allowAdd && visible.isEmpty() && !packs.checkFailed) return
+    val locale = LocalLocale.current.platformLocale
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var review by rememberSaveable { mutableStateOf<String?>(null) }
+    var remove by rememberSaveable { mutableStateOf<String?>(null) }
+    SettingsGroup(title = stringResource(R.string.ai_translation_google), modifier = Modifier.testTag("ai_translation_google_packs")) {
+        val available = remember(settings.languages, visible, allowAdd) { if (allowAdd) settings.languages - "en" - visible else emptySet() }
+        val padding = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+        TranslationNote(stringResource(R.string.ai_translation_google_disclosure), padding)
+        when {
+            packs.checkFailed -> {
+                PersistentStatusNotice(stringResource(R.string.ai_translation_pack_check_error), error = true)
+                TranslationTextButton(R.string.chat_retry, "ai_translation_pack_check_retry") { onAction(TranslationSettingsAction.CheckGooglePacks) }
+            }
+
+            installed == null -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth().then(padding))
+            }
+
+            visible.isEmpty() -> {
+                TranslationNote(stringResource(R.string.ai_translation_settings_no_languages), padding)
+            }
+        }
+        visible.forEach { language ->
+            key(language) {
+                val tag = "ai_translation_google_pack_$language"
+                Column(Modifier.testTag(tag).then(padding)) {
+                    Text(languageName(language, locale), style = MaterialTheme.typography.titleSmall)
+                    when (val operation = packs.operations[language]) {
+                        LanguagePackOperation.DOWNLOADING, LanguagePackOperation.REMOVING -> {
+                            TranslationNote(stringResource(if (operation == LanguagePackOperation.DOWNLOADING) R.string.ai_translation_pack_wait else R.string.ai_translation_settings_removing))
+                            LinearProgressIndicator(Modifier.fillMaxWidth().testTag("${tag}_progress"))
+                        }
+
+                        LanguagePackOperation.DOWNLOAD_FAILED -> {
+                            PersistentStatusNotice(stringResource(R.string.ai_translation_pack_error), error = true)
+                            TranslationTextButton(R.string.chat_retry, "${tag}_retry") { review = language }
+                        }
+
+                        LanguagePackOperation.REMOVE_FAILED, null -> {
+                            if (operation != null) PersistentStatusNotice(stringResource(R.string.ai_translation_pack_remove_error), error = true)
+                            TranslationTextButton(R.string.manage_remove, "${tag}_remove") { remove = language }
+                        }
+                    }
+                }
+                SettingsDivider()
+            }
+        }
+        if (installed != null && !packs.checkFailed && available.isNotEmpty()) {
+            SettingsNavigationRow(
+                title = stringResource(R.string.ai_translation_settings_add_languages),
+                icon = Icons.Outlined.Add,
+                modifier = Modifier.testTag("ai_translation_add_languages"),
+                onClick = { adding = true },
+            )
+        }
+        if (adding) {
+            AiTranslationTargetPicker(
+                selected = null,
+                languages = available,
+                onSelected = {
+                    adding = false
+                    review = it.code
+                },
+                onDismiss = { adding = false },
+            )
+        }
+    }
+    review?.let { language ->
+        TranslationConfirmation(
+            title = stringResource(R.string.ai_translation_settings_review_download),
+            actionLabel = stringResource(R.string.ai_download),
+            actionTag = "ai_translation_confirm_download",
+            onConfirm = {
+                review = null
+                onAction(TranslationSettingsAction.ChangeGooglePack(language, remove = false))
+            },
+            onDismiss = { review = null },
+        ) { Text(googleDownloadDetails(setOf(language))) }
+    }
+    remove?.let { language ->
+        TranslationConfirmation(
+            title = stringResource(R.string.manage_remove),
+            actionLabel = stringResource(R.string.manage_remove),
+            actionTag = "ai_translation_confirm_remove",
+            onConfirm = {
+                remove = null
+                onAction(TranslationSettingsAction.ChangeGooglePack(language, remove = true))
+            },
+            onDismiss = { remove = null },
+        ) { Text(stringResource(R.string.ai_translation_pack_remove, languageName(language, locale))) }
+    }
 }
 
 @Composable

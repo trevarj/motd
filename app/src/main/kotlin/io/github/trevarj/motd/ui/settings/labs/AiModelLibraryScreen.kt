@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiEnglishFastArtifact
 import io.github.trevarj.motd.ai.AiFeature
@@ -40,7 +41,9 @@ import io.github.trevarj.motd.ai.AiModelArtifact
 import io.github.trevarj.motd.ai.AiModelCapability
 import io.github.trevarj.motd.ai.AiModelFormat
 import io.github.trevarj.motd.ai.AiModelRecord
+import io.github.trevarj.motd.ai.translation.TranslationLoadState
 import io.github.trevarj.motd.ui.settings.PersistentStatusNotice
+import io.github.trevarj.motd.ui.settings.SectionHeader
 import io.github.trevarj.motd.ui.settings.SettingsActionRow
 import io.github.trevarj.motd.ui.settings.SettingsDivider
 import io.github.trevarj.motd.ui.settings.SettingsGroup
@@ -297,8 +300,12 @@ fun AiModelLibraryScreen(
     viewModel: AiLabsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val translations = if (BuildConfig.MOTD_PLAY) hiltViewModel<TranslationSettingsViewModel>() else null
+    val translationState = translations?.state?.collectAsStateWithLifecycle()
     AiModelLibraryContent(
         state = state,
+        translationState = translationState?.value,
+        onTranslationAction = translations?.let { it::dispatch },
         onBack = onBack,
         onDelete = viewModel::deleteModel,
         onReviewEnglishFast = { viewModel.reviewEnglishFastDownload(AiFeature.TRANSCRIPTION) },
@@ -321,6 +328,8 @@ internal fun AiModelLibraryContent(
     onAssignModel: (AiFeature, String, Boolean) -> Unit,
     onRetrySetup: () -> Unit = {},
     onDismissStatus: () -> Unit = {},
+    translationState: TranslationSettingsUiState? = null,
+    onTranslationAction: ((TranslationSettingsAction) -> Unit)? = null,
 ) {
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
@@ -343,11 +352,21 @@ internal fun AiModelLibraryContent(
             }
         },
     ) {
+        val googlePacks = translationState?.googlePacks
+        if (translationState != null && onTranslationAction != null) {
+            val settings = translationState.settings
+            if (settings.loadState != TranslationLoadState.READY) {
+                TranslationLoadStatus(settings.loadState, onTranslationAction)
+            } else if (settings.google != null && googlePacks != null) {
+                GoogleLanguagePackControls(settings.google, googlePacks, allowAdd = true, onAction = onTranslationAction)
+                SectionHeader(stringResource(R.string.app_name))
+            }
+        }
         PersistentStatusNotice(
             text = stringResource(R.string.ai_model_responsibility),
             modifier = Modifier.testTag("ai_model_responsibility"),
         )
-        if (state.models.isEmpty()) {
+        if (state.models.isEmpty() && googlePacks?.installed.isNullOrEmpty()) {
             SettingsGroup {
                 Text(
                     text = stringResource(R.string.ai_model_library_empty),

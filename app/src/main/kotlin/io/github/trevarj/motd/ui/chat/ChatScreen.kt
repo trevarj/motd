@@ -229,6 +229,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.filter
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.text.TextOperation
+import io.github.trevarj.motd.ai.translation.TranslationSettings
 import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.attachment.UploadRecord
 import io.github.trevarj.motd.attachment.advertisedSojuFileHostUrl
@@ -1149,7 +1150,7 @@ internal fun ChatScreen(
             } else {
                 null
             },
-        showToolsAfterDictation = translationSettings.showToolsAfterDictation,
+        translationSettings = translationSettings,
         onTranslateMessage =
             if (translationAvailable) {
                 { message -> aiTextViewModel.openStoredMessage(message.bufferId, message.id) }
@@ -1815,8 +1816,7 @@ internal fun ChatContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     aiTextState: AiTextUiState = AiTextUiState.Closed,
     composerAiTools: ComposerAiTools? = null,
-    showToolsAfterDictation: Boolean = false,
-    // Exclusively the picker's existing On-device AI selection, gated by its caller.
+    translationSettings: TranslationSettings? = null,
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
     externalTranslations: Map<Long, InlineTranslation> = emptyMap(),
     externalTranslationInFlight: Boolean = false,
@@ -5669,7 +5669,7 @@ internal fun ChatContent(
                                         value = composerText,
                                         editorModifier = Modifier.revealOnChange(quoteInsertion),
                                         aiTools = aiTools,
-                                        offerAiTools = dictationProjection?.toolsOffer?.takeIf { showToolsAfterDictation && aiTools != null },
+                                        offerAiTools = dictationProjection?.toolsOffer?.takeIf { translationSettings?.showToolsAfterDictation == true && aiTools != null },
                                         leadingAction =
                                             if (services != null && (services.menu as? ServiceMenu.Guided)?.directMessage != null) {
                                                 { restore -> if (controlsAvailable && !captureActive) services.tray.Grid(restore) }
@@ -6809,6 +6809,7 @@ internal fun ChatContent(
             MessageTranslationPicker(
                 targets = translationTargets,
                 localAvailable = onTranslateMessage != null,
+                usesGoogle = translationSettings?.usesGoogle == true,
                 otherAvailable = otherTranslationAvailable,
                 onLocal = { onTranslateMessage?.invoke(target) },
                 onTarget = { launchTranslation(target, it) },

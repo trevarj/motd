@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiLabsException
+import io.github.trevarj.motd.ai.translation.GoogleLanguagePackState
 import io.github.trevarj.motd.ai.translation.TranslationBenchmarkResult
 import io.github.trevarj.motd.ai.translation.TranslationDirection
 import io.github.trevarj.motd.ai.translation.TranslationDownload
@@ -16,12 +17,31 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 internal sealed interface TranslationSettingsAction {
+    data object RetryLoad : TranslationSettingsAction
+
+    data class SelectGoogle(
+        val selected: Boolean,
+    ) : TranslationSettingsAction
+
+    data class SetGoogleTarget(
+        val language: String,
+        val forDraft: Boolean,
+    ) : TranslationSettingsAction
+
+    data object CheckGooglePacks : TranslationSettingsAction
+
+    data class ChangeGooglePack(
+        val language: String,
+        val remove: Boolean,
+    ) : TranslationSettingsAction
+
     data class SetEnabled(
         val enabled: Boolean,
     ) : TranslationSettingsAction
@@ -58,6 +78,7 @@ internal sealed interface TranslationSettingsAction {
 
 internal data class TranslationSettingsUiState(
     val settings: TranslationSettings = TranslationSettings(),
+    val googlePacks: GoogleLanguagePackState? = null,
     val download: TranslationDownload? = null,
     val pending: Set<TranslationDirection> = emptySet(),
     val installing: TranslationDirection? = null,
@@ -82,16 +103,21 @@ internal class TranslationSettingsViewModel
         val packs get() = repository.packs
         val supported get() = repository.supported
         val state =
-            combine(repository.state, repository.download, operations) { settings, download, ui ->
-                ui.copy(settings = settings, download = download)
+            combine(repository.state, repository.download, repository.googlePacks?.state ?: flowOf(null), operations) { settings, download, googlePacks, ui ->
+                ui.copy(settings = settings, download = download, googlePacks = googlePacks)
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),
-                TranslationSettingsUiState(settings = repository.state.value, download = repository.download.value),
+                TranslationSettingsUiState(settings = repository.state.value, download = repository.download.value, googlePacks = repository.googlePacks?.state?.value),
             )
 
         fun dispatch(action: TranslationSettingsAction) {
             when (action) {
+                TranslationSettingsAction.RetryLoad -> repository.retryLoad()
+                is TranslationSettingsAction.SelectGoogle -> save { repository.selectGoogle(action.selected) }
+                is TranslationSettingsAction.SetGoogleTarget -> save { repository.setGoogleTarget(action.language, action.forDraft) }
+                TranslationSettingsAction.CheckGooglePacks -> viewModelScope.launch { repository.googlePacks?.refresh() }
+                is TranslationSettingsAction.ChangeGooglePack -> repository.googlePacks?.change(action.language, action.remove)
                 is TranslationSettingsAction.SetEnabled -> save { repository.setEnabled(action.enabled) }
                 is TranslationSettingsAction.SetScope -> save { repository.setScope(action.direction, action.forDraft) }
                 is TranslationSettingsAction.SetShowTools -> save { repository.setShowToolsAfterDictation(action.show) }
