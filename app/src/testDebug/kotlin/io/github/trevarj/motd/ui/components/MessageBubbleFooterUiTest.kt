@@ -117,6 +117,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -2033,93 +2034,81 @@ class MessageBubbleFooterUiTest {
                                     assertEquals("$label hit testing retains mention offsets", offset + 1, text.getOffsetForPosition(Offset(glyph.left + glyph.width * 0.2f, glyph.center.y)))
                                 }
                             }
-                            if (mentionStyle == NickMentionStyle.CHIP) {
-                                val paragraph = node.captureToImage().asAndroidBitmap()
-                                for (word in listOf("@unknown", "bob https://", "https://example.com/bob")) {
-                                    val offset = annotated.text.indexOf(word)
-                                    val excluded = if (word == "bob https://") "bob" else word
-                                    for (index in offset until offset + excluded.length) {
-                                        val box = text.getBoundingBox(index)
-                                        for (
-                                        y in box.top.toInt().coerceAtLeast(0) until
-                                            kotlin.math
-                                                .ceil(box.bottom)
-                                                .toInt()
-                                                .coerceAtMost(paragraph.height)
-                                        ) {
-                                            for (
-                                            x in box.left.toInt().coerceAtLeast(0) until
+                            if (mentionStyle == NickMentionStyle.CHIP || mentionStyle == NickMentionStyle.NONE) {
+                                val paragraph = ArgbPixels(node.captureToImage().asAndroidBitmap())
+                                val chipFill = if (mentionStyle == NickMentionStyle.CHIP) rawNick.toArgb() else null
+                                if (chipFill != null) {
+                                    for (word in listOf("@unknown", "bob https://", "https://example.com/bob")) {
+                                        val offset = annotated.text.indexOf(word)
+                                        val excluded = if (word == "bob https://") "bob" else word
+                                        for (index in offset until offset + excluded.length) {
+                                            val box = text.getBoundingBox(index)
+                                            val left = box.left.toInt().coerceAtLeast(0)
+                                            val right =
                                                 kotlin.math
                                                     .ceil(box.right)
                                                     .toInt()
                                                     .coerceAtMost(paragraph.width)
-                                            ) {
-                                                assertFalse("$label excludes chip fill from $excluded at $x,$y", paragraph.getPixel(x, y) == rawNick.toArgb())
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (mentionStyle == NickMentionStyle.CHIP || mentionStyle == NickMentionStyle.NONE) {
-                                val paragraph = node.captureToImage().asAndroidBitmap()
-                                val ink = text.inkAt("bob").toArgb()
-                                val glyphHeights =
-                                    nickOffsets.map { offset ->
-                                        val tokenStart = if (annotated.text.getOrNull(offset - 1) == '@') offset - 1 else offset
-                                        val box = if (mentionStyle == NickMentionStyle.CHIP) text.nickChipRects(tokenStart, offset + 3).single() else text.getPathForRange(tokenStart, offset + 3).getBounds()
-                                        val backing =
-                                            if (mentionStyle == NickMentionStyle.CHIP) {
-                                                rawNick.toArgb()
-                                            } else {
-                                                (
-                                                    box.top.toInt().coerceAtLeast(0) until
-                                                        kotlin.math
-                                                            .ceil(box.bottom)
-                                                            .toInt()
-                                                            .coerceAtMost(paragraph.height)
-                                                ).flatMap { y ->
-                                                    (
-                                                        box.left.toInt().coerceAtLeast(0) until
-                                                            kotlin.math
-                                                                .ceil(box.right)
-                                                                .toInt()
-                                                                .coerceAtMost(paragraph.width)
-                                                    ).map { x -> paragraph.getPixel(x, y) }
-                                                }.groupingBy { it }
-                                                    .eachCount()
-                                                    .maxBy { it.value }
-                                                    .key
-                                            }
-                                        (
-                                            box.top.toInt().coerceAtLeast(0) until
+                                            val top = box.top.toInt().coerceAtLeast(0)
+                                            val bottom =
                                                 kotlin.math
                                                     .ceil(box.bottom)
                                                     .toInt()
                                                     .coerceAtMost(paragraph.height)
-                                        ).filter { y ->
-                                            (
-                                                box.left.toInt().coerceAtLeast(0) until
-                                                    kotlin.math
-                                                        .ceil(box.right)
-                                                        .toInt()
-                                                        .coerceAtMost(paragraph.width)
-                                            ).any { x -> fittedNickInkPixel(paragraph.getPixel(x, y), backing, ink) }
-                                        }.size
+                                            for (y in top until bottom) {
+                                                for (x in left until right) {
+                                                    if (paragraph[x, y] == chipFill) fail("$label excludes chip fill from $excluded at $x,$y")
+                                                }
+                                            }
+                                        }
                                     }
-                                if (mentionStyle == NickMentionStyle.CHIP) {
+                                }
+                                val ink = text.inkAt("bob").toArgb()
+                                val glyphHeights =
+                                    nickOffsets.map { offset ->
+                                        val tokenStart = if (annotated.text.getOrNull(offset - 1) == '@') offset - 1 else offset
+                                        val box =
+                                            if (chipFill != null) {
+                                                text.nickChipRects(tokenStart, offset + 3).single()
+                                            } else {
+                                                text.getPathForRange(tokenStart, offset + 3).getBounds()
+                                            }
+                                        val left = box.left.toInt().coerceAtLeast(0)
+                                        val right =
+                                            kotlin.math
+                                                .ceil(box.right)
+                                                .toInt()
+                                                .coerceAtMost(paragraph.width)
+                                        val top = box.top.toInt().coerceAtLeast(0)
+                                        val bottom =
+                                            kotlin.math
+                                                .ceil(box.bottom)
+                                                .toInt()
+                                                .coerceAtMost(paragraph.height)
+                                        val backing = chipFill ?: paragraph.dominantColor(left, top, right, bottom)
+                                        var height = 0
+                                        for (y in top until bottom) {
+                                            for (x in left until right) {
+                                                if (fittedNickInkPixel(paragraph[x, y], backing, ink)) {
+                                                    height++
+                                                    break
+                                                }
+                                            }
+                                        }
+                                        height
+                                    }
+                                if (chipFill != null) {
                                     chipGlyphHeights = glyphHeights
+                                    for (offset in nickOffsets) {
+                                        val tokenStart = if (annotated.text.getOrNull(offset - 1) == '@') offset - 1 else offset
+                                        assertRoundedNickChip(paragraph, text, tokenStart, offset + 3, rawNick, label)
+                                    }
+                                    assertFalse("$label changes the native output", requireNotNull(baseline).sameAs(bitmap))
                                 } else {
                                     val small = requireNotNull(chipGlyphHeights)
                                     File(proofs, "$label-ink-heights.txt").writeText("CHIP=$small\nNONE=$glyphHeights\n")
                                     assertTrue("$label CHIP label is visibly shorter than native prose-sized nick ink: $small vs $glyphHeights", small.zip(glyphHeights).all { (chip, prose) -> chip <= prose } && small.zip(glyphHeights).any { (chip, prose) -> chip < prose })
                                 }
-                            }
-                            if (mentionStyle == NickMentionStyle.CHIP) {
-                                for (offset in nickOffsets) {
-                                    val tokenStart = if (annotated.text.getOrNull(offset - 1) == '@') offset - 1 else offset
-                                    assertRoundedNickChip(node, text, tokenStart, offset + 3, rawNick, label)
-                                }
-                                assertFalse("$label changes the native output", requireNotNull(baseline).sameAs(bitmap))
                             }
                             if (step == 0) baseline = bitmap
                             if (step == 3) assertTrue("$label restores exact native BOLD pixels", requireNotNull(baseline).sameAs(bitmap))
@@ -2217,7 +2206,8 @@ class MessageBubbleFooterUiTest {
                         .lastIndexOf(token)
                 val end = start + token.length
                 assertTrue("$label keeps the native token", start >= 0)
-                assertRoundedNickChip(node, text, start, end, if (nick == "bob") rawNick else null, label)
+                val paragraph = node.captureToImage().asAndroidBitmap()
+                assertRoundedNickChip(paragraph, text, start, end, if (nick == "bob") rawNick else null, label)
                 if (case == "self-frame" || case == "incoming-mention-frame") {
                     val clicks = mentionedNicks.size
                     node.performTouchInput { click(text.nickChipRects(start, end).single().center) }
@@ -2870,13 +2860,15 @@ class MessageBubbleFooterUiTest {
             }
             val canvas = compose.onNodeWithTag("contrast_sample")
             val original = canvas.captureToImage().asAndroidBitmap()
+            val originalPixels = ArgbPixels(original)
             // A pixel from the dominant backing color avoids text, rounded edges, shadows and rails.
             val columns = if (sample.density == LayoutDensity.TWO_LINE) 16 until original.width - 16 else 0 until original.width
             val counts = mutableMapOf<Int, Int>()
+            val canvasColor = Color.Magenta.toArgb()
             for (x in columns) {
                 for (y in 0 until original.height) {
-                    val pixel = original.getPixel(x, y)
-                    if (pixel != Color.Magenta.toArgb()) counts[pixel] = (counts[pixel] ?: 0) + 1
+                    val pixel = originalPixels[x, y]
+                    if (pixel != canvasColor) counts[pixel] = (counts[pixel] ?: 0) + 1
                 }
             }
             val backing = counts.maxBy { it.value }.key
@@ -2884,7 +2876,7 @@ class MessageBubbleFooterUiTest {
             var sampleY = 0
             findPixel@ for (y in 0 until original.height) {
                 for (x in columns) {
-                    if (original.getPixel(x, y) == backing) {
+                    if (originalPixels[x, y] == backing) {
                         sampleX = x
                         sampleY = y
                         break@findPixel
@@ -2914,12 +2906,22 @@ class MessageBubbleFooterUiTest {
                 val offset = layout.layoutInput.text.indexOf("Reading")
                 val first = layout.getBoundingBox(offset)
                 val last = layout.getBoundingBox(offset + "Reading".lastIndex)
-                assertTrue(
-                    "$sample opacity=$percent paints fully opaque glyphs",
-                    ((bounds.left - canvasBounds.left + first.left).toInt() until (bounds.left - canvasBounds.left + last.right).toInt()).any { x ->
-                        ((bounds.top - canvasBounds.top + first.top).toInt() until (bounds.top - canvasBounds.top + first.bottom).toInt()).any { y -> pixels.getPixel(x, y) == ink.toArgb() }
-                    },
-                )
+                val left = (bounds.left - canvasBounds.left + first.left).toInt()
+                val right = (bounds.left - canvasBounds.left + last.right).toInt()
+                val top = (bounds.top - canvasBounds.top + first.top).toInt()
+                val bottom = (bounds.top - canvasBounds.top + first.bottom).toInt()
+                val width = right - left
+                val height = bottom - top
+                val hasOpaqueInk =
+                    if (width > 0 && height > 0) {
+                        val glyphPixels = IntArray(width * height)
+                        pixels.getPixels(glyphPixels, 0, width, left, top, width, height)
+                        val inkArgb = ink.toArgb()
+                        glyphPixels.any { it == inkArgb }
+                    } else {
+                        false
+                    }
+                assertTrue("$sample opacity=$percent paints fully opaque glyphs", hasOpaqueInk)
             }
         }
     }
@@ -3621,15 +3623,53 @@ private fun fittedNickInkPixel(
     return inkError < outsideError
 }
 
+private class ArgbPixels(
+    bitmap: Bitmap,
+) {
+    val width = bitmap.width
+    val height = bitmap.height
+    private val pixels = IntArray(width * height).also { bitmap.getPixels(it, 0, width, 0, 0, width, height) }
+
+    operator fun get(
+        x: Int,
+        y: Int,
+    ): Int = pixels[y * width + x]
+
+    inline fun dominantColor(
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+        include: (Int) -> Boolean = { true },
+    ): Int {
+        val counts = mutableMapOf<Int, Int>()
+        for (y in top until bottom) {
+            for (x in left until right) {
+                val pixel = this[x, y]
+                if (include(pixel)) counts[pixel] = (counts[pixel] ?: 0) + 1
+            }
+        }
+        return counts.maxBy { it.value }.key
+    }
+}
+
 internal fun assertRoundedNickChip(
-    node: SemanticsNodeInteraction,
+    bitmap: Bitmap,
     text: TextLayoutResult,
     start: Int,
     end: Int,
     fill: Color? = null,
     label: String,
+) = assertRoundedNickChip(ArgbPixels(bitmap), text, start, end, fill, label)
+
+private fun assertRoundedNickChip(
+    pixels: ArgbPixels,
+    text: TextLayoutResult,
+    start: Int,
+    end: Int,
+    fill: Color?,
+    label: String,
 ) {
-    val bitmap = node.captureToImage().asAndroidBitmap()
     val rectangles = text.nickChipRects(start, end)
     assertTrue("$label reserves actual atomic nickname placeholders", rectangles.isNotEmpty())
     val ranges = text.layoutInput.placeholders.filter { it.start < end && it.end > start }
@@ -3646,44 +3686,54 @@ internal fun assertRoundedNickChip(
                 .ceil(box.left)
                 .toInt()
                 .coerceAtLeast(0)
-        val right = box.right.toInt().coerceAtMost(bitmap.width)
+        val right = box.right.toInt().coerceAtMost(pixels.width)
         val top =
             kotlin.math
                 .ceil(box.top)
                 .toInt()
                 .coerceAtLeast(0)
-        val bottom = box.bottom.toInt().coerceAtMost(bitmap.height)
-        val pixels = (top until bottom).flatMap { y -> (left until right).map { x -> bitmap.getPixel(x, y) } }
-        val background = bitmap.getPixel(left, top)
-        val chip =
-            fill?.toArgb() ?: pixels
-                .filter { it != background && it != ink }
-                .groupingBy { it }
-                .eachCount()
-                .maxBy { it.value }
-                .key
+        val bottom = box.bottom.toInt().coerceAtMost(pixels.height)
+        val background = pixels[left, top]
+        val chip = fill?.toArgb() ?: pixels.dominantColor(left, top, right, bottom) { it != background && it != ink }
         assertTrue("$label retains readable fitted ink", contrastRatio(Color(ink), Color(chip)) >= 4.5)
-        val painted = (top until bottom).flatMap { y -> (left until right).filter { x -> bitmap.getPixel(x, y) == chip }.map { x -> x to y } }
-        assertTrue("$label line $line paints nickname fill", painted.size > 3)
-        val x0 = painted.minOf { it.first }
-        val x1 = painted.maxOf { it.first }
-        val y0 = painted.minOf { it.second }
-        val y1 = painted.maxOf { it.second }
-        val nickInk =
-            (top until bottom).flatMap { y ->
-                (left until right).mapNotNull { x ->
-                    val pixel = bitmap.getPixel(x, y)
-                    (x to y).takeIf { fittedNickInkPixel(pixel, chip, ink, outside = background) }
+        var painted = 0
+        var x0 = right
+        var x1 = left - 1
+        var y0 = bottom
+        var y1 = top - 1
+        var inkLeft = right
+        var inkRight = left - 1
+        for (y in top until bottom) {
+            for (x in left until right) {
+                val pixel = pixels[x, y]
+                if (pixel == chip) {
+                    painted++
+                    x0 = minOf(x0, x)
+                    x1 = maxOf(x1, x)
+                    y0 = minOf(y0, y)
+                    y1 = y
+                }
+                if (fittedNickInkPixel(pixel, chip, ink, outside = background)) {
+                    inkLeft = minOf(inkLeft, x)
+                    inkRight = maxOf(inkRight, x)
                 }
             }
-        assertTrue("$label line $line contains measured nickname ink", nickInk.isNotEmpty())
-        val inkLeft = nickInk.minOf { it.first }
-        val inkRight = nickInk.maxOf { it.first }
+        }
+        assertTrue("$label line $line paints nickname fill", painted > 3)
+        assertTrue("$label line $line contains measured nickname ink", inkLeft <= inkRight)
         assertTrue("$label fragment $line has visible left interior padding: fill=$x0 ink=$inkLeft", inkLeft > x0)
         assertTrue("$label fragment $line has visible right interior padding: ink=$inkRight fill=$x1", inkRight < x1)
-        for ((x, y) in listOf(x0 to y0, x1 to y0, x0 to y1, x1 to y1)) {
-            assertTrue("$label line $line cuts out rounded corner ($x,$y)", bitmap.getPixel(x, y) != chip)
+
+        fun assertCorner(
+            x: Int,
+            y: Int,
+        ) {
+            assertTrue("$label line $line cuts out rounded corner ($x,$y)", pixels[x, y] != chip)
         }
+        assertCorner(x0, y0)
+        assertCorner(x1, y0)
+        assertCorner(x0, y1)
+        assertCorner(x1, y1)
     }
 }
 

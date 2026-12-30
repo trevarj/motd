@@ -8,28 +8,32 @@ import io.github.trevarj.motd.data.prefs.FakeContentPreviewPrefs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 
@@ -140,25 +144,37 @@ class LinkPreviewRequestGateTest {
         }
 
     @Test
-    fun cancellation_interrupts_an_active_http_request() =
+    fun admitted_request_survives_caller_cancellation_and_serves_a_later_waiter() =
         runBlocking {
             val repository = repository(this, Dispatchers.IO)
-            server.enqueue(
-                MockResponse()
-                    .setHeader("Content-Type", "text/html")
-                    .setBody("<title>Slow</title>xx")
-                    .throttleBody(1, 200, TimeUnit.MILLISECONDS),
-            )
+            val url = server.url("/shared").toString()
+            val requestArrived = CompletableDeferred<Unit>()
+            val releaseResponse = CountDownLatch(1)
+            server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        requestArrived.complete(Unit)
+                        check(releaseResponse.await(5, TimeUnit.SECONDS)) { "test did not release the response" }
+                        return htmlResponse("Shared")
+                    }
+                }
 
-            val request = launch { repository.preview(server.url("/slow").toString(), NETWORK_ID) }
-            withTimeout(2_000) {
-                while (server.requestCount == 0) delay(10)
-            }
+            val caller = launch { repository.preview(url, NETWORK_ID) }
+            val later =
+                try {
+                    withTimeout(5_000) { requestArrived.await() }
+                    withTimeout(2_000) { caller.cancelAndJoin() }
+                    assertTrue(caller.isCancelled)
+                    assertNull(repository.cachedPreview(url, NETWORK_ID))
+                    async(start = CoroutineStart.UNDISPATCHED) { repository.preview(url, NETWORK_ID) }
+                } finally {
+                    releaseResponse.countDown()
+                }
 
-            withTimeout(2_000) {
-                request.cancel()
-                request.join()
-            }
+            val preview = withTimeout(5_000) { later.await() }
+            assertEquals("Shared", preview?.title)
+            assertEquals(preview, repository.cachedPreview(url, NETWORK_ID)?.preview)
+            assertEquals(1, server.requestCount)
         }
 
     @Test

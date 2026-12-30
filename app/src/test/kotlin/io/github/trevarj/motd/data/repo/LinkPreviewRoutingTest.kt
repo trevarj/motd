@@ -9,6 +9,7 @@ import io.github.trevarj.motd.data.prefs.decodePalette
 import io.github.trevarj.motd.data.prefs.encodePalette
 import io.github.trevarj.motd.diagnostics.RecordingDiagnostics
 import io.github.trevarj.motd.service.PinningTrustManager
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -617,7 +618,10 @@ class LinkPreviewRoutingTest {
     fun palette_fetches_share_concurrency_permits_and_whole_operation_deadline() =
         runBlocking {
             val pin = enableYoutubeTls()
-            val resolver = MediaRouteResolver { id -> route(id, proxy = server.toProxyAddress(), host = "www.youtube.com", pin = pin) }
+            val resolver =
+                MediaRouteResolver { id ->
+                    route(id, proxy = server.toProxyAddress(), authorizationHeader = "Basic secret", host = "www.youtube.com", pin = pin)
+                }
             val repository =
                 LinkPreviewRepositoryImpl(
                     prefs,
@@ -626,17 +630,22 @@ class LinkPreviewRoutingTest {
                     this,
                     Dispatchers.IO,
                 )
-            enqueueYoutubeResponse(MockResponse().setBody(encodePalette(paletteFixture()).decodeToString()).setHeadersDelay(1_500, TimeUnit.MILLISECONDS))
-            enqueueYoutubeResponse(MockResponse().setBody(encodePalette(paletteFixture()).decodeToString()))
+            val palette = paletteFixture()
+            val body = encodePalette(palette)
+            enqueueYoutubeResponse(MockResponse().setBody(Buffer().write(body)).setHeadersDelay(1_500, TimeUnit.MILLISECONDS))
+            enqueueYoutubeResponse(MockResponse().setBody(Buffer().write(body)))
             val first = async(Dispatchers.IO) { repository.preview("https://www.youtube.com/one.motd-palette.json", NETWORK_ID) }
-            assertYoutubeTunnel()
-            assertNotNull(server.takeRequest(5, TimeUnit.SECONDS))
-            val second = async(Dispatchers.IO) { repository.preview("https://www.youtube.com/two.motd-palette.json", NETWORK_ID) }
-            assertNull(server.takeRequest(300, TimeUnit.MILLISECONDS))
-            assertNotNull(first.await()?.palette)
-            assertNotNull(second.await()?.palette)
-            assertYoutubeTunnel()
-            server.takeRequest()
+            assertYoutubePaletteRequest("/one.motd-palette.json")
+            val second =
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    repository.preview("https://www.youtube.com/two.motd-palette.json", NETWORK_ID)
+                }
+            assertNull("second fetch reached the proxy while the permit was held", server.takeRequest(300, TimeUnit.MILLISECONDS))
+            withTimeout(5_000) {
+                assertEquals(palette, first.await()?.palette)
+                assertEquals(palette, second.await()?.palette)
+            }
+            assertYoutubePaletteRequest("/two.motd-palette.json")
             val deadlineRepository =
                 LinkPreviewRepositoryImpl(
                     prefs,
@@ -645,11 +654,18 @@ class LinkPreviewRoutingTest {
                     this,
                     Dispatchers.IO,
                 )
-            enqueueYoutubeResponse(MockResponse().setBody(encodePalette(paletteFixture()).decodeToString()).throttleBody(1, 200, TimeUnit.MILLISECONDS))
+            val dripChunkBytes = (body.size.toLong() + 15) / 16
+            enqueueYoutubeResponse(MockResponse().setBody(Buffer().write(body)).throttleBody(dripChunkBytes, 200, TimeUnit.MILLISECONDS))
+            val slowUrl = "https://www.youtube.com/slow.motd-palette.json"
             val started = System.nanoTime()
-            assertRetryable { deadlineRepository.preview("https://www.youtube.com/slow.motd-palette.json", NETWORK_ID) }
-            assertTrue((System.nanoTime() - started) / 1_000_000 < 10_000)
-            assertNull(deadlineRepository.cachedPreview("https://www.youtube.com/slow.motd-palette.json", NETWORK_ID))
+            withTimeout(5_000) {
+                assertRetryable("deadline") { deadlineRepository.preview(slowUrl, NETWORK_ID) }
+            }
+            val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+            assertTrue("deadline did not bound the palette fetch (took ${elapsedMs}ms)", elapsedMs < 2_500)
+            assertNull(deadlineRepository.cachedPreview(slowUrl, NETWORK_ID))
+            assertYoutubePaletteRequest("/slow.motd-palette.json")
+            assertEquals(6, server.requestCount)
         }
 
     private fun paletteFixture() =
@@ -657,12 +673,15 @@ class LinkPreviewRoutingTest {
             javaClass.getResourceAsStream("/palettes/duplicate-last-valid.motd-palette.json")!!.use { it.readBytes() },
         )
 
-    private suspend fun assertRetryable(block: suspend () -> Unit) {
+    private suspend fun assertRetryable(
+        classification: String? = null,
+        block: suspend () -> Unit,
+    ) {
         try {
             block()
             throw AssertionError("expected RetryableLinkPreviewException")
-        } catch (_: RetryableLinkPreviewException) {
-            // Expected.
+        } catch (failure: RetryableLinkPreviewException) {
+            if (classification != null) assertEquals(classification, failure.classification)
         }
     }
 
@@ -674,10 +693,20 @@ class LinkPreviewRoutingTest {
     }
 
     private fun assertYoutubeTunnel() {
-        val connect = server.takeRequest()
+        val connect = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)) { "proxy CONNECT did not arrive" }
         assertEquals("CONNECT www.youtube.com:443 HTTP/1.1", connect.requestLine)
         assertNull(connect.getHeader("Authorization"))
         assertNull(connect.getHeader("Proxy-Authorization"))
+    }
+
+    private fun assertYoutubePaletteRequest(path: String) {
+        assertYoutubeTunnel()
+        val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)) { "TLS request for $path did not arrive" }
+        assertEquals("GET", request.method)
+        assertEquals(path, request.path)
+        assertNotNull(request.handshake)
+        assertNull(request.getHeader("Authorization"))
+        assertNull(request.getHeader("Proxy-Authorization"))
     }
 
     private fun enableYoutubeTls(): String {

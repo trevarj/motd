@@ -6770,6 +6770,7 @@ class HistoryResyncCoordinatorTest {
     @Test
     fun aTargetTimeoutNarrowsTheFanOutInsteadOfFailingThePass() =
         runTest {
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, settingsRepository = settingsRepository)
             val names = listOf("#slow", "#fast")
             val ids = insertChannels(names)
             val source =
@@ -6803,6 +6804,7 @@ class HistoryResyncCoordinatorTest {
             assertTrue(result is HistoryResyncState.Incomplete)
             assertTrue((result as HistoryResyncState.Incomplete).retryRecommended)
             assertTrue(db.messageDao().byMsgid(ids[1], "m-fast") != null)
+            assertEquals(1, source.requests.count { it.target == "#slow" })
         }
 
     @Test

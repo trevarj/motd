@@ -674,7 +674,12 @@ class AppearanceFolderLayoutUiTest {
             }
             if (style == NickMentionStyle.CHIP) {
                 assertEquals("Production inline alternate text stays literal", requireNotNull(literalPreview), text.text)
-                assertRoundedNickChip(preview, layouts.single(), start, start + nick.length, label = "settings CHIP preview")
+                val paragraph = preview.captureToImage().asAndroidBitmap()
+                try {
+                    assertRoundedNickChip(paragraph, layouts.single(), start, start + nick.length, label = "settings CHIP preview")
+                } finally {
+                    paragraph.recycle()
+                }
             } else {
                 assertTrue("Ordinary preview styles use native text without placeholders", layouts.single().placeholderRects.isEmpty())
                 literalPreview = text.text

@@ -1861,15 +1861,24 @@ class ChatPageCacheTest {
         val epochOnMain: AtomicBoolean,
         val repository: MessageRepositoryImpl,
     ) {
+        private var nextSeedId = 1L
+
         suspend fun seedRooms(
             count: Int,
             rows: Int = 900,
         ): List<Long> =
             (1..count).map { index ->
                 val room = db.bufferDao().insert(buffer(networkId, "#room-$index"))
-                db.messageDao().insertAll(
+                db.messageDao().insertAllRaw(
                     (1..rows).map { ordinal ->
-                        message(room, "row-$ordinal", serverTime = ordinal.toLong(), dedupKey = "row-$ordinal", msgid = "row-$ordinal")
+                        val id = nextSeedId++
+                        message(
+                            room,
+                            "row-$ordinal",
+                            serverTime = ordinal.toLong(),
+                            dedupKey = "row-$ordinal",
+                            msgid = "row-$ordinal",
+                        ).copy(id = id, timelineOrder = id)
                     },
                 )
                 room
