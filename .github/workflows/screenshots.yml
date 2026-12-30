@@ -6,7 +6,7 @@ name: Showcase Screenshots
 # showcase profile of the local soju+ergo stack (believable project channels and
 # fictional nicks), boots a KVM-backed AOSP emulator, drives the production
 # Compose screens through runbook.sh phases A and S (one Ayu Light and one Ayu
-# Dark capture pass), then merges each pair into the diagonal-split frames.
+# Dark capture pass), then publishes the two themes separately.
 #
 # The refreshed PNGs come back as a build artifact. Committing them stays a
 # maintainer action so the assets land in a signed commit.
@@ -85,11 +85,11 @@ jobs:
           E2E_PHASES="a s"
           EOF
 
-      # The PNGs are tracked, so an unguarded upload would happily publish the
-      # committed frames as if they were fresh. Clear them first and let
-      # if-no-files-found: error catch a capture that never produced anything.
-      - name: Clear the tracked screenshots before capture
-        run: rm -f screenshots/*.png
+      # Never mix tracked screenshots or optional assets into a fresh capture.
+      - name: Create an empty screenshot directory
+        run: |
+          captures="$(mktemp -d "$RUNNER_TEMP/showcase.XXXXXXXX")"
+          echo "E2E_SCREENSHOT_DIR=$captures" >> "$GITHUB_ENV"
 
       # --- Headless emulator + showcase capture ------------------------------
       # AOSP (target: default) image — NOT google_apis — so Play Protect never
@@ -122,17 +122,16 @@ jobs:
             adb install -r -g app/build/outputs/apk/e2e/app-e2e.apk
             ./test/e2e/runbook.sh
 
-      # Merge each light/dark pair into the tracked diagonal-split PNGs.
-      # Hosted runners no longer ship ImageMagick, so pull it from the flake's
-      # pinned nixpkgs (binary-cached; far cheaper than the Android dev shell).
-      - name: Composite the light/dark capture pairs
-        run: nix shell --inputs-from . nixpkgs#imagemagick -c ./test/e2e/showcase-composite.sh screenshots
+      # Check all three pairs before publication. README uses <name>.png for
+      # light mode and <name>-dark.png for dark mode.
+      - name: Validate individual light and dark screenshots
+        run: nix shell --inputs-from . nixpkgs#imagemagick -c bash ./test/e2e/showcase-check.sh "$E2E_SCREENSHOT_DIR"
 
       - name: Upload refreshed screenshots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: showcase-screenshots
-          path: screenshots/*.png
+          path: ${{ env.E2E_SCREENSHOT_DIR }}/*.png
           if-no-files-found: error
 
       # Runbook dumps/logcat plus the bouncer logs — enough to tell a fixture

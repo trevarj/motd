@@ -192,7 +192,9 @@ up() {
   boot_emulator
   configure_emulator
   ensure_stack
-  ensure_seed_member
+  # The showcase seed has already posted the conversations. Rejoining a second
+  # member adds fresh join/mode events that aren't part of the public frames.
+  if [ "$CMD" != showcase ]; then ensure_seed_member; fi
 }
 
 fast() {
@@ -235,10 +237,10 @@ full() {
 showcase() {
   export MOTD_STACK_PROFILE=showcase
   export MOTD_STACK_CHANNEL='#guix'
-  local screenshot_dir="${MOTD_SHOWCASE_SCREENSHOT_DIR:-$REPO/screenshots}"
+  local screenshot_dir="${MOTD_SHOWCASE_SCREENSHOT_DIR:-$STATE_DIR/showcase-screenshots}"
 
   # The wrapper owns this emulator and stack, so reset only that isolated pair
-  # before producing tracked assets. The release installation is never touched.
+  # before capturing the frames. The release installation is never touched.
   down
   up
   log "building showcase E2E APK"
@@ -252,13 +254,12 @@ showcase() {
     MOTD_SOJU_USER=motd MOTD_SOJU_PASS=motdtest \
     MOTD_NICK=motdadb MOTD_TEST_CHANNEL='#guix' MOTD_SECOND_NICK=motdadb2 \
     MOTD_STACK_PROFILE=showcase E2E_SCREENSHOT_DIR="$screenshot_dir" \
-    MOTD_RECONNECT_STACK_KIND=native MOTD_STACK_DIR="$STACK_DIR" \
+    MOTD_RECONNECT_DRILL=0 MOTD_RECONNECT_STACK_KIND=native MOTD_STACK_DIR="$STACK_DIR" \
     MOTD_ERGO_PORT="$ERGO_PORT" MOTD_SOJU_HTTP_PORT="$SOJU_HTTP_PORT" \
     E2E_OUT_DIR="$STATE_DIR/showcase-artifacts" \
-    E2E_PHASES="${E2E_PHASES:-a s}" \
-    nix develop "$REPO" -c "$E2E_DIR/runbook.sh"
-  log "compositing light/dark captures into diagonal-split screenshots"
-  nix develop "$REPO" -c "$E2E_DIR/showcase-composite.sh" "$screenshot_dir"
+    E2E_PHASES="a s" \
+    nix develop "$REPO" -c bash "$E2E_DIR/runbook.sh"
+  nix develop "$REPO" -c bash "$E2E_DIR/showcase-check.sh" "$screenshot_dir"
 }
 
 status() {

@@ -119,8 +119,7 @@
         };
       in {
         devShells.default = pkgs.mkShell {
-          # imagemagick: test/e2e/showcase-composite.sh merges the light/dark
-          # showcase captures into the tracked diagonal-split screenshots.
+          # ImageMagick validates showcase frame sizes and exports branding assets.
           packages = [ pkgs.jdk21 pkgs.ninja pkgs.python3 pkgs.kotlin-language-server pkgs.nodejs_22 pkgs.imagemagick pkgs.actionlint pkgs.stdenv.cc pkgs.curl androidSdk tinyAsrRust ];
           MOTD_RUST_TOOLCHAIN_BIN = "${tinyAsrRust}/bin";
           JAVA_HOME = pkgs.jdk21.home;
