@@ -3471,6 +3471,7 @@
     <string name="settings_voice_quality_high">Mataas</string>
     <string name="about_support_section">Suporta at diagnostics</string>
     <string name="about_project_section">Proyekto</string>
+    <string name="about_privacy_policy">Patakaran sa Privacy</string>
     <string name="about_donations_section">Mga donasyon</string>
     <string name="about_donations_summary">Opsyonal ang pagsuporta. I-tap ang button ng wallet para kopyahin ang address nito, o ang PayPal para buksan ang page ng donasyon.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Y sa dulo</string>
     <string name="image_edit_limit">Naabot na ang limitasyon sa pag-edit. Mag-undo ng isang edit para magpatuloy.</string>
     <string name="image_edit_cover_count">Mga natakpang bahagi: %1$d</string>
+
+    <string name="posting_terms_title">Mga panuntunan sa pag-post</string>
+    <string name="posting_terms_body">Bago mag-post o mag-upload gamit ang MOTD, tanggapin ang mga panuntunang ito (bersyon %1$d). Huwag magbahagi ng seksuwal o mapagsamantalang materyal, tahasang paglalarawan ng karahasan, mapoot na pananalita, pagbabanta, panliligalig, pribadong impormasyon nang walang pahintulot, spam, o ilegal na nilalaman. Nalalapat ito sa mga pampubliko at pribadong channel, direktang mensahe, pag-upload, nakaiskedyul na pagpapadala, at mga direktang IRC command. Sundin ang mga panuntunan ng bawat network. Ang mga operator ng network ang nagpapatupad ng sarili nilang mga panuntunan. Maaari ka ring mag-block ng mga user sa MOTD.</string>
+    <string name="posting_terms_accept">Tanggapin ang mga panuntunan</string>
+    <string name="posting_terms_read_only">Magpatuloy sa pagbabasa</string>
+    <string name="posting_terms_required">Buksan ang MOTD at tanggapin ang mga panuntunan sa pag-post bago magpadala o mag-upload.</string>
+    <string name="moderation_report_message">I-report ang mensahe</string>
+    <string name="moderation_report_user">I-report ang user</string>
+    <string name="moderation_block_user">I-block ang user</string>
+    <string name="moderation_unblock_user">I-unblock ang user</string>
+    <string name="moderation_block_loading">Sinusuri ang mga panuntunan sa pag-block sa MOTD…</string>
+    <string name="moderation_block_unavailable">Hindi mabago ang panuntunang ito sa pag-block. Mapapamahalaan mo ang mga kasalukuyang panuntunan sa Mga tool ng network.</string>
+    <string name="moderation_block_nick">Nickname: %1$s. Walang nakumpirmang account ang network na ito para sa user na ito. Maaaring gamitin ng ibang tao ang parehong nickname at maba-block din siya.</string>
+    <string name="moderation_block_account">IRC account: %1$s. Mananatiling nakalapat ang panuntunan sa account na ito kahit magbago ang nickname nito.</string>
+    <string name="moderation_block_local">Ang makikita mo lang sa network na ito sa MOTD ang magbabago. Hindi aabisuhan ang user at walang mabubura sa IRC.</string>
+    <string name="moderation_reason_prompt">Bakit mo ito nire-report?</string>
+    <string name="moderation_reason_harassment">Panliligalig o pambubully</string>
+    <string name="moderation_reason_hate">Poot o diskriminasyon</string>
+    <string name="moderation_reason_threat">Pagbabanta o karahasan</string>
+    <string name="moderation_reason_sexual">Seksuwal o mapagsamantalang nilalaman</string>
+    <string name="moderation_reason_spam_or_scams">Spam o panloloko</string>
+    <string name="moderation_reason_channel_staff">Reklamo tungkol sa moderator ng channel</string>
+    <string name="moderation_reason_network_wide">Pang-aabuso sa buong network</string>
+    <string name="moderation_reason_other">Iba pang paglabag sa panuntunan</string>
+    <string name="moderation_review">Suriin ang ebidensya at tatanggap</string>
+    <string name="moderation_route_unavailable">Hindi puwedeng magsumite ng ulat para sa network na ito o para sa ganitong uri ng ulat. Kumonekta sa network para tingnan kung may beripikadong pribadong paraan ng pagsusumite. Maaari mo pa ring i-block ang user sa MOTD.</string>
+    <string name="moderation_recipient">Tatanggap ng pribadong ulat (operator ng network): %1$s</string>
+    <string name="moderation_excerpt_help">Ang piniling mensahe lang ang ipinapakita. Alisin ang mga pangalan, password, address, at anumang hindi kailangan ng operator. Hindi isasama ang pribadong teksto maliban kung pipiliin mong isama ito.</string>
+    <string name="moderation_excerpt">I-edit ang sipi o alisin ang sensitibong bahagi nito</string>
+    <string name="moderation_include_excerpt">Isama ang nasuri nang sipi</string>
+    <string name="moderation_email_handoff">Magbubukas ang MOTD ng draft ng pribadong email. Hindi maipapadala ang ulat hangga’t hindi mo ito ipinapadala mula sa email app mo.</string>
+    <string name="moderation_open_operator_draft">Buksan ang draft ng email para sa operator</string>
+    <string name="moderation_draft_opened">Nabuksan ang draft ng email. Hindi ipinadala ng MOTD ang ulat.</string>
+    <string name="moderation_email_unavailable">Walang nabuksang email app. Walang naipadala.</string>
 </resources>

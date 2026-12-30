@@ -61,6 +61,8 @@ class NetworkIgnoreCacheTest {
             return snapshot
         }
 
+        override suspend fun blockScope(networkId: Long): String? = null
+
         override suspend fun networkIdFor(id: Long): Long? = 1
 
         override suspend fun upsert(ignore: NetworkIgnoreEntity): Long = ignore.id

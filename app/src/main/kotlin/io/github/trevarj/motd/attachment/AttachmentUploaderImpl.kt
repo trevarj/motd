@@ -73,7 +73,7 @@ internal object MultipartEncoding {
 class AttachmentUploaderImpl
     @Inject
     constructor(
-        @ApplicationContext context: Context,
+        @ApplicationContext private val context: Context,
         private val connectionManager: ConnectionManager,
         // The narrow seam rather than the provider itself, so the file-host binding below is testable
         // without standing up Room.
@@ -89,6 +89,11 @@ class AttachmentUploaderImpl
             context: AttachmentUploadContext,
         ): Flow<UploadProgress> =
             channelFlow {
+                if (!io.github.trevarj.motd.moderation.PostingTerms
+                        .allowed(this@AttachmentUploaderImpl.context)
+                ) {
+                    throw UploadException(this@AttachmentUploaderImpl.context.getString(io.github.trevarj.motd.R.string.posting_terms_required))
+                }
                 val safe = normalizedConfig(config)
                 if (safe.backend == AttachmentBackend.CUSTOM_0X0 && validateEndpoint(safe.endpoint) == null) {
                     throw UploadException("Configure a valid Custom HTTPS URL in Settings › Uploads.")

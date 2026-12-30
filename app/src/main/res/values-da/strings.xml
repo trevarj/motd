@@ -3471,6 +3471,7 @@
     <string name="settings_voice_quality_high">Høj</string>
     <string name="about_support_section">Support og diagnosticering</string>
     <string name="about_project_section">Projekt</string>
+    <string name="about_privacy_policy">Privatlivspolitik</string>
     <string name="about_donations_section">Donationer</string>
     <string name="about_donations_summary">Det er frivilligt at støtte projektet. Tryk på en wallet for at kopiere dens adresse eller på PayPal for at åbne donationssiden.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Slut (Y)</string>
     <string name="image_edit_limit">Du har nået grænsen for redigeringer. Fortryd en redigering for at fortsætte.</string>
     <string name="image_edit_cover_count">Tildækkede områder: %1$d</string>
+
+    <string name="posting_terms_title">Regler for opslag og uploads</string>
+    <string name="posting_terms_body">Accepter disse regler (version %1$d), før du skriver opslag eller uploader med MOTD. Del ikke seksuelt materiale, materiale der udnytter andre, udpenslet vold, hadefulde ytringer, trusler, chikane, private oplysninger uden tilladelse, spam eller ulovligt indhold. Det gælder offentlige og private kanaler, direkte beskeder, uploads, planlagte afsendelser og rå IRC-kommandoer. Følg reglerne på hvert netværk. Operatørerne håndhæver deres egne regler. Du kan også blokere brugere lokalt.</string>
+    <string name="posting_terms_accept">Accepter reglerne</string>
+    <string name="posting_terms_read_only">Læs videre</string>
+    <string name="posting_terms_required">Åbn MOTD, og accepter reglerne, før du sender eller uploader noget.</string>
+    <string name="moderation_report_message">Anmeld besked</string>
+    <string name="moderation_report_user">Anmeld bruger</string>
+    <string name="moderation_block_user">Bloker bruger</string>
+    <string name="moderation_unblock_user">Fjern blokering af bruger</string>
+    <string name="moderation_block_loading">Tjekker lokale blokeringsregler…</string>
+    <string name="moderation_block_unavailable">Denne blokeringsregel kunne ikke ændres. Du kan administrere eksisterende regler i Netværksværktøjer.</string>
+    <string name="moderation_block_nick">Kaldenavn: %1$s. Netværket har ikke bekræftet en konto for denne bruger. Hvis en anden bruger overtager kaldenavnet, gælder blokeringen også for den person.</string>
+    <string name="moderation_block_account">IRC-konto: %1$s. Reglen gælder for kontoen, selv om kaldenavnet ændres.</string>
+    <string name="moderation_block_local">Det ændrer kun, hvad du ser fra dette netværk i MOTD. Brugeren får ikke besked, og der slettes ikke noget på IRC.</string>
+    <string name="moderation_reason_prompt">Hvorfor vil du anmelde dette?</string>
+    <string name="moderation_reason_harassment">Chikane eller mobning</string>
+    <string name="moderation_reason_hate">Had eller diskrimination</string>
+    <string name="moderation_reason_threat">Trusler eller vold</string>
+    <string name="moderation_reason_sexual">Seksuelt indhold eller indhold, der udnytter andre</string>
+    <string name="moderation_reason_spam_or_scams">Spam eller svindel</string>
+    <string name="moderation_reason_channel_staff">Klage over en kanalmoderator</string>
+    <string name="moderation_reason_network_wide">Misbrug på tværs af netværket</string>
+    <string name="moderation_reason_other">Andet brud på reglerne</string>
+    <string name="moderation_review">Gennemgå dokumentation og modtager</string>
+    <string name="moderation_route_unavailable">Du kan ikke anmelde på dette netværk eller med denne anmeldelsestype. Opret forbindelse til netværket for at se, om der er en bekræftet privat måde at anmelde på. Du kan stadig blokere brugeren lokalt.</string>
+    <string name="moderation_recipient">Privat kontaktadresse hos operatørerne: %1$s</string>
+    <string name="moderation_excerpt_help">Kun den valgte besked vises. Fjern navne, adgangskoder, adresser og alt andet, operatøren ikke har brug for. Privat tekst medtages kun, hvis du selv vælger det.</string>
+    <string name="moderation_excerpt">Rediger uddraget eller skjul oplysninger</string>
+    <string name="moderation_include_excerpt">Medtag dette gennemgåede uddrag</string>
+    <string name="moderation_email_handoff">MOTD åbner en privat e-mailkladde. Anmeldelsen sendes først, når du sender den fra din mailapp.</string>
+    <string name="moderation_open_operator_draft">Åbn e-mailkladde til operatøren</string>
+    <string name="moderation_draft_opened">E-mailkladden er åbnet. MOTD har ikke sendt anmeldelsen.</string>
+    <string name="moderation_email_unavailable">Ingen mailapp blev åbnet. Der blev ikke sendt noget.</string>
 </resources>

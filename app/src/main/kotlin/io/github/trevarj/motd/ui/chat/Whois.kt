@@ -171,6 +171,8 @@ internal class NickSheetController(
 
     suspend fun privateNoteTarget(expectedNick: String): NickNoteTarget? = session?.privateNoteTarget(expectedNick)
 
+    fun moderationAccount(expectedNick: String): String? = session?.moderationAccount(expectedNick)
+
     internal inner class Session(
         private val nick: String,
         private val room: BufferEntity?,
@@ -343,6 +345,8 @@ internal class NickSheetController(
         }
 
         private fun accountIsCurrent(rules: IrcIdentityRules): Boolean = connectionIsCurrent() && client?.hasCap("account-tag") == true && accountRules?.caseMapping == rules.caseMapping
+
+        fun moderationAccount(expectedNick: String): String? = accountTarget?.name?.takeIf { nick == expectedNick && sessionIsCurrent() && accountIsCurrent(currentRules()) }
 
         private fun refreshFool() {
             val current = settings ?: return

@@ -458,6 +458,7 @@ class EventProcessor
         ) {
             connectionGenerations[networkId] = db.connectionGenerationDao().next(networkId)
             if (startsSession) {
+                networkIgnoreCache.invalidate(networkId)
                 db.withTransaction {
                     userDao.clearBots(networkId)
                     memberDao.clearBots(networkId)
@@ -1314,19 +1315,26 @@ class EventProcessor
                     reactionDao.resolveTarget(networkId, targetMsgid, targetEvent)
                     if (targetEvent.kind == MessageKind.REDACTED) return@withTransaction
                 }
+                val ignoreSignals =
+                    if (route.sourceIsSelf || isServerSource(e.source.nick)) {
+                        0
+                    } else {
+                        incomingIgnoreSignals(
+                            networkIgnoreCache.enabledForNetwork(networkId),
+                            e.source,
+                            st.identityRules,
+                            account,
+                            legacyDropAsSuppression = true,
+                        )
+                    }
+                if (ignoreSignals == DROP_IGNORED_MESSAGE) return@withTransaction
                 val actorKey = st.actorKey(e.source.nick, account)
                 val nickKey = st.actorKey(e.source.nick, account = null)
                 deleteLegacyReactionAliases(bufferId, targetMsgid, e.source.nick, emoji)
                 val captureActivity =
                     origin == EventOrigin.LIVE && !e.ctx.isHistoryContext && !route.sourceIsSelf &&
                         !isServerSource(e.source.nick) && (targetEvent == null || targetEvent.canReceiveReactionActivity) &&
-                        (
-                            incomingIgnoreSignals(
-                                networkIgnoreCache.enabledForNetwork(networkId),
-                                e.source,
-                                st.identityRules,
-                            ) and SUPPRESS_HIGHLIGHT
-                        ) == 0
+                        (ignoreSignals and SUPPRESS_HIGHLIGHT) == 0
                 reactionDao.upsert(
                     ReactionEntity(
                         bufferId = bufferId,
@@ -2947,6 +2955,11 @@ class EventProcessor
             origin: EventOrigin,
         ) {
             val st = stateFor(networkId)
+            if (!st.isSelfNick(e.by) &&
+                incomingIgnoreSignals(networkIgnoreCache.enabledForNetwork(networkId), Prefix(e.by, null, null), st.identityRules, e.ctx.account) == DROP_IGNORED_MESSAGE
+            ) {
+                return
+            }
             val selfInvite = st.normalize(e.nick) == st.normalize(st.selfNick)
             val validChannel = isChannel(networkId, e.channel, st)
             val existingChannel =
@@ -2984,6 +2997,7 @@ class EventProcessor
                     serverTime = e.ctx.serverTime,
                     sender = e.by,
                     normalizedActor = st.normalize(e.by),
+                    senderAccount = e.ctx.account,
                     kind = MessageKind.INVITE,
                     text = text,
                     dedupKey =
@@ -3066,6 +3080,11 @@ class EventProcessor
             origin: EventOrigin,
         ) {
             val st = stateFor(networkId)
+            if (!st.isSelfNick(e.source.nick) &&
+                incomingIgnoreSignals(networkIgnoreCache.enabledForNetwork(networkId), e.source, st.identityRules, e.ctx.account) == DROP_IGNORED_MESSAGE
+            ) {
+                return
+            }
             val room = ensureDccPeerQuery(networkId, e.source.nick, e.ctx.account, st)
             val normalizedPeer = st.normalize(e.source.nick)
             val offer = e.offer
@@ -3178,6 +3197,11 @@ class EventProcessor
             origin: EventOrigin,
         ) {
             val st = stateFor(networkId)
+            if (!st.isSelfNick(e.source.nick) &&
+                incomingIgnoreSignals(networkIgnoreCache.enabledForNetwork(networkId), e.source, st.identityRules, e.ctx.account) == DROP_IGNORED_MESSAGE
+            ) {
+                return
+            }
             val room = ensureDccPeerQuery(networkId, e.source.nick, e.ctx.account, st)
             val text =
                 when (e.reason) {
@@ -4101,6 +4125,7 @@ class EventProcessor
             val name = e.attrs["name"]?.takeIf { it.isNotBlank() }
             if (host == null && port == null && nick == null && name == null) return
             networkDao.updateBouncerConnection(networkId, e.netId, host, port, nick, name)
+            if (host != null || port != null) networkDao.bouncerChildId(networkId, e.netId)?.let(networkIgnoreCache::invalidate)
         }
 
         // -- server buffer --------------------------------------
@@ -5061,7 +5086,7 @@ class EventProcessor
                 if (serverNotice || sourceIsSelf || (!selfAttributionAuthoritative && st.isSelfNick(event.source.nick))) {
                     0
                 } else {
-                    incomingIgnoreSignals(networkIgnoreCache.enabledForNetwork(networkId), event.source, st.identityRules)
+                    incomingIgnoreSignals(networkIgnoreCache.enabledForNetwork(networkId), event.source, st.identityRules, event.ctx.account)
                 }
             if (ignoreSignals == DROP_IGNORED_MESSAGE) {
                 diagnostics.record("messages", "message_ignored_by_network_rule") {

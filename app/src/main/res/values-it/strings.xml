@@ -3541,6 +3541,7 @@
     <string name="settings_voice_quality_high">Alta</string>
     <string name="about_support_section">Assistenza e diagnostica</string>
     <string name="about_project_section">Progetto</string>
+    <string name="about_privacy_policy">Informativa sulla privacy</string>
     <string name="about_donations_section">Donazioni</string>
     <string name="about_donations_summary">Contribuire è facoltativo. Tocca il pulsante di un wallet per copiarne l’indirizzo o PayPal per aprire la pagina delle donazioni.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4274,4 +4275,38 @@
     <string name="image_edit_end_y">Y finale</string>
     <string name="image_edit_limit">Limite di modifiche raggiunto. Annulla una modifica per continuare.</string>
     <string name="image_edit_cover_count">Aree coperte: %1$d</string>
+
+    <string name="posting_terms_title">Regole di pubblicazione</string>
+    <string name="posting_terms_body">Prima di pubblicare o caricare contenuti con MOTD, accetta queste regole (versione %1$d). Non condividere materiale a carattere sessuale o di sfruttamento, immagini di violenza esplicita, discorsi d’odio, minacce, molestie, informazioni private senza autorizzazione, spam o contenuti illegali. Queste regole si applicano a canali pubblici e privati, messaggi diretti, caricamenti, invii programmati e comandi IRC non elaborati. Rispetta le regole di ogni rete. Gli operatori fanno rispettare le proprie regole; puoi anche bloccare gli utenti localmente.</string>
+    <string name="posting_terms_accept">Accetta le regole</string>
+    <string name="posting_terms_read_only">Continua a leggere</string>
+    <string name="posting_terms_required">Apri MOTD e accetta le regole di pubblicazione prima di inviare o caricare contenuti.</string>
+    <string name="moderation_report_message">Segnala messaggio</string>
+    <string name="moderation_report_user">Segnala utente</string>
+    <string name="moderation_block_user">Blocca utente</string>
+    <string name="moderation_unblock_user">Sblocca utente</string>
+    <string name="moderation_block_loading">Verifica delle regole di blocco locali…</string>
+    <string name="moderation_block_unavailable">Non è stato possibile modificare questa regola di blocco. Puoi gestire le regole esistenti in Strumenti di rete.</string>
+    <string name="moderation_block_nick">Nick: %1$s. Questa rete non ha confermato un account per questo utente. Se un’altra persona usa lo stesso nick, il blocco si applicherà anche a lei.</string>
+    <string name="moderation_block_account">Account IRC: %1$s. La regola rimane associata a questo account anche se il nick cambia.</string>
+    <string name="moderation_block_local">Cambia solo ciò che vedi di questa rete in MOTD. L’utente non viene avvisato e su IRC non viene eliminato nulla.</string>
+    <string name="moderation_reason_prompt">Perché vuoi fare questa segnalazione?</string>
+    <string name="moderation_reason_harassment">Molestie o bullismo</string>
+    <string name="moderation_reason_hate">Odio o discriminazione</string>
+    <string name="moderation_reason_threat">Minacce o violenza</string>
+    <string name="moderation_reason_sexual">Contenuti a carattere sessuale o di sfruttamento</string>
+    <string name="moderation_reason_spam_or_scams">Spam o truffe</string>
+    <string name="moderation_reason_channel_staff">Reclamo su un moderatore del canale</string>
+    <string name="moderation_reason_network_wide">Abusi su tutta la rete</string>
+    <string name="moderation_reason_other">Altra violazione delle regole</string>
+    <string name="moderation_review">Controlla le prove e il destinatario</string>
+    <string name="moderation_route_unavailable">Non è possibile inviare segnalazioni per questa rete o per questo tipo di problema. Connettiti alla rete per verificare se esiste un recapito privato verificato per le segnalazioni. Puoi comunque bloccare l’utente localmente.</string>
+    <string name="moderation_recipient">Recapito privato dell’operatore: %1$s</string>
+    <string name="moderation_excerpt_help">Viene mostrato solo il messaggio selezionato. Rimuovi nomi, password, indirizzi e qualsiasi altra informazione non necessaria all’operatore. Il testo privato è incluso solo se scegli di aggiungerlo.</string>
+    <string name="moderation_excerpt">Modifica o oscura parti dell’estratto</string>
+    <string name="moderation_include_excerpt">Includi questo estratto dopo averlo controllato</string>
+    <string name="moderation_email_handoff">MOTD apre una bozza di e-mail privata. La segnalazione parte solo se la invii dalla tua app di posta.</string>
+    <string name="moderation_open_operator_draft">Apri la bozza di e-mail per l’operatore</string>
+    <string name="moderation_draft_opened">Bozza di e-mail aperta. MOTD non ha inviato la segnalazione.</string>
+    <string name="moderation_email_unavailable">Non si è aperta alcuna app di posta. Non è stato inviato nulla.</string>
 </resources>

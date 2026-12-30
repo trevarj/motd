@@ -3401,6 +3401,7 @@
     <string name="settings_voice_quality_high">高品質</string>
     <string name="about_support_section">支援與診斷</string>
     <string name="about_project_section">專案</string>
+    <string name="about_privacy_policy">隱私權政策</string>
     <string name="about_donations_section">捐款</string>
     <string name="about_donations_summary">你可以自由選擇是否捐款。輕觸錢包按鈕即可複製地址，或輕觸 PayPal 開啟捐款頁面。</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4114,4 +4115,38 @@
     <string name="image_edit_end_y">終點 Y 座標</string>
     <string name="image_edit_limit">已達編輯次數上限。請復原一次編輯後再繼續。</string>
     <string name="image_edit_cover_count">已遮蓋的區域數：%1$d</string>
+
+    <string name="posting_terms_title">發文規則</string>
+    <string name="posting_terms_body">使用 MOTD 發文或上傳前，請同意以下規則（版本 %1$d）。請勿分享色情或剝削性內容、血腥暴力內容、仇恨言論、威脅、騷擾內容、未經同意揭露的私人資訊、垃圾訊息或違法內容。這些規則適用於公開與私人頻道、私訊、上傳、排程傳送及原始 IRC 指令。請遵守各網路的規則。各網路的管理員負責執行各自的規則；你也可以在 MOTD 中封鎖使用者。</string>
+    <string name="posting_terms_accept">同意規則</string>
+    <string name="posting_terms_read_only">繼續閱讀</string>
+    <string name="posting_terms_required">請先開啟 MOTD 並同意發文規則，再傳送或上傳。</string>
+    <string name="moderation_report_message">檢舉訊息</string>
+    <string name="moderation_report_user">檢舉使用者</string>
+    <string name="moderation_block_user">封鎖使用者</string>
+    <string name="moderation_unblock_user">解除封鎖使用者</string>
+    <string name="moderation_block_loading">正在檢查本機封鎖規則…</string>
+    <string name="moderation_block_unavailable">無法變更這項封鎖規則。你可以在「網路工具」中管理現有規則。</string>
+    <string name="moderation_block_nick">暱稱：%1$s。這個網路尚未確認這名使用者的帳號。其他人可能會使用相同暱稱，也會一併遭到封鎖。</string>
+    <string name="moderation_block_account">IRC 帳號：%1$s。即使帳號變更暱稱，規則仍會套用。</string>
+    <string name="moderation_block_local">這只會影響你在 MOTD 中看到的這個網路的內容，不會通知對方，也不會刪除 IRC 上的任何內容。</string>
+    <string name="moderation_reason_prompt">你為什麼要檢舉？</string>
+    <string name="moderation_reason_harassment">騷擾或霸凌</string>
+    <string name="moderation_reason_hate">仇恨或歧視</string>
+    <string name="moderation_reason_threat">威脅或暴力</string>
+    <string name="moderation_reason_sexual">色情或剝削性內容</string>
+    <string name="moderation_reason_spam_or_scams">垃圾訊息或詐騙</string>
+    <string name="moderation_reason_channel_staff">投訴頻道管理員</string>
+    <string name="moderation_reason_network_wide">遍及整個網路的濫用行為</string>
+    <string name="moderation_reason_other">其他違規行為</string>
+    <string name="moderation_review">檢查證據和收件人</string>
+    <string name="moderation_route_unavailable">這個網路或此類檢舉不支援提交。請連線到該網路，確認是否有經過驗證的私密檢舉管道。你仍可在 MOTD 中封鎖這名使用者。</string>
+    <string name="moderation_recipient">私密檢舉收件人（網路管理員）：%1$s</string>
+    <string name="moderation_excerpt_help">這裡只會顯示選取的訊息。請移除姓名、密碼、地址，以及網路管理員不需要的其他資訊。只有你選擇附上私密文字時，才會將它附上。</string>
+    <string name="moderation_excerpt">編輯摘錄或隱去敏感內容</string>
+    <string name="moderation_include_excerpt">附上已檢查的摘錄</string>
+    <string name="moderation_email_handoff">MOTD 會開啟一封私密電子郵件的草稿。只有你在電子郵件應用程式中寄出郵件後，檢舉才會送出。</string>
+    <string name="moderation_open_operator_draft">開啟寄給網路管理員的郵件草稿</string>
+    <string name="moderation_draft_opened">郵件草稿已開啟。MOTD 尚未送出檢舉。</string>
+    <string name="moderation_email_unavailable">未開啟任何電子郵件應用程式，也未傳送任何內容。</string>
 </resources>

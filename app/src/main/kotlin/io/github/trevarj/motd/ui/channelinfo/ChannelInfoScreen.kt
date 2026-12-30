@@ -85,6 +85,7 @@ import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.dickord.decodeDickordChannelDescriptor
 import io.github.trevarj.motd.dickord.isDickordPortalConversation
 import io.github.trevarj.motd.dickord.isDickordRelayNick
+import io.github.trevarj.motd.moderation.rememberModerationDialogs
 import io.github.trevarj.motd.profile.ProfileKey
 import io.github.trevarj.motd.service.ChannelWatchDuration
 import io.github.trevarj.motd.service.NotificationMode
@@ -351,7 +352,10 @@ fun ChannelInfoScreen(
         )
     }
 
-    // Nick sheet: shared with the chat timeline. Moderation shown only when op.
+    val moderation = rememberModerationDialogs()
+    moderation?.Content()
+
+    // Channel operator actions are distinct from reporting and local blocking.
     nickSheet?.let { sheet ->
         val isSelf = state.selfNick?.let { state.identityRules.normalize(it) == state.identityRules.normalize(sheet.nick) } == true
         NickActionSheet(
@@ -365,6 +369,29 @@ fun ChannelInfoScreen(
             aliases = sheet.aliases,
             presence = sheet.presence,
             onDismiss = viewModel::dismissNickSheet,
+            onReportUser =
+                if (moderation != null && !isSelf) {
+                    state.buffer?.let { room ->
+                        {
+                            viewModel.dismissNickSheet()
+                            moderation.report(room, sheet.nick)
+                        }
+                    }
+                } else {
+                    null
+                },
+            onBlockUser =
+                if (moderation != null && !isSelf) {
+                    state.buffer?.let { room ->
+                        {
+                            val account = viewModel.moderationAccount(sheet.nick)
+                            viewModel.dismissNickSheet()
+                            moderation.block(room, sheet.nick, account)
+                        }
+                    }
+                } else {
+                    null
+                },
             onMessage = {
                 viewModel.dismissNickSheet()
                 viewModel.messageMember(sheet.nick, onOpenBuffer)

@@ -153,6 +153,8 @@ internal fun NickActionSheet(
     onPrivateNote: (suspend () -> Unit)? = null,
     onCallInvite: (() -> Unit)? = null,
     aliases: List<String> = emptyList(),
+    onReportUser: (() -> Unit)? = null,
+    onBlockUser: (() -> Unit)? = null,
 ) {
     if (fool?.editing == true && fool.preferences != null) {
         val accountScoped = fool.target is NickFoolTarget.Account
@@ -348,6 +350,10 @@ internal fun NickActionSheet(
                         )
                     }
                 }
+            }
+            if (!relayIdentity && !isSelf) {
+                onReportUser?.let { NickAction(Icons.Filled.Gavel, stringResource(R.string.moderation_report_user), it, tag = "nick_sheet_report_user") }
+                onBlockUser?.let { NickAction(Icons.Filled.Block, stringResource(R.string.moderation_block_user), it, tag = "nick_sheet_block_user") }
             }
             if (!relayIdentity && !isSelf && ignoreActions != null) {
                 val ignore = ignoreActions.state

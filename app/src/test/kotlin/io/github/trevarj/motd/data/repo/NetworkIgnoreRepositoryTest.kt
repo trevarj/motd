@@ -3,15 +3,22 @@ package io.github.trevarj.motd.data.repo
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.data.db.BufferEntity
+import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.MessageEntity
+import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkIgnoreDao
 import io.github.trevarj.motd.data.db.NetworkIgnoreEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.visibility.MessageVisibilityReader
+import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.Prefix
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -43,6 +50,84 @@ class NetworkIgnoreRepositoryTest {
     fun tearDown() {
         db.close()
     }
+
+    @Test
+    fun `blocking account hides retained rows and attention but never affects another network or a reused nick`() =
+        runTest {
+            val network = network("first")
+            val other = network("second")
+            val first = db.bufferDao().insert(BufferEntity(networkId = network, name = "#test", displayName = "#test", type = BufferType.CHANNEL))
+            val second = db.bufferDao().insert(BufferEntity(networkId = other, name = "#test", displayName = "#test", type = BufferType.CHANNEL))
+
+            fun row(
+                room: Long,
+                time: Long,
+                nick: String,
+                account: String,
+            ) = MessageEntity(
+                bufferId = room,
+                serverTime = time,
+                sender = nick,
+                normalizedActor = nick.lowercase(),
+                senderAccount = account,
+                kind = MessageKind.PRIVMSG,
+                text = "$nick $time",
+                dedupKey = "$room/$time",
+                hasMention = true,
+                notificationEligible = true,
+            )
+            val reused = row(first, 1, "Peer", "not-the-account")
+            val matched = row(first, 2, "Renamed", "Confirmed")
+            val otherNetwork = row(second, 3, "Renamed", "Confirmed")
+            db.messageDao().insertAll(listOf(reused, matched, otherNetwork))
+
+            val target = UserBlockTarget(network, "Peer", "Confirmed", "peer", checkNotNull(dao.blockScope(network)))
+            repository.setUserBlocked(target, true).getOrThrow()
+            val active = cache.enabledForNetwork(network)
+            val rules = IrcIdentityRules()
+            assertEquals(DROP_IGNORED_MESSAGE, incomingIgnoreSignals(active, Prefix("AnotherNick", "ident", "host"), rules, "Confirmed"))
+            assertEquals(0, incomingIgnoreSignals(active, Prefix("Peer", "ident", "host"), rules, "not-the-account"))
+            assertEquals(0, incomingIgnoreSignals(cache.enabledForNetwork(other), Prefix("AnotherNick", "ident", "host"), rules, "Confirmed"))
+
+            val rooms = db.bufferDao().observeChatList().first()
+            val byRoom = rooms.associateBy { it.bufferId }
+            assertEquals(reused.text, byRoom.getValue(first).lastMessageText)
+            assertEquals(1, byRoom.getValue(first).unreadCount)
+            assertEquals(1, byRoom.getValue(first).mentionCount)
+            assertEquals(otherNetwork.text, byRoom.getValue(second).lastMessageText)
+            val latest = MessageVisibilityReader(db).latestEffectiveAnchor(first, MessageVisibilitySpec())
+            assertEquals(reused.serverTime, latest?.serverTime)
+            val notifiable = db.messageDao().recentNotifiable(first, 0, 0, 0, 10, true)
+            assertEquals(listOf(reused.text), notifiable.map { it.text })
+
+            repository.setUserBlocked(target, false).getOrThrow()
+            val unblockedRooms = db.bufferDao().observeChatList().first()
+            val unblocked = unblockedRooms.single { it.bufferId == first }
+            assertEquals(matched.text, unblocked.lastMessageText)
+            assertEquals(2, unblocked.unreadCount)
+
+            repository.setUserBlocked(target, true).getOrThrow()
+            val profile = checkNotNull(db.networkDao().byId(network))
+            db.networkDao().update(profile.copy(name = "Display name only"))
+            assertTrue(target.isBlocked(dao.enabledForNetwork(network)))
+            db.networkDao().update(profile.copy(host = "new-upstream.example"))
+            assertFalse(target.isBlocked(dao.enabledForNetwork(network)))
+            assertTrue(repository.setUserBlocked(target, true).isFailure)
+            val retargetedRooms = db.bufferDao().observeChatList().first()
+            assertEquals(matched.text, retargetedRooms.single { it.bufferId == first }.lastMessageText)
+        }
+
+    @Test
+    fun `fallback blocks a casemapped nick but not a different nickname on the same connection`() =
+        runTest {
+            val network = network()
+            val rules = IrcIdentityRules()
+            val target = UserBlockTarget(network, "[Peer]", null, rules.normalize("[Peer]"), checkNotNull(dao.blockScope(network)))
+            repository.setUserBlocked(target, true).getOrThrow()
+            val active = cache.enabledForNetwork(network)
+            assertEquals(DROP_IGNORED_MESSAGE, incomingIgnoreSignals(active, Prefix("{pEER}", "ident", "host"), rules, "some-account"))
+            assertEquals(0, incomingIgnoreSignals(active, Prefix("AnotherNick", "ident", "host"), rules, "some-account"))
+        }
 
     @Test
     fun `RFC1459 disable clears all enabled equivalents without changing broader rules or other networks`() =

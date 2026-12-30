@@ -401,8 +401,13 @@ internal class ViewportPagingSource(
     private var loadsInFlight = 0
     private var changedDuringLoad = false
     private val observer =
-        object : InvalidationTracker.Observer("messages") {
+        object : InvalidationTracker.Observer("messages", "network_ignores") {
             override fun onInvalidated(tables: Set<String>) {
+                // Rule changes affect the projection without incrementing Room's per-room event counter.
+                if ("network_ignores" in tables) {
+                    invalidate()
+                    return
+                }
                 val deferred =
                     synchronized(loadLock) {
                         if (cacheEntry != null && loadsInFlight > 0) {

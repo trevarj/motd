@@ -3401,6 +3401,7 @@
     <string name="settings_voice_quality_high">高</string>
     <string name="about_support_section">サポートと診断</string>
     <string name="about_project_section">プロジェクト</string>
+    <string name="about_privacy_policy">プライバシー ポリシー</string>
     <string name="about_donations_section">寄付</string>
     <string name="about_donations_summary">寄付は任意です。ウォレットのボタンをタップするとアドレスをコピーし、PayPal をタップすると寄付ページを開きます。</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4114,4 +4115,38 @@
     <string name="image_edit_end_y">終点のY座標</string>
     <string name="image_edit_limit">編集回数の上限に達しました。続けるには、編集を1回取り消してください。</string>
     <string name="image_edit_cover_count">塗りつぶした箇所：%1$d</string>
+
+    <string name="posting_terms_title">投稿ルール</string>
+    <string name="posting_terms_body">MOTD で投稿やアップロードを行う前に、以下のルール（バージョン %1$d）に同意してください。性的または搾取的なコンテンツ、残虐な暴力描写、ヘイトスピーチ、脅迫、嫌がらせ、無断で公開する私的情報、スパム、違法なコンテンツを共有しないでください。このルールは、公開・非公開チャンネル、ダイレクトメッセージ、アップロード、予約送信、IRC コマンドの直接送信に適用されます。各ネットワークのルールにも従ってください。各ネットワークの管理者はそれぞれのルールを適用します。MOTD 内でユーザーをブロックすることもできます。</string>
+    <string name="posting_terms_accept">ルールに同意する</string>
+    <string name="posting_terms_read_only">閲覧を続ける</string>
+    <string name="posting_terms_required">送信やアップロードを行う前に、MOTD を開いて投稿ルールに同意してください。</string>
+    <string name="moderation_report_message">メッセージを報告</string>
+    <string name="moderation_report_user">ユーザーを報告</string>
+    <string name="moderation_block_user">ユーザーをブロック</string>
+    <string name="moderation_unblock_user">ユーザーのブロックを解除</string>
+    <string name="moderation_block_loading">MOTD 内のブロックルールを確認しています…</string>
+    <string name="moderation_block_unavailable">このブロックルールを変更できませんでした。既存のルールは「ネットワークツール」で管理できます。</string>
+    <string name="moderation_block_nick">ニックネーム：%1$s。このネットワークでは、このユーザーのアカウントが確認されていません。別の人が同じニックネームを使った場合、その人もブロックされます。</string>
+    <string name="moderation_block_account">IRC アカウント：%1$s。ニックネームが変わっても、このアカウントにルールが適用されます。</string>
+    <string name="moderation_block_local">この設定で変わるのは、このネットワークでの MOTD の表示だけです。相手には通知されず、IRC 上の内容も削除されません。</string>
+    <string name="moderation_reason_prompt">報告の理由を選んでください</string>
+    <string name="moderation_reason_harassment">嫌がらせやいじめ</string>
+    <string name="moderation_reason_hate">憎悪や差別</string>
+    <string name="moderation_reason_threat">脅迫や暴力</string>
+    <string name="moderation_reason_sexual">性的または搾取的なコンテンツ</string>
+    <string name="moderation_reason_spam_or_scams">スパムや詐欺</string>
+    <string name="moderation_reason_channel_staff">チャンネルモデレーターに関する苦情</string>
+    <string name="moderation_reason_network_wide">ネットワーク全体に及ぶ迷惑行為</string>
+    <string name="moderation_reason_other">その他のルール違反</string>
+    <string name="moderation_review">証拠と宛先を確認</string>
+    <string name="moderation_route_unavailable">このネットワークまたはこの種類の報告には対応していません。ネットワークに接続して、確認済みの非公開の報告窓口があるか確認してください。MOTD 内でユーザーをブロックすることはできます。</string>
+    <string name="moderation_recipient">非公開の報告先（ネットワーク管理者）：%1$s</string>
+    <string name="moderation_excerpt_help">選択したメッセージだけが表示されます。名前、パスワード、住所など、管理者に不要な情報は削除してください。非公開の文章は、含めることを選択しない限り、報告には含まれません。</string>
+    <string name="moderation_excerpt">抜粋を編集するか、機密情報を伏せる</string>
+    <string name="moderation_include_excerpt">確認した抜粋を含める</string>
+    <string name="moderation_email_handoff">MOTD が非公開の報告メールの下書きを開きます。メールアプリから送信するまで、報告は送信されません。</string>
+    <string name="moderation_open_operator_draft">管理者宛てのメールの下書きを開く</string>
+    <string name="moderation_draft_opened">メールの下書きを開きました。MOTD から報告は送信されていません。</string>
+    <string name="moderation_email_unavailable">メールアプリは開きませんでした。何も送信されていません。</string>
 </resources>

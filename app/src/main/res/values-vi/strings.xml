@@ -3401,6 +3401,7 @@
     <string name="settings_voice_quality_high">Cao</string>
     <string name="about_support_section">Hỗ trợ và chẩn đoán</string>
     <string name="about_project_section">Dự án</string>
+    <string name="about_privacy_policy">Chính sách quyền riêng tư</string>
     <string name="about_donations_section">Ủng hộ</string>
     <string name="about_donations_summary">Bạn có thể ủng hộ nếu muốn. Nhấn nút ví để sao chép địa chỉ ví hoặc nhấn PayPal để mở trang ủng hộ.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4114,4 +4115,38 @@
     <string name="image_edit_end_y">Tọa độ Y điểm cuối</string>
     <string name="image_edit_limit">Đã đạt giới hạn chỉnh sửa. Hãy hoàn tác một thao tác để tiếp tục.</string>
     <string name="image_edit_cover_count">Số vùng đã che: %1$d</string>
+
+    <string name="posting_terms_title">Quy tắc đăng nội dung</string>
+    <string name="posting_terms_body">Trước khi đăng hoặc tải lên bằng MOTD, hãy chấp nhận các quy tắc này (phiên bản %1$d). Không chia sẻ nội dung tình dục hoặc mang tính bóc lột, nội dung mô tả bạo lực một cách trực diện, lời lẽ thù ghét, lời đe dọa, nội dung quấy rối, thông tin riêng tư khi chưa được phép, nội dung rác hoặc nội dung trái pháp luật. Quy tắc này áp dụng cho các kênh công khai và riêng tư, tin nhắn trực tiếp, nội dung tải lên, nội dung hẹn giờ gửi và lệnh IRC thô. Hãy tuân thủ quy tắc của từng mạng. Điều hành viên thực thi quy tắc của mạng mình; bạn cũng có thể chặn người dùng ngay trong MOTD.</string>
+    <string name="posting_terms_accept">Chấp nhận quy tắc</string>
+    <string name="posting_terms_read_only">Tiếp tục đọc</string>
+    <string name="posting_terms_required">Hãy mở MOTD và chấp nhận quy tắc đăng nội dung trước khi gửi hoặc tải lên.</string>
+    <string name="moderation_report_message">Báo cáo tin nhắn</string>
+    <string name="moderation_report_user">Báo cáo người dùng</string>
+    <string name="moderation_block_user">Chặn người dùng</string>
+    <string name="moderation_unblock_user">Bỏ chặn người dùng</string>
+    <string name="moderation_block_loading">Đang kiểm tra các quy tắc chặn trong MOTD…</string>
+    <string name="moderation_block_unavailable">Không thể thay đổi quy tắc chặn này. Bạn có thể quản lý các quy tắc hiện có trong mục Công cụ mạng.</string>
+    <string name="moderation_block_nick">Biệt danh: %1$s. Mạng này chưa xác nhận tài khoản của người dùng này. Người khác có thể dùng lại biệt danh này và cũng sẽ bị chặn.</string>
+    <string name="moderation_block_account">Tài khoản IRC: %1$s. Quy tắc vẫn áp dụng cho tài khoản này kể cả khi biệt danh thay đổi.</string>
+    <string name="moderation_block_local">Thao tác này chỉ thay đổi những gì bạn thấy trên mạng này trong MOTD. Người dùng sẽ không nhận được thông báo và không có nội dung nào bị xóa trên IRC.</string>
+    <string name="moderation_reason_prompt">Vì sao bạn muốn báo cáo?</string>
+    <string name="moderation_reason_harassment">Quấy rối hoặc bắt nạt</string>
+    <string name="moderation_reason_hate">Thù ghét hoặc phân biệt đối xử</string>
+    <string name="moderation_reason_threat">Đe dọa hoặc bạo lực</string>
+    <string name="moderation_reason_sexual">Nội dung tình dục hoặc mang tính bóc lột</string>
+    <string name="moderation_reason_spam_or_scams">Nội dung rác hoặc lừa đảo</string>
+    <string name="moderation_reason_channel_staff">Khiếu nại về người kiểm duyệt kênh</string>
+    <string name="moderation_reason_network_wide">Hành vi lạm dụng trên toàn mạng</string>
+    <string name="moderation_reason_other">Vi phạm quy tắc khác</string>
+    <string name="moderation_review">Xem lại bằng chứng và người nhận</string>
+    <string name="moderation_route_unavailable">Không thể gửi báo cáo trên mạng này hoặc với loại báo cáo này. Hãy kết nối với mạng để xem có kênh báo cáo riêng tư đã được xác minh hay không. Bạn vẫn có thể chặn người dùng trong MOTD.</string>
+    <string name="moderation_recipient">Điều hành viên nhận báo cáo riêng tư: %1$s</string>
+    <string name="moderation_excerpt_help">Chỉ tin nhắn đã chọn được hiển thị. Hãy xóa tên, mật khẩu, địa chỉ và mọi thông tin khác mà điều hành viên không cần biết. Nội dung riêng tư chỉ được đính kèm nếu bạn chọn đính kèm.</string>
+    <string name="moderation_excerpt">Chỉnh sửa đoạn trích hoặc che thông tin nhạy cảm</string>
+    <string name="moderation_include_excerpt">Đính kèm đoạn trích đã xem lại</string>
+    <string name="moderation_email_handoff">MOTD sẽ mở bản nháp email riêng tư. Báo cáo chỉ được gửi khi bạn gửi email từ ứng dụng email của mình.</string>
+    <string name="moderation_open_operator_draft">Mở bản nháp email gửi điều hành viên</string>
+    <string name="moderation_draft_opened">Đã mở bản nháp email. MOTD chưa gửi báo cáo.</string>
+    <string name="moderation_email_unavailable">Không mở được ứng dụng email. Chưa có nội dung nào được gửi.</string>
 </resources>

@@ -9,6 +9,7 @@ import io.github.trevarj.motd.data.db.HistoryGapEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkIdentityEntity
+import io.github.trevarj.motd.data.db.NetworkIgnoreEntity
 import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.db.buffer
 import io.github.trevarj.motd.data.db.message
@@ -16,6 +17,7 @@ import io.github.trevarj.motd.data.db.network
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.PresenceMode
+import io.github.trevarj.motd.data.repo.UserBlockTarget
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -539,6 +541,31 @@ class MessageVisibilityReaderTest {
                     spec = spec(FoolsMode.HIDE),
                 ),
             )
+        }
+
+    @Test
+    fun blockedAccountDoesNotOccupyUnreadOrMentionPositionsInTheViewport() =
+        runTest {
+            db.messageDao().insertAll(
+                listOf(
+                    message(bufferId, "visible", sender = "peer", serverTime = 100, dedupKey = "visible", hasMention = true)
+                        .copy(senderAccount = "another"),
+                    message(bufferId, "blocked", sender = "renamed", serverTime = 200, dedupKey = "blocked", hasMention = true)
+                        .copy(senderAccount = "blocked"),
+                ),
+            )
+            val ignores = db.networkIgnoreDao()
+            val block = UserBlockTarget(networkId, "peer", "blocked", "peer", checkNotNull(ignores.blockScope(networkId)))
+            val ruleId = ignores.upsert(NetworkIgnoreEntity(networkId = networkId, pattern = block.pattern, createdAt = 1))
+            val marker = TimelineAnchor(50, 0)
+            val spec = MessageVisibilitySpec()
+
+            assertEquals(1, reader.countVisibleUnreadInTimelinePrefix(bufferId, beforeIndex = 2, after = marker, maxCount = 100, spec = spec))
+            assertEquals(0, reader.nearestUnreadMentionBelowIndex(bufferId, beforeIndex = 1, after = marker, spec = spec))
+
+            ignores.setEnabled(ruleId, false)
+            assertEquals(2, reader.countVisibleUnreadInTimelinePrefix(bufferId, beforeIndex = 2, after = marker, maxCount = 100, spec = spec))
+            assertEquals(1, reader.nearestUnreadMentionBelowIndex(bufferId, beforeIndex = 2, after = marker, spec = spec))
         }
 
     @Test

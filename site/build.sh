@@ -18,6 +18,7 @@ files=(
   getting-started.html
   configuration.html
   guides.html
+  privacy.html
   styles.css
   site.js
   spotlight.js

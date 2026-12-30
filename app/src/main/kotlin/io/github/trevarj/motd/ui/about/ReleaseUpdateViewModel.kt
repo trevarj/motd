@@ -30,7 +30,7 @@ internal class ReleaseUpdateViewModel
     ) : ViewModel() {
         private enum class Check { Idle, Checking, Failed }
 
-        private val installed = StableAppVersion.installed(BuildConfig.VERSION_NAME)
+        private val installed = if (BuildConfig.MOTD_PLAY) null else StableAppVersion.installed(BuildConfig.VERSION_NAME)
         private val check = MutableStateFlow(Check.Idle)
 
         val state: StateFlow<ReleaseUpdateUiState> =
@@ -45,7 +45,7 @@ internal class ReleaseUpdateViewModel
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReleaseUpdateUiState())
 
         fun checkForUpdates() {
-            if (check.value == Check.Checking) return
+            if (BuildConfig.MOTD_PLAY || check.value == Check.Checking) return
             if (installed == null) {
                 check.value = Check.Failed
                 return

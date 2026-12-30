@@ -3472,6 +3472,7 @@
     <string name="settings_voice_quality_high">Magas</string>
     <string name="about_support_section">Támogatás és diagnosztika</string>
     <string name="about_project_section">Projekt</string>
+    <string name="about_privacy_policy">Adatvédelmi irányelvek</string>
     <string name="about_donations_section">Adományok</string>
     <string name="about_donations_summary">A támogatás önkéntes. A cím másolásához koppints egy tárca gombjára, az adományozási oldal megnyitásához pedig a PayPal gombra.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Végpont Y-koordinátája</string>
     <string name="image_edit_limit">Elérte a módosítások maximális számát. A folytatáshoz vonjon vissza egy módosítást.</string>
     <string name="image_edit_cover_count">Kitakart területek száma: %1$d</string>
+
+    <string name="posting_terms_title">Közzétételi szabályok</string>
+    <string name="posting_terms_body">Mielőtt bármit közzéteszel vagy feltöltesz a MOTD-ben, fogadd el ezeket a szabályokat (%1$d. verzió). Ne ossz meg szexuális vagy mások kizsákmányolásával kapcsolatos tartalmat, az erőszakot részletesen ábrázoló anyagot, gyűlöletbeszédet, fenyegető vagy zaklató üzeneteket, engedély nélkül megosztott személyes adatokat, kéretlen üzeneteket vagy jogellenes tartalmat. Ez a nyilvános és privát csatornákra, a közvetlen üzenetekre, a feltöltésekre, az ütemezett küldésekre és a nyers IRC-parancsokra is érvényes. Tartsd be az adott hálózat szabályait. Az operátorok a saját szabályaikat érvényesítik. Te magad is letilthatsz felhasználókat helyben.</string>
+    <string name="posting_terms_accept">Szabályok elfogadása</string>
+    <string name="posting_terms_read_only">Tovább olvasok</string>
+    <string name="posting_terms_required">Küldés vagy feltöltés előtt nyisd meg a MOTD-t, és fogadd el a közzétételi szabályokat.</string>
+    <string name="moderation_report_message">Üzenet jelentése</string>
+    <string name="moderation_report_user">Felhasználó jelentése</string>
+    <string name="moderation_block_user">Felhasználó letiltása</string>
+    <string name="moderation_unblock_user">Felhasználó tiltásának feloldása</string>
+    <string name="moderation_block_loading">Helyi tiltási szabályok ellenőrzése…</string>
+    <string name="moderation_block_unavailable">Nem sikerült módosítani ezt a tiltási szabályt. A meglévő szabályokat a hálózati eszközök között kezelheted.</string>
+    <string name="moderation_block_nick">Becenév: %1$s. A hálózat nem igazolta a felhasználó fiókját. Ha valaki más használja ezt a becenevet, a tiltás rá is vonatkozik.</string>
+    <string name="moderation_block_account">IRC-fiók: %1$s. A szabály akkor is erre a fiókra vonatkozik, ha megváltozik a beceneve.</string>
+    <string name="moderation_block_local">Ez csak azt befolyásolja, hogy mit látsz ezen a hálózaton a MOTD-ben. A felhasználó nem kap értesítést, és az IRC-n semmi sem törlődik.</string>
+    <string name="moderation_reason_prompt">Miért teszel bejelentést?</string>
+    <string name="moderation_reason_harassment">Zaklatás vagy megfélemlítés</string>
+    <string name="moderation_reason_hate">Gyűlölet vagy hátrányos megkülönböztetés</string>
+    <string name="moderation_reason_threat">Fenyegetés vagy erőszak</string>
+    <string name="moderation_reason_sexual">Szexuális vagy mások kizsákmányolásával kapcsolatos tartalom</string>
+    <string name="moderation_reason_spam_or_scams">Kéretlen üzenetek vagy csalás</string>
+    <string name="moderation_reason_channel_staff">Panasz egy csatorna moderátorára</string>
+    <string name="moderation_reason_network_wide">A hálózat egészét érintő visszaélés</string>
+    <string name="moderation_reason_other">Más szabálysértés</string>
+    <string name="moderation_review">Bizonyítékok és a címzett ellenőrzése</string>
+    <string name="moderation_route_unavailable">Ezen a hálózaton vagy ennél a bejelentéstípusnál nem tehetsz bejelentést. Csatlakozz a hálózathoz, és nézd meg, van-e ellenőrzött mód a bejelentés bizalmas elküldésére. A felhasználót továbbra is letilthatod helyben.</string>
+    <string name="moderation_recipient">A bizalmas bejelentés címzettje (operátor): %1$s</string>
+    <string name="moderation_excerpt_help">Csak a kiválasztott üzenet látható. Távolítsd el a neveket, jelszavakat, címeket és minden mást, amire az operátornak nincs szüksége. Privát szöveg csak akkor kerül a bejelentésbe, ha úgy döntesz, hogy mellékeled.</string>
+    <string name="moderation_excerpt">Részlet szerkesztése vagy adatok eltávolítása</string>
+    <string name="moderation_include_excerpt">Ellenőrzött részlet mellékelése</string>
+    <string name="moderation_email_handoff">A MOTD egy bizalmas e-mail piszkozatát nyitja meg. A bejelentés csak akkor lesz elküldve, ha elküldöd az e-mailt a levelezőalkalmazásodból.</string>
+    <string name="moderation_open_operator_draft">Az operátornak szóló e-mail piszkozatának megnyitása</string>
+    <string name="moderation_draft_opened">Az e-mail piszkozata megnyílt. A MOTD nem küldte el a bejelentést.</string>
+    <string name="moderation_email_unavailable">Nem nyílt meg levelezőalkalmazás. Semmi sem lett elküldve.</string>
 </resources>

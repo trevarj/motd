@@ -3472,6 +3472,7 @@
     <string name="settings_voice_quality_high">اعلیٰ</string>
     <string name="about_support_section">معاونت اور تشخیص</string>
     <string name="about_project_section">پروجیکٹ</string>
+    <string name="about_privacy_policy">رازداری کی پالیسی</string>
     <string name="about_donations_section">عطیات</string>
     <string name="about_donations_summary">مالی تعاون اختیاری ہے۔ کسی والٹ کا پتہ کاپی کرنے کے لیے اس کا بٹن دبائیں، یا عطیات کا صفحہ کھولنے کے لیے PayPal دبائیں۔</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">آخری Y</string>
     <string name="image_edit_limit">ترمیم کی حد پوری ہو گئی ہے۔ جاری رکھنے کے لیے ایک ترمیم واپس لیں۔</string>
     <string name="image_edit_cover_count">ڈھانپے گئے حصے: %1$d</string>
+
+    <string name="posting_terms_title">پوسٹ کرنے کے قواعد</string>
+    <string name="posting_terms_body">MOTD سے پوسٹ یا اپ لوڈ کرنے سے پہلے یہ قواعد قبول کریں (ورژن %1$d)۔ جنسی یا استحصالی مواد، تشدد کے ہولناک مناظر، نفرت انگیز گفتگو، دھمکیاں، ہراسانی، اسپام یا غیر قانونی مواد شیئر نہ کریں۔ اجازت کے بغیر نجی معلومات بھی شیئر نہ کریں۔ یہ قواعد عوامی اور نجی چینلز، براہِ راست پیغامات، اپ لوڈز، مقررہ وقت پر بھیجے جانے والے پیغامات اور خام IRC کمانڈز پر لاگو ہوتے ہیں۔ ہر نیٹ ورک کے قواعد پر عمل کریں۔ آپریٹر اپنے قواعد نافذ کرتے ہیں؛ آپ اپنی ایپ میں بھی صارفین کو بلاک کر سکتے ہیں۔</string>
+    <string name="posting_terms_accept">قواعد قبول کریں</string>
+    <string name="posting_terms_read_only">پڑھنا جاری رکھیں</string>
+    <string name="posting_terms_required">بھیجنے یا اپ لوڈ کرنے سے پہلے MOTD کھولیں اور پوسٹ کرنے کے قواعد قبول کریں۔</string>
+    <string name="moderation_report_message">پیغام کی رپورٹ کریں</string>
+    <string name="moderation_report_user">صارف کی رپورٹ کریں</string>
+    <string name="moderation_block_user">صارف کو بلاک کریں</string>
+    <string name="moderation_unblock_user">صارف کو اَن بلاک کریں</string>
+    <string name="moderation_block_loading">ایپ میں بلاک کرنے کے قواعد کی جانچ ہو رہی ہے…</string>
+    <string name="moderation_block_unavailable">بلاک کرنے کا یہ قاعدہ تبدیل نہیں ہو سکا۔ آپ نیٹ ورک ٹولز میں موجودہ قواعد کا نظم کر سکتے ہیں۔</string>
+    <string name="moderation_block_nick">عرف: %1$s۔ اس نیٹ ورک نے اس صارف کے کسی اکاؤنٹ کی تصدیق نہیں کی۔ اگر کوئی اور یہی عرف استعمال کرے تو بلاک اس پر بھی لاگو ہوگا۔</string>
+    <string name="moderation_block_account">IRC اکاؤنٹ: %1$s۔ عرف بدلنے پر بھی یہ قاعدہ اسی اکاؤنٹ پر لاگو رہے گا۔</string>
+    <string name="moderation_block_local">اس سے صرف وہی بدلے گا جو آپ MOTD میں اس نیٹ ورک پر دیکھتے ہیں۔ صارف کو اطلاع نہیں دی جائے گی اور IRC سے کچھ حذف نہیں ہوگا۔</string>
+    <string name="moderation_reason_prompt">آپ اس کی رپورٹ کیوں کر رہے ہیں؟</string>
+    <string name="moderation_reason_harassment">ہراسانی یا دھونس</string>
+    <string name="moderation_reason_hate">نفرت یا امتیازی سلوک</string>
+    <string name="moderation_reason_threat">دھمکیاں یا تشدد</string>
+    <string name="moderation_reason_sexual">جنسی یا استحصالی مواد</string>
+    <string name="moderation_reason_spam_or_scams">اسپام یا دھوکا دہی</string>
+    <string name="moderation_reason_channel_staff">چینل کے موڈریٹر کے خلاف شکایت</string>
+    <string name="moderation_reason_network_wide">نیٹ ورک بھر میں بدسلوکی</string>
+    <string name="moderation_reason_other">کسی اور قاعدے کی خلاف ورزی</string>
+    <string name="moderation_review">ثبوت اور وصول کنندہ کا جائزہ لیں</string>
+    <string name="moderation_route_unavailable">اس نیٹ ورک یا اس قسم کی رپورٹ کے لیے رپورٹ بھیجنے کی سہولت دستیاب نہیں۔ نیٹ ورک سے جڑ کر دیکھیں کہ رپورٹ نجی طور پر بھیجنے کا کوئی تصدیق شدہ طریقہ ہے یا نہیں۔ آپ اب بھی اپنی ایپ میں صارف کو بلاک کر سکتے ہیں۔</string>
+    <string name="moderation_recipient">نجی رپورٹ وصول کرنے والا آپریٹر: %1$s</string>
+    <string name="moderation_excerpt_help">صرف منتخب پیغام دکھایا جاتا ہے۔ نام، پاس ورڈ، پتے یا کوئی بھی ایسی معلومات ہٹا دیں جس کی آپریٹر کو ضرورت نہیں۔ نجی متن تبھی شامل ہوگا جب آپ اسے شامل کرنے کا انتخاب کریں گے۔</string>
+    <string name="moderation_excerpt">اقتباس میں ترمیم کریں یا حساس معلومات ہٹائیں</string>
+    <string name="moderation_include_excerpt">جائزہ لیا گیا یہ اقتباس شامل کریں</string>
+    <string name="moderation_email_handoff">MOTD ایک نجی ای میل کا مسودہ کھولتا ہے۔ جب تک آپ اسے اپنی ای میل ایپ سے نہیں بھیجتے، رپورٹ نہیں بھیجی جائے گی۔</string>
+    <string name="moderation_open_operator_draft">آپریٹر کے لیے ای میل کا مسودہ کھولیں</string>
+    <string name="moderation_draft_opened">ای میل کا مسودہ کھل گیا ہے۔ MOTD نے رپورٹ نہیں بھیجی۔</string>
+    <string name="moderation_email_unavailable">کوئی ای میل ایپ نہیں کھلی۔ کچھ بھی نہیں بھیجا گیا۔</string>
 </resources>

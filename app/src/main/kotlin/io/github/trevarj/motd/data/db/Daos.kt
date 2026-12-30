@@ -18,6 +18,10 @@ import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.PresenceMode
+import io.github.trevarj.motd.data.repo.BLOCK_ACCOUNT_PREFIX
+import io.github.trevarj.motd.data.repo.BLOCK_NICK_PREFIX
+import io.github.trevarj.motd.data.repo.BLOCK_SCOPE_SQL
+import io.github.trevarj.motd.data.repo.MESSAGE_NOT_BLOCKED
 import io.github.trevarj.motd.data.repo.SUPPRESS_NOTIFICATIONS
 import io.github.trevarj.motd.data.repo.SUPPRESS_UNREAD
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
@@ -85,7 +89,7 @@ private const val SEARCH_ROOMS =
        JOIN networks n ON n.id = b.networkId
        LEFT JOIN network_identity ni ON ni.networkId = b.networkId"""
 private const val SEARCH_CANONICAL_BUFFER = "(SELECT COALESCE(redirectToRoomId, id) FROM buffers WHERE id = "
-private const val SEARCH_KINDS = "m.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')"
+private const val SEARCH_KINDS = "m.kind IN ('PRIVMSG', 'NOTICE', 'ACTION') AND $MESSAGE_NOT_BLOCKED"
 private const val SEARCH_TIME_ORDER = "ORDER BY m.serverTime DESC"
 private const val SEARCH_ID_LIMIT = "m.id DESC LIMIT $LOCAL_MESSAGE_SEARCH_LIMIT"
 
@@ -494,8 +498,19 @@ interface NetworkIgnoreDao {
     @Query("SELECT * FROM network_ignores WHERE networkId = :networkId ORDER BY id")
     suspend fun allForNetwork(networkId: Long): List<NetworkIgnoreEntity>
 
-    @Query("SELECT * FROM network_ignores WHERE networkId = :networkId AND enabled = 1 ORDER BY id")
+    @Query(
+        """SELECT * FROM network_ignores WHERE networkId = :networkId AND enabled = 1
+             AND (instr(pattern, char(31)) = 0 OR (pattern NOT GLOB '$BLOCK_ACCOUNT_PREFIX*' AND pattern NOT GLOB '$BLOCK_NICK_PREFIX*')
+                  OR substr(pattern, 1, instr(pattern, char(31))) IN (
+                      '$BLOCK_ACCOUNT_PREFIX' || ($BLOCK_SCOPE_SQL :networkId) || char(31),
+                      '$BLOCK_NICK_PREFIX' || ($BLOCK_SCOPE_SQL :networkId) || char(31)
+                  ))
+             ORDER BY id""",
+    )
     suspend fun enabledForNetwork(networkId: Long): List<NetworkIgnoreEntity>
+
+    @Query(BLOCK_SCOPE_SQL + ":networkId")
+    suspend fun blockScope(networkId: Long): String?
 
     @Query("SELECT networkId FROM network_ignores WHERE id = :id")
     suspend fun networkIdFor(id: Long): Long?
@@ -1709,7 +1724,7 @@ interface MessageDao {
     suspend fun historyRowsForMerge(bufferId: Long): List<MessageEntity>
 
     /** Dynamic visibility predicates must run inside Room so placeholder counts match page rows. */
-    @RawQuery(observedEntities = [MessageEntity::class])
+    @RawQuery(observedEntities = [MessageEntity::class, NetworkIgnoreEntity::class])
     fun pagingSource(query: SupportSQLiteQuery): PagingSource<Int, MessageEntity>
 
     /**
@@ -1726,7 +1741,7 @@ interface MessageDao {
     fun roomRevision(roomId: Long): RoomRevisionRow?
 
     /** Retained paging binds its ownership guard at execution, including Room's COUNT query. */
-    @RawQuery(observedEntities = [MessageEntity::class])
+    @RawQuery(observedEntities = [MessageEntity::class, NetworkIgnoreEntity::class])
     fun pagingSource(query: RoomRawQuery): PagingSource<Int, MessageEntity>
 
     /**
@@ -1748,6 +1763,7 @@ interface MessageDao {
             RoomEntity::class,
             NetworkEntity::class,
             NetworkIdentityEntity::class,
+            NetworkIgnoreEntity::class,
             TimelineEventEntity::class,
             EventRedirectEntity::class,
             HistoryGapEntity::class,
@@ -1763,7 +1779,7 @@ interface MessageDao {
      * row a visibility predicate ADMITS, which moves on any insert rather than only on the gap
      * table's own writes.
      */
-    @RawQuery(observedEntities = [MessageEntity::class])
+    @RawQuery(observedEntities = [MessageEntity::class, NetworkIgnoreEntity::class])
     fun observeRawMessage(query: SupportSQLiteQuery): Flow<MessageEntity?>
 
     @RawQuery
@@ -1828,6 +1844,7 @@ interface MessageDao {
            LEFT JOIN event_redirects redirect ON redirect.losingEventId = m.id
            WHERE m.kind = 'INVITE' AND m.eventPayload IS NOT NULL
              AND m.inviteState IN ('PENDING', 'JOINING', 'FAILED', 'JOINED', 'DISMISSED')
+             AND $MESSAGE_NOT_BLOCKED
              AND n.hiddenLocally = 0
              AND redirect.losingEventId IS NULL
              AND b.pendingCloseAt IS NULL AND b.redirectToRoomId IS NULL
@@ -1853,6 +1870,7 @@ interface MessageDao {
               )
              AND kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
              AND notificationEligible = 1
+             AND $MESSAGE_NOT_BLOCKED
              AND (COALESCE(suppressedSignals, 0) & $SUPPRESS_NOTIFICATIONS) = 0
              AND (:hasMention IS NULL OR (directMention = 1 OR keywordMatch IS 'ALERT') = :hasMention)
            ORDER BY serverTime DESC, timelineOrder DESC, m.id DESC
@@ -2238,7 +2256,7 @@ interface MessageDao {
 
     /** Prefer the canonical local reply target, falling back to a server msgid in the same room. */
     @Query(
-        """SELECT * FROM messages WHERE id = COALESCE(
+        """SELECT m.* FROM messages m WHERE $MESSAGE_NOT_BLOCKED AND m.id = COALESCE(
                (SELECT id FROM messages WHERE bufferId = :bufferId AND id = COALESCE(
                    (SELECT canonicalEventId FROM event_redirects WHERE losingEventId = :eventId),
                    :eventId
@@ -3116,7 +3134,7 @@ private const val AFTER_NOTIFICATION_MUTE =
         (SELECT MIN(o.observedAt) FROM event_observations o WHERE o.timelineEventId = m.id))"""
 
 private const val RECOVERABLE_NOTIFICATION =
-    """m.notificationHandled = 0 AND m.isSelf = 0 AND m.failed = 0
+    """m.notificationHandled = 0 AND m.isSelf = 0 AND m.failed = 0 AND $MESSAGE_NOT_BLOCKED
        AND EXISTS (
            SELECT 1 FROM event_observations o
            WHERE o.timelineEventId = m.id AND o.origin IN ('LIVE', 'PUSH')
@@ -3526,7 +3544,8 @@ interface CanonicalTimelineDao {
 
     @Query(
         """UPDATE messages SET soundHandled = 1 WHERE id = :eventId AND soundHandled = 0
-           AND (COALESCE(suppressedSignals, 0) & $SUPPRESS_NOTIFICATIONS) = 0""",
+           AND (COALESCE(suppressedSignals, 0) & $SUPPRESS_NOTIFICATIONS) = 0
+           AND id IN (SELECT m.id FROM messages m WHERE m.id = :eventId AND $MESSAGE_NOT_BLOCKED)""",
     )
     suspend fun claimSound(eventId: TimelineEventId): Int
 
@@ -3536,7 +3555,8 @@ interface CanonicalTimelineDao {
                (SELECT canonicalEventId FROM event_redirects WHERE losingEventId = :eventId),
                :eventId
            ) AND notificationHandled = 0 AND notificationClaimed = 0
-             AND (COALESCE(suppressedSignals, 0) & $SUPPRESS_NOTIFICATIONS) = 0""",
+             AND (COALESCE(suppressedSignals, 0) & $SUPPRESS_NOTIFICATIONS) = 0
+             AND id IN (SELECT m.id FROM messages m WHERE m.id = messages.id AND $MESSAGE_NOT_BLOCKED)""",
     )
     suspend fun claimNotification(
         eventId: TimelineEventId,
@@ -4059,6 +4079,7 @@ internal const val CHAT_LIST_SQL =
                 )
             )
             AND m.isSelf = 0
+            AND $MESSAGE_NOT_BLOCKED
             AND (COALESCE(m.suppressedSignals, 0) & $SUPPRESS_UNREAD) = 0
             AND (
                 m.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
@@ -4078,6 +4099,7 @@ internal const val CHAT_LIST_SQL =
                 )
             )
             AND m.isSelf = 0
+            AND $MESSAGE_NOT_BLOCKED
             AND m.hasMention = 1
             AND m.kind IN ('PRIVMSG', 'NOTICE', 'ACTION') LIMIT 1000)) AS mentionCount,
         EXISTS(SELECT 1 FROM history_gaps g WHERE g.roomId = b.id
@@ -4131,6 +4153,7 @@ internal const val CHAT_LIST_SQL =
     LEFT JOIN messages lm ON lm.id = (
         SELECT m.id FROM messages m
         WHERE m.bufferId = b.id
+          AND $MESSAGE_NOT_BLOCKED
           AND m.kind NOT IN ('JOIN', 'PART', 'QUIT', 'AWAY', 'BACK', 'NETSPLIT', 'NETJOIN')
         ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC
         LIMIT 1
@@ -4139,6 +4162,7 @@ internal const val CHAT_LIST_SQL =
         WHEN :messagesOnly AND lm.kind NOT IN ('PRIVMSG', 'NOTICE', 'ACTION') THEN (
             SELECT m.id FROM messages m
             WHERE m.bufferId = b.id AND m.kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
+              AND $MESSAGE_NOT_BLOCKED
             ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC
             LIMIT 1
         )

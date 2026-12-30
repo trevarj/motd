@@ -37,6 +37,7 @@ data class ComposerSubmission(
 )
 
 enum class SendRejectionReason {
+    POSTING_TERMS_REQUIRED,
     BUFFER_NOT_FOUND,
     INVALID_CONTENT,
     UNSUPPORTED_BUFFER,
@@ -199,6 +200,9 @@ interface ConnectionManager {
         networkId: Long,
         expectedFingerprint: String,
     ): IrcClient? = null
+
+    /** Gates specialized content writers that own a protocol transaction outside the composer. */
+    fun canPostUserContent(prompt: Boolean = true): Boolean = true
 
     /** Start/stop the whole subsystem (invoked by service / delivery-mode changes). */
     suspend fun startAll()

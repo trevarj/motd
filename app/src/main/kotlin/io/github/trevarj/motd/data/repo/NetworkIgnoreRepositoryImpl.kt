@@ -117,6 +117,38 @@ class NetworkIgnoreRepositoryImpl
             return true
         }
 
+        internal suspend fun setUserBlocked(
+            target: UserBlockTarget,
+            blocked: Boolean,
+        ): Result<Unit> =
+            try {
+                db.withTransaction {
+                    val rules =
+                        db.networkIdentityDao().byNetwork(target.networkId)?.let {
+                            IrcIdentityRules.from(it.caseMapping, it.chanTypes)
+                        } ?: IrcIdentityRules()
+                    require(isExactIgnoreNick(target.nick, rules) && rules.normalize(target.nick) == target.normalizedNick)
+                    require(ignoreDao.blockScope(target.networkId) == target.upstreamScope)
+                    require(target.account == confirmedBlockAccount(target.account))
+                    val existing =
+                        ignoreDao.allForNetwork(target.networkId).firstOrNull {
+                            it.dropMessages && it.pattern == target.pattern
+                        }
+                    if (existing != null) {
+                        if (existing.enabled != blocked) ignoreDao.setEnabled(existing.id, blocked)
+                    } else if (blocked) {
+                        ignoreDao.upsert(NetworkIgnoreEntity(networkId = target.networkId, pattern = target.pattern, createdAt = System.currentTimeMillis()))
+                    }
+                }
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            } finally {
+                cache.invalidate(target.networkId)
+            }
+
         override suspend fun setIgnoreEnabled(
             id: Long,
             enabled: Boolean,

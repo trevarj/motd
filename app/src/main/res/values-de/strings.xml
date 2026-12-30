@@ -3471,6 +3471,7 @@
     <string name="settings_voice_quality_high">Hoch</string>
     <string name="about_support_section">Support und Diagnose</string>
     <string name="about_project_section">Projekt</string>
+    <string name="about_privacy_policy">Datenschutzerklärung</string>
     <string name="about_donations_section">Spenden</string>
     <string name="about_donations_summary">Wenn du das Projekt unterstützen möchtest, tippe auf eine Wallet-Schaltfläche, um die Adresse zu kopieren, oder auf PayPal, um die Spendenseite zu öffnen.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Endpunkt (Y)</string>
     <string name="image_edit_limit">Maximale Anzahl an Bearbeitungen erreicht. Mache eine Bearbeitung rückgängig, um fortzufahren.</string>
     <string name="image_edit_cover_count">Abgedeckte Bereiche: %1$d</string>
+
+    <string name="posting_terms_title">Regeln fürs Posten</string>
+    <string name="posting_terms_body">Bevor du mit MOTD etwas postest oder hochlädst, musst du diese Regeln akzeptieren (Version %1$d). Teile keine sexuellen oder ausbeuterischen Inhalte, keine drastischen Gewaltdarstellungen, keine Hassrede, keine Drohungen, keine Belästigungen, keine privaten Informationen ohne Erlaubnis, keinen Spam und keine illegalen Inhalte. Das gilt für öffentliche und private Kanäle, Direktnachrichten, Uploads, geplante Sendungen und unverarbeitete IRC-Befehle. Halte dich an die Regeln des jeweiligen Netzwerks. Operatoren setzen ihre eigenen Regeln durch. Du kannst Nutzer auch lokal blockieren.</string>
+    <string name="posting_terms_accept">Regeln akzeptieren</string>
+    <string name="posting_terms_read_only">Weiterlesen</string>
+    <string name="posting_terms_required">Öffne MOTD und akzeptiere die Regeln fürs Posten, bevor du etwas sendest oder hochlädst.</string>
+    <string name="moderation_report_message">Nachricht melden</string>
+    <string name="moderation_report_user">Nutzer melden</string>
+    <string name="moderation_block_user">Nutzer blockieren</string>
+    <string name="moderation_unblock_user">Blockierung aufheben</string>
+    <string name="moderation_block_loading">Lokale Blockierregeln werden geprüft…</string>
+    <string name="moderation_block_unavailable">Diese Blockierregel konnte nicht geändert werden. Vorhandene Regeln kannst du in den Netzwerkwerkzeugen verwalten.</string>
+    <string name="moderation_block_nick">Nick: %1$s. Das Netzwerk hat kein Konto für diesen Nutzer bestätigt. Wenn jemand anderes den Nick übernimmt, gilt die Blockierung auch für diese Person.</string>
+    <string name="moderation_block_account">IRC-Konto: %1$s. Die Regel bleibt für dieses Konto gültig, auch wenn sich sein Nick ändert.</string>
+    <string name="moderation_block_local">Das ändert nur, was du in MOTD auf diesem Netzwerk siehst. Der Nutzer wird nicht benachrichtigt und auf IRC wird nichts gelöscht.</string>
+    <string name="moderation_reason_prompt">Warum möchtest du das melden?</string>
+    <string name="moderation_reason_harassment">Belästigung oder Mobbing</string>
+    <string name="moderation_reason_hate">Hass oder Diskriminierung</string>
+    <string name="moderation_reason_threat">Drohungen oder Gewalt</string>
+    <string name="moderation_reason_sexual">Sexuelle oder ausbeuterische Inhalte</string>
+    <string name="moderation_reason_spam_or_scams">Spam oder Betrug</string>
+    <string name="moderation_reason_channel_staff">Beschwerde über die Kanalmoderation</string>
+    <string name="moderation_reason_network_wide">Missbrauch im gesamten Netzwerk</string>
+    <string name="moderation_reason_other">Sonstiger Regelverstoß</string>
+    <string name="moderation_review">Belege und Empfänger prüfen</string>
+    <string name="moderation_route_unavailable">Für dieses Netzwerk oder diese Art von Meldung steht keine Meldefunktion zur Verfügung. Verbinde dich mit dem Netzwerk, um zu prüfen, ob es einen verifizierten privaten Meldeweg gibt. Du kannst den Nutzer weiterhin lokal blockieren.</string>
+    <string name="moderation_recipient">Privater Empfänger beim Operatorenteam: %1$s</string>
+    <string name="moderation_excerpt_help">Es wird nur die ausgewählte Nachricht angezeigt. Entferne Namen, Passwörter, Adressen und alles andere, was der Operator nicht benötigt. Private Texte werden nur aufgenommen, wenn du dich dafür entscheidest.</string>
+    <string name="moderation_excerpt">Auszug bearbeiten oder Angaben schwärzen</string>
+    <string name="moderation_include_excerpt">Diesen geprüften Auszug beifügen</string>
+    <string name="moderation_email_handoff">MOTD öffnet einen privaten E-Mail-Entwurf. Die Meldung wird erst gesendet, wenn du sie in deiner E-Mail-App abschickst.</string>
+    <string name="moderation_open_operator_draft">E-Mail-Entwurf für den Operator öffnen</string>
+    <string name="moderation_draft_opened">E-Mail-Entwurf geöffnet. MOTD hat die Meldung nicht gesendet.</string>
+    <string name="moderation_email_unavailable">Es wurde keine E-Mail-App geöffnet. Es wurde nichts gesendet.</string>
 </resources>

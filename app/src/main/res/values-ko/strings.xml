@@ -3401,6 +3401,7 @@
     <string name="settings_voice_quality_high">높음</string>
     <string name="about_support_section">지원 및 진단</string>
     <string name="about_project_section">프로젝트</string>
+    <string name="about_privacy_policy">개인정보 처리방침</string>
     <string name="about_donations_section">후원</string>
     <string name="about_donations_summary">원하는 경우 후원할 수 있습니다. 지갑 버튼을 탭하면 주소가 복사되고, PayPal을 탭하면 후원 페이지가 열립니다.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4114,4 +4115,38 @@
     <string name="image_edit_end_y">끝점 Y좌표</string>
     <string name="image_edit_limit">편집 횟수 한도에 도달했습니다. 계속하려면 편집 작업을 하나 실행 취소하세요.</string>
     <string name="image_edit_cover_count">가린 영역: %1$d개</string>
+
+    <string name="posting_terms_title">게시 규칙</string>
+    <string name="posting_terms_body">MOTD에서 게시하거나 업로드하려면 먼저 이 규칙(버전 %1$d)에 동의하세요. 성적이거나 착취적인 콘텐츠, 잔혹한 폭력 묘사, 혐오 표현, 위협, 괴롭힘, 허락 없이 공개하는 사적인 정보, 스팸 또는 불법 콘텐츠를 공유하지 마세요. 이 규칙은 공개 및 비공개 채널, 다이렉트 메시지, 업로드, 예약 전송, IRC 명령 직접 입력에 적용됩니다. 각 네트워크의 규칙도 준수하세요. 네트워크 운영자는 각자의 규칙을 집행하며, 사용자는 MOTD 내에서 다른 사용자를 차단할 수도 있습니다.</string>
+    <string name="posting_terms_accept">규칙에 동의</string>
+    <string name="posting_terms_read_only">계속 읽기</string>
+    <string name="posting_terms_required">전송하거나 업로드하기 전에 MOTD를 열고 게시 규칙에 동의하세요.</string>
+    <string name="moderation_report_message">메시지 신고</string>
+    <string name="moderation_report_user">사용자 신고</string>
+    <string name="moderation_block_user">사용자 차단</string>
+    <string name="moderation_unblock_user">사용자 차단 해제</string>
+    <string name="moderation_block_loading">MOTD 내 차단 규칙을 확인하는 중…</string>
+    <string name="moderation_block_unavailable">이 차단 규칙을 변경할 수 없습니다. 기존 규칙은 ‘네트워크 도구’에서 관리할 수 있습니다.</string>
+    <string name="moderation_block_nick">닉네임: %1$s. 이 네트워크에서 이 사용자의 계정이 확인되지 않았습니다. 다른 사람이 같은 닉네임을 사용하면 그 사람도 차단됩니다.</string>
+    <string name="moderation_block_account">IRC 계정: %1$s. 닉네임을 변경해도 이 계정에는 규칙이 계속 적용됩니다.</string>
+    <string name="moderation_block_local">이 네트워크에서 MOTD에 표시되는 내용만 바뀝니다. 상대에게 알림을 보내거나 IRC의 콘텐츠를 삭제하지 않습니다.</string>
+    <string name="moderation_reason_prompt">신고하는 이유가 무엇인가요?</string>
+    <string name="moderation_reason_harassment">괴롭힘 또는 따돌림</string>
+    <string name="moderation_reason_hate">혐오 또는 차별</string>
+    <string name="moderation_reason_threat">위협 또는 폭력</string>
+    <string name="moderation_reason_sexual">성적이거나 착취적인 콘텐츠</string>
+    <string name="moderation_reason_spam_or_scams">스팸 또는 사기</string>
+    <string name="moderation_reason_channel_staff">채널 관리자에 대한 불만</string>
+    <string name="moderation_reason_network_wide">네트워크 전반에 걸친 악성 행위</string>
+    <string name="moderation_reason_other">기타 규칙 위반</string>
+    <string name="moderation_review">증거 및 받는 사람 확인</string>
+    <string name="moderation_route_unavailable">이 네트워크 또는 이 유형의 신고는 제출할 수 없습니다. 네트워크에 연결해 확인된 비공개 신고 경로가 있는지 확인하세요. MOTD에서 사용자를 차단하는 것은 가능합니다.</string>
+    <string name="moderation_recipient">비공개 신고를 받는 운영자: %1$s</string>
+    <string name="moderation_excerpt_help">선택한 메시지만 표시됩니다. 이름, 비밀번호, 주소 등 운영자에게 필요하지 않은 정보는 삭제하세요. 비공개 텍스트는 직접 포함하기로 선택한 경우에만 신고에 첨부됩니다.</string>
+    <string name="moderation_excerpt">발췌문을 편집하거나 민감한 내용 가리기</string>
+    <string name="moderation_include_excerpt">검토한 발췌문 포함</string>
+    <string name="moderation_email_handoff">MOTD에서 비공개 이메일 초안을 엽니다. 이메일 앱에서 직접 보내기 전에는 신고가 전송되지 않습니다.</string>
+    <string name="moderation_open_operator_draft">운영자에게 보낼 이메일 초안 열기</string>
+    <string name="moderation_draft_opened">이메일 초안을 열었습니다. MOTD에서 신고를 보내지 않았습니다.</string>
+    <string name="moderation_email_unavailable">이메일 앱이 열리지 않았습니다. 아무것도 전송되지 않았습니다.</string>
 </resources>

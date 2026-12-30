@@ -3471,6 +3471,7 @@
     <string name="settings_voice_quality_high">Hög</string>
     <string name="about_support_section">Support och diagnostik</string>
     <string name="about_project_section">Projekt</string>
+    <string name="about_privacy_policy">Integritetspolicy</string>
     <string name="about_donations_section">Donationer</string>
     <string name="about_donations_summary">Det är frivilligt att ge stöd. Tryck på en plånboksknapp för att kopiera adressen eller på PayPal för att öppna donationssidan.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Slut Y</string>
     <string name="image_edit_limit">Du har nått gränsen för antal ändringar. Ångra en ändring för att fortsätta.</string>
     <string name="image_edit_cover_count">Övertäckta områden: %1$d</string>
+
+    <string name="posting_terms_title">Regler för publicering</string>
+    <string name="posting_terms_body">Godkänn de här reglerna (version %1$d) innan du publicerar eller laddar upp något via MOTD. Dela inte sexuellt material, material som rör utnyttjande, närgångna våldsskildringar, hatpropaganda, hot, trakasserier, privata uppgifter utan tillstånd, skräppost eller olagligt innehåll. Det gäller offentliga och privata kanaler, direktmeddelanden, uppladdningar, schemalagda utskick och IRC-kommandon som anges direkt. Följ varje nätverks regler. Operatörerna ser till att deras egna regler följs. Du kan också blockera användare lokalt.</string>
+    <string name="posting_terms_accept">Godkänn reglerna</string>
+    <string name="posting_terms_read_only">Fortsätt läsa</string>
+    <string name="posting_terms_required">Öppna MOTD och godkänn reglerna för publicering innan du skickar eller laddar upp något.</string>
+    <string name="moderation_report_message">Rapportera meddelande</string>
+    <string name="moderation_report_user">Rapportera användare</string>
+    <string name="moderation_block_user">Blockera användare</string>
+    <string name="moderation_unblock_user">Avblockera användare</string>
+    <string name="moderation_block_loading">Kontrollerar lokala blockeringsregler…</string>
+    <string name="moderation_block_unavailable">Det gick inte att ändra blockeringsregeln. Du kan hantera befintliga regler under Nätverksverktyg.</string>
+    <string name="moderation_block_nick">Smeknamn: %1$s. Nätverket har inte bekräftat något konto för den här användaren. Om någon annan använder samma smeknamn gäller blockeringen även den personen.</string>
+    <string name="moderation_block_account">IRC-konto: %1$s. Regeln gäller kontot även om smeknamnet ändras.</string>
+    <string name="moderation_block_local">Det påverkar bara vad du ser i MOTD på det här nätverket. Användaren får ingen avisering och inget tas bort från IRC.</string>
+    <string name="moderation_reason_prompt">Varför rapporterar du det här?</string>
+    <string name="moderation_reason_harassment">Trakasserier eller mobbning</string>
+    <string name="moderation_reason_hate">Hat eller diskriminering</string>
+    <string name="moderation_reason_threat">Hot eller våld</string>
+    <string name="moderation_reason_sexual">Sexuellt innehåll eller innehåll som rör utnyttjande</string>
+    <string name="moderation_reason_spam_or_scams">Skräppost eller bedrägerier</string>
+    <string name="moderation_reason_channel_staff">Klagomål på en kanalmoderator</string>
+    <string name="moderation_reason_network_wide">Missbruk i hela nätverket</string>
+    <string name="moderation_reason_other">Annat regelbrott</string>
+    <string name="moderation_review">Granska underlag och mottagare</string>
+    <string name="moderation_route_unavailable">Det går inte att rapportera på det här nätverket eller för den här typen av rapport. Anslut till nätverket för att se om det finns en verifierad privat kontaktväg. Du kan fortfarande blockera användaren lokalt.</string>
+    <string name="moderation_recipient">Mottagare av den privata rapporten (operatör): %1$s</string>
+    <string name="moderation_excerpt_help">Bara det valda meddelandet visas. Ta bort namn, lösenord, adresser och allt annat som operatören inte behöver. Privat text kommer bara med om du väljer att ta med den.</string>
+    <string name="moderation_excerpt">Redigera utdraget eller ta bort uppgifter</string>
+    <string name="moderation_include_excerpt">Ta med det granskade utdraget</string>
+    <string name="moderation_email_handoff">MOTD öppnar ett utkast till ett privat e-postmeddelande. Rapporten skickas först när du skickar meddelandet från din e-postapp.</string>
+    <string name="moderation_open_operator_draft">Öppna e-postutkast till operatören</string>
+    <string name="moderation_draft_opened">E-postutkastet öppnades. MOTD har inte skickat rapporten.</string>
+    <string name="moderation_email_unavailable">Ingen e-postapp öppnades. Inget skickades.</string>
 </resources>

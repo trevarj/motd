@@ -3541,6 +3541,7 @@
     <string name="settings_voice_quality_high">Ridicată</string>
     <string name="about_support_section">Asistență și diagnosticare</string>
     <string name="about_project_section">Proiect</string>
+    <string name="about_privacy_policy">Politica de confidențialitate</string>
     <string name="about_donations_section">Donații</string>
     <string name="about_donations_summary">Donațiile sunt opționale. Atinge butonul unui portofel pentru a-i copia adresa sau butonul PayPal pentru a deschide pagina de donații.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4274,4 +4275,38 @@
     <string name="image_edit_end_y">Y final</string>
     <string name="image_edit_limit">Ai atins limita de modificări. Anulează o modificare pentru a continua.</string>
     <string name="image_edit_cover_count">Zone acoperite: %1$d</string>
+
+    <string name="posting_terms_title">Reguli de publicare</string>
+    <string name="posting_terms_body">Înainte de a publica sau încărca ceva prin MOTD, acceptă aceste reguli (versiunea %1$d). Nu distribui materiale cu caracter sexual sau care implică exploatarea, imagini cu scene de violență explicită, discursuri de ură, amenințări, mesaje de hărțuire, informații private fără permisiune, spam sau conținut ilegal. Regulile se aplică pe canalele publice și private, în mesajele directe, la încărcări și trimiteri programate, precum și la comenzile IRC introduse direct. Respectă regulile fiecărei rețele. Operatorii își aplică propriile reguli. Poți și tu să blochezi utilizatori local.</string>
+    <string name="posting_terms_accept">Acceptă regulile</string>
+    <string name="posting_terms_read_only">Continuă să citești</string>
+    <string name="posting_terms_required">Deschide MOTD și acceptă regulile de publicare înainte de a trimite mesaje sau de a încărca fișiere.</string>
+    <string name="moderation_report_message">Raportează mesajul</string>
+    <string name="moderation_report_user">Raportează utilizatorul</string>
+    <string name="moderation_block_user">Blochează utilizatorul</string>
+    <string name="moderation_unblock_user">Deblochează utilizatorul</string>
+    <string name="moderation_block_loading">Se verifică regulile locale de blocare…</string>
+    <string name="moderation_block_unavailable">Această regulă de blocare nu a putut fi modificată. Poți gestiona regulile existente în instrumentele de rețea.</string>
+    <string name="moderation_block_nick">Pseudonim: %1$s. Rețeaua nu a confirmat un cont pentru acest utilizator. Dacă altcineva folosește acest pseudonim, blocarea i se va aplica și acelei persoane.</string>
+    <string name="moderation_block_account">Cont IRC: %1$s. Regula se aplică acestui cont chiar dacă pseudonimul se schimbă.</string>
+    <string name="moderation_block_local">Se schimbă doar ce vezi în MOTD pe această rețea. Utilizatorul nu este notificat și nimic nu este șters de pe IRC.</string>
+    <string name="moderation_reason_prompt">De ce faci această raportare?</string>
+    <string name="moderation_reason_harassment">Hărțuire sau intimidare</string>
+    <string name="moderation_reason_hate">Discurs de ură sau discriminare</string>
+    <string name="moderation_reason_threat">Amenințări sau violență</string>
+    <string name="moderation_reason_sexual">Conținut cu caracter sexual sau care implică exploatarea</string>
+    <string name="moderation_reason_spam_or_scams">Spam sau înșelătorii</string>
+    <string name="moderation_reason_channel_staff">Reclamație privind un moderator de canal</string>
+    <string name="moderation_reason_network_wide">Abuz în întreaga rețea</string>
+    <string name="moderation_reason_other">Altă încălcare a regulilor</string>
+    <string name="moderation_review">Verifică dovezile și destinatarul</string>
+    <string name="moderation_route_unavailable">Nu poți trimite raportări pentru această rețea sau pentru acest tip de raportare. Conectează-te la rețea pentru a afla dacă există o cale verificată de raportare în privat. Poți în continuare să blochezi utilizatorul local.</string>
+    <string name="moderation_recipient">Destinatarul raportării private (operator): %1$s</string>
+    <string name="moderation_excerpt_help">Este afișat doar mesajul selectat. Elimină numele, parolele, adresele și orice alte informații de care operatorul nu are nevoie. Textul privat nu este inclus decât dacă alegi să îl incluzi.</string>
+    <string name="moderation_excerpt">Editează fragmentul sau elimină informații din el</string>
+    <string name="moderation_include_excerpt">Include fragmentul verificat</string>
+    <string name="moderation_email_handoff">MOTD deschide o ciornă pentru un e-mail privat. Raportarea va fi trimisă doar dacă trimiți e-mailul din aplicația ta de e-mail.</string>
+    <string name="moderation_open_operator_draft">Deschide ciorna e-mailului către operator</string>
+    <string name="moderation_draft_opened">Ciorna e-mailului a fost deschisă. MOTD nu a trimis raportarea.</string>
+    <string name="moderation_email_unavailable">Nu s-a deschis nicio aplicație de e-mail. Nu s-a trimis nimic.</string>
 </resources>

@@ -283,6 +283,7 @@ class IrcProfileRepository
             if (route.channel != null && key !in channelProfileKeys) return ProfileWriteResult.INVALID
             if (route.channel != null && !isMetadataTarget(route.channel)) return ProfileWriteResult.INVALID
             val valid = value?.let { validProfileValue(key, it) ?: return ProfileWriteResult.INVALID }
+            if (valid != null && !connections.get().canPostUserContent()) return ProfileWriteResult.READ_ONLY
             if (valid == "" && session.version == METADATA_V3_CAP) return ProfileWriteResult.INVALID
             val operation: suspend (() -> Unit) -> ProfileWriteResult = { onAttempt ->
                 session.requests.withLock {

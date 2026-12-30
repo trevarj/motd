@@ -10,6 +10,49 @@ internal const val SUPPRESS_HIGHLIGHT = 2
 internal const val SUPPRESS_NOTIFICATIONS = 4
 internal const val ALL_IGNORE_SIGNALS = SUPPRESS_UNREAD or SUPPRESS_HIGHLIGHT or SUPPRESS_NOTIFICATIONS
 
+internal const val BLOCK_ACCOUNT_PREFIX = "~motd-block-account:"
+internal const val BLOCK_NICK_PREFIX = "~motd-block-nick:"
+private const val BLOCK_SCOPE_END = '\u001f'
+
+// Profile IDs are not enough: a saved endpoint or an inherited bouncer endpoint can be edited.
+// Use only routing fields, never a display name or a credential.
+internal const val BLOCK_SCOPE_SQL =
+    """SELECT n.role || ':' || hex(lower(n.host)) || ':' || n.port || ':' || n.tls || ':' ||
+              hex(n.wsUrl) || ':' || hex(n.bouncerNetId) || ':' || hex(lower(p.host)) || ':' ||
+              COALESCE(p.port, '') || ':' || COALESCE(p.tls, '') || ':' || hex(p.wsUrl)
+       FROM networks n LEFT JOIN networks p ON p.id = n.parentId WHERE n.id = """
+
+/** Account IDs are opaque and case-sensitive, just as in canonical IRC actor keys. */
+internal fun confirmedBlockAccount(account: String?): String? = account?.takeIf { it.isNotEmpty() && it != "*" && it.none { c -> c.isISOControl() || c.isWhitespace() } }
+
+internal data class UserBlockTarget(
+    val networkId: Long,
+    val nick: String,
+    val account: String?,
+    val normalizedNick: String,
+    val upstreamScope: String,
+) {
+    val pattern: String
+        get() =
+            if (account == null) {
+                "$BLOCK_NICK_PREFIX$upstreamScope$BLOCK_SCOPE_END$normalizedNick"
+            } else {
+                "$BLOCK_ACCOUNT_PREFIX$upstreamScope$BLOCK_SCOPE_END$account"
+            }
+
+    fun isBlocked(rows: List<NetworkIgnoreEntity>): Boolean = rows.any { it.networkId == networkId && it.enabled && it.dropMessages && it.pattern == pattern }
+}
+
+/** Keep retained messages but remove them from user-facing projections while the rule is enabled. */
+internal const val MESSAGE_NOT_BLOCKED =
+    """(m.isSelf = 1 OR NOT EXISTS (
+        SELECT 1 FROM network_ignores blocked
+        WHERE blocked.networkId = (SELECT room.networkId FROM buffers room WHERE room.id = m.bufferId)
+          AND blocked.enabled = 1 AND blocked.dropMessages = 1
+          AND (blocked.pattern = '$BLOCK_NICK_PREFIX' || ($BLOCK_SCOPE_SQL blocked.networkId) || char(31) || m.normalizedActor
+               OR blocked.pattern = '$BLOCK_ACCOUNT_PREFIX' || ($BLOCK_SCOPE_SQL blocked.networkId) || char(31) || NULLIF(m.senderAccount, '*'))
+    ))"""
+
 data class IgnoreMask(
     val nick: String,
     val user: String,
@@ -98,6 +141,8 @@ internal fun incomingIgnoreSignals(
     ignores: List<NetworkIgnoreEntity>,
     source: Prefix,
     identityRules: IrcIdentityRules,
+    account: String? = null,
+    legacyDropAsSuppression: Boolean = false,
 ): Int {
     var suppressed = 0
     var sourceNick: String? = null
@@ -105,8 +150,9 @@ internal fun incomingIgnoreSignals(
     var sourceHost: String? = null
     for (ignore in ignores) {
         if (!ignore.enabled) continue
-        val mask = parseIgnoreMask(ignore.pattern) ?: continue
         val nick = sourceNick ?: identityRules.normalize(source.nick).also { sourceNick = it }
+        if (ignore.dropMessages && blockPatternMatches(ignore.pattern, nick, account)) return DROP_IGNORED_MESSAGE
+        val mask = parseIgnoreMask(ignore.pattern) ?: continue
         if (!globMatches(identityRules.normalize(mask.nick), nick)) continue
         val user =
             sourceUser ?: source.user
@@ -120,11 +166,36 @@ internal fun incomingIgnoreSignals(
                 .lowercase()
                 .also { sourceHost = it }
         if (!globMatches(mask.host.lowercase(), host)) continue
-        if (ignore.dropMessages) return DROP_IGNORED_MESSAGE
-        suppressed = suppressed or (ignore.suppressedSignals and ALL_IGNORE_SIGNALS)
+        if (ignore.dropMessages) {
+            if (!legacyDropAsSuppression) return DROP_IGNORED_MESSAGE
+            suppressed = ALL_IGNORE_SIGNALS
+        } else {
+            suppressed = suppressed or (ignore.suppressedSignals and ALL_IGNORE_SIGNALS)
+        }
     }
     return suppressed
 }
+
+private fun blockPatternMatches(
+    pattern: String,
+    normalizedNick: String,
+    account: String?,
+): Boolean {
+    val actor =
+        when {
+            pattern.startsWith(BLOCK_NICK_PREFIX) -> normalizedNick
+            pattern.startsWith(BLOCK_ACCOUNT_PREFIX) -> confirmedBlockAccount(account) ?: return false
+            else -> return false
+        }
+    val start = pattern.indexOf(BLOCK_SCOPE_END) + 1
+    return start > 0 && pattern.length - start == actor.length && pattern.regionMatches(start, actor, 0, actor.length)
+}
+
+internal fun String.displayIgnorePattern(): String =
+    when {
+        startsWith(BLOCK_NICK_PREFIX) || startsWith(BLOCK_ACCOUNT_PREFIX) -> substringAfter(BLOCK_SCOPE_END, this)
+        else -> this
+    }
 
 private fun globMatches(
     pattern: String,

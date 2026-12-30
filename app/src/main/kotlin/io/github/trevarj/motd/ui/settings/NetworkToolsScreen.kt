@@ -79,6 +79,7 @@ import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.repo.SUPPRESS_HIGHLIGHT
 import io.github.trevarj.motd.data.repo.SUPPRESS_NOTIFICATIONS
 import io.github.trevarj.motd.data.repo.SUPPRESS_UNREAD
+import io.github.trevarj.motd.data.repo.displayIgnorePattern
 import io.github.trevarj.motd.irc.proto.IrcMessage
 import io.github.trevarj.motd.ui.components.MuteBacklogUndoEffect
 import io.github.trevarj.motd.ui.components.ReasonPresetChips
@@ -238,7 +239,8 @@ private fun IgnoreSection(
             state.ignores.forEach { ignore ->
                 val modeRes = if (ignore.dropMessages) R.string.network_tools_ignore_hard_mode else R.string.network_tools_ignore_selective_mode
                 val mode = stringResource(modeRes)
-                val switchLabel = stringResource(R.string.network_tools_toggle_ignore, ignore.pattern, mode)
+                val pattern = ignore.pattern.displayIgnorePattern()
+                val switchLabel = stringResource(R.string.network_tools_toggle_ignore, pattern, mode)
                 ListItem(
                     modifier = Modifier.testTag("network_tools_ignore_rule_${ignore.id}"),
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -248,7 +250,7 @@ private fun IgnoreSection(
                             contentDescription = null,
                         )
                     },
-                    headlineContent = { Text(ignore.pattern) },
+                    headlineContent = { Text(pattern) },
                     supportingContent = {
                         val summary =
                             if (ignore.dropMessages) {
@@ -277,7 +279,7 @@ private fun IgnoreSection(
                             IconButton(onClick = { onDeleteIgnore(ignore.id) }) {
                                 Icon(
                                     Icons.Outlined.Delete,
-                                    contentDescription = stringResource(R.string.network_tools_delete_ignore, ignore.pattern, mode),
+                                    contentDescription = stringResource(R.string.network_tools_delete_ignore, pattern, mode),
                                 )
                             }
                         }

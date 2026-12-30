@@ -2575,6 +2575,8 @@ class MotdNotifications
 
 private fun sendRejectionText(reason: SendRejectionReason): Int =
     when (reason) {
+        SendRejectionReason.POSTING_TERMS_REQUIRED -> R.string.posting_terms_required
+
         SendRejectionReason.NOT_IN_CHANNEL -> R.string.chat_not_in_channel
 
         SendRejectionReason.CONNECTION_UNAVAILABLE -> R.string.notification_projection_send_no_connection

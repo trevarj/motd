@@ -296,6 +296,9 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.format.containsIrcFormatting
 import io.github.trevarj.motd.irc.format.plainIrcText
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
+import io.github.trevarj.motd.moderation.ModerationDialogHost
+import io.github.trevarj.motd.moderation.canReportMessage
+import io.github.trevarj.motd.moderation.rememberModerationDialogs
 import io.github.trevarj.motd.profile.ProfileKey
 import io.github.trevarj.motd.service.ChannelWatchDuration
 import io.github.trevarj.motd.service.HistorySyncStatus
@@ -894,13 +897,17 @@ internal fun ChatScreen(
             null -> null
         }
     val conversationLinks by viewModel.conversationLinks.collectAsStateWithLifecycle()
+    val moderation = rememberModerationDialogs()
+    moderation?.Content()
     ChatContent(
         state = state,
+        moderation = moderation,
         onKeyboardNavigate = onKeyboardNavigate,
         onKeyboardBlockedChange = onKeyboardBlockedChange,
         keyboardOverlayOpen =
             avatarEditorOpen || avatarUploadOpen || inviteNick != null || inviteChannelOpen ||
-                privateNote != null || nickSheet != null || conversationLinks != null || dccSendReview != null || dccSendFailure != null,
+                privateNote != null || nickSheet != null || conversationLinks != null || dccSendReview != null || dccSendFailure != null ||
+                moderation?.isOpen == true,
         ebooksHelperRoomId = ebooksHelperRoomId,
         ebooksDccOffers = ebooksDccOffers,
         items = items,
@@ -1009,6 +1016,7 @@ internal fun ChatScreen(
         onStartWatch = viewModel::startWatch,
         onStopWatch = viewModel::stopWatch,
         nickNormalizer = nickNormalizer,
+        canSubmitText = viewModel::canSubmitText,
         onSubmit = { raw, followNewest ->
             viewModel.submit(raw, onOpenBuffer = onOpenBuffer, onOpenChannelList = onOpenChannelList, followNewest = followNewest)
         },
@@ -1371,6 +1379,29 @@ internal fun ChatScreen(
             aliases = sheet.aliases,
             presence = presence,
             onDismiss = viewModel::dismissNickSheet,
+            onReportUser =
+                if (moderation != null && !isSelf) {
+                    state.buffer?.takeIf { it.type != BufferType.SERVER }?.let { room ->
+                        {
+                            viewModel.dismissNickSheet()
+                            moderation.report(room, sheet.nick)
+                        }
+                    }
+                } else {
+                    null
+                },
+            onBlockUser =
+                if (moderation != null && !isSelf) {
+                    state.buffer?.takeIf { it.type != BufferType.SERVER }?.let { room ->
+                        {
+                            val account = viewModel.moderationAccount(sheet.nick)
+                            viewModel.dismissNickSheet()
+                            moderation.block(room, sheet.nick, account)
+                        }
+                    }
+                } else {
+                    null
+                },
             onMessage = {
                 viewModel.dismissNickSheet()
                 viewModel.submit("/query ${sheet.nick}", onOpenBuffer)
@@ -1656,6 +1687,7 @@ internal fun ChatContent(
     state: ChatState,
     items: LazyPagingItems<MessageEntity>,
     composerEnabled: Boolean,
+    moderation: ModerationDialogHost? = null,
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
     keyboardOverlayOpen: Boolean = false,
@@ -1682,6 +1714,7 @@ internal fun ChatContent(
     onOpenPalette: (PaletteDocument, String) -> Unit,
     nickNormalizer: (String) -> String,
     onSubmit: (String, Boolean) -> Unit,
+    canSubmitText: (String) -> Boolean = { true },
     sendHandoff: ChatSendHandoff? = null,
     onTyping: (Boolean) -> Unit,
     onSetReply: (MessageEntity?) -> Unit,
@@ -5557,7 +5590,7 @@ internal fun ChatContent(
                                         DirectShareTextComposer(temporaryShare, composerEnabled, composerStyle) { text ->
                                             val plain = plainIrcText(text).trimStart()
                                             val raw = if (plain.startsWith('/')) "/$plain" else text
-                                            if (!stageDirectShareForSend(temporaryShare.room.id, raw)) {
+                                            if (!canSubmitText(raw) || !stageDirectShareForSend(temporaryShare.room.id, raw)) {
                                                 false
                                             } else {
                                                 if (isLongDraft(raw) && !isPhotoAlbumDraft(raw)) {
@@ -5660,7 +5693,7 @@ internal fun ChatContent(
                                         onSend = send@{
                                             if (captureActive) return@send
                                             val text = composerText.text
-                                            if (plainIrcText(text).isNotBlank() && !isEbooksSearchOnly(text)) {
+                                            if (plainIrcText(text).isNotBlank() && !isEbooksSearchOnly(text) && canSubmitText(text)) {
                                                 if (isLongDraft(text) && !isPhotoAlbumDraft(text)) {
                                                     AutoFollowTrace.record("long_draft_prompt_open", traceBufferId, traceSessionId)
                                                     longDraftPrompt = true
@@ -6405,7 +6438,7 @@ internal fun ChatContent(
                                     TextButton(
                                         colors = readableTextButtonColors(),
                                         onClick = {
-                                            if (ebooksResults === selectedEbooksResults && canRequest()) {
+                                            if (ebooksResults === selectedEbooksResults && canRequest() && canSubmitText(result.request)) {
                                                 ebooksResults = null
                                                 pendingEbooksRequestRevision = composerDraft.revision + 1
                                                 onDraftChanged(result.request)
@@ -6591,7 +6624,7 @@ internal fun ChatContent(
                     Row {
                         androidx.compose.material3.TextButton(colors = readableTextButtonColors(), onClick = {
                             AutoFollowTrace.record("long_draft_send_messages", traceBufferId, traceSessionId)
-                            if (!isEbooksSearchOnly(composerText.text)) {
+                            if (!isEbooksSearchOnly(composerText.text) && canSubmitText(composerText.text)) {
                                 val followNewest = prepareComposerSend(composerText.text)
                                 longDraftPrompt = false
                                 onSubmit(composerText.text, followNewest)
@@ -6736,6 +6769,12 @@ internal fun ChatContent(
                     },
                 canRedact = canRedactMessage(target, state.buffer?.type, state.connState),
                 onRedact = { hideThen { redactionTarget = target } },
+                onReport =
+                    if (moderation != null) {
+                        state.buffer?.takeIf(target::canReportMessage)?.let { room -> { hideThen { moderation.report(room, target) } } }
+                    } else {
+                        null
+                    },
                 saved = savedStatus == true,
                 onToggleSaved = savedStatus?.let { { onSetSavedMessage(target.id, !it) } },
                 // Outbound share: the raw message text, no formatting or attribution.

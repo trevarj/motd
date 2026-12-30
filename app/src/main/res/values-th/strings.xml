@@ -3401,6 +3401,7 @@
     <string name="settings_voice_quality_high">สูง</string>
     <string name="about_support_section">ความช่วยเหลือและการวินิจฉัย</string>
     <string name="about_project_section">โครงการ</string>
+    <string name="about_privacy_policy">นโยบายความเป็นส่วนตัว</string>
     <string name="about_donations_section">บริจาค</string>
     <string name="about_donations_summary">ร่วมสนับสนุนได้ตามสมัครใจ แตะปุ่มกระเป๋าเงินเพื่อคัดลอกที่อยู่ หรือแตะ PayPal เพื่อเปิดหน้าบริจาค</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4113,4 +4114,38 @@
     <string name="image_edit_end_y">พิกัด Y สิ้นสุด</string>
     <string name="image_edit_limit">แก้ไขครบจำนวนครั้งที่กำหนดแล้ว เลิกทำการแก้ไขหนึ่งครั้งเพื่อดำเนินการต่อ</string>
     <string name="image_edit_cover_count">พื้นที่ที่ปิดทับ: %1$d</string>
+
+    <string name="posting_terms_title">กฎการโพสต์</string>
+    <string name="posting_terms_body">ก่อนโพสต์หรืออัปโหลดผ่าน MOTD โปรดยอมรับกฎเหล่านี้ (เวอร์ชัน %1$d) ห้ามแชร์เนื้อหาทางเพศหรือเนื้อหาที่แสวงหาประโยชน์จากผู้อื่น ภาพความรุนแรงอย่างโจ่งแจ้ง ถ้อยคำสร้างความเกลียดชัง การข่มขู่ การคุกคาม ข้อมูลส่วนตัวที่ไม่ได้รับอนุญาตให้เผยแพร่ สแปม หรือเนื้อหาผิดกฎหมาย กฎนี้ใช้กับช่องสาธารณะและช่องส่วนตัว ข้อความโดยตรง การอัปโหลด การตั้งเวลาส่ง และการส่งคำสั่ง IRC โดยตรง โปรดปฏิบัติตามกฎของแต่ละเครือข่าย ผู้ดูแลเครือข่ายบังคับใช้กฎของเครือข่ายตนเอง และคุณบล็อกผู้ใช้เฉพาะใน MOTD ได้ด้วย</string>
+    <string name="posting_terms_accept">ยอมรับกฎ</string>
+    <string name="posting_terms_read_only">อ่านต่อ</string>
+    <string name="posting_terms_required">เปิด MOTD และยอมรับกฎการโพสต์ก่อนส่งหรืออัปโหลด</string>
+    <string name="moderation_report_message">รายงานข้อความ</string>
+    <string name="moderation_report_user">รายงานผู้ใช้</string>
+    <string name="moderation_block_user">บล็อกผู้ใช้</string>
+    <string name="moderation_unblock_user">เลิกบล็อกผู้ใช้</string>
+    <string name="moderation_block_loading">กำลังตรวจสอบกฎการบล็อกใน MOTD…</string>
+    <string name="moderation_block_unavailable">เปลี่ยนกฎการบล็อกนี้ไม่ได้ คุณจัดการกฎที่มีอยู่ได้ในเครื่องมือเครือข่าย</string>
+    <string name="moderation_block_nick">ชื่อเล่น: %1$s เครือข่ายนี้ยังไม่ได้ยืนยันบัญชีของผู้ใช้รายนี้ ผู้อื่นอาจใช้ชื่อเล่นนี้ซ้ำและจะถูกบล็อกด้วย</string>
+    <string name="moderation_block_account">บัญชี IRC: %1$s กฎจะยังใช้กับบัญชีนี้แม้จะเปลี่ยนชื่อเล่น</string>
+    <string name="moderation_block_local">การบล็อกมีผลเฉพาะกับสิ่งที่คุณเห็นบนเครือข่ายนี้ใน MOTD เท่านั้น ระบบจะไม่แจ้งผู้ใช้รายนั้นและไม่ลบสิ่งใดบน IRC</string>
+    <string name="moderation_reason_prompt">คุณรายงานเรื่องนี้เพราะอะไร</string>
+    <string name="moderation_reason_harassment">การคุกคามหรือกลั่นแกล้ง</string>
+    <string name="moderation_reason_hate">ความเกลียดชังหรือการเลือกปฏิบัติ</string>
+    <string name="moderation_reason_threat">การข่มขู่หรือความรุนแรง</string>
+    <string name="moderation_reason_sexual">เนื้อหาทางเพศหรือเนื้อหาที่แสวงหาประโยชน์จากผู้อื่น</string>
+    <string name="moderation_reason_spam_or_scams">สแปมหรือการหลอกลวง</string>
+    <string name="moderation_reason_channel_staff">ร้องเรียนเกี่ยวกับผู้ดูแลช่อง</string>
+    <string name="moderation_reason_network_wide">การกระทำที่ไม่เหมาะสมทั่วทั้งเครือข่าย</string>
+    <string name="moderation_reason_other">การละเมิดกฎอื่น ๆ</string>
+    <string name="moderation_review">ตรวจสอบหลักฐานและผู้รับ</string>
+    <string name="moderation_route_unavailable">ไม่สามารถส่งรายงานสำหรับเครือข่ายนี้หรือรายงานประเภทนี้ได้ เชื่อมต่อกับเครือข่ายเพื่อตรวจสอบว่ามีช่องทางส่วนตัวที่ได้รับการยืนยันสำหรับส่งรายงานหรือไม่ คุณยังบล็อกผู้ใช้รายนี้ใน MOTD ได้</string>
+    <string name="moderation_recipient">ผู้รับรายงานแบบส่วนตัว (ผู้ดูแลเครือข่าย): %1$s</string>
+    <string name="moderation_excerpt_help">จะแสดงเฉพาะข้อความที่เลือก ลบชื่อ รหัสผ่าน ที่อยู่ หรือข้อมูลอื่นใดที่ผู้ดูแลไม่จำเป็นต้องทราบ ระบบจะไม่แนบข้อความส่วนตัว เว้นแต่คุณจะเลือกแนบเอง</string>
+    <string name="moderation_excerpt">แก้ไขข้อความที่ตัดมาหรือปิดบังข้อมูลที่ละเอียดอ่อน</string>
+    <string name="moderation_include_excerpt">แนบข้อความที่ตัดมาและตรวจสอบแล้ว</string>
+    <string name="moderation_email_handoff">MOTD จะเปิดอีเมลส่วนตัวฉบับร่าง ระบบจะไม่ส่งรายงานจนกว่าคุณจะกดส่งจากแอปอีเมล</string>
+    <string name="moderation_open_operator_draft">เปิดอีเมลฉบับร่างถึงผู้ดูแลเครือข่าย</string>
+    <string name="moderation_draft_opened">เปิดอีเมลฉบับร่างแล้ว MOTD ยังไม่ได้ส่งรายงาน</string>
+    <string name="moderation_email_unavailable">ไม่มีแอปอีเมลเปิดขึ้นและไม่มีการส่งข้อมูลใด ๆ</string>
 </resources>

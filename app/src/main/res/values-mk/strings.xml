@@ -3472,6 +3472,7 @@
     <string name="settings_voice_quality_high">Високо</string>
     <string name="about_support_section">Поддршка и дијагностика</string>
     <string name="about_project_section">Проект</string>
+    <string name="about_privacy_policy">Политика за приватност</string>
     <string name="about_donations_section">Донации</string>
     <string name="about_donations_summary">Доброволна поддршка. Допри копче за паричник за да ја копираш адресата или PayPal за да ја отвориш страницата за донации.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4193,4 +4194,38 @@
     <string name="image_edit_end_y">Крајна Y-координата</string>
     <string name="image_edit_limit">Достигнат е максималниот број измени. Врати една измена за да продолжиш.</string>
     <string name="image_edit_cover_count">Покриени области: %1$d</string>
+
+    <string name="posting_terms_title">Правила за објавување</string>
+    <string name="posting_terms_body">Пред да објавиш или да прикачиш нешто преку MOTD, прифати ги овие правила (верзија %1$d). Не споделувај материјал со сексуална содржина или со содржина што вклучува искористување, експлицитни прикази на насилство, говор на омраза, закани, вознемирувачка содржина, приватни информации без дозвола, несакани пораки или незаконска содржина. Ова важи за јавни и приватни канали, директни пораки, прикачувања, закажани испраќања и директно внесени IRC команди. Почитувај ги правилата на секоја мрежа. Операторите се грижат за спроведување на правилата на својата мрежа, а ти можеш да блокираш корисници само за себе.</string>
+    <string name="posting_terms_accept">Прифати ги правилата</string>
+    <string name="posting_terms_read_only">Продолжи само со читање</string>
+    <string name="posting_terms_required">Отвори ја апликацијата MOTD и прифати ги правилата за објавување пред да испратиш порака или да прикачиш датотека.</string>
+    <string name="moderation_report_message">Пријави порака</string>
+    <string name="moderation_report_user">Пријави корисник</string>
+    <string name="moderation_block_user">Блокирај корисник</string>
+    <string name="moderation_unblock_user">Одблокирај корисник</string>
+    <string name="moderation_block_loading">Се проверуваат локалните правила за блокирање…</string>
+    <string name="moderation_block_unavailable">Ова правило за блокирање не може да се промени. Со постојните правила можеш да управуваш во „Мрежни алатки“.</string>
+    <string name="moderation_block_nick">Прекар: %1$s. Мрежата нема потврдено сметка за овој корисник. Ако некој друг го употреби истиот прекар, блокирањето ќе важи и за него.</string>
+    <string name="moderation_block_account">IRC сметка: %1$s. Правилото важи за оваа сметка дури и ако ѝ се промени прекарот.</string>
+    <string name="moderation_block_local">Ова го менува само она што го гледаш на оваа мрежа во MOTD. Корисникот нема да добие известување и ништо нема да се избрише од IRC.</string>
+    <string name="moderation_reason_prompt">Зошто го пријавуваш ова?</string>
+    <string name="moderation_reason_harassment">Вознемирување или малтретирање</string>
+    <string name="moderation_reason_hate">Омраза или дискриминација</string>
+    <string name="moderation_reason_threat">Закани или насилство</string>
+    <string name="moderation_reason_sexual">Сексуална содржина или содржина што вклучува искористување</string>
+    <string name="moderation_reason_spam_or_scams">Несакани пораки или измами</string>
+    <string name="moderation_reason_channel_staff">Поплака за модератор на канал</string>
+    <string name="moderation_reason_network_wide">Злоупотреба низ целата мрежа</string>
+    <string name="moderation_reason_other">Друго прекршување на правилата</string>
+    <string name="moderation_review">Прегледај ги доказите и примачот</string>
+    <string name="moderation_route_unavailable">Пријавувањето не е достапно за оваа мрежа или за овој вид пријава. Поврзи се на мрежата за да провериш дали има потврден начин за доверливо пријавување. Сè уште можеш да го блокираш корисникот само за себе.</string>
+    <string name="moderation_recipient">Оператор што ќе ја прими доверливата пријава: %1$s</string>
+    <string name="moderation_excerpt_help">Се прикажува само избраната порака. Отстрани имиња, лозинки, адреси и сè друго што не му е потребно на операторот. Текст од приватна комуникација се вклучува само ако избереш да го вклучиш.</string>
+    <string name="moderation_excerpt">Уреди го извадокот или отстрани ги чувствителните делови</string>
+    <string name="moderation_include_excerpt">Вклучи го прегледаниот извадок</string>
+    <string name="moderation_email_handoff">MOTD отвора нацрт на доверлива е-порака. Пријавата нема да биде испратена додека не ја испратиш од апликацијата за е-пошта.</string>
+    <string name="moderation_open_operator_draft">Отвори го нацртот на е-пораката до операторот</string>
+    <string name="moderation_draft_opened">Нацртот на е-пораката е отворен. MOTD не ја испрати пријавата.</string>
+    <string name="moderation_email_unavailable">Не се отвори апликација за е-пошта. Ништо не е испратено.</string>
 </resources>

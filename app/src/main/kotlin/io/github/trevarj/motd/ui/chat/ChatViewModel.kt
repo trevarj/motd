@@ -2919,6 +2919,7 @@ class ChatViewModel
                     result.wireOutcome.await()
                     refreshUnpagedSends(result.eventIds)
                 } else if (result is SendAcceptance.Rejected) {
+                    if (result.reason == SendRejectionReason.POSTING_TERMS_REQUIRED) return@launch
                     val event =
                         if (result.reason == SendRejectionReason.NOT_IN_CHANNEL) {
                             ChatUiEvent.NotInChannel
@@ -3054,6 +3055,20 @@ class ChatViewModel
             audioPlaybackController.state.value.activeId
                 ?.let(audioPlaybackController::dismiss)
 
+        /** Ask for consent before the editor clears a draft or moves the timeline. */
+        internal fun canSubmitText(raw: String): Boolean {
+            if (connectionManager.canPostUserContent(prompt = false)) return true
+            val room = state.value.buffer
+            val rawServer = room?.type == BufferType.SERVER && !room.isBouncerConsole
+            if (!rawServer) {
+                when (parseCommand(raw, identityRules.value)) {
+                    is ChatCommand.Query, is ChatCommand.Whois, ChatCommand.ChannelList, ChatCommand.None -> return true
+                    else -> Unit
+                }
+            }
+            return connectionManager.canPostUserContent()
+        }
+
         /**
          * Parse [raw] and execute the resulting [ChatCommand]. `onOpenBuffer` navigates for /join,
          * /msg, and /query; `onOpenChannelList` navigates for /list. Clears the reply and stops typing
@@ -3070,6 +3085,10 @@ class ChatViewModel
             followNewest: Boolean = true,
             singleRowLabel: String? = null,
         ) = viewModelScope.launch {
+            if (!canSubmitText(raw)) {
+                republishDraft()
+                return@launch
+            }
             val current = state.value.buffer
             val networkId = current?.networkId
             // The bouncer console is a PRIVMSG surface, not a raw-line one: search can open it, and a
@@ -3151,6 +3170,10 @@ class ChatViewModel
                             }
                             viewModelScope.launch { connectionManager.sendTyping(roomId, "done") }
                         } else if (result is SendAcceptance.Rejected) {
+                            if (result.reason == SendRejectionReason.POSTING_TERMS_REQUIRED) {
+                                republishDraft()
+                                return@launch
+                            }
                             if (composerRoom != null && result.reason != SendRejectionReason.NOT_IN_CHANNEL) {
                                 republishDraft(R.string.chat_send_rejected)
                                 return@launch
@@ -3475,6 +3498,8 @@ class ChatViewModel
         }
 
         internal suspend fun privateNoteTarget(nick: String): NickNoteTarget? = nickSheets.privateNoteTarget(nick)
+
+        internal fun moderationAccount(nick: String): String? = nickSheets.moderationAccount(nick)
 
         fun dismissNickSheet() {
             nickDetailsJob?.cancel()

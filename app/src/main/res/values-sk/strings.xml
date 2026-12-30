@@ -3611,6 +3611,7 @@
     <string name="settings_voice_quality_high">Vysoká</string>
     <string name="about_support_section">Podpora a diagnostika</string>
     <string name="about_project_section">Projekt</string>
+    <string name="about_privacy_policy">Pravidlá ochrany súkromia</string>
     <string name="about_donations_section">Príspevky</string>
     <string name="about_donations_summary">Prispieť môžete dobrovoľne. Klepnutím na tlačidlo peňaženky skopírujete jej adresu, klepnutím na PayPal otvoríte stránku na prispievanie.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4354,4 +4355,38 @@
     <string name="image_edit_end_y">Koncové Y</string>
     <string name="image_edit_limit">Dosiahli ste limit úprav. Ak chcete pokračovať, vráťte späť jednu úpravu.</string>
     <string name="image_edit_cover_count">Zakryté oblasti: %1$d</string>
+
+    <string name="posting_terms_title">Pravidlá zverejňovania</string>
+    <string name="posting_terms_body">Pred zverejnením obsahu alebo nahratím súboru v aplikácii MOTD prijmite tieto pravidlá (verzia %1$d). Nezdieľajte materiály sexuálnej povahy ani materiály súvisiace s vykorisťovaním, drastické zábery násilia, nenávistné prejavy, vyhrážky, obťažujúci obsah, súkromné údaje bez súhlasu, spam ani nezákonný obsah. Platí to pre verejné aj súkromné kanály, priame správy, nahrávanie súborov, naplánované odosielanie aj priamo zadané príkazy IRC. Dodržiavajte pravidlá každej siete. Operátori presadzujú vlastné pravidlá. Používateľov môžete aj blokovať lokálne.</string>
+    <string name="posting_terms_accept">Prijať pravidlá</string>
+    <string name="posting_terms_read_only">Pokračovať v čítaní</string>
+    <string name="posting_terms_required">Pred odoslaním správy alebo nahratím súboru otvorte MOTD a prijmite pravidlá zverejňovania.</string>
+    <string name="moderation_report_message">Nahlásiť správu</string>
+    <string name="moderation_report_user">Nahlásiť používateľa</string>
+    <string name="moderation_block_user">Zablokovať používateľa</string>
+    <string name="moderation_unblock_user">Odblokovať používateľa</string>
+    <string name="moderation_block_loading">Kontrolujú sa lokálne pravidlá blokovania…</string>
+    <string name="moderation_block_unavailable">Toto pravidlo blokovania sa nepodarilo zmeniť. Existujúce pravidlá môžete spravovať v sieťových nástrojoch.</string>
+    <string name="moderation_block_nick">Prezývka: %1$s. Sieť nepotvrdila účet tohto používateľa. Ak prezývku použije niekto iný, blokovanie sa bude vzťahovať aj naňho.</string>
+    <string name="moderation_block_account">Účet IRC: %1$s. Pravidlo platí pre tento účet aj po zmene prezývky.</string>
+    <string name="moderation_block_local">Zmení sa len to, čo v tejto sieti vidíte v aplikácii MOTD. Používateľ nedostane upozornenie a z IRC sa nič neodstráni.</string>
+    <string name="moderation_reason_prompt">Prečo to nahlasujete?</string>
+    <string name="moderation_reason_harassment">Obťažovanie alebo šikanovanie</string>
+    <string name="moderation_reason_hate">Nenávisť alebo diskriminácia</string>
+    <string name="moderation_reason_threat">Vyhrážky alebo násilie</string>
+    <string name="moderation_reason_sexual">Obsah sexuálnej povahy alebo súvisiaci s vykorisťovaním</string>
+    <string name="moderation_reason_spam_or_scams">Spam alebo podvody</string>
+    <string name="moderation_reason_channel_staff">Sťažnosť na moderátora kanála</string>
+    <string name="moderation_reason_network_wide">Zneužívanie naprieč sieťou</string>
+    <string name="moderation_reason_other">Iné porušenie pravidiel</string>
+    <string name="moderation_review">Skontrolovať dôkazy a príjemcu</string>
+    <string name="moderation_route_unavailable">Pre túto sieť alebo tento typ hlásenia nie je nahlasovanie dostupné. Pripojte sa k sieti a zistite, či existuje overený spôsob súkromného kontaktu. Používateľa môžete naďalej zablokovať lokálne.</string>
+    <string name="moderation_recipient">Príjemca súkromného hlásenia (operátor): %1$s</string>
+    <string name="moderation_excerpt_help">Zobrazuje sa len vybraná správa. Odstráňte mená, heslá, adresy a ďalšie údaje, ktoré operátor nepotrebuje. Súkromný text sa nepriloží, pokiaľ sa ho nerozhodnete priložiť.</string>
+    <string name="moderation_excerpt">Upraviť úryvok alebo z neho odstrániť údaje</string>
+    <string name="moderation_include_excerpt">Priložiť skontrolovaný úryvok</string>
+    <string name="moderation_email_handoff">MOTD otvorí koncept súkromného e-mailu. Hlásenie sa odošle až po tom, ako e-mail odošlete z poštovej aplikácie.</string>
+    <string name="moderation_open_operator_draft">Otvoriť koncept e-mailu operátorovi</string>
+    <string name="moderation_draft_opened">Koncept e-mailu sa otvoril. MOTD hlásenie neodoslalo.</string>
+    <string name="moderation_email_unavailable">Neotvorila sa žiadna poštová aplikácia. Nič sa neodoslalo.</string>
 </resources>

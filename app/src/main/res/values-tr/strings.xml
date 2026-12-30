@@ -3472,6 +3472,7 @@
     <string name="settings_voice_quality_high">Yüksek</string>
     <string name="about_support_section">Destek ve tanılama</string>
     <string name="about_project_section">Proje</string>
+    <string name="about_privacy_policy">Gizlilik Politikası</string>
     <string name="about_donations_section">Bağışlar</string>
     <string name="about_donations_summary">Destek olmak isteğe bağlıdır. Adresi kopyalamak için bir cüzdan düğmesine, bağış sayfasını açmak için PayPal’a dokunun.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4193,4 +4194,38 @@
     <string name="image_edit_end_y">Bitiş Y</string>
     <string name="image_edit_limit">Düzenleme sınırına ulaştınız. Devam etmek için bir düzenlemeyi geri alın.</string>
     <string name="image_edit_cover_count">Maskelenen alan sayısı: %1$d</string>
+
+    <string name="posting_terms_title">Paylaşım kuralları</string>
+    <string name="posting_terms_body">MOTD üzerinden paylaşım yapmadan veya dosya yüklemeden önce bu kuralları kabul edin (sürüm %1$d). Cinsel içerik veya istismar içeren materyaller, şiddetin açıkça gösterildiği görüntüler, nefret söylemi, tehditler, taciz içeren mesajlar, izinsiz özel bilgiler, spam veya yasa dışı içerik paylaşmayın. Bu kurallar herkese açık ve özel kanallar, doğrudan mesajlar, dosya yüklemeleri, zamanlanmış gönderimler ve doğrudan girilen IRC komutları için geçerlidir. Her ağın kurallarına uyun. Operatörler kendi kurallarını uygular. Siz de kullanıcıları yerel olarak engelleyebilirsiniz.</string>
+    <string name="posting_terms_accept">Kuralları kabul et</string>
+    <string name="posting_terms_read_only">Okumaya devam et</string>
+    <string name="posting_terms_required">Mesaj göndermeden veya dosya yüklemeden önce MOTD’yi açıp paylaşım kurallarını kabul edin.</string>
+    <string name="moderation_report_message">Mesajı bildir</string>
+    <string name="moderation_report_user">Kullanıcıyı bildir</string>
+    <string name="moderation_block_user">Kullanıcıyı engelle</string>
+    <string name="moderation_unblock_user">Kullanıcının engelini kaldır</string>
+    <string name="moderation_block_loading">Yerel engelleme kuralları kontrol ediliyor…</string>
+    <string name="moderation_block_unavailable">Bu engelleme kuralı değiştirilemedi. Mevcut kuralları Ağ araçları bölümünden yönetebilirsiniz.</string>
+    <string name="moderation_block_nick">Takma ad: %1$s. Bu ağ, kullanıcıya ait bir hesabı doğrulamadı. Bu takma adı başka biri kullanırsa engel o kişiye de uygulanır.</string>
+    <string name="moderation_block_account">IRC hesabı: %1$s. Takma ad değişse bile kural bu hesap için geçerli kalır.</string>
+    <string name="moderation_block_local">Bu işlem yalnızca MOTD’de bu ağda gördüklerinizi değiştirir. Kullanıcıya bildirim gitmez ve IRC’den hiçbir şey silinmez.</string>
+    <string name="moderation_reason_prompt">Bunu neden bildiriyorsunuz?</string>
+    <string name="moderation_reason_harassment">Taciz veya zorbalık</string>
+    <string name="moderation_reason_hate">Nefret veya ayrımcılık</string>
+    <string name="moderation_reason_threat">Tehdit veya şiddet</string>
+    <string name="moderation_reason_sexual">Cinsel veya istismar içeren içerik</string>
+    <string name="moderation_reason_spam_or_scams">Spam veya dolandırıcılık</string>
+    <string name="moderation_reason_channel_staff">Kanal moderatörü hakkında şikâyet</string>
+    <string name="moderation_reason_network_wide">Ağ genelinde kötüye kullanım</string>
+    <string name="moderation_reason_other">Diğer kural ihlalleri</string>
+    <string name="moderation_review">Kanıtları ve alıcıyı gözden geçir</string>
+    <string name="moderation_route_unavailable">Bu ağ veya bildirim türü için bildirim gönderilemez. Bildirimi özel olarak iletmenin doğrulanmış bir yolu olup olmadığını öğrenmek için ağa bağlanın. Kullanıcıyı yine de yerel olarak engelleyebilirsiniz.</string>
+    <string name="moderation_recipient">Özel bildirimin alıcısı (operatör): %1$s</string>
+    <string name="moderation_excerpt_help">Yalnızca seçilen mesaj gösterilir. İsimleri, parolaları, adresleri ve operatörün ihtiyaç duymadığı diğer bilgileri çıkarın. Özel metinler siz eklemeyi seçmedikçe bildirime dahil edilmez.</string>
+    <string name="moderation_excerpt">Alıntıyı düzenle veya içindeki bilgileri çıkar</string>
+    <string name="moderation_include_excerpt">Gözden geçirilen alıntıyı ekle</string>
+    <string name="moderation_email_handoff">MOTD özel bir e-posta taslağı açar. E-postayı kendi e-posta uygulamanızdan gönderene kadar bildirim iletilmez.</string>
+    <string name="moderation_open_operator_draft">Operatöre e-posta taslağını aç</string>
+    <string name="moderation_draft_opened">E-posta taslağı açıldı. MOTD bildirimi göndermedi.</string>
+    <string name="moderation_email_unavailable">E-posta uygulaması açılmadı. Hiçbir şey gönderilmedi.</string>
 </resources>

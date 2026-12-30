@@ -53,6 +53,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.service.DeliveryMode
 import io.github.trevarj.motd.service.TestAlertCategory
@@ -182,7 +183,11 @@ internal fun DeliverySettingsContent(
                             },
                         ),
                     modifier = targetModifier.testTag("settings_battery_optimization"),
-                    onClick = {
+                    onClick = batterySettings@{
+                        if (BuildConfig.MOTD_PLAY) {
+                            context.startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            return@batterySettings
+                        }
                         val pm = context.getSystemService(PowerManager::class.java)
                         val targetPackage =
                             if (deliveryMode == DeliveryMode.UNIFIED_PUSH) {

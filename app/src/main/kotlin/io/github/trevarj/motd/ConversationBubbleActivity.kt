@@ -69,7 +69,13 @@ class ConversationBubbleActivity :
             motdWindow.Content(
                 uiState = uiState,
                 chatWindowActive = chatWindowActive,
-                overlays = { if (roomEligible && chatWindowActive) CertTrustDialogHost() },
+                overlays = {
+                    if (roomEligible && chatWindowActive) {
+                        CertTrustDialogHost()
+                        io.github.trevarj.motd.moderation
+                            .PostingTermsHost()
+                    }
+                },
             ) {
                 if (roomEligible && uiState.rootReady) {
                     MotdNavGraph(

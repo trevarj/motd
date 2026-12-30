@@ -3401,6 +3401,7 @@
     <string name="settings_voice_quality_high">Tinggi</string>
     <string name="about_support_section">Dukungan dan diagnostik</string>
     <string name="about_project_section">Proyek</string>
+    <string name="about_privacy_policy">Kebijakan Privasi</string>
     <string name="about_donations_section">Donasi</string>
     <string name="about_donations_summary">Dukungan ini opsional. Ketuk tombol dompet untuk menyalin alamatnya, atau ketuk PayPal untuk membuka halaman donasi.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4114,4 +4115,38 @@
     <string name="image_edit_end_y">Y akhir</string>
     <string name="image_edit_limit">Batas pengeditan tercapai. Urungkan satu perubahan untuk melanjutkan.</string>
     <string name="image_edit_cover_count">Area yang ditutupi: %1$d</string>
+
+    <string name="posting_terms_title">Aturan memposting</string>
+    <string name="posting_terms_body">Sebelum memposting atau mengunggah lewat MOTD, setujui aturan ini (versi %1$d). Jangan bagikan materi seksual atau eksploitatif, penggambaran kekerasan secara gamblang, ujaran kebencian, ancaman, pelecehan, informasi pribadi tanpa izin, spam, atau konten ilegal. Aturan ini berlaku untuk kanal publik dan privat, pesan langsung, unggahan, pengiriman terjadwal, dan perintah IRC mentah. Patuhi aturan setiap jaringan. Operator menegakkan aturan masing-masing. Anda juga dapat memblokir pengguna di aplikasi Anda sendiri.</string>
+    <string name="posting_terms_accept">Setujui aturan</string>
+    <string name="posting_terms_read_only">Lanjut membaca</string>
+    <string name="posting_terms_required">Buka MOTD dan setujui aturan memposting sebelum mengirim atau mengunggah.</string>
+    <string name="moderation_report_message">Laporkan pesan</string>
+    <string name="moderation_report_user">Laporkan pengguna</string>
+    <string name="moderation_block_user">Blokir pengguna</string>
+    <string name="moderation_unblock_user">Buka blokir pengguna</string>
+    <string name="moderation_block_loading">Memeriksa aturan pemblokiran di aplikasi…</string>
+    <string name="moderation_block_unavailable">Aturan pemblokiran ini tidak dapat diubah. Anda dapat mengelola aturan yang ada di Alat jaringan.</string>
+    <string name="moderation_block_nick">Nama panggilan: %1$s. Jaringan ini belum mengonfirmasi akun pengguna ini. Jika orang lain memakai nama panggilan ini, mereka juga akan ikut diblokir.</string>
+    <string name="moderation_block_account">Akun IRC: %1$s. Aturan tetap berlaku untuk akun ini meskipun nama panggilannya berubah.</string>
+    <string name="moderation_block_local">Tindakan ini hanya mengubah apa yang Anda lihat di jaringan ini melalui MOTD. Pengguna tidak akan diberi tahu dan tidak ada yang dihapus dari IRC.</string>
+    <string name="moderation_reason_prompt">Apa alasan Anda melaporkan ini?</string>
+    <string name="moderation_reason_harassment">Pelecehan atau perundungan</string>
+    <string name="moderation_reason_hate">Kebencian atau diskriminasi</string>
+    <string name="moderation_reason_threat">Ancaman atau kekerasan</string>
+    <string name="moderation_reason_sexual">Konten seksual atau eksploitatif</string>
+    <string name="moderation_reason_spam_or_scams">Spam atau penipuan</string>
+    <string name="moderation_reason_channel_staff">Pengaduan tentang moderator kanal</string>
+    <string name="moderation_reason_network_wide">Penyalahgunaan di seluruh jaringan</string>
+    <string name="moderation_reason_other">Pelanggaran aturan lainnya</string>
+    <string name="moderation_review">Tinjau bukti dan penerima</string>
+    <string name="moderation_route_unavailable">Pelaporan tidak tersedia untuk jaringan atau jenis laporan ini. Hubungkan ke jaringan untuk memeriksa apakah ada cara terverifikasi untuk mengirim laporan secara privat. Anda tetap dapat memblokir pengguna di aplikasi Anda sendiri.</string>
+    <string name="moderation_recipient">Operator penerima laporan privat: %1$s</string>
+    <string name="moderation_excerpt_help">Hanya pesan yang dipilih yang ditampilkan. Hapus nama, kata sandi, alamat, atau informasi lain yang tidak diperlukan operator. Teks privat hanya disertakan jika Anda memilih untuk menyertakannya.</string>
+    <string name="moderation_excerpt">Edit kutipan atau hapus informasi sensitif</string>
+    <string name="moderation_include_excerpt">Sertakan kutipan yang sudah ditinjau ini</string>
+    <string name="moderation_email_handoff">MOTD membuka draf email privat. Laporan tidak terkirim sampai Anda mengirimnya dari aplikasi email Anda.</string>
+    <string name="moderation_open_operator_draft">Buka draf email untuk operator</string>
+    <string name="moderation_draft_opened">Draf email dibuka. MOTD belum mengirim laporan.</string>
+    <string name="moderation_email_unavailable">Tidak ada aplikasi email yang terbuka. Tidak ada yang dikirim.</string>
 </resources>

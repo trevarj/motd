@@ -35,9 +35,8 @@ class PhotoPickerSheetUiTest {
                 PhotoPickerSheet(
                     photos = listOf(photo),
                     cameraPermissionGranted = false,
-                    photoAccessGranted = true,
                     onCamera = { cameraClicks++ },
-                    onRequestPhotoAccess = {},
+                    onRequestPhotoAccess = null,
                     onBrowse = {},
                     onPhoto = { selected = it },
                     onDismiss = {},
@@ -45,6 +44,8 @@ class PhotoPickerSheetUiTest {
             }
         }
 
+        compose.onNodeWithTag("attachment_photos_permission").assertDoesNotExist()
+        compose.onNodeWithTag("attachment_photos_browse").assertIsDisplayed()
         compose.onNodeWithTag("attachment_camera_tile").assertIsDisplayed().performClick()
         compose.onNodeWithTag("attachment_photo_${photo.uri}").assertIsDisplayed().performClick()
         compose.runOnIdle {

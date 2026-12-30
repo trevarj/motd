@@ -3542,6 +3542,7 @@
     <string name="settings_voice_quality_high">Visok</string>
     <string name="about_support_section">Podrška i dijagnostika</string>
     <string name="about_project_section">Projekat</string>
+    <string name="about_privacy_policy">Politika privatnosti</string>
     <string name="about_donations_section">Donacije</string>
     <string name="about_donations_summary">Podrška je dobrovoljna. Dodirnite dugme novčanika da biste kopirali njegovu adresu ili PayPal da biste otvorili stranicu za donacije.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4273,4 +4274,38 @@
     <string name="image_edit_end_y">Krajnje Y</string>
     <string name="image_edit_limit">Dostigli ste maksimalan broj izmena. Da biste nastavili, opozovite jednu izmenu.</string>
     <string name="image_edit_cover_count">Prekrivene oblasti: %1$d</string>
+
+    <string name="posting_terms_title">Pravila objavljivanja</string>
+    <string name="posting_terms_body">Pre nego što nešto objaviš ili otpremiš preko aplikacije MOTD, prihvati ova pravila (verzija %1$d). Ne deli materijal seksualne prirode ili materijal koji uključuje iskorišćavanje, eksplicitne prikaze nasilja, govor mržnje, pretnje, uznemiravajući sadržaj, privatne podatke bez dozvole, neželjene poruke ni nezakonit sadržaj. Ovo važi za javne i privatne kanale, direktne poruke, otpremanje datoteka, zakazana slanja i direktno unete IRC komande. Poštuj pravila svake mreže. Operateri sprovode pravila svoje mreže, a ti možeš i da blokiraš korisnike samo za sebe.</string>
+    <string name="posting_terms_accept">Prihvati pravila</string>
+    <string name="posting_terms_read_only">Nastavi sa čitanjem</string>
+    <string name="posting_terms_required">Otvori MOTD i prihvati pravila objavljivanja pre slanja poruka ili otpremanja datoteka.</string>
+    <string name="moderation_report_message">Prijavi poruku</string>
+    <string name="moderation_report_user">Prijavi korisnika</string>
+    <string name="moderation_block_user">Blokiraj korisnika</string>
+    <string name="moderation_unblock_user">Odblokiraj korisnika</string>
+    <string name="moderation_block_loading">Proveravaju se lokalna pravila blokiranja…</string>
+    <string name="moderation_block_unavailable">Ovo pravilo blokiranja nije moguće promeniti. Postojećim pravilima možeš da upravljaš u odeljku „Mrežne alatke“.</string>
+    <string name="moderation_block_nick">Nadimak: %1$s. Mreža nije potvrdila nalog za ovog korisnika. Neko drugi može da upotrebi isti nadimak, pa će blokada važiti i za tu osobu.</string>
+    <string name="moderation_block_account">IRC nalog: %1$s. Pravilo važi za ovaj nalog čak i ako mu se promeni nadimak.</string>
+    <string name="moderation_block_local">Ovo menja samo ono što vidiš na ovoj mreži u aplikaciji MOTD. Korisnik neće dobiti obaveštenje i ništa se neće izbrisati sa IRC-a.</string>
+    <string name="moderation_reason_prompt">Zašto ovo prijavljuješ?</string>
+    <string name="moderation_reason_harassment">Uznemiravanje ili zlostavljanje</string>
+    <string name="moderation_reason_hate">Mržnja ili diskriminacija</string>
+    <string name="moderation_reason_threat">Pretnje ili nasilje</string>
+    <string name="moderation_reason_sexual">Seksualni sadržaj ili sadržaj koji uključuje iskorišćavanje</string>
+    <string name="moderation_reason_spam_or_scams">Neželjene poruke ili prevare</string>
+    <string name="moderation_reason_channel_staff">Pritužba na moderatora kanala</string>
+    <string name="moderation_reason_network_wide">Zloupotreba širom mreže</string>
+    <string name="moderation_reason_other">Drugo kršenje pravila</string>
+    <string name="moderation_review">Pregledaj dokaze i primaoca</string>
+    <string name="moderation_route_unavailable">Prijavljivanje nije dostupno za ovu mrežu ili ovu vrstu prijave. Poveži se sa mrežom da proveriš da li postoji potvrđen način za slanje poverljive prijave. Korisnika i dalje možeš da blokiraš samo za sebe.</string>
+    <string name="moderation_recipient">Operater koji prima poverljivu prijavu: %1$s</string>
+    <string name="moderation_excerpt_help">Prikazuje se samo izabrana poruka. Ukloni imena, lozinke, adrese i sve ostalo što operateru nije potrebno. Tekst iz privatne komunikacije uključuje se samo ako to izabereš.</string>
+    <string name="moderation_excerpt">Uredi odlomak ili ukloni osetljive delove</string>
+    <string name="moderation_include_excerpt">Uključi ovaj pregledani odlomak</string>
+    <string name="moderation_email_handoff">MOTD otvara nacrt poverljive poruke e-pošte. Prijava neće biti poslata dok je ne pošalješ iz aplikacije za e-poštu.</string>
+    <string name="moderation_open_operator_draft">Otvori nacrt poruke operateru</string>
+    <string name="moderation_draft_opened">Nacrt poruke e-pošte je otvoren. MOTD nije poslao prijavu.</string>
+    <string name="moderation_email_unavailable">Nijedna aplikacija za e-poštu nije otvorena. Ništa nije poslato.</string>
 </resources>

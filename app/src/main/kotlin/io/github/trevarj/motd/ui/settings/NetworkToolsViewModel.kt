@@ -211,6 +211,7 @@ class NetworkToolsViewModel
                     statusFlow.value = NetworkToolsStatus.MissingFields
                     return@launch
                 }
+                if (!connectionManager.canPostUserContent()) return@launch
                 runCatching { client.send(message) }
                     .onSuccess { statusFlow.value = NetworkToolsStatus.CommandSent(message.command) }
                     .onFailure {

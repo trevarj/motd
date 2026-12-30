@@ -2,9 +2,10 @@
 
 Keep the existing Google-free APK, package `io.github.trevarj.motd`, and release
 signing key. Android 8.0+ (API 26) and a 64-bit ARM (`arm64-v8a`) device are
-required; push uses [UnifiedPush](ntfy-push.md), not Firebase. Verified original
-APKs preserve update compatibility with existing GitHub/F-Droid installations.
-Do not rebuild or re-sign an APK for a catalogue or change the app identity.
+required; GitHub/F-Droid push uses [external UnifiedPush](ntfy-push.md). Verified
+original APKs preserve update compatibility with existing GitHub/F-Droid
+installations. Do not rebuild or re-sign an APK for a catalogue or change the
+app identity. Google Play is a separate, optional release decision.
 
 ## Channels and publication status
 
@@ -62,6 +63,123 @@ Policies were rechecked against [Obtainium criteria](https://github.com/ImranR98
 Recheck live policies, counts, and duplicates before a later submission. A paid,
 closed, re-signing, or exclusive-distribution requirement removes a destination
 from this scope; do not work around it by changing MOTD.
+
+## Google Play readiness gates
+
+Follow [issue #65](https://github.com/trevarj/motd/issues/65) for cross-store
+build, signing and moderation gates. This checklist is for the exact artifact
+proposed for Play and all active Play tracks it must describe. Source readiness
+is not live publication, policy clearance or authorization to submit.
+
+### Store listing and App content
+
+- [ ] Have the release owner approve the publisher identity, public support
+  contact and a way to handle sensitive privacy inquiries without posting them
+  publicly. The project issue tracker is public and suitable only for
+  non-sensitive questions. Confirm that the policy accurately describes
+  retention/deletion for the app and any data the maintainer actually receives.
+  No contact address or third-party retention period should be inferred.
+- [ ] After authorized deployment, verify the [privacy policy](https://trevs.site/motd/privacy.html)
+  opens over HTTPS from a logged-out session without geo or access restrictions
+  and is readable HTML, not a PDF, editable document or redirect to a sign-in.
+  Verify the **About** link in the delivered build and enter the same URL in
+  [Play Console → App content](https://support.google.com/googleplay/android-developer/answer/9859455).
+  Verify consent and disclosure at the point of use where
+  [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)
+  requires it; a privacy-policy link alone does not count.
+- [ ] Supply reviewer access instructions and a safe, stable test fixture
+  covering direct IRC, supporting Soju with push, channel and DM moderation,
+  uploads, and any account/onboarding gate. Put only dedicated reviewer
+  credentials in the Console. Verify reviewers can use the fixture without
+  personal accounts, expiring invitations, or contacting the maintainer.
+- [ ] Complete the Communication listing, current screenshots, ads declaration,
+  IARC content rating and target audience for the actual build, including
+  unrestricted IRC content, messaging and any AI features. Review
+  [UGC](https://support.google.com/googleplay/android-developer/answer/9876937),
+  [AI-generated content](https://support.google.com/googleplay/android-developer/answer/14094294)
+  and, if applicable, child-safety/Families obligations; check donation links
+  and any remaining Console declarations rather than inferring them from the
+  GitHub/F-Droid listing. Do not show a Play badge until a real listing is live.
+- [ ] Obtain human confirmation that each advertised private report route is
+  authorized and handled by channel/network operators. Demonstrate the
+  review/edit/handoff of minimal evidence, the distinction between an opened
+  draft and a submitted report, and local block/unblock and unknown-route
+  behavior. No MOTD abuse inbox exists. If coverage is insufficient for the
+  intended IRC scope, the release owner must resolve that scope or defer Play.
+- [ ] Resolve the [account-deletion requirement](https://support.google.com/googleplay/android-developer/answer/13327111)
+  for the actual account flows. There is no MOTD account, but the client can
+  register accounts on external IRC services. Do not presume exemption because
+  an operator owns the account. Confirm applicability and operator-side
+  deletion routes; provide in-app and public-web initiation if required.
+  Removing a profile or clearing local data does not delete the upstream account.
+
+### Data Safety worksheet
+
+- [ ] Inventory the final merged manifest, shipped dependencies (including
+  third-party code and Google Play services integration), and transfers on
+  real devices with each option on and off. For each data type record recipient,
+  purpose, required/optional status, collection, sharing, and retention.
+  Apply the live [Data safety definitions](https://support.google.com/googleplay/android-developer/answer/10787469)
+  before making declarations; off-device collection is not limited to data
+  received by the maintainer. A user-initiated transfer may qualify for a
+  sharing exception, not an automatic collection exception. Do not assume a
+  vendor is a service provider, that its storage is ephemeral, or that
+  automatic preview fetching is a user-initiated transfer.
+- [ ] Use these flows to find the data types and verify Settings controls;
+  the table is not a pre-filled Console declaration.
+
+| Flow | Data and recipient to audit |
+|---|---|
+| IRC, bouncer, account setup, and persistent socket | Nickname/account IDs, email if supplied for registration, credentials, profile and chat activity/message content to the configured endpoint and upstream; configured proxies and ordinary connection metadata. |
+| Local storage and configuration exports | Local chat history, drafts, saved notes, credentials and settings; no chat history in configuration exports. Check selected document providers, credentials-excluded vs password-encrypted exports, local deletion, and Android backup exclusions. |
+| Attachments, voice messages, and DCC | Photos/videos, audio, files, filenames and text to the selected host or DCC peer; links and voice-message metadata to chat. Confirm uploader preview/consent, authenticated Soju host, and remote removal limits. |
+| Link previews, inline media and avatars | Requested URLs and connection metadata sent to origin, preview and media hosts; distinguish automatic loading from opening a link or explicitly loading media. Audit browsing data and IP-derived location if used. |
+| Microphone, AI, and Android handoffs | Dictation, local transcription, translation and text inference are on-device. Sending a recording/text is separate. Check external translation, installed speech engines, document/share handoffs, and model/language-pack/catalog requests (provider, resource and ordinary request metadata). Verify the Play build hides and disables in-app GitHub update checks; stock builds keep them. |
+| Optional Google Play push and external UnifiedPush | Push app/installation identifiers, endpoints and delivery metadata with Google Play services or the selected distributor; bouncer receives subscription details. Confirm Google mode is opt-in and direct from a compatible Soju/VAPID sender with no MOTD relay, no Firebase SDK and no ntfy dependency. Verify local decryption of the Web Push body and no plaintext body sent to the push provider; do not extend the encryption claim to IRC chat or omit delivery metadata. Confirm F-Droid/GitHub remain Google-free. |
+| Diagnostics and reports | Opt-in technical diagnostic journal, explicit text export or consented upload to the chosen host; operator reports contain only reviewed evidence and metadata sent through the approved route. Check the shipped app and dependencies for unsolicited crash/analytics traffic before declaring any absence or reporting an exemption. |
+
+### Foreground service, permissions, and transport
+
+- [ ] Declare the actual types under
+  [foreground services](https://support.google.com/googleplay/android-developer/answer/13392821).
+  For `specialUse`, explain why the user-chosen real-time IRC connection or
+  socket fallback cannot be deferred, and show setup, the ongoing notification,
+  delivery when backgrounded, disconnect/stop, and what interruption means.
+  Test reconnect, push hand-off and reverts, denied notifications, and boot
+  against the target OS. For `mediaPlayback`, show explicitly starting audio,
+  background playback, visible controls, and pause/stop. Check each description,
+  impact of deferral/interruption and reviewer-accessible demo against the
+  delivered build. Declaration does not mean Google accepts the use case.
+- [ ] Compare the final merged permissions with the features. The Play build
+  uses the system picker via **Browse** / **Browse Multiple** rather than the
+  permissioned media grid. Verify that broad photo/video read permissions are
+  absent from the delivered artifact against the
+  [photo and video permissions policy](https://support.google.com/googleplay/android-developer/answer/14115180).
+  Check camera and microphone are requested at the user action, with safe
+  denial/revocation behavior; notifications are optional; any legacy storage
+  permission is scoped to the required Android versions. In Play the battery
+  action should open general Android battery optimization settings, not directly
+  request an exemption. Verify `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is absent
+  from the delivered artifact. Check boot receiver behavior and unexpected
+  merged permissions from dependencies, not just the source manifest.
+- [ ] Audit [secure handling](https://support.google.com/googleplay/android-developer/answer/10144311)
+  end to end. Android’s HTTP cleartext policy does not cover raw sockets.
+  Test TLS and `wss://` verification, hostname/certificate failures, downgrade
+  and redirect behavior, and whether credentials or other sensitive data can
+  leave through plaintext IRC, `ws://`, Termbin (including diagnostic uploads),
+  unencrypted DCC, or any proxy or fallback. Exercise old presets, saved profiles,
+  imports, invites and runtime paths. Preserve existing settings while offering
+  an explicit secure migration or clearly disabling unsafe paths for Play. Do
+  not claim all data is encrypted in transit or submit a build with unresolved
+  user-data transport paths.
+- [ ] Run targeted checks for permissions, transport, moderation and migration,
+  then verify the delivered arm64 build with the
+  [Play pre-launch report](https://support.google.com/googleplay/android-developer/answer/9842757)
+  and real devices. Have the authorized owner review the final policy, Data
+  safety label and declarations and record their decision for unresolved items.
+  Account verification, signing-key transfer, reviewer submission and public
+  promotion require separate authorization. Evidence from a test or Console
+  declaration is not Google approval and does not change GitHub/F-Droid access.
 
 ## Obtainium direct import
 

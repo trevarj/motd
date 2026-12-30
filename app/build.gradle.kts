@@ -520,9 +520,8 @@ android {
         // compileSdk 37.1 / targetSdk 36 is an intentional split: compile against the pinned SDK
         // while targeting the latest stable Android behavior. The resulting nag is noise.
         disable += "OldTargetApi"
-        // The Doze battery-exemption request is a justified core use: an always-on IRC/bouncer
-        // connection is the app's primary function. Distributed outside the Play Store.
-        disable += "BatteryLife"
+        // The stock build can request a battery exemption for its always-on IRC connection.
+        if (!motdPlay) disable += "BatteryLife"
         // The pinned libbox artifact is arm64-only; ChromeOS x86_64 translation support is outside
         // the current APK contract.
         disable += "ChromeOsAbiSupport"
@@ -565,6 +564,7 @@ tasks.register<VerifyAiNativeArtifacts>("verifyAiNativeArtifacts") {
 }
 
 androidComponents.onVariants { variant ->
+    if (motdPlay) variant.sources.manifests.addStaticManifestFile("src/play/AndroidManifest.xml")
     val bundleNotices =
         tasks.register<BundleThirdPartyNotices>("bundle${variant.name.replaceFirstChar(Char::uppercaseChar)}ThirdPartyNotices") {
             documents.from(rootProject.file("THIRD_PARTY_NOTICES.md"), rootProject.file("LICENSE"))

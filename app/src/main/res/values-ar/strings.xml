@@ -3752,6 +3752,7 @@
     <string name="settings_voice_quality_high">عالية</string>
     <string name="about_support_section">الدعم والتشخيص</string>
     <string name="about_project_section">المشروع</string>
+    <string name="about_privacy_policy">سياسة الخصوصية</string>
     <string name="about_donations_section">التبرعات</string>
     <string name="about_donations_summary">التبرع اختياري. انقر على زر المحفظة لنسخ عنوانها، أو على PayPal لفتح صفحة التبرع.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4514,4 +4515,38 @@
     <string name="image_edit_end_y">إحداثي Y للنهاية</string>
     <string name="image_edit_limit">بلغت الحد الأقصى للتعديلات. تراجع عن تعديل للمتابعة.</string>
     <string name="image_edit_cover_count">المناطق المغطاة: %1$d</string>
+
+    <string name="posting_terms_title">قواعد النشر</string>
+    <string name="posting_terms_body">قبل النشر أو رفع الملفات عبر MOTD، وافق على هذه القواعد (الإصدار %1$d). لا تشارك مواد جنسية أو استغلالية، أو مشاهد عنف صريحة، أو خطاب كراهية، أو تهديدات، أو محتوى ينطوي على مضايقة، أو معلومات خاصة دون إذن، أو رسائل مزعجة، أو محتوى غير قانوني. ينطبق ذلك على القنوات العامة والخاصة، والرسائل المباشرة، والملفات المرفوعة، وعمليات الإرسال المجدوَلة، وأوامر IRC المُدخلة مباشرةً. التزم بقواعد كل شبكة. يُطبّق المشغّلون قواعد شبكتهم، ويمكنك أيضًا حظر المستخدمين محليًا.</string>
+    <string name="posting_terms_accept">الموافقة على القواعد</string>
+    <string name="posting_terms_read_only">متابعة القراءة فقط</string>
+    <string name="posting_terms_required">افتح MOTD ووافق على قواعد النشر قبل إرسال الرسائل أو رفع الملفات.</string>
+    <string name="moderation_report_message">الإبلاغ عن الرسالة</string>
+    <string name="moderation_report_user">الإبلاغ عن المستخدم</string>
+    <string name="moderation_block_user">حظر المستخدم</string>
+    <string name="moderation_unblock_user">إلغاء حظر المستخدم</string>
+    <string name="moderation_block_loading">جارٍ التحقّق من قواعد الحظر المحلية…</string>
+    <string name="moderation_block_unavailable">تعذّر تغيير قاعدة الحظر هذه. يمكنك إدارة القواعد الحالية في «أدوات الشبكة».</string>
+    <string name="moderation_block_nick">الاسم المستعار: %1$s. لم تؤكّد هذه الشبكة وجود حساب لهذا المستخدم. إذا أعاد شخص آخر استخدام الاسم المستعار نفسه، فسيشمله الحظر أيضًا.</string>
+    <string name="moderation_block_account">حساب IRC: %1$s. تظل القاعدة سارية على هذا الحساب حتى لو تغيّر اسمه المستعار.</string>
+    <string name="moderation_block_local">لا يغيّر هذا سوى ما تراه على هذه الشبكة في MOTD. لن يُرسل إشعار إلى المستخدم ولن يُحذف أي شيء من IRC.</string>
+    <string name="moderation_reason_prompt">لماذا تُقدّم هذا البلاغ؟</string>
+    <string name="moderation_reason_harassment">مضايقة أو تنمّر</string>
+    <string name="moderation_reason_hate">كراهية أو تمييز</string>
+    <string name="moderation_reason_threat">تهديدات أو عنف</string>
+    <string name="moderation_reason_sexual">محتوى جنسي أو استغلالي</string>
+    <string name="moderation_reason_spam_or_scams">رسائل مزعجة أو احتيال</string>
+    <string name="moderation_reason_channel_staff">شكوى بشأن مشرف قناة</string>
+    <string name="moderation_reason_network_wide">إساءة على مستوى الشبكة</string>
+    <string name="moderation_reason_other">انتهاك آخر للقواعد</string>
+    <string name="moderation_review">مراجعة الأدلة والمستلم</string>
+    <string name="moderation_route_unavailable">لا يتوفّر الإبلاغ لهذه الشبكة أو لهذا النوع من البلاغات. اتصل بالشبكة للتحقّق من وجود وسيلة موثّقة للإبلاغ بسرية. لا يزال بإمكانك حظر المستخدم محليًا.</string>
+    <string name="moderation_recipient">مشغّل الشبكة الذي سيتلقّى البلاغ بسرية: %1$s</string>
+    <string name="moderation_excerpt_help">لا تظهر سوى الرسالة المحدّدة. أزل الأسماء وكلمات المرور والعناوين وأي معلومات أخرى لا يحتاج إليها المشغّل. لا يُدرج أي نص خاص إلا إذا اخترت إدراجه.</string>
+    <string name="moderation_excerpt">تعديل المقتطف أو طمس المعلومات الحسّاسة فيه</string>
+    <string name="moderation_include_excerpt">إدراج هذا المقتطف بعد مراجعته</string>
+    <string name="moderation_email_handoff">يفتح MOTD مسودّة رسالة بريد إلكتروني خاصة. لن يُرسل البلاغ إلا إذا أرسلته من تطبيق البريد الإلكتروني لديك.</string>
+    <string name="moderation_open_operator_draft">فتح مسودّة رسالة البريد الإلكتروني إلى المشغّل</string>
+    <string name="moderation_draft_opened">فُتحت مسودّة رسالة البريد الإلكتروني. لم يُرسل MOTD البلاغ.</string>
+    <string name="moderation_email_unavailable">لم يُفتح أي تطبيق للبريد الإلكتروني. لم يُرسل أي شيء.</string>
 </resources>

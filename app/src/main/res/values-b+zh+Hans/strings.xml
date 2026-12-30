@@ -3401,6 +3401,7 @@
     <string name="settings_voice_quality_high">高</string>
     <string name="about_support_section">支持与诊断</string>
     <string name="about_project_section">项目</string>
+    <string name="about_privacy_policy">隐私政策</string>
     <string name="about_donations_section">捐赠</string>
     <string name="about_donations_summary">可自愿捐赠。点按钱包按钮可复制其地址，点按 PayPal 可打开捐赠页面。</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4114,4 +4115,38 @@
     <string name="image_edit_end_y">终点 Y 坐标</string>
     <string name="image_edit_limit">已达到编辑次数上限。请撤销一次编辑后再继续。</string>
     <string name="image_edit_cover_count">已遮盖的区域数：%1$d</string>
+
+    <string name="posting_terms_title">发帖规则</string>
+    <string name="posting_terms_body">使用 MOTD 发帖或上传前，请同意以下规则（版本 %1$d）。请勿分享色情或剥削性内容、血腥暴力内容、仇恨言论、威胁、骚扰内容、未经许可披露的私人信息、垃圾信息或违法内容。这些规则适用于公开和私密频道、私信、上传、定时发送以及原始 IRC 命令。请遵守各网络的规则。各网络的管理员负责执行各自的规则；你也可以在 MOTD 中屏蔽用户。</string>
+    <string name="posting_terms_accept">同意规则</string>
+    <string name="posting_terms_read_only">继续阅读</string>
+    <string name="posting_terms_required">请先打开 MOTD 并同意发帖规则，再发送或上传。</string>
+    <string name="moderation_report_message">举报消息</string>
+    <string name="moderation_report_user">举报用户</string>
+    <string name="moderation_block_user">屏蔽用户</string>
+    <string name="moderation_unblock_user">取消屏蔽用户</string>
+    <string name="moderation_block_loading">正在检查本地屏蔽规则…</string>
+    <string name="moderation_block_unavailable">无法更改此屏蔽规则。你可以在「网络工具」中管理现有规则。</string>
+    <string name="moderation_block_nick">昵称：%1$s。此网络尚未确认该用户的账号。其他人可能会使用同一昵称，也会被屏蔽。</string>
+    <string name="moderation_block_account">IRC 账号：%1$s。即使该账号更改昵称，规则仍然适用。</string>
+    <string name="moderation_block_local">此操作只会影响你在 MOTD 中看到的此网络内容。不会通知该用户，也不会删除 IRC 上的任何内容。</string>
+    <string name="moderation_reason_prompt">你为什么举报？</string>
+    <string name="moderation_reason_harassment">骚扰或霸凌</string>
+    <string name="moderation_reason_hate">仇恨或歧视</string>
+    <string name="moderation_reason_threat">威胁或暴力</string>
+    <string name="moderation_reason_sexual">色情或剥削性内容</string>
+    <string name="moderation_reason_spam_or_scams">垃圾信息或诈骗</string>
+    <string name="moderation_reason_channel_staff">投诉频道管理员</string>
+    <string name="moderation_reason_network_wide">网络范围内的滥用行为</string>
+    <string name="moderation_reason_other">其他违规行为</string>
+    <string name="moderation_review">核对证据和收件人</string>
+    <string name="moderation_route_unavailable">此网络或此类举报不支持提交。请连接到该网络，检查是否有经过验证的私密举报渠道。你仍然可以在 MOTD 中屏蔽该用户。</string>
+    <string name="moderation_recipient">私密举报收件人（网络管理员）：%1$s</string>
+    <string name="moderation_excerpt_help">此处仅显示选中的消息。请移除姓名、密码、地址以及网络管理员不需要的其他信息。只有你主动选择包含私密文字时，才会附上这些文字。</string>
+    <string name="moderation_excerpt">编辑摘录或隐去敏感内容</string>
+    <string name="moderation_include_excerpt">附上已核对的摘录</string>
+    <string name="moderation_email_handoff">MOTD 会打开一封私密邮件的草稿。只有你在邮件应用中发送邮件后，举报才会发出。</string>
+    <string name="moderation_open_operator_draft">打开写给网络管理员的邮件草稿</string>
+    <string name="moderation_draft_opened">邮件草稿已打开。MOTD 未发送举报。</string>
+    <string name="moderation_email_unavailable">未打开任何邮件应用，也未发送任何内容。</string>
 </resources>

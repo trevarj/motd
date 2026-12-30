@@ -14,10 +14,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +48,7 @@ class AboutScreenUiTest {
 
     @Test
     fun updateCheckKeepsProgressAndResultsInAbout() {
+        assumeFalse(BuildConfig.MOTD_PLAY)
         var update by mutableStateOf(ReleaseUpdateUiState())
         var checks = 0
         var opened: String? = null
@@ -89,6 +93,26 @@ class AboutScreenUiTest {
             assertEquals("0.31.7", opened)
             assertEquals(4, checks)
         }
+    }
+
+    @Test
+    fun playAboutShowsPrivacyPolicyWithoutExternalUpdateActions() {
+        assumeTrue(BuildConfig.MOTD_PLAY)
+        compose.setContent {
+            MotdTheme {
+                AboutContent(
+                    state = AboutDiagnosticsUiState(),
+                    onBack = {},
+                    onDiagnosticLoggingChanged = {},
+                    onExportDiagnostics = {},
+                    update = ReleaseUpdateUiState(hasChecked = true, availableVersion = "1.0.0"),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("about_privacy_policy").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("about_update_check").assertDoesNotExist()
+        compose.onNodeWithTag("about_update_view_release").assertDoesNotExist()
     }
 
     @Test

@@ -247,6 +247,7 @@ class DccTransferControllerImpl
             allowOriginalMetadata: Boolean,
         ): PreparedDccSend {
             if (!sourceUri.isLocalMediaUri()) throw DccSendUnavailableException("Direct file sending requires a local file")
+            requirePostingTerms()
             val target = currentSendTarget(bufferId)
             val stripMetadata = attachmentPrefs.config.first().stripMetadata
             val document =
@@ -285,7 +286,16 @@ class DccTransferControllerImpl
             }
         }
 
+        private fun requirePostingTerms() {
+            if (!io.github.trevarj.motd.moderation.PostingTerms
+                    .allowed(context)
+            ) {
+                throw DccSendUnavailableException(context.getString(io.github.trevarj.motd.R.string.posting_terms_required))
+            }
+        }
+
         override suspend fun sendPrepared(prepared: PreparedDccSend) {
+            requirePostingTerms()
             val upload = prepared.claim(this) ?: return
             val confirming = currentCoroutineContext()
             var handedOff = false

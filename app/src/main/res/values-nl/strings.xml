@@ -3471,6 +3471,7 @@
     <string name="settings_voice_quality_high">Hoog</string>
     <string name="about_support_section">Ondersteuning en diagnostiek</string>
     <string name="about_project_section">Project</string>
+    <string name="about_privacy_policy">Privacybeleid</string>
     <string name="about_donations_section">Donaties</string>
     <string name="about_donations_summary">Steun is optioneel. Tik op een walletknop om het adres te kopiëren of op PayPal om de donatiepagina te openen.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Y van eindpunt</string>
     <string name="image_edit_limit">Je hebt het maximale aantal bewerkingen bereikt. Maak één bewerking ongedaan om door te gaan.</string>
     <string name="image_edit_cover_count">Afgedekte gebieden: %1$d</string>
+
+    <string name="posting_terms_title">Regels voor plaatsen en uploaden</string>
+    <string name="posting_terms_body">Accepteer deze regels (versie %1$d) voordat je iets plaatst of uploadt met MOTD. Deel geen seksueel materiaal, materiaal waarbij sprake is van uitbuiting, expliciete beelden van geweld, haatdragende uitingen, bedreigingen, intimidatie, privégegevens zonder toestemming, spam of illegale inhoud. Dit geldt voor openbare en privékanalen, directe berichten, uploads, geplande verzendingen en onbewerkte IRC-opdrachten. Houd je aan de regels van elk netwerk. Operators handhaven hun eigen regels. Je kunt gebruikers ook lokaal blokkeren.</string>
+    <string name="posting_terms_accept">Regels accepteren</string>
+    <string name="posting_terms_read_only">Verder lezen</string>
+    <string name="posting_terms_required">Open MOTD en accepteer de regels voordat je iets verstuurt of uploadt.</string>
+    <string name="moderation_report_message">Bericht melden</string>
+    <string name="moderation_report_user">Gebruiker melden</string>
+    <string name="moderation_block_user">Gebruiker blokkeren</string>
+    <string name="moderation_unblock_user">Gebruiker deblokkeren</string>
+    <string name="moderation_block_loading">Lokale blokkeerregels controleren…</string>
+    <string name="moderation_block_unavailable">Deze blokkeerregel kon niet worden gewijzigd. Je kunt bestaande regels beheren in Netwerkhulpmiddelen.</string>
+    <string name="moderation_block_nick">Bijnaam: %1$s. Dit netwerk heeft geen account voor deze gebruiker bevestigd. Als iemand anders deze bijnaam gebruikt, geldt de blokkering ook voor die persoon.</string>
+    <string name="moderation_block_account">IRC-account: %1$s. De regel blijft gelden voor dit account, ook als de bijnaam verandert.</string>
+    <string name="moderation_block_local">Dit verandert alleen wat jij in MOTD op dit netwerk ziet. De gebruiker krijgt geen melding en op IRC wordt niets verwijderd.</string>
+    <string name="moderation_reason_prompt">Waarom wil je dit melden?</string>
+    <string name="moderation_reason_harassment">Intimidatie of pesten</string>
+    <string name="moderation_reason_hate">Haat of discriminatie</string>
+    <string name="moderation_reason_threat">Bedreigingen of geweld</string>
+    <string name="moderation_reason_sexual">Seksuele inhoud of inhoud waarbij sprake is van uitbuiting</string>
+    <string name="moderation_reason_spam_or_scams">Spam of oplichting</string>
+    <string name="moderation_reason_channel_staff">Klacht over een kanaalmoderator</string>
+    <string name="moderation_reason_network_wide">Misbruik in het hele netwerk</string>
+    <string name="moderation_reason_other">Andere overtreding van de regels</string>
+    <string name="moderation_review">Bewijs en ontvanger controleren</string>
+    <string name="moderation_route_unavailable">Je kunt op dit netwerk of voor dit type melding geen melding indienen. Maak verbinding met het netwerk om te kijken of er een geverifieerde manier is om privé een melding te doen. Je kunt de gebruiker nog steeds lokaal blokkeren.</string>
+    <string name="moderation_recipient">Privéadres van de operator: %1$s</string>
+    <string name="moderation_excerpt_help">Alleen het geselecteerde bericht wordt getoond. Verwijder namen, wachtwoorden, adressen en alles wat de operator niet nodig heeft. Privétekst wordt alleen toegevoegd als je daar zelf voor kiest.</string>
+    <string name="moderation_excerpt">Fragment bewerken of gegevens weglaten</string>
+    <string name="moderation_include_excerpt">Dit gecontroleerde fragment toevoegen</string>
+    <string name="moderation_email_handoff">MOTD opent een privéconcept voor een e-mail. De melding wordt pas verstuurd als je die vanuit je e-mailapp verzendt.</string>
+    <string name="moderation_open_operator_draft">Conceptmail aan de operator openen</string>
+    <string name="moderation_draft_opened">Conceptmail geopend. MOTD heeft de melding niet verstuurd.</string>
+    <string name="moderation_email_unavailable">Er is geen e-mailapp geopend. Er is niets verstuurd.</string>
 </resources>

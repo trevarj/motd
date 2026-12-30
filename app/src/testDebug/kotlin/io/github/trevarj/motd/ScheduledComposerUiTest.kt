@@ -46,6 +46,7 @@ import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ScheduledMessageState
 import io.github.trevarj.motd.irc.event.IrcClientState
+import io.github.trevarj.motd.moderation.PostingTerms
 import io.github.trevarj.motd.ui.chat.ChatContent
 import io.github.trevarj.motd.ui.chat.ChatState
 import io.github.trevarj.motd.ui.chat.ChatViewModel
@@ -195,7 +196,8 @@ class ScheduledComposerUiTest {
         val room = BufferEntity(id = 1, networkId = 1, name = "#kotlin", displayName = "#Kotlin", type = BufferType.CHANNEL, joined = true)
         val original = "\u0002Captured\u000f draft\nSecond line"
         val drafts = ComposerDraftStore(db)
-        val schedules = ScheduledMessagesViewModel(db, drafts)
+        PostingTerms.accept(context)
+        val schedules = ScheduledMessagesViewModel(db, drafts, context)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val store = ViewModelStore()
         lateinit var chat: ChatViewModel

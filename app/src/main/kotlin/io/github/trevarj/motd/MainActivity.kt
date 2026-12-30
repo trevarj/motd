@@ -214,6 +214,8 @@ class MainActivity :
                     chatWindowActive = chatWindowActive,
                     overlays = {
                         CertTrustDialogHost()
+                        io.github.trevarj.motd.moderation
+                            .PostingTermsHost()
                         GestureOrbHost(navController)
                     },
                 ) {

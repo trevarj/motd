@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
@@ -119,6 +120,7 @@ fun MessageActionSheet(
     saved: Boolean = false,
     onToggleSaved: (() -> Unit)? = null,
     onWithdraw: ((edit: Boolean) -> Unit)? = null,
+    onReport: (() -> Unit)? = null,
 ) {
     val canReplyOrReact = !isServerBuffer && eventInfo == null
     val hasReactions = eventInfo == null && reactions.isNotEmpty()
@@ -297,6 +299,9 @@ fun MessageActionSheet(
                                     modifier = actionModifier.testTag("message_action_quote"),
                                 )
                             }
+                            onReport?.let {
+                                ActionItem(Icons.Filled.Gavel, stringResource(R.string.moderation_report_message), it, modifier = actionModifier.testTag("message_action_report"))
+                            }
                             if (canRedact) {
                                 ActionItem(
                                     Icons.Filled.DeleteOutline,
@@ -314,6 +319,7 @@ fun MessageActionSheet(
                                     (if (onForward != null) 1 else 0) +
                                     (if (onToggleSaved != null) 1 else 0) +
                                     (if (canSelectText) 1 else 0) +
+                                    (if (onReport != null) 1 else 0) +
                                     (if (canRedact) 1 else 0)
                             repeat((4 - actionCount % 4) % 4) { Spacer(actionModifier) }
                         }

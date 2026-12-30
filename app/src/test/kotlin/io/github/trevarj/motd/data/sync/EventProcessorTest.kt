@@ -31,6 +31,7 @@ import io.github.trevarj.motd.data.repo.ChatRoomRevisions
 import io.github.trevarj.motd.data.repo.NetworkIgnoreCache
 import io.github.trevarj.motd.data.repo.SUPPRESS_HIGHLIGHT
 import io.github.trevarj.motd.data.repo.SUPPRESS_UNREAD
+import io.github.trevarj.motd.data.repo.UserBlockTarget
 import io.github.trevarj.motd.data.saved.SavedMessage
 import io.github.trevarj.motd.data.saved.SavedMessageSource
 import io.github.trevarj.motd.data.saved.SavedMessagesRepository
@@ -488,6 +489,37 @@ class EventProcessorTest {
             assertNotNull(buffer)
             val rows = pagingList(buffer!!.id)
             assertEquals(listOf("shown"), rows.map { it.text })
+        }
+
+    @Test
+    fun blockedAccountDropsLiveAndReplayedMessagesAcrossNicknameChanges() =
+        runTest {
+            val dao = db.networkIgnoreDao()
+            val scope = checkNotNull(dao.blockScope(networkId))
+            val block = UserBlockTarget(networkId, "alice", "fixture-account", "alice", scope)
+            dao.upsert(NetworkIgnoreEntity(networkId = networkId, pattern = block.pattern, createdAt = 1))
+
+            fun chat(
+                nick: String,
+                account: String,
+                id: String,
+            ) = IrcEvent.ChatMessage(
+                ctx = ctx(msgid = id, account = account),
+                kind = IrcEvent.ChatKind.PRIVMSG,
+                source = Prefix(nick, "user", "host"),
+                target = "#chan",
+                text = id,
+                isSelf = false,
+                replyToMsgid = null,
+            )
+
+            processor.process(networkId, chat("alice", "other-account", "visible"))
+            processor.process(networkId, chat("alice", "fixture-account", "live"))
+            processor.process(networkId, IrcEvent.ReplayBatch("#chan", listOf(chat("renamed", "fixture-account", "replay"))))
+            processor.process(networkId, IrcEvent.HistoryBatch("#chan", listOf(chat("renamed", "fixture-account", "history"))))
+
+            val room = checkNotNull(db.bufferDao().byName(networkId, "#chan"))
+            assertEquals(listOf("visible"), pagingList(room.id).map { it.text })
         }
 
     @Test

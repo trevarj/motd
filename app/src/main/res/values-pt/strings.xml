@@ -3541,6 +3541,7 @@
     <string name="settings_voice_quality_high">Alta</string>
     <string name="about_support_section">Suporte e diagnóstico</string>
     <string name="about_project_section">Projeto</string>
+    <string name="about_privacy_policy">Política de privacidade</string>
     <string name="about_donations_section">Doações</string>
     <string name="about_donations_summary">Apoio opcional. Toque no botão de uma carteira para copiar o endereço ou em PayPal para abrir a página de doações.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4274,4 +4275,38 @@
     <string name="image_edit_end_y">Y final</string>
     <string name="image_edit_limit">Atingiu o limite de edições. Desfaça uma edição para continuar.</string>
     <string name="image_edit_cover_count">Áreas cobertas: %1$d</string>
+
+    <string name="posting_terms_title">Regras de publicação</string>
+    <string name="posting_terms_body">Antes de publicar ou carregar conteúdos com o MOTD, aceite estas regras (versão %1$d). Não partilhe material de teor sexual ou que envolva exploração, violência explícita, discurso de ódio, ameaças, assédio, informações privadas sem autorização, spam ou conteúdos ilegais. Isto aplica-se a canais públicos e privados, mensagens diretas, carregamentos, envios agendados e comandos IRC em bruto. Respeite as regras de cada rede. Os operadores fazem cumprir as suas próprias regras. Também pode bloquear utilizadores localmente.</string>
+    <string name="posting_terms_accept">Aceitar as regras</string>
+    <string name="posting_terms_read_only">Continuar a ler</string>
+    <string name="posting_terms_required">Abra o MOTD e aceite as regras de publicação antes de enviar ou carregar conteúdos.</string>
+    <string name="moderation_report_message">Denunciar mensagem</string>
+    <string name="moderation_report_user">Denunciar utilizador</string>
+    <string name="moderation_block_user">Bloquear utilizador</string>
+    <string name="moderation_unblock_user">Desbloquear utilizador</string>
+    <string name="moderation_block_loading">A verificar as regras de bloqueio locais…</string>
+    <string name="moderation_block_unavailable">Não foi possível alterar esta regra de bloqueio. Pode gerir as regras existentes em Ferramentas de rede.</string>
+    <string name="moderation_block_nick">Nick: %1$s. Esta rede não confirmou nenhuma conta para este utilizador. Se outra pessoa usar o mesmo nick, o bloqueio também se aplica a essa pessoa.</string>
+    <string name="moderation_block_account">Conta IRC: %1$s. A regra continua a aplicar-se a esta conta mesmo que o nick mude.</string>
+    <string name="moderation_block_local">Isto só altera o que vê desta rede no MOTD. O utilizador não é notificado e nada é eliminado no IRC.</string>
+    <string name="moderation_reason_prompt">Por que motivo quer fazer esta denúncia?</string>
+    <string name="moderation_reason_harassment">Assédio ou intimidação</string>
+    <string name="moderation_reason_hate">Ódio ou discriminação</string>
+    <string name="moderation_reason_threat">Ameaças ou violência</string>
+    <string name="moderation_reason_sexual">Conteúdos de teor sexual ou que envolvam exploração</string>
+    <string name="moderation_reason_spam_or_scams">Spam ou burlas</string>
+    <string name="moderation_reason_channel_staff">Queixa sobre um moderador do canal</string>
+    <string name="moderation_reason_network_wide">Abuso em toda a rede</string>
+    <string name="moderation_reason_other">Outra violação das regras</string>
+    <string name="moderation_review">Rever as provas e o destinatário</string>
+    <string name="moderation_route_unavailable">Não é possível enviar denúncias para esta rede ou para este tipo de situação. Ligue-se à rede para verificar se existe uma via privada verificada para denúncias. Ainda assim, pode bloquear o utilizador localmente.</string>
+    <string name="moderation_recipient">Contacto privado do operador: %1$s</string>
+    <string name="moderation_excerpt_help">Só é apresentada a mensagem selecionada. Remova nomes, palavras-passe, moradas e quaisquer outros dados de que o operador não precise. O texto privado só é incluído se optar por o incluir.</string>
+    <string name="moderation_excerpt">Editar o excerto ou ocultar dados</string>
+    <string name="moderation_include_excerpt">Incluir este excerto revisto</string>
+    <string name="moderation_email_handoff">O MOTD abre um rascunho de e-mail privado. A denúncia só é enviada quando a enviar na sua aplicação de e-mail.</string>
+    <string name="moderation_open_operator_draft">Abrir rascunho de e-mail para o operador</string>
+    <string name="moderation_draft_opened">Rascunho de e-mail aberto. O MOTD não enviou a denúncia.</string>
+    <string name="moderation_email_unavailable">Não foi aberta nenhuma aplicação de e-mail. Nada foi enviado.</string>
 </resources>

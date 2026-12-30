@@ -3472,6 +3472,7 @@
     <string name="settings_voice_quality_high">بالا</string>
     <string name="about_support_section">پشتیبانی و عیب‌یابی</string>
     <string name="about_project_section">پروژه</string>
+    <string name="about_privacy_policy">سیاست حفظ حریم خصوصی</string>
     <string name="about_donations_section">کمک مالی</string>
     <string name="about_donations_summary">حمایت اختیاری است. برای کپی نشانی کیف پول، روی دکمهٔ آن بزنید؛ برای باز کردن صفحهٔ کمک مالی، روی PayPal بزنید.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Y پایان</string>
     <string name="image_edit_limit">به سقف تعداد ویرایش‌ها رسیده‌اید. برای ادامه، یک ویرایش را واگرد کنید.</string>
     <string name="image_edit_cover_count">ناحیه‌های پوشانده‌شده: %1$d</string>
+
+    <string name="posting_terms_title">قوانین انتشار محتوا</string>
+    <string name="posting_terms_body">پیش از انتشار یا بارگذاری محتوا با MOTD، این قوانین را بپذیرید (نسخهٔ %1$d). محتوای جنسی یا بهره‌کشانه، تصاویر دلخراش خشونت، گفتار نفرت‌انگیز، تهدید، آزار، اطلاعات خصوصی بدون اجازه، هرزنامه یا محتوای غیرقانونی را به اشتراک نگذارید. این قوانین برای کانال‌های عمومی و خصوصی، پیام‌های مستقیم، بارگذاری‌ها، ارسال‌های زمان‌بندی‌شده و فرمان‌های خام IRC اعمال می‌شوند. قوانین هر شبکه را رعایت کنید. اپراتورها قوانین خودشان را اجرا می‌کنند؛ شما هم می‌توانید کاربران را فقط در برنامهٔ خودتان مسدود کنید.</string>
+    <string name="posting_terms_accept">پذیرش قوانین</string>
+    <string name="posting_terms_read_only">ادامهٔ مطالعه</string>
+    <string name="posting_terms_required">پیش از ارسال یا بارگذاری، MOTD را باز کنید و قوانین انتشار محتوا را بپذیرید.</string>
+    <string name="moderation_report_message">گزارش پیام</string>
+    <string name="moderation_report_user">گزارش کاربر</string>
+    <string name="moderation_block_user">مسدود کردن کاربر</string>
+    <string name="moderation_unblock_user">رفع مسدودی کاربر</string>
+    <string name="moderation_block_loading">در حال بررسی قوانین مسدودسازی در برنامه…</string>
+    <string name="moderation_block_unavailable">تغییر این قانون مسدودسازی ممکن نبود. می‌توانید قوانین موجود را در بخش «ابزارهای شبکه» مدیریت کنید.</string>
+    <string name="moderation_block_nick">نام مستعار: %1$s. این شبکه حسابی را برای این کاربر تأیید نکرده است. ممکن است فرد دیگری از این نام مستعار استفاده کند و در آن صورت مسدودسازی شامل او هم می‌شود.</string>
+    <string name="moderation_block_account">حساب IRC: %1$s. حتی اگر نام مستعار عوض شود، قانون همچنان برای همین حساب اعمال می‌شود.</string>
+    <string name="moderation_block_local">این کار فقط آنچه را در این شبکه در MOTD می‌بینید تغییر می‌دهد. به کاربر اطلاع داده نمی‌شود و چیزی در IRC حذف نمی‌شود.</string>
+    <string name="moderation_reason_prompt">چرا این مورد را گزارش می‌کنید؟</string>
+    <string name="moderation_reason_harassment">آزار یا زورگویی</string>
+    <string name="moderation_reason_hate">نفرت‌پراکنی یا تبعیض</string>
+    <string name="moderation_reason_threat">تهدید یا خشونت</string>
+    <string name="moderation_reason_sexual">محتوای جنسی یا بهره‌کشانه</string>
+    <string name="moderation_reason_spam_or_scams">هرزنامه یا کلاهبرداری</string>
+    <string name="moderation_reason_channel_staff">شکایت از ناظر کانال</string>
+    <string name="moderation_reason_network_wide">سوءاستفاده در سراسر شبکه</string>
+    <string name="moderation_reason_other">نقض یکی دیگر از قوانین</string>
+    <string name="moderation_review">بررسی شواهد و گیرنده</string>
+    <string name="moderation_route_unavailable">ارسال گزارش برای این شبکه یا این نوع گزارش در دسترس نیست. به شبکه وصل شوید تا ببینید راه خصوصی و تأییدشده‌ای برای ارسال گزارش وجود دارد یا نه. همچنان می‌توانید کاربر را در برنامهٔ خودتان مسدود کنید.</string>
+    <string name="moderation_recipient">گیرندهٔ گزارش خصوصی (اپراتور): %1$s</string>
+    <string name="moderation_excerpt_help">فقط پیام انتخاب‌شده نمایش داده می‌شود. نام‌ها، گذرواژه‌ها، نشانی‌ها و هر چیز دیگری را که اپراتور به آن نیاز ندارد حذف کنید. متن خصوصی فقط در صورتی گنجانده می‌شود که خودتان انتخاب کنید.</string>
+    <string name="moderation_excerpt">ویرایش گزیده یا حذف اطلاعات حساس آن</string>
+    <string name="moderation_include_excerpt">افزودن این گزیدهٔ بررسی‌شده</string>
+    <string name="moderation_email_handoff">MOTD پیش‌نویس یک ایمیل خصوصی را باز می‌کند. گزارش تا زمانی که آن را از برنامهٔ ایمیل خود نفرستید، ارسال نمی‌شود.</string>
+    <string name="moderation_open_operator_draft">باز کردن پیش‌نویس ایمیل به اپراتور</string>
+    <string name="moderation_draft_opened">پیش‌نویس ایمیل باز شد. MOTD گزارش را ارسال نکرده است.</string>
+    <string name="moderation_email_unavailable">هیچ برنامهٔ ایمیلی باز نشد. چیزی ارسال نشد.</string>
 </resources>

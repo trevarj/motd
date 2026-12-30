@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Base feed tables; only the reaction scopes also observe the active reaction aggregates. */
 private val GLOBAL_FEED_TABLES =
-    arrayOf("messages", "buffers", "networks", "event_redirects", "network_identity")
+    arrayOf("messages", "buffers", "networks", "event_redirects", "network_identity", "network_ignores")
 private val REACTION_FEED_TABLES = GLOBAL_FEED_TABLES + "reactions"
 
 /**

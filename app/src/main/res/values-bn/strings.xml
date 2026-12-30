@@ -3471,6 +3471,7 @@
     <string name="settings_voice_quality_high">উচ্চ</string>
     <string name="about_support_section">সহায়তা ও সমস্যা নির্ণয়</string>
     <string name="about_project_section">প্রকল্প</string>
+    <string name="about_privacy_policy">গোপনীয়তা নীতি</string>
     <string name="about_donations_section">অনুদান</string>
     <string name="about_donations_summary">সহায়তা করা ঐচ্ছিক। কোনো ওয়ালেটের ঠিকানা কপি করতে তার বোতামে ট্যাপ করুন, অথবা অনুদানের পেজ খুলতে PayPal-এ ট্যাপ করুন।</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4195,4 +4196,38 @@
     <string name="image_edit_end_y">শেষের Y স্থানাঙ্ক</string>
     <string name="image_edit_limit">সম্পাদনার সীমায় পৌঁছেছেন। চালিয়ে যেতে একটি সম্পাদনা পূর্বাবস্থায় ফেরান।</string>
     <string name="image_edit_cover_count">ঢেকে রাখা অংশের সংখ্যা: %1$d</string>
+
+    <string name="posting_terms_title">পোস্ট করার নিয়ম</string>
+    <string name="posting_terms_body">MOTD দিয়ে পোস্ট বা আপলোড করার আগে এই নিয়মগুলো মেনে নিন (সংস্করণ %1$d)। যৌন বা শোষণমূলক কনটেন্ট, বীভৎস সহিংসতার দৃশ্য, বিদ্বেষমূলক বক্তব্য, হুমকি, হয়রানি, স্প্যাম বা বেআইনি কনটেন্ট শেয়ার করবেন না। অনুমতি ছাড়া ব্যক্তিগত তথ্যও শেয়ার করবেন না। এই নিয়মগুলো সর্বজনীন ও ব্যক্তিগত চ্যানেল, সরাসরি মেসেজ, আপলোড, নির্ধারিত সময়ে পাঠানো মেসেজ এবং সরাসরি IRC কমান্ডের ক্ষেত্রে প্রযোজ্য। প্রতিটি নেটওয়ার্কের নিয়ম মেনে চলুন। অপারেটররা তাঁদের নিজস্ব নিয়ম কার্যকর করেন। চাইলে আপনি নিজের অ্যাপেও ব্যবহারকারীদের ব্লক করতে পারেন।</string>
+    <string name="posting_terms_accept">নিয়ম মেনে নিন</string>
+    <string name="posting_terms_read_only">পড়া চালিয়ে যান</string>
+    <string name="posting_terms_required">পাঠানো বা আপলোড করার আগে MOTD খুলে পোস্ট করার নিয়ম মেনে নিন।</string>
+    <string name="moderation_report_message">মেসেজের বিরুদ্ধে রিপোর্ট করুন</string>
+    <string name="moderation_report_user">ব্যবহারকারীর বিরুদ্ধে রিপোর্ট করুন</string>
+    <string name="moderation_block_user">ব্যবহারকারীকে ব্লক করুন</string>
+    <string name="moderation_unblock_user">ব্যবহারকারীকে আনব্লক করুন</string>
+    <string name="moderation_block_loading">অ্যাপের ব্লক করার নিয়মগুলো যাচাই করা হচ্ছে…</string>
+    <string name="moderation_block_unavailable">এই ব্লক করার নিয়মটি বদলানো যায়নি। নেটওয়ার্ক টুলসে বিদ্যমান নিয়মগুলো পরিচালনা করতে পারবেন।</string>
+    <string name="moderation_block_nick">ডাকনাম: %1$s। এই নেটওয়ার্কে এই ব্যবহারকারীর কোনো অ্যাকাউন্ট নিশ্চিত করা হয়নি। অন্য কেউ এই ডাকনামটি আবার ব্যবহার করলে তাঁর ক্ষেত্রেও ব্লকটি প্রযোজ্য হবে।</string>
+    <string name="moderation_block_account">IRC অ্যাকাউন্ট: %1$s। ডাকনাম বদলালেও নিয়মটি এই অ্যাকাউন্টে প্রযোজ্য থাকবে।</string>
+    <string name="moderation_block_local">এতে শুধু MOTD-তে এই নেটওয়ার্কে আপনি যা দেখেন তা বদলাবে। ব্যবহারকারীকে জানানো হবে না এবং IRC থেকে কিছু মুছে যাবে না।</string>
+    <string name="moderation_reason_prompt">কেন রিপোর্ট করছেন?</string>
+    <string name="moderation_reason_harassment">হয়রানি বা নিপীড়ন</string>
+    <string name="moderation_reason_hate">বিদ্বেষ বা বৈষম্য</string>
+    <string name="moderation_reason_threat">হুমকি বা সহিংসতা</string>
+    <string name="moderation_reason_sexual">যৌন বা শোষণমূলক কনটেন্ট</string>
+    <string name="moderation_reason_spam_or_scams">স্প্যাম বা প্রতারণা</string>
+    <string name="moderation_reason_channel_staff">চ্যানেলের মডারেটরের বিরুদ্ধে অভিযোগ</string>
+    <string name="moderation_reason_network_wide">নেটওয়ার্কজুড়ে অপব্যবহার</string>
+    <string name="moderation_reason_other">অন্য কোনো নিয়ম লঙ্ঘন</string>
+    <string name="moderation_review">প্রমাণ ও প্রাপক যাচাই করুন</string>
+    <string name="moderation_route_unavailable">এই নেটওয়ার্কে বা এই ধরনের সমস্যার জন্য রিপোর্ট পাঠানো যায় না। ব্যক্তিগতভাবে রিপোর্ট পাঠানোর কোনো যাচাইকৃত উপায় আছে কি না দেখতে নেটওয়ার্কে সংযোগ করুন। তবে নিজের অ্যাপে ব্যবহারকারীকে ব্লক করতে পারবেন।</string>
+    <string name="moderation_recipient">গোপন রিপোর্টের প্রাপক (অপারেটর): %1$s</string>
+    <string name="moderation_excerpt_help">শুধু বেছে নেওয়া মেসেজটিই দেখানো হচ্ছে। অপারেটরের প্রয়োজন নেই এমন নাম, পাসওয়ার্ড, ঠিকানা বা অন্য তথ্য সরিয়ে দিন। আপনি নিজে বেছে না নিলে কোনো ব্যক্তিগত লেখা যোগ করা হবে না।</string>
+    <string name="moderation_excerpt">উদ্ধৃত অংশ সম্পাদনা করুন বা সংবেদনশীল তথ্য সরান</string>
+    <string name="moderation_include_excerpt">যাচাই করা এই অংশটি যোগ করুন</string>
+    <string name="moderation_email_handoff">MOTD একটি ব্যক্তিগত ইমেইলের খসড়া খুলবে। নিজের ইমেইল অ্যাপ থেকে না পাঠানো পর্যন্ত রিপোর্টটি পাঠানো হবে না।</string>
+    <string name="moderation_open_operator_draft">অপারেটরকে পাঠানোর ইমেইল খসড়া খুলুন</string>
+    <string name="moderation_draft_opened">ইমেইলের খসড়া খোলা হয়েছে। MOTD রিপোর্টটি পাঠায়নি।</string>
+    <string name="moderation_email_unavailable">কোনো ইমেইল অ্যাপ খোলেনি। কিছুই পাঠানো হয়নি।</string>
 </resources>

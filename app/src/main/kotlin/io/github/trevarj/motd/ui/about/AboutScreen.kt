@@ -185,8 +185,10 @@ internal fun AboutContent(
                 }
                 AboutDetail(stringResource(R.string.about_blurb))
             }
-            SettingsDivider(afterLeadingIcon = true)
-            AboutReleaseRow(update, onCheckForUpdates, onViewRelease)
+            if (!BuildConfig.MOTD_PLAY) {
+                SettingsDivider(afterLeadingIcon = true)
+                AboutReleaseRow(update, onCheckForUpdates, onViewRelease)
+            }
         }
         SettingsGroup(title = stringResource(R.string.about_support_section)) {
             SettingsNavigationRow(
@@ -273,6 +275,14 @@ internal fun AboutContent(
                     onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, licenseUrl.toUri())) },
                 )
             }
+            SettingsDivider(afterLeadingIcon = true)
+            AboutExternalLink(
+                title = stringResource(R.string.about_privacy_policy),
+                summary = "trevs.site",
+                icon = Icons.Outlined.Info,
+                modifier = Modifier.testTag("about_privacy_policy"),
+                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, "https://trevs.site/motd/privacy.html".toUri())) },
+            )
             SettingsDivider(afterLeadingIcon = true)
             SettingsNavigationRow(
                 title = stringResource(R.string.about_emoji_notices),

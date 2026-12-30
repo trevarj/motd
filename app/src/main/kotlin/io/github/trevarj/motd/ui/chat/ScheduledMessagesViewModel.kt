@@ -52,6 +52,7 @@ internal class ScheduledMessagesViewModel
     constructor(
         private val db: MotdDatabase,
         private val draftStore: ComposerDraftStore,
+        @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     ) : ViewModel() {
         private val dao = db.scheduledMessageDao()
         val messages = dao.observeAll()
@@ -62,6 +63,11 @@ internal class ScheduledMessagesViewModel
             timing: ScheduledTiming,
         ): Int? =
             databaseOperation(R.string.scheduled_save_failed) {
+                if (!io.github.trevarj.motd.moderation.PostingTerms
+                        .allowed(appContext)
+                ) {
+                    return@databaseOperation R.string.posting_terms_required
+                }
                 db.withTransaction {
                     val captured = capture.room
                     val room = db.bufferDao().rawById(captured.id)
@@ -101,6 +107,11 @@ internal class ScheduledMessagesViewModel
             timing: ScheduledTiming,
         ): Int? =
             databaseOperation(R.string.scheduled_update_failed) {
+                if (!io.github.trevarj.motd.moderation.PostingTerms
+                        .allowed(appContext)
+                ) {
+                    return@databaseOperation R.string.posting_terms_required
+                }
                 if (!isSchedulableMessage(text)) return@databaseOperation R.string.scheduled_text_unsupported
                 if (timing.dueAt != null && timing.dueAt <= System.currentTimeMillis()) return@databaseOperation R.string.scheduled_time_past
                 if (message.state == ScheduledMessageState.SENDING ||

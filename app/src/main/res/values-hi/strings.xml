@@ -3471,6 +3471,7 @@
     <string name="settings_voice_quality_high">उच्च</string>
     <string name="about_support_section">सहायता और गड़बड़ी की जाँच</string>
     <string name="about_project_section">प्रोजेक्ट</string>
+    <string name="about_privacy_policy">निजता नीति</string>
     <string name="about_donations_section">दान</string>
     <string name="about_donations_summary">अगर आप सहयोग करना चाहें, तो वॉलेट का पता कॉपी करने के लिए उसके बटन पर टैप करें। दान का पेज खोलने के लिए PayPal पर टैप करें।</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4195,4 +4196,38 @@
     <string name="image_edit_end_y">अंतिम बिंदु का Y</string>
     <string name="image_edit_limit">बदलावों की सीमा पूरी हो गई है। जारी रखने के लिए एक बदलाव को पूर्ववत करें।</string>
     <string name="image_edit_cover_count">ढके गए हिस्से: %1$d</string>
+
+    <string name="posting_terms_title">पोस्ट करने के नियम</string>
+    <string name="posting_terms_body">MOTD से पोस्ट या अपलोड करने से पहले ये नियम स्वीकार करें (संस्करण %1$d)। यौन या शोषणकारी सामग्री, हिंसा के वीभत्स दृश्य, नफ़रत भरी बातें, धमकियाँ, उत्पीड़न, बिना अनुमति की निजी जानकारी, स्पैम या गैरकानूनी सामग्री शेयर न करें। ये नियम सार्वजनिक और निजी चैनलों, सीधे भेजे गए मैसेज, अपलोड, तय समय पर भेजे जाने वाले मैसेज और सीधे दिए गए IRC कमांड पर लागू होते हैं। हर नेटवर्क के नियमों का पालन करें। ऑपरेटर अपने नियम लागू करते हैं। आप अपने ऐप में भी यूज़र को ब्लॉक कर सकते हैं।</string>
+    <string name="posting_terms_accept">नियम स्वीकार करें</string>
+    <string name="posting_terms_read_only">पढ़ना जारी रखें</string>
+    <string name="posting_terms_required">भेजने या अपलोड करने से पहले MOTD खोलें और पोस्ट करने के नियम स्वीकार करें।</string>
+    <string name="moderation_report_message">मैसेज की रिपोर्ट करें</string>
+    <string name="moderation_report_user">यूज़र की रिपोर्ट करें</string>
+    <string name="moderation_block_user">यूज़र को ब्लॉक करें</string>
+    <string name="moderation_unblock_user">यूज़र को अनब्लॉक करें</string>
+    <string name="moderation_block_loading">ऐप में ब्लॉक करने के नियम देखे जा रहे हैं…</string>
+    <string name="moderation_block_unavailable">ब्लॉक करने का यह नियम बदला नहीं जा सका। मौजूदा नियमों को नेटवर्क टूल में मैनेज कर सकते हैं।</string>
+    <string name="moderation_block_nick">निकनेम: %1$s। इस नेटवर्क ने इस यूज़र के लिए किसी खाते की पुष्टि नहीं की है। कोई और इस निकनेम का इस्तेमाल कर सकता है। ऐसे में ब्लॉक उस पर भी लागू होगा।</string>
+    <string name="moderation_block_account">IRC खाता: %1$s। निकनेम बदलने पर भी यह नियम इसी खाते पर लागू रहेगा।</string>
+    <string name="moderation_block_local">इससे सिर्फ़ यह बदलता है कि MOTD में इस नेटवर्क पर आपको क्या दिखता है। यूज़र को इसकी सूचना नहीं मिलेगी और IRC से कुछ भी नहीं हटेगा।</string>
+    <string name="moderation_reason_prompt">आप इसकी रिपोर्ट क्यों कर रहे हैं?</string>
+    <string name="moderation_reason_harassment">उत्पीड़न या धौंस जमाना</string>
+    <string name="moderation_reason_hate">नफ़रत या भेदभाव</string>
+    <string name="moderation_reason_threat">धमकियाँ या हिंसा</string>
+    <string name="moderation_reason_sexual">यौन या शोषणकारी सामग्री</string>
+    <string name="moderation_reason_spam_or_scams">स्पैम या धोखाधड़ी</string>
+    <string name="moderation_reason_channel_staff">चैनल के मॉडरेटर के ख़िलाफ़ शिकायत</string>
+    <string name="moderation_reason_network_wide">पूरे नेटवर्क में दुर्व्यवहार</string>
+    <string name="moderation_reason_other">किसी और नियम का उल्लंघन</string>
+    <string name="moderation_review">सबूत और पाने वाले की जाँच करें</string>
+    <string name="moderation_route_unavailable">इस नेटवर्क या इस तरह की रिपोर्ट के लिए रिपोर्ट भेजने की सुविधा उपलब्ध नहीं है। रिपोर्ट निजी तौर पर भेजने का कोई सत्यापित तरीका है या नहीं, यह देखने के लिए नेटवर्क से कनेक्ट करें। आप अपने ऐप में अब भी यूज़र को ब्लॉक कर सकते हैं।</string>
+    <string name="moderation_recipient">निजी रिपोर्ट पाने वाला ऑपरेटर: %1$s</string>
+    <string name="moderation_excerpt_help">सिर्फ़ चुना हुआ मैसेज दिखाया गया है। नाम, पासवर्ड, पते या ऐसी कोई और जानकारी हटा दें जिसकी ऑपरेटर को ज़रूरत नहीं है। निजी टेक्स्ट तभी शामिल होगा, जब आप उसे शामिल करने का विकल्प चुनेंगे।</string>
+    <string name="moderation_excerpt">अंश में बदलाव करें या संवेदनशील जानकारी हटाएँ</string>
+    <string name="moderation_include_excerpt">जाँचा हुआ यह अंश शामिल करें</string>
+    <string name="moderation_email_handoff">MOTD एक निजी ईमेल ड्राफ़्ट खोलता है। जब तक आप अपने ईमेल ऐप से इसे नहीं भेजेंगे, रिपोर्ट नहीं भेजी जाएगी।</string>
+    <string name="moderation_open_operator_draft">ऑपरेटर के लिए ईमेल ड्राफ़्ट खोलें</string>
+    <string name="moderation_draft_opened">ईमेल ड्राफ़्ट खुल गया है। MOTD ने रिपोर्ट नहीं भेजी है।</string>
+    <string name="moderation_email_unavailable">कोई ईमेल ऐप नहीं खुला। कुछ भी नहीं भेजा गया।</string>
 </resources>

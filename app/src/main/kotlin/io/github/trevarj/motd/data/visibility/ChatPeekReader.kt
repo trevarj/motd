@@ -42,12 +42,13 @@ internal class ChatPeekReader
                             WHERE requested.id = ? AND b.type IN ('CHANNEL', 'QUERY') AND n.hiddenLocally = 0
                               AND b.redirectToRoomId IS NULL AND b.pendingCloseAt IS NULL AND b.dismissed = 0
                         ), recent AS (
-                            SELECT id, serverTime, timelineOrder, kind, isSelf, normalizedActor, senderAccount
+                            SELECT id, bufferId, serverTime, timelineOrder, kind, isSelf, normalizedActor, senderAccount
                             FROM messages WHERE bufferId = (SELECT roomId FROM owner)
                             ORDER BY serverTime DESC, timelineOrder DESC, id DESC LIMIT $RECENT_EVENT_LIMIT
                         ), visible AS (
                             SELECT m.id FROM recent m CROSS JOIN owner o
                             WHERE m.kind IN ($CONVERSATION_KIND_SQL) AND $notFool
+                              AND ${io.github.trevarj.motd.data.repo.MESSAGE_NOT_BLOCKED}
                               AND NOT EXISTS (SELECT 1 FROM event_redirects WHERE losingEventId = m.id)
                             ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC LIMIT $EXCERPT_LIMIT
                         )

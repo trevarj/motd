@@ -581,6 +581,7 @@ class ComposerSendClearUiTest {
         surfaceEffects: SurfaceEffects = SurfaceEffects(),
         onSubmitWithTravel: ((String, String) -> Unit)? = null,
         sendHandoff: ChatSendHandoff? = null,
+        canSubmitText: (String) -> Boolean = { true },
         onSubmit: (String, Boolean) -> Unit,
     ) {
         compose.setContent {
@@ -647,6 +648,7 @@ class ComposerSendClearUiTest {
                             onOpenPalette = { _, _ -> },
                             onInviteUser = onInviteUser,
                             nickNormalizer = { it.lowercase() },
+                            canSubmitText = canSubmitText,
                             onSubmit = onSubmit,
                             sendHandoff = sendHandoff ?: onSubmitWithTravel?.let { ChatSendHandoff(it) },
                             onTyping = {},
@@ -759,6 +761,32 @@ class ComposerSendClearUiTest {
         compose.runOnIdle { assertTrue(submitted.isEmpty()) }
         confirm.performClick()
         compose.runOnIdle { assertEquals(listOf(expected), submitted) }
+    }
+
+    @Test
+    fun postingRefusalLeavesEditorIntactUntilAnExplicitRetry() {
+        val text = "Keep this draft"
+        val sends = mutableListOf<String>()
+        var allowed = false
+        setContent(
+            draft = { ComposerDraftState(text, hydrated = true, revision = 1) },
+            canSubmitText = { allowed },
+            onSubmit = { submitted, _ -> sends += submitted },
+        )
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val send = compose.onNodeWithTag("chat_composer_send")
+
+        send.performClick()
+        field.assertTextEquals(text)
+        compose.onNodeWithTag("chat_composer_error").assertDoesNotExist()
+        compose.runOnIdle {
+            assertTrue(sends.isEmpty())
+            allowed = true
+        }
+        field.assertTextEquals(text)
+        send.performClick()
+        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        compose.runOnIdle { assertEquals(listOf(text), sends) }
     }
 
     @Test

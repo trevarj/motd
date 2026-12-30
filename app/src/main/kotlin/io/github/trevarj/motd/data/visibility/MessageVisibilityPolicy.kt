@@ -16,6 +16,7 @@ import io.github.trevarj.motd.data.prefs.SMART_PRESENCE_COMMON_WINDOW_MS
 import io.github.trevarj.motd.data.prefs.SMART_PRESENCE_WINDOW_MS
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.merge
+import io.github.trevarj.motd.data.repo.MESSAGE_NOT_BLOCKED
 import io.github.trevarj.motd.data.repo.SUPPRESS_UNREAD
 import io.github.trevarj.motd.data.serviceBotNicks
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
@@ -268,53 +269,50 @@ internal class MessageVisibilitySql(
     private val directMessagesDisabled = identities { !it.notifyDirectMessages }
     private val defaultNotFoolPredicate = buildNotFoolPredicate(foolIdentities)
 
-    fun readableConversationBody(): String = buildNotFoolPredicate(identities { (it.visibility ?: spec.foolsMode) != FoolsMode.DIMMED })
+    fun readableConversationBody(): String = allOf(MESSAGE_NOT_BLOCKED, buildNotFoolPredicate(identities { (it.visibility ?: spec.foolsMode) != FoolsMode.DIMMED }))
 
-    fun timeline(alias: String = "m"): String =
+    // Presentation queries consistently expose the candidate row as m, including viewport windows.
+    fun timeline(): String =
         allOf(
             when (spec.presenceMode) {
                 PresenceMode.ALL -> TRUE
-                PresenceMode.HIDDEN -> notPresence(alias)
-                PresenceMode.CUSTOM -> customPresence(alias)
-                PresenceMode.SMART -> smartPresence(alias)
+                PresenceMode.HIDDEN -> notPresence("m")
+                PresenceMode.CUSTOM -> customPresence("m")
+                PresenceMode.SMART -> smartPresence("m")
             },
-            redactionVisibility(alias),
-            if (spec.revealHiddenFools) TRUE else notHidden(alias),
+            redactionVisibility("m"),
+            MESSAGE_NOT_BLOCKED,
+            if (spec.revealHiddenFools) TRUE else notHidden("m"),
         )
 
-    fun anchor(alias: String = "m"): String = allOf(timeline(alias), notHidden(alias))
+    fun anchor(): String = allOf(timeline(), notHidden("m"))
 
-    fun preview(
-        alias: String = "m",
-        messagesOnly: Boolean = false,
-    ): String =
+    fun preview(messagesOnly: Boolean = false): String =
         if (messagesOnly) {
-            allOf("${column(alias, "kind")} IN ($CONVERSATION_KIND_SQL)", notFool(alias))
+            allOf("m.kind IN ($CONVERSATION_KIND_SQL)", MESSAGE_NOT_BLOCKED, notFool("m"))
         } else {
-            allOf(notPresence(alias), redactionVisibility(alias), notFool(alias))
+            allOf(notPresence("m"), redactionVisibility("m"), MESSAGE_NOT_BLOCKED, notFool("m"))
         }
 
     // The DCC disjunct mirrors the chat-list unreadCount SQL in Daos.kt: a payload-bearing
     // incoming offer is counted by the cue, so the unread anchor must see the same row.
-    fun visibleUnread(alias: String = "m"): String =
+    fun visibleUnread(): String =
         allOf(
-            "(${column(alias, "kind")} IN ($CONVERSATION_KIND_SQL) " +
-                "OR (${column(alias, "kind")} = '${MessageKind.DCC_TRANSFER.name}' " +
-                "AND ${column(alias, "eventPayload")} IS NOT NULL))",
-            "${column(alias, "isSelf")} = 0",
-            "(COALESCE(${column(alias, "suppressedSignals")}, 0) & $SUPPRESS_UNREAD) = 0",
-            notHidden(alias),
+            "(m.kind IN ($CONVERSATION_KIND_SQL) " +
+                "OR (m.kind = '${MessageKind.DCC_TRANSFER.name}' AND m.eventPayload IS NOT NULL))",
+            "m.isSelf = 0",
+            "(COALESCE(m.suppressedSignals, 0) & $SUPPRESS_UNREAD) = 0",
+            MESSAGE_NOT_BLOCKED,
+            notHidden("m"),
         )
 
-    fun mentionAttention(
-        bufferTypeExpr: String,
-        alias: String = "m",
-    ): String =
+    fun mentionAttention(bufferTypeExpr: String): String =
         allOf(
-            "${column(alias, "kind")} IN ($CONVERSATION_KIND_SQL)",
-            "${column(alias, "isSelf")} = 0",
-            "${column(alias, "hasMention")} = 1",
-            attentionPermissions(bufferTypeExpr, alias),
+            "m.kind IN ($CONVERSATION_KIND_SQL)",
+            "m.isSelf = 0",
+            "m.hasMention = 1",
+            MESSAGE_NOT_BLOCKED,
+            attentionPermissions(bufferTypeExpr, "m"),
         )
 
     private fun attentionPermissions(
@@ -583,10 +581,10 @@ internal fun countVisibleUnreadInTimelinePrefixQuery(
             "SELECT 1 FROM (" +
             "SELECT m.* FROM messages m WHERE m.bufferId = ? " +
             "AND ${visibility.timeline()} ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC LIMIT ?" +
-            ") AS viewport WHERE (viewport.serverTime > ? OR " +
-            "(viewport.serverTime = ? AND (viewport.timelineOrder > ? OR " +
-            "(viewport.timelineOrder = ? AND viewport.id > ?)))) " +
-            "AND ${visibility.visibleUnread("viewport")} LIMIT ?" +
+            ") AS m WHERE (m.serverTime > ? OR " +
+            "(m.serverTime = ? AND (m.timelineOrder > ? OR " +
+            "(m.timelineOrder = ? AND m.id > ?)))) " +
+            "AND ${visibility.visibleUnread()} LIMIT ?" +
             ") AS capped",
         arrayOf<Any>(
             bufferId,
@@ -638,14 +636,14 @@ internal fun nearestUnreadMentionInPrefixQuery(
 ): SimpleSQLiteQuery {
     val visibility = MessageVisibilitySql(spec, identityRules)
     return SimpleSQLiteQuery(
-        "SELECT viewport.* FROM (" +
+        "SELECT m.* FROM (" +
             "SELECT m.* FROM messages m WHERE m.bufferId = ? " +
             "AND ${visibility.timeline()} ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC LIMIT ?" +
-            ") AS viewport WHERE (viewport.serverTime > ? OR " +
-            "(viewport.serverTime = ? AND (viewport.timelineOrder > ? OR " +
-            "(viewport.timelineOrder = ? AND viewport.id > ?)))) " +
-            "AND ${visibility.mentionAttention("(SELECT type FROM buffers WHERE id = viewport.bufferId)", "viewport")} " +
-            "ORDER BY viewport.serverTime ASC, viewport.timelineOrder ASC, viewport.id ASC LIMIT 1",
+            ") AS m WHERE (m.serverTime > ? OR " +
+            "(m.serverTime = ? AND (m.timelineOrder > ? OR " +
+            "(m.timelineOrder = ? AND m.id > ?)))) " +
+            "AND ${visibility.mentionAttention("(SELECT type FROM buffers WHERE id = m.bufferId)")} " +
+            "ORDER BY m.serverTime ASC, m.timelineOrder ASC, m.id ASC LIMIT 1",
         arrayOf<Any>(
             bufferId,
             beforeIndex.coerceAtLeast(0),
@@ -742,7 +740,7 @@ internal fun globalFeedPagingQuery(
                 GLOBAL_FEED_ACTIVE_PARENT +
                 attention +
                 (if (activityFilter == ActivityFilter.MENTIONS && hideBotSenders) NON_BOT_SENDERS else "") +
-                "AND $visibility " +
+                "AND $MESSAGE_NOT_BLOCKED AND $visibility " +
                 keysetPredicate(key, seek, GlobalFeedKind.MESSAGE, "m.serverTime", "m.id") +
                 "ORDER BY m.serverTime $direction, m.id $direction" +
                 limitClause

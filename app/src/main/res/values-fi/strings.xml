@@ -3471,6 +3471,7 @@
     <string name="settings_voice_quality_high">Korkea</string>
     <string name="about_support_section">Tuki ja vianmääritys</string>
     <string name="about_project_section">Projekti</string>
+    <string name="about_privacy_policy">Tietosuojakäytäntö</string>
     <string name="about_donations_section">Lahjoitukset</string>
     <string name="about_donations_summary">Voit halutessasi tukea projektia. Kopioi lompakon osoite napauttamalla sen painiketta tai avaa lahjoitussivu napauttamalla PayPalia.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Loppupisteen Y</string>
     <string name="image_edit_limit">Muokkausten enimmäismäärä on saavutettu. Jatka kumoamalla yksi muokkaus.</string>
     <string name="image_edit_cover_count">Peitettyjä alueita: %1$d</string>
+
+    <string name="posting_terms_title">Julkaisusäännöt</string>
+    <string name="posting_terms_body">Hyväksy nämä säännöt (versio %1$d) ennen kuin julkaiset tai lataat sisältöä MOTDilla. Älä jaa seksuaalista tai hyväksikäyttöä sisältävää aineistoa, yksityiskohtaisia väkivaltakuvauksia, vihapuhetta, uhkauksia, häirintäsisältöä, yksityisiä tietoja ilman lupaa, roskapostia tai laitonta sisältöä. Tämä koskee julkisia ja yksityisiä kanavia, yksityisviestejä, tiedostojen lataamista, ajastettuja lähetyksiä ja käsittelemättömiä IRC-komentoja. Noudata kunkin verkon sääntöjä. Operaattorit valvovat omien sääntöjensä noudattamista. Voit myös estää käyttäjiä paikallisesti.</string>
+    <string name="posting_terms_accept">Hyväksy säännöt</string>
+    <string name="posting_terms_read_only">Jatka lukemista</string>
+    <string name="posting_terms_required">Avaa MOTD ja hyväksy julkaisusäännöt ennen kuin lähetät tai lataat sisältöä.</string>
+    <string name="moderation_report_message">Ilmoita viestistä</string>
+    <string name="moderation_report_user">Ilmoita käyttäjästä</string>
+    <string name="moderation_block_user">Estä käyttäjä</string>
+    <string name="moderation_unblock_user">Poista käyttäjän esto</string>
+    <string name="moderation_block_loading">Tarkistetaan paikallisia estosääntöjä…</string>
+    <string name="moderation_block_unavailable">Estosääntöä ei voitu muuttaa. Voit hallita nykyisiä sääntöjä Verkkotyökalut-osiossa.</string>
+    <string name="moderation_block_nick">Nimimerkki: %1$s. Verkko ei ole vahvistanut tiliä tälle käyttäjälle. Jos joku muu ottaa käyttöön saman nimimerkin, esto koskee myös häntä.</string>
+    <string name="moderation_block_account">IRC-tili: %1$s. Sääntö koskee tätä tiliä, vaikka sen nimimerkki vaihtuisi.</string>
+    <string name="moderation_block_local">Tämä vaikuttaa vain siihen, mitä näet tästä verkosta MOTDissa. Käyttäjä ei saa ilmoitusta, eikä IRC:stä poisteta mitään.</string>
+    <string name="moderation_reason_prompt">Miksi haluat tehdä ilmoituksen?</string>
+    <string name="moderation_reason_harassment">Häirintä tai kiusaaminen</string>
+    <string name="moderation_reason_hate">Viha tai syrjintä</string>
+    <string name="moderation_reason_threat">Uhkaus tai väkivalta</string>
+    <string name="moderation_reason_sexual">Seksuaalinen tai hyväksikäyttöä sisältävä aineisto</string>
+    <string name="moderation_reason_spam_or_scams">Roskaposti tai huijaukset</string>
+    <string name="moderation_reason_channel_staff">Valitus kanavan moderaattorista</string>
+    <string name="moderation_reason_network_wide">Väärinkäytökset koko verkossa</string>
+    <string name="moderation_reason_other">Muu sääntörikkomus</string>
+    <string name="moderation_review">Tarkista todisteet ja vastaanottaja</string>
+    <string name="moderation_route_unavailable">Ilmoittaminen ei ole käytettävissä tässä verkossa tai tämäntyyppisessä asiassa. Yhdistä verkkoon ja tarkista, onko saatavilla vahvistettu yksityinen ilmoituskanava. Voit silti estää käyttäjän paikallisesti.</string>
+    <string name="moderation_recipient">Operaattorin yksityinen yhteysosoite: %1$s</string>
+    <string name="moderation_excerpt_help">Vain valittu viesti näytetään. Poista nimet, salasanat, osoitteet ja muut tiedot, joita operaattori ei tarvitse. Yksityistä tekstiä ei liitetä mukaan, ellet itse valitse sitä.</string>
+    <string name="moderation_excerpt">Muokkaa otetta tai peitä siitä tietoja</string>
+    <string name="moderation_include_excerpt">Liitä tämä tarkistettu ote</string>
+    <string name="moderation_email_handoff">MOTD avaa yksityisen sähköpostiluonnoksen. Ilmoitus lähtee vasta, kun lähetät sen sähköpostisovelluksestasi.</string>
+    <string name="moderation_open_operator_draft">Avaa operaattorille osoitettu sähköpostiluonnos</string>
+    <string name="moderation_draft_opened">Sähköpostiluonnos avattu. MOTD ei ole lähettänyt ilmoitusta.</string>
+    <string name="moderation_email_unavailable">Sähköpostisovellus ei auennut. Mitään ei lähetetty.</string>
 </resources>

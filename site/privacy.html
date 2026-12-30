@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="How the motd IRC app handles chats, local data, attachments, model downloads, background delivery, reports, and diagnostics.">
+    <title>Privacy policy — motd</title>
+    <link rel="canonical" href="https://trevs.site/motd/privacy.html">
+    <link rel="icon" href="assets/brand/motd-favicon.png" type="image/png">
+    <script src="site.js"></script>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#top">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="index.html" aria-label="motd home">motd</a>
+        <nav class="header-links" aria-label="Project">
+          <a href="https://github.com/trevarj/motd/releases/latest">Latest release</a>
+          <a href="https://github.com/trevarj/motd">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <details class="mobile-nav">
+      <summary>Menu</summary>
+      <nav class="docs-nav" aria-label="Documentation">
+        <ul>
+          <li><a href="index.html">Overview</a></li>
+          <li><span class="nav-group">Get started</span>
+            <ul>
+              <li><a href="installation.html">Installation</a></li>
+              <li><a href="getting-started.html">Getting started</a></li>
+            </ul>
+          </li>
+          <li><a href="configuration.html">Configuration</a></li>
+          <li><span class="nav-group">Guides</span>
+            <ul>
+              <li><a href="guides.html#push-notifications">Push notifications</a></li>
+              <li><a href="guides.html#cloak">CLoak</a></li>
+              <li><a href="guides.html#obfuscation">SOCKS5, Tor &amp; VLESS</a></li>
+            </ul>
+          </li>
+          <li><a href="https://web.libera.chat/#motd">Community</a></li>
+          <li><a href="https://github.com/trevarj/motd">Contributing</a></li>
+        </ul>
+      </nav>
+    </details>
+    <div class="docs-layout">
+      <aside class="sidebar">
+        <nav class="docs-nav" aria-label="Documentation">
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><span class="nav-group">Get started</span>
+              <ul>
+                <li><a href="installation.html">Installation</a></li>
+                <li><a href="getting-started.html">Getting started</a></li>
+              </ul>
+            </li>
+            <li><a href="configuration.html">Configuration</a></li>
+            <li><span class="nav-group">Guides</span>
+              <ul>
+                <li><a href="guides.html#push-notifications">Push notifications</a></li>
+                <li><a href="guides.html#cloak">CLoak</a></li>
+                <li><a href="guides.html#obfuscation">SOCKS5, Tor &amp; VLESS</a></li>
+              </ul>
+            </li>
+            <li><a href="https://web.libera.chat/#motd">Community</a></li>
+            <li><a href="https://github.com/trevarj/motd">Contributing</a></li>
+          </ul>
+        </nav>
+      </aside>
+      <nav class="page-outline" aria-label="On this page">
+        <p class="outline-title">On this page</p>
+        <ul>
+          <li><a href="#irc">IRC networks and bouncers</a></li>
+          <li><a href="#device">On-device storage and backups</a></li>
+          <li><a href="#web">Attachments, previews, and links</a></li>
+          <li><a href="#speech">Microphone and AI</a></li>
+          <li><a href="#delivery">Background delivery</a></li>
+          <li><a href="#reports">Reports and diagnostics</a></li>
+          <li><a href="#contact">Privacy questions</a></li>
+        </ul>
+      </nav>
+      <main class="doc-content" id="top" tabindex="-1">
+        <h1>Privacy policy</h1>
+        <p class="intro">This policy describes how the motd Android app (<code>io.github.trevarj.motd</code>), published by the <a href="https://github.com/trevarj/motd">motd project (trevarj)</a>, handles your data. motd is an IRC client, not an IRC network or a hosted chat service. There is no motd account.</p>
+
+        <h2 id="irc">IRC networks and bouncers</h2>
+        <p>motd connects to the IRC server or bouncer you configure. It sends the connection and identity details needed to sign in, such as your nickname and any authentication credentials you supply. If you register through the app, the selected network or bouncer receives the registration details you enter, which may include an email address. When you use chat, the network receives messages, commands, channel activity and, where supported, information such as typing or read markers. A bouncer relays traffic to its upstream networks and may keep its own history. Chat participants can read the messages they receive and may keep copies.</p>
+        <p>Use TLS for IRC or a secure WebSocket (<code>wss://</code>). Transport encryption protects the connection, not the content from your bouncer or IRC server. Unencrypted IRC, where available, exposes traffic to others on the network. A proxy you configure can see connection metadata. The organizations operating those services set their own privacy and retention rules.</p>
+
+        <h2 id="device">On-device storage and backups</h2>
+        <p>motd stores connection profiles and saved credentials, chat history and state, drafts, saved notes, preferences, and caches on your device so you can keep using them between sessions. Manage local chat history in <strong>Settings → History</strong>. Removing a network removes its local history; clearing motd’s storage in Android settings removes app-local data. Neither action deletes your upstream account, copies held by services or other chat participants, or files you exported. Contact the account operator to manage or request deletion of data it holds.</p>
+        <p>motd disables Android’s automatic app backup. A manual <a href="configuration.html#configuration-backups">configuration export</a> saves a file to the destination you choose. It does not contain messages, drafts, chat history, saved voice notes, or diagnostic logs. The credentials-excluded file is not encrypted and can still contain network addresses and identity details. The option to include saved credentials encrypts the configuration with your export password. Keep exports private and delete copies from the locations where you saved or shared them.</p>
+
+        <h2 id="web">Attachments, previews, and links</h2>
+        <p>When you choose to upload a photo, video, file, voice message, or text paste, motd sends it to the selected attachment service, not to a motd upload server. Review the destination, whether it is public, and any expiry before uploading. The service can receive the file or paste and associated information such as its filename and the request’s IP address. Hosts set their own retention and removal rules. Anyone who obtains a public or unlisted link may be able to open it. Sending the link also gives it to the IRC network and the chat recipients. Deleting a local upload record does not delete the hosted file. Use HTTPS upload services; the legacy Termbin option, where available, sends text without transport encryption. Legacy DCC transfers, where available, connect directly to a peer and can expose your IP address and file traffic.</p>
+        <p>Photo and file selection gives motd access to the items you choose to open. Camera features use the camera when you choose to scan a QR code or take a photo; scanning runs on the device. Taking or selecting a photo is separate from uploading it.</p>
+        <p>Link previews, inline media and shared avatars can load from external websites. Automatic previews can contact a site before you open a link, including links somebody else posts. The site or preview provider can see the URL requested and the requesting connection’s IP address. Use <strong>Show link previews</strong> and the media and automatic-loading controls in Settings to limit these requests. A site, browser, or calling app you open handles that visit under its own policies.</p>
+
+        <h2 id="speech">Microphone and AI</h2>
+        <p>motd uses the microphone when you start dictation, record a voice message, or record a saved voice note. Android lets you deny or revoke microphone access. Built-in dictation, transcription, text tools, and on-device translation process audio or text on the device; they do not send those inputs to a model host. Saved voice notes stay on your device unless you choose to share them. Sending a voice message uploads the recording to the chosen host, and sending text from dictation or another text tool transmits it through IRC, just like other messages.</p>
+        <p>Downloading AI models or language packs and refreshing their catalogs connects to the relevant download or catalog provider, for example GitHub, Hugging Face, or Mozilla’s download infrastructure. Those services can see the requested resource and ordinary connection information such as IP address, not your recording, prompt, or conversation. You can remove downloaded models or packs in Settings. Choosing an external translation app gives it the selected text. Read Aloud through an installed Android speech engine gives that engine the text to speak. Those apps and engines have their own data handling.</p>
+
+        <h2 id="delivery">Background delivery</h2>
+        <p><strong>Persistent connection:</strong> motd can keep the IRC or bouncer connection open in the background with an Android service notification. This mode does not require Google push or an external push distributor.</p>
+        <p><strong>Google Play services push:</strong> where this option is offered, it is off unless you select it in <strong>Settings → Message delivery</strong>. It requires Google Play services and a compatible soju bouncer that supports Web Push and supplies a compatible VAPID sender key. Google’s push service handles the app’s push registration identifier, delivery endpoint and routing metadata such as delivery timing. The bouncer sends the Web Push body directly to Google encrypted for your device; motd decrypts and processes the notification contents locally. Google carries the encrypted body, not the plaintext IRC message, and no motd relay or separate ntfy app is used for this option. See <a href="https://policies.google.com/privacy">Google’s privacy policy</a> for its handling of service data.</p>
+        <p><strong>External UnifiedPush:</strong> if you choose an installed distributor, such as ntfy, its app and service route delivery and can see the push endpoint and delivery metadata. With compatible soju delivery the bouncer encrypts the Web Push body for your device; the distributor does not need the plaintext. Use a provider you trust or a supported self-hosted distributor. To stop using a push provider, switch back to <strong>Persistent connection</strong> in Message delivery. Unsupported or unverified push connections can fall back to the persistent socket.</p>
+
+        <h2 id="reports">Reports and diagnostics</h2>
+        <p>Where in-app reporting is supported, motd lets you review the report details and the recipient before handing the report off to the network’s or channel’s operators. Opening an email draft or a form is not the same as submitting a report. The recipient controls how it handles and retains what you send. motd does not run an abuse inbox; where there is no supported reporting route, you can still block a user locally. Blocking does not delete anyone else’s copies.</p>
+        <p>In <strong>Settings → About</strong>, diagnostic logging is off by default. If enabled, motd keeps a bounded local technical log of activity such as connections, sync, and push. It is designed to exclude message bodies and credentials and can include timestamps and short fingerprints for correlation. Turning logging off stops new entries; turning it on again starts a fresh log. You can save the log as a text file through Android’s document picker or explicitly review and confirm an upload to the chosen attachment service; neither happens automatically. A file destination can be a cloud provider if you choose one. An uploaded link may be readable by others, and nothing is automatically posted to IRC. Review and remove sensitive information before sharing a log yourself.</p>
+
+        <h2 id="contact">Privacy questions</h2>
+        <p>For a question about how the app handles your data, contact the motd maintainers through the <a href="https://github.com/trevarj/motd/issues">project’s issue tracker</a>. Issues are public: do not post passwords, private messages, or unreviewed logs. For an account, hosted file, or report handled by another service, use that service’s own contact or deletion process.</p>
+
+        <footer class="site-footer">
+          <a href="https://github.com/trevarj/motd">Source</a>
+          <a href="https://github.com/trevarj/motd/releases/latest">Releases</a>
+          <a href="https://web.libera.chat/#motd">Community</a>
+          <a href="privacy.html" aria-current="page">Privacy policy</a>
+          <a href="#top">Back to top</a>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

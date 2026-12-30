@@ -3472,6 +3472,7 @@
     <string name="settings_voice_quality_high">Υψηλή</string>
     <string name="about_support_section">Υποστήριξη και διαγνωστικά</string>
     <string name="about_project_section">Έργο</string>
+    <string name="about_privacy_policy">Πολιτική απορρήτου</string>
     <string name="about_donations_section">Δωρεές</string>
     <string name="about_donations_summary">Προαιρετική υποστήριξη. Πατήστε ένα κουμπί πορτοφολιού για να αντιγράψετε τη διεύθυνσή του ή το PayPal για να ανοίξετε τη σελίδα δωρεών.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4193,4 +4194,38 @@
     <string name="image_edit_end_y">Τέλος (Y)</string>
     <string name="image_edit_limit">Φτάσατε το όριο επεξεργασιών. Αναιρέστε μία επεξεργασία για να συνεχίσετε.</string>
     <string name="image_edit_cover_count">Καλυμμένες περιοχές: %1$d</string>
+
+    <string name="posting_terms_title">Κανόνες δημοσίευσης</string>
+    <string name="posting_terms_body">Πριν δημοσιεύσετε ή μεταφορτώσετε κάτι μέσω του MOTD, αποδεχτείτε αυτούς τους κανόνες (έκδοση %1$d). Μην κοινοποιείτε υλικό σεξουαλικού χαρακτήρα ή υλικό που περιλαμβάνει εκμετάλλευση, ωμές απεικονίσεις βίας, ρητορική μίσους, απειλές, παρενοχλητικό περιεχόμενο, ιδιωτικές πληροφορίες χωρίς άδεια, ανεπιθύμητα μηνύματα ή παράνομο περιεχόμενο. Αυτό ισχύει για δημόσια και ιδιωτικά κανάλια, προσωπικά μηνύματα, μεταφορτώσεις, προγραμματισμένες αποστολές και εντολές IRC που εισάγετε απευθείας. Ακολουθείτε τους κανόνες κάθε δικτύου. Οι χειριστές εφαρμόζουν τους κανόνες του δικτύου τους και εσείς μπορείτε επίσης να αποκλείετε χρήστες μόνο για εσάς.</string>
+    <string name="posting_terms_accept">Αποδοχή κανόνων</string>
+    <string name="posting_terms_read_only">Συνέχεια μόνο για ανάγνωση</string>
+    <string name="posting_terms_required">Ανοίξτε το MOTD και αποδεχτείτε τους κανόνες δημοσίευσης πριν στείλετε μηνύματα ή μεταφορτώσετε αρχεία.</string>
+    <string name="moderation_report_message">Αναφορά μηνύματος</string>
+    <string name="moderation_report_user">Αναφορά χρήστη</string>
+    <string name="moderation_block_user">Αποκλεισμός χρήστη</string>
+    <string name="moderation_unblock_user">Άρση αποκλεισμού χρήστη</string>
+    <string name="moderation_block_loading">Έλεγχος τοπικών κανόνων αποκλεισμού…</string>
+    <string name="moderation_block_unavailable">Δεν ήταν δυνατή η αλλαγή αυτού του κανόνα αποκλεισμού. Μπορείτε να διαχειριστείτε τους υπάρχοντες κανόνες από τα «Εργαλεία δικτύου».</string>
+    <string name="moderation_block_nick">Ψευδώνυμο: %1$s. Το δίκτυο δεν έχει επιβεβαιώσει λογαριασμό για αυτόν τον χρήστη. Αν κάποιος άλλος χρησιμοποιήσει το ίδιο ψευδώνυμο, ο αποκλεισμός θα ισχύσει και για εκείνον.</string>
+    <string name="moderation_block_account">Λογαριασμός IRC: %1$s. Ο κανόνας εξακολουθεί να ισχύει για αυτόν τον λογαριασμό ακόμη κι αν αλλάξει το ψευδώνυμό του.</string>
+    <string name="moderation_block_local">Αυτό αλλάζει μόνο ό,τι βλέπετε στο συγκεκριμένο δίκτυο μέσα στο MOTD. Ο χρήστης δεν ειδοποιείται και δεν διαγράφεται τίποτα από το IRC.</string>
+    <string name="moderation_reason_prompt">Γιατί το αναφέρετε;</string>
+    <string name="moderation_reason_harassment">Παρενόχληση ή εκφοβισμός</string>
+    <string name="moderation_reason_hate">Μίσος ή διακρίσεις</string>
+    <string name="moderation_reason_threat">Απειλές ή βία</string>
+    <string name="moderation_reason_sexual">Περιεχόμενο σεξουαλικού χαρακτήρα ή που περιλαμβάνει εκμετάλλευση</string>
+    <string name="moderation_reason_spam_or_scams">Ανεπιθύμητα μηνύματα ή απάτες</string>
+    <string name="moderation_reason_channel_staff">Καταγγελία για συντονιστή καναλιού</string>
+    <string name="moderation_reason_network_wide">Κατάχρηση σε όλο το δίκτυο</string>
+    <string name="moderation_reason_other">Άλλη παραβίαση κανόνων</string>
+    <string name="moderation_review">Έλεγχος αποδεικτικών στοιχείων και παραλήπτη</string>
+    <string name="moderation_route_unavailable">Η υποβολή αναφοράς δεν είναι διαθέσιμη για αυτό το δίκτυο ή για αυτόν τον τύπο αναφοράς. Συνδεθείτε στο δίκτυο για να ελέγξετε αν υπάρχει επαληθευμένος τρόπος εμπιστευτικής υποβολής. Μπορείτε ακόμη να αποκλείσετε τον χρήστη μόνο για εσάς.</string>
+    <string name="moderation_recipient">Χειριστής που θα λάβει την εμπιστευτική αναφορά: %1$s</string>
+    <string name="moderation_excerpt_help">Εμφανίζεται μόνο το επιλεγμένο μήνυμα. Αφαιρέστε ονόματα, κωδικούς πρόσβασης, διευθύνσεις και οτιδήποτε άλλο δεν χρειάζεται ο χειριστής. Κείμενο από ιδιωτική επικοινωνία δεν περιλαμβάνεται ποτέ, εκτός αν το επιλέξετε.</string>
+    <string name="moderation_excerpt">Επεξεργασία ή απόκρυψη στοιχείων του αποσπάσματος</string>
+    <string name="moderation_include_excerpt">Συμπερίληψη του ελεγμένου αποσπάσματος</string>
+    <string name="moderation_email_handoff">Το MOTD ανοίγει προσχέδιο εμπιστευτικού μηνύματος email. Η αναφορά δεν αποστέλλεται αν δεν τη στείλετε από την εφαρμογή email σας.</string>
+    <string name="moderation_open_operator_draft">Άνοιγμα προσχεδίου email προς τον χειριστή</string>
+    <string name="moderation_draft_opened">Το προσχέδιο email άνοιξε. Το MOTD δεν έχει στείλει την αναφορά.</string>
+    <string name="moderation_email_unavailable">Δεν άνοιξε καμία εφαρμογή email. Δεν στάλθηκε τίποτα.</string>
 </resources>

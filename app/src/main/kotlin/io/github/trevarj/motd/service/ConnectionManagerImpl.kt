@@ -82,6 +82,7 @@ import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.IrcMessage
 import io.github.trevarj.motd.irc.transport.TransportConfigurationException
 import io.github.trevarj.motd.irc.transport.TransportFactory
+import io.github.trevarj.motd.moderation.PostingTerms
 import io.github.trevarj.motd.obfs.VlessLink
 import io.github.trevarj.motd.profile.IrcProfileRepository
 import io.github.trevarj.motd.push.PushHealthStore
@@ -996,6 +997,7 @@ class ConnectionManagerImpl
             merge(
                 registry.connectionStates.map { },
                 scheduledChanges.map { },
+                PostingTerms.changes.map { },
                 db.invalidationTracker.createFlow("buffers", "networks").map { },
                 registry.snapshot
                     .map { snapshot -> snapshot.actors.mapValues { (_, actor) -> (actor.connection as? IrcClientConnection)?.client } }
@@ -2270,6 +2272,7 @@ class ConnectionManagerImpl
             networkId: Long,
             message: String?,
         ) {
+            if (!message.isNullOrBlank() && !PostingTerms.allowed(appContext)) return
             val client = clientFor(networkId) ?: return
             val text = message?.takeIf { it.isNotBlank() }
             if (text == null) pendingAwayMessages.remove(networkId) else pendingAwayMessages[networkId] = text
@@ -2297,6 +2300,7 @@ class ConnectionManagerImpl
             networkId: Long,
             event: IrcEvent.MultilineRejected,
         ) {
+            if (!PostingTerms.allowed(appContext, prompt = false)) return
             if (!multilineFallbackLabels.add(event.label)) return
             val pending = eventProcessor.pendingOutgoingByLabel(networkId, event.label) ?: return
             if (pending.kind != MessageKind.PRIVMSG || !pending.isSelf || pending.msgid != null || pending.failed) return
@@ -2416,7 +2420,11 @@ class ConnectionManagerImpl
             // the root row and build the config from the bouncer endpoint + account SASL.
             val root = bouncerRoot(row)
             val endpoint = row.connectionEndpoint(root) ?: throw TransportConfigurationException(MISSING_BOUNCER_ROOT)
-            val config = buildChildConfig(row, root).let { if (nickOverride == null) it else it.copy(nick = nickOverride) }
+            val config =
+                buildChildConfig(row, root).let {
+                    val away = it.initialAwayMessage.takeIf { PostingTerms.allowed(appContext, prompt = false) }
+                    if (nickOverride == null && away == it.initialAwayMessage) it else it.copy(nick = nickOverride ?: it.nick, initialAwayMessage = away)
+                }
             // Obfuscation/proxy follows the transport endpoint too: a bound child dials the same
             // bouncer endpoint on its OWN socket (and, for EMBEDDED_REALITY, its own libbox core — see
             // resolveTransportProxy), so it inherits the root's proxy CONFIGURATION, never its
@@ -2482,7 +2490,7 @@ class ConnectionManagerImpl
                     script = script,
                     nick = { (client.state.value as? IrcClientState.Ready)?.nick },
                     send = { message ->
-                        if (!isCurrent() || client.state.value !is IrcClientState.Ready) {
+                        if (!isCurrent() || client.state.value !is IrcClientState.Ready || !PostingTerms.allowed(appContext, prompt = false)) {
                             false
                         } else if (
                             message.command == "PRIVMSG" &&
@@ -2893,12 +2901,15 @@ class ConnectionManagerImpl
 
         // -- send paths ---------------------------------------------------------
 
+        override fun canPostUserContent(prompt: Boolean): Boolean = PostingTerms.allowed(appContext, prompt)
+
         override suspend fun sendCommand(
             networkId: Long,
             originBufferId: Long,
             message: IrcMessage,
             channelContext: String?,
         ): Boolean {
+            if (!PostingTerms.allowed(appContext)) return false
             val buffer = bufferDao.observeById(originBufferId) ?: return false
             if (buffer.networkId != networkId) return false
             val client = clientFor(networkId) ?: return false
@@ -2998,6 +3009,7 @@ class ConnectionManagerImpl
             bufferId: Long,
             text: String,
         ): SendAcceptance {
+            if (!PostingTerms.allowed(appContext, prompt = false)) return SendAcceptance.Rejected(SendRejectionReason.POSTING_TERMS_REQUIRED)
             val buffer =
                 bufferDao.observeById(bufferId)?.takeIf { networkDao.byId(it.networkId)?.hiddenLocally == false }
                     ?: return SendAcceptance.Rejected(SendRejectionReason.BUFFER_NOT_FOUND)
@@ -3101,6 +3113,7 @@ class ConnectionManagerImpl
             expectedNick: String? = null,
         ): ScheduledReadiness {
             // A PART followed by a rapid JOIN must not combine the old persisted cycle with the new live membership.
+            if (!PostingTerms.allowed(appContext, prompt = false)) return ScheduledReadiness.PAUSED
             val startingMembership = client?.latestSelfMembershipEvent
             val buffer = bufferDao.rawById(message.bufferId) ?: return ScheduledReadiness.UNAVAILABLE
             if (!scheduledDestinationMatches(message, buffer)) return ScheduledReadiness.UNAVAILABLE
@@ -3303,6 +3316,7 @@ class ConnectionManagerImpl
             networkId: Long,
             row: MessageEntity,
         ) {
+            if (!PostingTerms.allowed(appContext, prompt = false)) return
             val label = requireNotNull(row.pendingLabel)
             val client = clientFor(networkId)
             val membership = client?.latestSelfMembershipEvent
@@ -3381,6 +3395,10 @@ class ConnectionManagerImpl
             composer: ComposerSubmission? = null,
         ): SendAcceptance =
             sendLifecycle.sending {
+                if (!PostingTerms.allowed(appContext, prompt = notificationClient == null && scheduled == null)) {
+                    if (scheduled != null) scheduled.blocked = ScheduledDispatch.WAITING
+                    return@sending SendAcceptance.Rejected(SendRejectionReason.POSTING_TERMS_REQUIRED)
+                }
                 ensurePendingRecovered()
                 if (scheduled != null) {
                     scheduled.blocked = scheduledWriteBlock(scheduled, notificationClient)
@@ -3561,6 +3579,7 @@ class ConnectionManagerImpl
 
         override suspend fun retryMessage(eventId: Long): SendAcceptance =
             sendLifecycle.sending {
+                if (!PostingTerms.allowed(appContext)) return@sending SendAcceptance.Rejected(SendRejectionReason.POSTING_TERMS_REQUIRED)
                 ensurePendingRecovered()
                 val original =
                     messageDao.byCanonicalId(eventId)
@@ -3815,6 +3834,7 @@ class ConnectionManagerImpl
             msgid: String,
             emoji: String,
         ) {
+            if (!PostingTerms.allowed(appContext)) return
             val buffer = bufferDao.observeById(bufferId) ?: return
             val client = clientFor(buffer.networkId) ?: return
             val ready = client.state.value as? IrcClientState.Ready ?: return
@@ -4067,7 +4087,8 @@ class ConnectionManagerImpl
         ): Boolean {
             val buffer = bufferDao.observeById(bufferId) ?: return false
             val client = clientFor(buffer.networkId)
-            val accepted = writeChannelPartIfReady(buffer, reason, client)
+            val permittedReason = reason.takeUnless { !it.isNullOrBlank() && !PostingTerms.allowed(appContext) }
+            val accepted = writeChannelPartIfReady(buffer, permittedReason, client)
             if (accepted && client != null) {
                 inviteEnrollmentStore.putChannelKey(
                     buffer.networkId,
@@ -4083,7 +4104,7 @@ class ConnectionManagerImpl
             topic: String,
         ): Boolean {
             val buffer = bufferDao.observeById(bufferId) ?: return false
-            return writeChannelTopicIfReady(buffer, topic, clientFor(buffer.networkId))
+            return PostingTerms.allowed(appContext) && writeChannelTopicIfReady(buffer, topic, clientFor(buffer.networkId))
         }
 
         override suspend fun ensureQueryBuffer(

@@ -2940,6 +2940,7 @@
     <string name="settings_voice_quality_high_desc" translatable="false">Opus 64 kbps · AAC 96 kbps</string>
     <string name="about_support_section">Support and Diagnostics</string>
     <string name="about_project_section">Project</string>
+    <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_license_url" translatable="false">https://github.com/trevarj/motd/blob/main/LICENSE</string>
     <string name="about_donations_section">Donations</string>
     <string name="about_donations_summary">Optional support. Tap a wallet button to copy its address, or PayPal to open the donation page.</string>
@@ -3295,4 +3296,38 @@
     <string name="ai_english_fast">English Fast (<xliff:g id="model">TinyASR</xliff:g>)</string>
     <string name="ai_english_fast_summary">English only. No language detection.</string>
     <string name="ai_english_fast_disclosure">Download: %1$s. Installed size: %2$s. Source: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. The host sees your IP address, not your audio. Installing does not enable either tool.</string>
+
+    <string name="posting_terms_title">Rules for Posting</string>
+    <string name="posting_terms_body">Before posting or uploading with MOTD, accept these rules (version %1$d). Do not share sexual or exploitative material, graphic violence, hate speech, threats, harassment, private information without permission, spam, or illegal content. This applies to public and private channels, direct messages, uploads, scheduled sends, and raw IRC commands. Follow each network’s rules. Operators enforce their own rules; you can also block users locally.</string>
+    <string name="posting_terms_accept">Accept rules</string>
+    <string name="posting_terms_read_only">Keep reading</string>
+    <string name="posting_terms_required">Open MOTD and accept the posting rules before sending or uploading.</string>
+    <string name="moderation_report_message">Report Message</string>
+    <string name="moderation_report_user">Report User</string>
+    <string name="moderation_block_user">Block User</string>
+    <string name="moderation_unblock_user">Unblock User</string>
+    <string name="moderation_block_loading">Checking local block rules…</string>
+    <string name="moderation_block_unavailable">This block rule could not be changed. You can manage existing rules in Network tools.</string>
+    <string name="moderation_block_nick">Nickname: %1$s. This network has not confirmed an account for this user. Someone else may reuse this nickname, and the block will apply to them too.</string>
+    <string name="moderation_block_account">IRC account: %1$s. The rule follows this account even if its nickname changes.</string>
+    <string name="moderation_block_local">This only changes what you see on this network in MOTD. It does not notify the user or delete anything on IRC.</string>
+    <string name="moderation_reason_prompt">Why are you reporting this?</string>
+    <string name="moderation_reason_harassment">Harassment or bullying</string>
+    <string name="moderation_reason_hate">Hate or discrimination</string>
+    <string name="moderation_reason_threat">Threats or violence</string>
+    <string name="moderation_reason_sexual">Sexual or exploitative content</string>
+    <string name="moderation_reason_spam_or_scams">Spam or scams</string>
+    <string name="moderation_reason_channel_staff">Complaint about a channel moderator</string>
+    <string name="moderation_reason_network_wide">Abuse across the network</string>
+    <string name="moderation_reason_other">Other rule violation</string>
+    <string name="moderation_review">Review Evidence and Recipient</string>
+    <string name="moderation_route_unavailable">Reporting is unavailable for this network or report type. Connect to the network to check for a verified private route. You can still block the user locally.</string>
+    <string name="moderation_recipient">Private operator recipient: %1$s</string>
+    <string name="moderation_excerpt_help">Only the selected message is shown. Remove names, passwords, addresses, or anything else the operator does not need. Private text is never included unless you choose to include it.</string>
+    <string name="moderation_excerpt">Edit or redact the excerpt</string>
+    <string name="moderation_include_excerpt">Include this reviewed excerpt</string>
+    <string name="moderation_email_handoff">MOTD opens a private email draft. The report is not sent until you send it from your email app.</string>
+    <string name="moderation_open_operator_draft">Open operator email draft</string>
+    <string name="moderation_draft_opened">Email draft opened. MOTD has not sent the report.</string>
+    <string name="moderation_email_unavailable">No email app opened. Nothing was sent.</string>
 </resources>

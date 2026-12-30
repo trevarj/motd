@@ -68,6 +68,9 @@ class VoiceMessageSenderImpl
     ) : VoiceMessageSender {
         override fun send(request: VoiceSendRequest): Flow<VoiceSendProgress> =
             channelFlow {
+                if (!connectionManager.canPostUserContent()) {
+                    throw VoiceSendException(R.string.posting_terms_required, "Posting rules have not been accepted")
+                }
                 val stripMetadata = attachmentPrefs.config.first().stripMetadata
                 val buffer =
                     db.bufferDao().observeById(request.bufferId)

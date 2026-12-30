@@ -1,0 +1,134 @@
+name: Play AAB
+on:
+  workflow_dispatch:
+    inputs:
+      previous_play_version_code:
+        description: Highest versionCode used in Play Console across all tracks (0 for first upload)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  bundle:
+    if: github.ref == 'refs/heads/main'
+    environment: google-play-upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: recursive
+      - name: Validate release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_PLAY_VERSION_CODE: ${{ inputs.previous_play_version_code }}
+        run: |
+          set -euo pipefail
+          fail() { echo "$*" >&2; exit 1; }
+          [[ "$GITHUB_REF_PROTECTED" == true ]] || fail 'Play candidates must come from protected main'
+          [[ $(git rev-parse --verify HEAD) == "$GITHUB_SHA" ]] || fail 'Checkout does not match the dispatch commit'
+          conclusion="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "gate" and .app.slug == "github-actions")] | sort_by(.started_at) | last | .conclusion // ""')"
+          [[ "$conclusion" == success ]] || fail "Required CI / gate for $GITHUB_SHA is '${conclusion:-missing}'"
+
+          version_name="$(sed -n 's/^motdVersionName=//p' gradle.properties)"
+          version_code="$(sed -n 's/^motdVersionCode=//p' gradle.properties)"
+          [[ "$version_name" =~ ^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]] || fail "Invalid stock versionName: $version_name"
+          expected_code=$((BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3]))
+          if [[ "$version_code" != "$expected_code" ]] || (( expected_code < 1 || expected_code > 2100000000 )); then
+            fail "Invalid stock versionCode: $version_code"
+          fi
+          if [[ ! "$PREVIOUS_PLAY_VERSION_CODE" =~ ^(0|[1-9][0-9]{0,9})$ ]] || (( expected_code <= PREVIOUS_PLAY_VERSION_CODE )); then
+            fail 'Stock versionCode must exceed the highest already used in Play'
+          fi
+
+          tag="refs/tags/v$version_name"
+          tag_refs="$(git ls-remote --tags origin 'refs/tags/v*')"
+          read -r latest_code tag_commit <<< "$(awk -v ref="$tag" '
+            $2 == ref { sha = $1 }
+            $2 == ref "^{}" { peeled = $1 }
+            $2 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ {
+              split(substr($2, 12), v, ".")
+              code = v[1] * 1000000 + v[2] * 1000 + v[3]
+              if (code > latest) latest = code
+            }
+            END { printf "%.0f %s\n", latest, (peeled ? peeled : sha) }
+          ' <<< "$tag_refs")"
+          [[ -z "$tag_commit" || "$tag_commit" == "$GITHUB_SHA" ]] || fail "$tag points to $tag_commit, not $GITHUB_SHA"
+          (( expected_code >= latest_code )) || fail "Stock versionCode is older than an existing release tag ($latest_code)"
+          printf 'MOTD_VERSION_NAME=%s\nMOTD_VERSION_CODE=%s\nMOTD_SOURCE_COMMIT=%s\n' \
+            "$version_name" "$version_code" "$GITHUB_SHA" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: ./.github/actions/setup-native-toolchain
+      - name: Fetch pinned bundletool
+        # Matches the bundletool version used by the pinned Android Gradle plugin.
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --output bundletool.jar \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool.jar' | sha256sum --check
+      - name: Exercise the bundle verifier without release credentials
+        run: bash tools/test-verify-play-bundle.sh "$RUNNER_TEMP/bundletool.jar"
+      - name: Build Play release AAB with the upload key
+        env:
+          PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          MOTD_PLAY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          MOTD_PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          MOTD_PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+          PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$PLAY_UPLOAD_KEYSTORE_BASE64" && -n "$MOTD_PLAY_UPLOAD_KEYSTORE_PASSWORD" &&
+            -n "$MOTD_PLAY_UPLOAD_KEY_ALIAS" && -n "$MOTD_PLAY_UPLOAD_KEY_PASSWORD" ]] || {
+            echo 'Missing Play upload signing credentials' >&2
+            exit 1
+          }
+          expected="${PLAY_UPLOAD_CERT_SHA256,,}"
+          # The published GitHub/F-Droid signing certificate is never a Play upload key.
+          [[ "$expected" =~ ^[0-9a-f]{64}$ && "$expected" != 4104a03bbc48942df8346fbd331f7761d13f68af4a2ff4d14f730e501ce728c3 ]] || {
+            echo 'Set PLAY_UPLOAD_CERT_SHA256 to the distinct Play Console upload certificate fingerprint' >&2
+            exit 1
+          }
+          umask 077
+          keydir="$(mktemp -d)"
+          trap 'rm -rf "$keydir"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          export MOTD_PLAY_UPLOAD_KEYSTORE_PATH="$keydir/upload.jks"
+          printf '%s' "$PLAY_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$MOTD_PLAY_UPLOAD_KEYSTORE_PATH"
+          unset PLAY_UPLOAD_KEYSTORE_BASE64
+          signer="$(keytool -exportcert -keystore "$MOTD_PLAY_UPLOAD_KEYSTORE_PATH" \
+            -storepass:env MOTD_PLAY_UPLOAD_KEYSTORE_PASSWORD -alias "$MOTD_PLAY_UPLOAD_KEY_ALIAS" |
+            sha256sum | cut -d ' ' -f1)"
+          [[ "$signer" == "$expected" ]] || { echo 'Upload keystore certificate does not match PLAY_UPLOAD_CERT_SHA256' >&2; exit 1; }
+          bash ./gradlew --no-daemon --no-parallel --max-workers=2 --no-build-cache --no-configuration-cache \
+            '-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8' '-Pkotlin.daemon.jvmargs=-Xmx4g' \
+            -PmotdPlay=true :app:verifyLibboxArtifact :app:bundleRelease --stacktrace
+      - name: Verify the exact AAB and locally generated splits
+        env:
+          PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/play-bundle"
+          name="motd-v$MOTD_VERSION_NAME-play.aab"
+          mkdir "$output"
+          cp app/build/outputs/bundle/release/app-release.aab "$output/$name"
+          python3 tools/verify-play-bundle.py "$output/$name" "$RUNNER_TEMP/bundletool.jar" \
+            "$MOTD_VERSION_NAME" "$MOTD_VERSION_CODE" "$MOTD_SOURCE_COMMIT" "$PLAY_UPLOAD_CERT_SHA256" |
+            tee "$output/verification.txt"
+          (cd "$output" && sha256sum "$name" > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motd-play-aab-${{ github.sha }}
+          path: ${{ runner.temp }}/play-bundle/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

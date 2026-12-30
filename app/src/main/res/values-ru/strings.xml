@@ -3612,6 +3612,7 @@
     <string name="settings_voice_quality_high">Высокое</string>
     <string name="about_support_section">Поддержка и диагностика</string>
     <string name="about_project_section">Проект</string>
+    <string name="about_privacy_policy">Политика конфиденциальности</string>
     <string name="about_donations_section">Пожертвования</string>
     <string name="about_donations_summary">Поддержка проекта по желанию. Нажмите кнопку кошелька, чтобы скопировать его адрес, или PayPal, чтобы открыть страницу пожертвований.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4353,4 +4354,38 @@
     <string name="image_edit_end_y">Y конца</string>
     <string name="image_edit_limit">Достигнут лимит правок. Отмените одну правку, чтобы продолжить.</string>
     <string name="image_edit_cover_count">Закрашенные области: %1$d</string>
+
+    <string name="posting_terms_title">Правила публикации</string>
+    <string name="posting_terms_body">Прежде чем публиковать материалы или загружать файлы через MOTD, примите эти правила (версия %1$d). Не распространяйте материалы сексуального характера или связанные с эксплуатацией людей, шокирующие изображения насилия, высказывания, разжигающие ненависть, угрозы, материалы, направленные на травлю, личные сведения без разрешения, спам и незаконный контент. Это касается открытых и закрытых каналов, личных сообщений, загрузок, отправки по расписанию и прямых команд IRC. Соблюдайте правила каждой сети. Операторы следят за соблюдением своих правил. Вы также можете блокировать пользователей локально.</string>
+    <string name="posting_terms_accept">Принять правила</string>
+    <string name="posting_terms_read_only">Продолжить чтение</string>
+    <string name="posting_terms_required">Откройте MOTD и примите правила публикации, прежде чем отправлять сообщения или загружать файлы.</string>
+    <string name="moderation_report_message">Пожаловаться на сообщение</string>
+    <string name="moderation_report_user">Пожаловаться на пользователя</string>
+    <string name="moderation_block_user">Заблокировать пользователя</string>
+    <string name="moderation_unblock_user">Разблокировать пользователя</string>
+    <string name="moderation_block_loading">Проверка локальных правил блокировки…</string>
+    <string name="moderation_block_unavailable">Не удалось изменить это правило блокировки. Управлять существующими правилами можно в инструментах сети.</string>
+    <string name="moderation_block_nick">Ник: %1$s. Сеть не подтвердила учётную запись этого пользователя. Если кто-то другой воспользуется этим ником, блокировка затронет и его.</string>
+    <string name="moderation_block_account">Учётная запись IRC: %1$s. Правило действует для этой учётной записи, даже если ник изменится.</string>
+    <string name="moderation_block_local">Это изменит только то, что вы видите в этой сети в MOTD. Пользователь не получит уведомления, и в IRC ничего не будет удалено.</string>
+    <string name="moderation_reason_prompt">Почему вы подаёте жалобу?</string>
+    <string name="moderation_reason_harassment">Домогательства или травля</string>
+    <string name="moderation_reason_hate">Ненависть или дискриминация</string>
+    <string name="moderation_reason_threat">Угрозы или насилие</string>
+    <string name="moderation_reason_sexual">Материалы сексуального характера или связанные с эксплуатацией людей</string>
+    <string name="moderation_reason_spam_or_scams">Спам или мошенничество</string>
+    <string name="moderation_reason_channel_staff">Жалоба на модератора канала</string>
+    <string name="moderation_reason_network_wide">Нарушения по всей сети</string>
+    <string name="moderation_reason_other">Другое нарушение правил</string>
+    <string name="moderation_review">Проверить материалы и получателя</string>
+    <string name="moderation_route_unavailable">Для этой сети или этого вида жалоб отправка недоступна. Подключитесь к сети, чтобы узнать, есть ли проверенный способ отправить жалобу приватно. Вы по-прежнему можете заблокировать пользователя локально.</string>
+    <string name="moderation_recipient">Получатель приватной жалобы (оператор): %1$s</string>
+    <string name="moderation_excerpt_help">Показано только выбранное сообщение. Удалите имена, пароли, адреса и всё остальное, что не нужно оператору. Приватный текст попадёт в жалобу, только если вы сами решите его добавить.</string>
+    <string name="moderation_excerpt">Изменить отрывок или удалить из него данные</string>
+    <string name="moderation_include_excerpt">Приложить проверенный отрывок</string>
+    <string name="moderation_email_handoff">MOTD откроет черновик приватного письма. Жалоба будет отправлена только после того, как вы отправите письмо из своего почтового приложения.</string>
+    <string name="moderation_open_operator_draft">Открыть черновик письма оператору</string>
+    <string name="moderation_draft_opened">Черновик письма открыт. MOTD не отправляло жалобу.</string>
+    <string name="moderation_email_unavailable">Не удалось открыть почтовое приложение. Ничего не отправлено.</string>
 </resources>

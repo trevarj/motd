@@ -137,6 +137,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.AVAILABLE_ATTACHMENT_BACKENDS
 import io.github.trevarj.motd.attachment.AttachmentBackend
@@ -870,7 +871,6 @@ fun AttachmentSheets(
             PhotoPickerSheet(
                 photos = galleryPhotos,
                 cameraPermissionGranted = cameraPermissionGranted,
-                photoAccessGranted = photoAccessGranted,
                 onCamera = {
                     if (cameraPermissionGranted) {
                         launchCamera()
@@ -878,7 +878,12 @@ fun AttachmentSheets(
                         cameraPermission.launch(Manifest.permission.CAMERA)
                     }
                 },
-                onRequestPhotoAccess = { photoPermissions.launch(photoReadPermissions()) },
+                onRequestPhotoAccess =
+                    if (BuildConfig.MOTD_PLAY || photoAccessGranted) {
+                        null
+                    } else {
+                        { photoPermissions.launch(photoReadPermissions()) }
+                    },
                 onBrowse = {
                     photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
@@ -1492,9 +1497,8 @@ private fun BatchReviewRow(
 internal fun PhotoPickerSheet(
     photos: List<GalleryPhoto>,
     cameraPermissionGranted: Boolean,
-    photoAccessGranted: Boolean,
     onCamera: () -> Unit,
-    onRequestPhotoAccess: () -> Unit,
+    onRequestPhotoAccess: (() -> Unit)?,
     onBrowse: () -> Unit,
     onPhoto: (GalleryPhoto) -> Unit,
     onDismiss: () -> Unit,
@@ -1525,7 +1529,7 @@ internal fun PhotoPickerSheet(
                 item(key = "camera") {
                     CameraPreviewTile(cameraPermissionGranted, onCamera)
                 }
-                if (!photoAccessGranted) {
+                if (onRequestPhotoAccess != null) {
                     item(key = "permission") {
                         GalleryActionTile(
                             icon = Icons.Outlined.Image,
@@ -2882,6 +2886,10 @@ private fun Context.hasCameraPermission(): Boolean = ContextCompat.checkSelfPerm
 
 private fun Context.hasPhotoAccess(): Boolean =
     when {
+        BuildConfig.MOTD_PLAY -> {
+            false
+        }
+
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
             ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED ||
                 ContextCompat.checkSelfPermission(

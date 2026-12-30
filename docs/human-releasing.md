@@ -59,6 +59,77 @@ publishes:
 The release description should contain a changelog of commits since the last
 version.
 
+## Google Play candidate
+
+The stock GitHub/F-Droid APK is unchanged. The manual
+[Play AAB workflow](../.github/workflows/play-bundle.yml) builds the Google Push
+variant from protected `main` and retains the signed bundle, `SHA256SUMS`, and
+`verification.txt` as a GitHub Actions artifact. It does not publish to GitHub
+Releases or upload to Play Console.
+
+1. In GitHub, restrict the `google-play-upload` environment to protected `main`
+   and require release-owner approval. Set its four secrets
+   `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_KEYSTORE_PASSWORD`,
+   `PLAY_UPLOAD_KEY_ALIAS`, and `PLAY_UPLOAD_KEY_PASSWORD` using only the dedicated
+   Play upload keystore. Set its `PLAY_UPLOAD_CERT_SHA256` variable to the
+   registered **upload certificate** fingerprint (64 hex characters, no colons).
+   Never put the GitHub/F-Droid signing key, the Play app signing key, or Play
+   Console credentials in this environment.
+2. On the exact release commit on `main`, require `Required CI / gate` to pass,
+   then dispatch `Play AAB`. Enter the highest versionCode ever used for this
+   app in Play Console, including test tracks, or `0` only for the first upload.
+   The bundle has the stock application ID `io.github.trevarj.motd`, version
+   fields, and source commit. An already-tagged newer stock version blocks the
+   candidate. If the matching stock version tag exists, it must point to the
+   same commit; if tagging later, tag the exact SHA from the artifact rather
+   than the then-current head of `main`.
+3. Review the successful run for that SHA and verify `sha256sum --check
+   SHA256SUMS` after downloading the artifact. Keep the exact AAB for any later
+   authorized upload. The gate checks its upload signature, manifest and source
+   identity, [16 KiB BundleConfig and ELF alignment](https://developer.android.com/guide/practices/page-sizes)
+   for all shipped native libraries (currently arm64-v8a), and ZIP alignment of
+   uncompressed libraries in splits generated locally by pinned bundletool.
+   Those splits are not Play-signed and are not device test evidence.
+
+### Play Console and device gates
+
+Perform these separately, only with maintainer authorization:
+
+- Complete package registration, Play App Signing, and the required Console
+  declarations. If Play Console requests the Android developer verification
+  proof for the existing GitHub/F-Droid signer, the key owner builds it
+  locally. Save the Console snippet privately in a mode-`0600` local file. In
+  the checkout, source `$HOME/secrets/motd-release.env` and set
+  `MOTD_KEYSTORE_PATH` to the existing release keystore if it is not already set.
+  Run `nix develop -c bash tools/build-registration-apk.sh "$snippet_file"
+  "$HOME/Downloads/motd-registration.apk"`. Do not send the snippet, proof APK,
+  or private key to GitHub. The proof APK is for registration, not installation
+  or distribution. Do not copy or transfer the stock signing key to Play as
+  part of this procedure.
+- Upload the verified AAB to an authorized Play internal testing track and
+  review Play Console's 16 KiB verdict. Get the **Play-generated** APKs for the
+  device from that track or App Bundle Explorer; check their native splits
+  with SDK Build-Tools 36.0.0 `zipalign -c -P 16 4` and confirm their signing
+  certificate against the Console **app signing** fingerprint. The upload key
+  never signs the APKs that users install.
+- Install the Play-delivered splits on a compatible ARM64 Android 15+
+  emulator or device. Confirm `adb shell getconf PAGE_SIZE` reports `16384`
+  and ensure the app is not running under page-size compatibility mode. Check
+  cold launch and native functionality: an embedded libbox connection, AI
+  transcription and text generation, and on-device translation. Verify Play
+  push registration, background delivery, and disabling push. Repeat the
+  release smoke check on a 4 KiB ARM64 device. Record the device, OS, page size,
+  versionCode, and result.
+- With disposable test data, verify upgrading a previously installed Play build
+  from the testing track without losing data. Compare the Play app signing
+  certificate with the published GitHub/F-Droid certificate and test both
+  cross-store directions using increasing versionCodes. If the certificates
+  differ and there is no compatible signer lineage, Android should reject
+  in-place replacement despite the matching package ID. Document that as a
+  channel-switch limitation rather than assuming an update or asking users to
+  uninstall without a backup. This gate does not change the existing
+  GitHub/F-Droid signing or update path.
+
 ## Local dry-run
 
 The tracked `.envrc` points `MOTD_KEYSTORE_PATH` at

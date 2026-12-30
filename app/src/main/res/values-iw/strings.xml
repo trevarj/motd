@@ -3542,6 +3542,7 @@
     <string name="settings_voice_quality_high">גבוהה</string>
     <string name="about_support_section">תמיכה ואבחון תקלות</string>
     <string name="about_project_section">פרויקט</string>
+    <string name="about_privacy_policy">מדיניות הפרטיות</string>
     <string name="about_donations_section">תרומות</string>
     <string name="about_donations_summary">אפשר לתמוך בפרויקט. הקשה על כפתור ארנק מעתיקה את הכתובת שלו; הקשה על PayPal פותחת את דף התרומות.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4273,4 +4274,38 @@
     <string name="image_edit_end_y">Y סופי</string>
     <string name="image_edit_limit">הגעת למגבלת העריכות. כדי להמשיך, יש לבטל עריכה אחת.</string>
     <string name="image_edit_cover_count">אזורים מכוסים: %1$d</string>
+
+    <string name="posting_terms_title">כללי פרסום</string>
+    <string name="posting_terms_body">לפני פרסום או העלאה באמצעות MOTD, יש להסכים לכללים הבאים (גרסה %1$d). אין לשתף תוכן מיני או נצלני, תיאורים גרפיים של אלימות, דברי שנאה, איומים, תוכן מטריד, מידע פרטי ללא רשות, ספאם או תוכן לא חוקי. הכללים חלים על ערוצים ציבוריים ופרטיים, הודעות ישירות, העלאות, שליחות מתוזמנות ופקודות IRC גולמיות. יש לפעול לפי הכללים של כל רשת. המפעילים אוכפים את הכללים שלהם, ואפשר גם לחסום משתמשים באפליקציה שלך בלבד.</string>
+    <string name="posting_terms_accept">הסכמה לכללים</string>
+    <string name="posting_terms_read_only">המשך קריאה</string>
+    <string name="posting_terms_required">לפני שליחה או העלאה, יש לפתוח את MOTD ולהסכים לכללי הפרסום.</string>
+    <string name="moderation_report_message">דיווח על הודעה</string>
+    <string name="moderation_report_user">דיווח על משתמש</string>
+    <string name="moderation_block_user">חסימת משתמש</string>
+    <string name="moderation_unblock_user">ביטול חסימת משתמש</string>
+    <string name="moderation_block_loading">מתבצעת בדיקה של כללי החסימה באפליקציה…</string>
+    <string name="moderation_block_unavailable">לא היה אפשר לשנות את כלל החסימה. אפשר לנהל כללים קיימים ב„כלי רשת”.</string>
+    <string name="moderation_block_nick">כינוי: %1$s. הרשת לא אימתה חשבון עבור המשתמש הזה. אם מישהו אחר ישתמש בכינוי הזה, החסימה תחול גם עליו.</string>
+    <string name="moderation_block_account">חשבון IRC: %1$s. הכלל ימשיך לחול על החשבון הזה גם אם הכינוי ישתנה.</string>
+    <string name="moderation_block_local">החסימה משנה רק את מה שמוצג לך ברשת הזאת ב־MOTD. המשתמש לא יקבל הודעה, ושום דבר לא יימחק מ־IRC.</string>
+    <string name="moderation_reason_prompt">מה סיבת הדיווח?</string>
+    <string name="moderation_reason_harassment">הטרדה או בריונות</string>
+    <string name="moderation_reason_hate">שנאה או אפליה</string>
+    <string name="moderation_reason_threat">איומים או אלימות</string>
+    <string name="moderation_reason_sexual">תוכן מיני או נצלני</string>
+    <string name="moderation_reason_spam_or_scams">ספאם או הונאה</string>
+    <string name="moderation_reason_channel_staff">תלונה על מנהל ערוץ</string>
+    <string name="moderation_reason_network_wide">התנהגות פוגענית ברחבי הרשת</string>
+    <string name="moderation_reason_other">הפרה של כלל אחר</string>
+    <string name="moderation_review">בדיקת הראיות והנמען</string>
+    <string name="moderation_route_unavailable">אין אפשרות לדווח ברשת הזאת או להגיש דיווח מהסוג הזה. אפשר להתחבר לרשת ולבדוק אם יש דרך פרטית ומאומתת לשלוח דיווח. עדיין אפשר לחסום את המשתמש באפליקציה שלך בלבד.</string>
+    <string name="moderation_recipient">מפעיל הרשת שמקבל את הדיווח הפרטי: %1$s</string>
+    <string name="moderation_excerpt_help">מוצגת רק ההודעה שנבחרה. כדאי להסיר שמות, סיסמאות, כתובות וכל פרט אחר שמפעיל הרשת לא צריך. טקסט פרטי לא ייכלל אלא אם תבחרו לכלול אותו.</string>
+    <string name="moderation_excerpt">עריכת הקטע או הסרת פרטים רגישים</string>
+    <string name="moderation_include_excerpt">צירוף הקטע שנבדק</string>
+    <string name="moderation_email_handoff">MOTD פותחת טיוטה של הודעת אימייל פרטית. הדיווח לא יישלח עד שההודעה תישלח מאפליקציית האימייל שלך.</string>
+    <string name="moderation_open_operator_draft">פתיחת טיוטת אימייל למפעיל הרשת</string>
+    <string name="moderation_draft_opened">טיוטת האימייל נפתחה. MOTD לא שלחה את הדיווח.</string>
+    <string name="moderation_email_unavailable">לא נפתחה אפליקציית אימייל. שום דבר לא נשלח.</string>
 </resources>

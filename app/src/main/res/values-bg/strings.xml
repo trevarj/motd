@@ -3472,6 +3472,7 @@
     <string name="settings_voice_quality_high">Високо</string>
     <string name="about_support_section">Поддръжка и диагностика</string>
     <string name="about_project_section">Проект</string>
+    <string name="about_privacy_policy">Политика за поверителност</string>
     <string name="about_donations_section">Дарения</string>
     <string name="about_donations_summary">Ако желаете, можете да подкрепите проекта. Докоснете бутон за портфейл, за да копирате адреса му, или PayPal, за да отворите страницата за дарения.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
@@ -4194,4 +4195,38 @@
     <string name="image_edit_end_y">Крайна координата Y</string>
     <string name="image_edit_limit">Достигнахте лимита за редакции. Отменете една редакция, за да продължите.</string>
     <string name="image_edit_cover_count">Покрити области: %1$d</string>
+
+    <string name="posting_terms_title">Правила за публикуване</string>
+    <string name="posting_terms_body">Преди да публикувате или качвате файлове чрез MOTD, приемете тези правила (версия %1$d). Не споделяйте материали със сексуално съдържание или съдържание, свързано с експлоатация, натуралистични изображения на насилие, реч на омразата, заплахи, тормоз, лична информация без разрешение, спам или незаконно съдържание. Това важи за публични и частни канали, лични съобщения, качвания, насрочени изпращания и директно въвеждани IRC команди. Спазвайте правилата на всяка мрежа. Операторите следят за спазването на правилата на своята мрежа, а вие можете да блокирате потребители само за себе си.</string>
+    <string name="posting_terms_accept">Приемане на правилата</string>
+    <string name="posting_terms_read_only">Продължаване само с четене</string>
+    <string name="posting_terms_required">Отворете MOTD и приемете правилата за публикуване, преди да изпращате съобщения или да качвате файлове.</string>
+    <string name="moderation_report_message">Сигнал за съобщение</string>
+    <string name="moderation_report_user">Сигнал за потребител</string>
+    <string name="moderation_block_user">Блокиране на потребител</string>
+    <string name="moderation_unblock_user">Отблокиране на потребител</string>
+    <string name="moderation_block_loading">Проверяват се локалните правила за блокиране…</string>
+    <string name="moderation_block_unavailable">Това правило за блокиране не можа да се промени. Можете да управлявате съществуващите правила в „Мрежови инструменти“.</string>
+    <string name="moderation_block_nick">Псевдоним: %1$s. Мрежата не е потвърдила акаунт за този потребител. Ако някой друг използва същия псевдоним, блокирането ще важи и за него.</string>
+    <string name="moderation_block_account">IRC акаунт: %1$s. Правилото важи за този акаунт дори ако псевдонимът му се промени.</string>
+    <string name="moderation_block_local">Това променя само какво виждате от тази мрежа в MOTD. Потребителят няма да получи известие и нищо няма да бъде изтрито от IRC.</string>
+    <string name="moderation_reason_prompt">Защо подавате сигнал?</string>
+    <string name="moderation_reason_harassment">Тормоз или сплашване</string>
+    <string name="moderation_reason_hate">Омраза или дискриминация</string>
+    <string name="moderation_reason_threat">Заплахи или насилие</string>
+    <string name="moderation_reason_sexual">Сексуално съдържание или съдържание, свързано с експлоатация</string>
+    <string name="moderation_reason_spam_or_scams">Спам или измами</string>
+    <string name="moderation_reason_channel_staff">Оплакване от модератор на канал</string>
+    <string name="moderation_reason_network_wide">Злоупотреба в цялата мрежа</string>
+    <string name="moderation_reason_other">Друго нарушение на правилата</string>
+    <string name="moderation_review">Преглед на доказателствата и получателя</string>
+    <string name="moderation_route_unavailable">За тази мрежа или този вид сигнал не може да се подаде сигнал. Свържете се с мрежата, за да проверите дали има потвърден начин за поверително подаване. Все пак можете да блокирате потребителя само за себе си.</string>
+    <string name="moderation_recipient">Оператор, който ще получи поверителния сигнал: %1$s</string>
+    <string name="moderation_excerpt_help">Показва се само избраното съобщение. Премахнете имена, пароли, адреси и всичко друго, което не е нужно на оператора. Текст от лични разговори се включва само ако изрично го изберете.</string>
+    <string name="moderation_excerpt">Редактиране или заличаване на части от откъса</string>
+    <string name="moderation_include_excerpt">Включване на прегледания откъс</string>
+    <string name="moderation_email_handoff">MOTD отваря чернова на поверително писмо. Сигналът няма да бъде изпратен, докато не го изпратите от приложението си за електронна поща.</string>
+    <string name="moderation_open_operator_draft">Отваряне на черновата на писмо до оператора</string>
+    <string name="moderation_draft_opened">Черновата на писмото е отворена. MOTD не е изпратил сигнала.</string>
+    <string name="moderation_email_unavailable">Не се отвори приложение за електронна поща. Нищо не е изпратено.</string>
 </resources>

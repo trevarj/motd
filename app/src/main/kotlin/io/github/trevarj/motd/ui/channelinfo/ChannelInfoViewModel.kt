@@ -608,6 +608,8 @@ class ChannelInfoViewModel
 
         internal suspend fun privateNoteTarget(nick: String): NickNoteTarget? = nickSheets.privateNoteTarget(nick)
 
+        internal fun moderationAccount(nick: String): String? = nickSheets.moderationAccount(nick)
+
         fun dismissNickSheet() {
             nickDetailsJob?.cancel()
             nickDetailsJob = null
@@ -643,6 +645,7 @@ class ChannelInfoViewModel
                 _toolEvents.emit(ChannelToolEvent.NotConnected)
                 return@launch
             }
+            if (messages.any { it.command == "KICK" && it.params.size > 2 } && !connectionManager.canPostUserContent()) return@launch
             messages.forEach { client.send(it) }
             _toolEvents.emit(ChannelToolEvent.Sent(summary, arg))
         }
