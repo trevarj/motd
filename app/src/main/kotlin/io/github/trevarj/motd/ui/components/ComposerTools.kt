@@ -129,24 +129,40 @@ class ComposerAiTools(
     val hasActions: Boolean get() = translate != null || fix != null || rewrite != null
 }
 
-private val CircuitAi by lazy(LazyThreadSafetyMode.NONE) {
-    val builder = ImageVector.Builder("CircuitAi", 24.dp, 24.dp, 24f, 24f)
+private val ToolboxSparkle by lazy(LazyThreadSafetyMode.NONE) {
+    val builder = ImageVector.Builder("ToolboxSparkle", 24.dp, 24.dp, 24f, 24f)
     val ink = SolidColor(Color.Black)
-    builder.path(stroke = ink, strokeLineWidth = 2.2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
-        moveTo(2.5f, 19f)
-        lineTo(8f, 5f)
-        lineTo(13.5f, 19f)
-        moveTo(4.5f, 14f)
-        horizontalLineTo(11.5f)
-        moveTo(16f, 10f)
-        horizontalLineTo(19f)
-        verticalLineTo(19f)
+    builder.path(stroke = ink, strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+        moveTo(5.3f, 9.6f)
+        horizontalLineTo(18.7f)
+        arcTo(2.3f, 2.3f, 0f, false, true, 21f, 11.9f)
+        verticalLineTo(18.3f)
+        arcTo(2.3f, 2.3f, 0f, false, true, 18.7f, 20.6f)
+        horizontalLineTo(5.3f)
+        arcTo(2.3f, 2.3f, 0f, false, true, 3f, 18.3f)
+        verticalLineTo(11.9f)
+        arcTo(2.3f, 2.3f, 0f, false, true, 5.3f, 9.6f)
+        close()
+        moveTo(8.2f, 9.6f)
+        verticalLineTo(7.5f)
+        arcTo(1.7f, 1.7f, 0f, false, true, 9.9f, 5.8f)
+        horizontalLineTo(12.4f)
+        arcTo(1.7f, 1.7f, 0f, false, true, 14.1f, 7.5f)
+        verticalLineTo(9.6f)
+        moveTo(3f, 14.2f)
         horizontalLineTo(21f)
+        moveTo(12f, 12.8f)
+        verticalLineTo(15.6f)
     }
     builder.path(fill = ink) {
-        moveTo(20.85f, 5.25f)
-        arcToRelative(1.85f, 1.85f, 0f, false, true, -3.7f, 0f)
-        arcToRelative(1.85f, 1.85f, 0f, false, true, 3.7f, 0f)
+        moveTo(19.4f, 1f)
+        lineTo(20.35f, 3.45f)
+        lineTo(22.8f, 4.4f)
+        lineTo(20.35f, 5.35f)
+        lineTo(19.4f, 7.8f)
+        lineTo(18.45f, 5.35f)
+        lineTo(16f, 4.4f)
+        lineTo(18.45f, 3.45f)
         close()
     }
     builder.build()
@@ -677,7 +693,7 @@ internal fun ComposerToolsToolbar(
                     enabled = active,
                     modifier = Modifier.size(48.dp).testTag("chat_composer_toolbar_ai"),
                 ) { face ->
-                    UiIcon(rememberVectorPainter(CircuitAi), stringResource(R.string.chat_composer_ai_tools), face.size(24.dp), tint = if (ribbon) accent else contentColor)
+                    UiIcon(rememberVectorPainter(ToolboxSparkle), stringResource(R.string.chat_composer_ai_tools), face.size(24.dp), tint = if (ribbon) accent else contentColor)
                 }
             }
         }
