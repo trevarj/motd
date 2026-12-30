@@ -63,6 +63,13 @@ class LottieAssetsTest {
         return requireNotNull(result.value)
     }
 
+    private fun loadFixture(name: String): LottieComposition =
+        requireNotNull(javaClass.getResourceAsStream("/lottie/$name.json")).use { stream ->
+            val result = LottieCompositionFactory.fromJsonInputStreamSync(stream, null)
+            assertNull(result.exception)
+            requireNotNull(result.value)
+        }
+
     /** Keypaths resolve against a drawable, which is where the runtime applies them too. */
     private fun LottieComposition.resolves(vararg keyPath: String) =
         LottieDrawable()
@@ -92,11 +99,10 @@ class LottieAssetsTest {
      * then renders the placeholder grey baked into the JSON. Only the pixels say so.
      */
     private fun render(
-        rawRes: Int,
+        composition: LottieComposition,
         frame: Int,
         properties: List<LottieDynamicProperty<Int>>,
     ): IntArray {
-        val composition = load(rawRes)
         val drawable = LottieDrawable().apply { this.composition = composition }
         LottieDynamicProperties::class.java
             .getMethod("addTo\$lottie_compose_release", LottieDrawable::class.java)
@@ -130,14 +136,10 @@ class LottieAssetsTest {
     private fun IntArray.assertAbsent(vararg inks: Int) = inks.forEach { ink -> assertEquals(0, count { it == ink }) }
 
     @Test fun `every asset shares the 60fps timebase`() {
-        listOf(
-            R.raw.status_delivered,
-            R.raw.status_failed,
-            R.raw.connection_state,
-            R.raw.sync_state,
-            R.raw.onboarding_hero,
-            R.raw.ghost_rows,
-        ).forEach { res -> assertEquals(60f, load(res).frameRate, 0f) }
+        val shippedAssets = listOf(R.raw.status_delivered, R.raw.status_failed, R.raw.onboarding_hero, R.raw.ghost_rows)
+        val fixtures = listOf("connection_state", "sync_state")
+        shippedAssets.forEach { assertEquals(60f, load(it).frameRate, 0f) }
+        fixtures.forEach { assertEquals(60f, loadFixture(it).frameRate, 0f) }
     }
 
     @Test fun `the delivery tick is one short one-shot holding both glyphs`() {
@@ -162,7 +164,7 @@ class LottieAssetsTest {
     }
 
     @Test fun `the connection asset spans both beats`() {
-        val composition = load(R.raw.connection_state)
+        val composition = loadFixture("connection_state")
 
         assertEquals(0f, composition.startFrame, 0f)
         assertEquals(63f, composition.endFrame, END_FRAME_TOLERANCE)
@@ -171,7 +173,7 @@ class LottieAssetsTest {
     }
 
     @Test fun `the sync asset spans both beats`() {
-        val composition = load(R.raw.sync_state)
+        val composition = loadFixture("sync_state")
 
         assertEquals(0f, composition.startFrame, 0f)
         assertEquals(39f, composition.endFrame, END_FRAME_TOLERANCE)
@@ -252,11 +254,12 @@ class LottieAssetsTest {
                 lottieStrokeColor(INK_B, KeyPath("check", "**")),
             )
 
-        render(R.raw.status_delivered, frame = 0, properties = properties).run {
+        val composition = load(R.raw.status_delivered)
+        render(composition, frame = 0, properties = properties).run {
             assertPainted(INK_A)
             assertAbsent(INK_B)
         }
-        render(R.raw.status_delivered, frame = 23, properties = properties).run {
+        render(composition, frame = 23, properties = properties).run {
             assertPainted(INK_B)
             assertAbsent(INK_A)
         }
@@ -269,11 +272,12 @@ class LottieAssetsTest {
                 lottieStrokeColor(INK_B, KeyPath("cross", "**")),
             )
 
-        render(R.raw.status_failed, frame = 0, properties = properties).run {
+        val composition = load(R.raw.status_failed)
+        render(composition, frame = 0, properties = properties).run {
             assertPainted(INK_A)
             assertAbsent(INK_B)
         }
-        render(R.raw.status_failed, frame = 23, properties = properties).run {
+        render(composition, frame = 23, properties = properties).run {
             assertPainted(INK_B)
             assertAbsent(INK_A)
         }
@@ -286,12 +290,13 @@ class LottieAssetsTest {
                 lottieStrokeColor(INK_B, KeyPath("check", "**")),
             )
 
-        render(R.raw.connection_state, frame = 0, properties = properties).run {
+        val composition = loadFixture("connection_state")
+        render(composition, frame = 0, properties = properties).run {
             assertPainted(INK_A)
             // The check's trim is still at zero: the resolve beat has not begun.
             assertAbsent(INK_B)
         }
-        render(R.raw.connection_state, frame = 62, properties = properties).run {
+        render(composition, frame = 62, properties = properties).run {
             assertPainted(INK_B)
             assertAbsent(INK_A)
         }
@@ -306,11 +311,12 @@ class LottieAssetsTest {
                 lottieStrokeColor(INK_B, KeyPath("check", "**")),
             )
 
-        render(R.raw.sync_state, frame = 0, properties = properties).run {
+        val composition = loadFixture("sync_state")
+        render(composition, frame = 0, properties = properties).run {
             assertPainted(INK_A)
             assertAbsent(INK_B)
         }
-        render(R.raw.sync_state, frame = 38, properties = properties).run {
+        render(composition, frame = 38, properties = properties).run {
             assertPainted(INK_B)
             assertAbsent(INK_A)
         }
@@ -320,7 +326,7 @@ class LottieAssetsTest {
         // Three separately named layers, three distinct inks: a keypath aimed at the wrong row
         // leaves one of them grey.
         render(
-            R.raw.ghost_rows,
+            load(R.raw.ghost_rows),
             // One frame short of `op`, which is the last frame Lottie will draw and the one the
             // animations-off snap parks on: every row must be fully opaque there.
             frame = EmptyStateGhostRows.TotalFrames - 1,
@@ -336,7 +342,7 @@ class LottieAssetsTest {
     @Test fun `the onboarding hero paints one ink across every layer`() {
         // Its call site recolors with a single global keypath, so the whole mark takes one color.
         render(
-            R.raw.onboarding_hero,
+            load(R.raw.onboarding_hero),
             frame = 42,
             properties = listOf(lottieStrokeColor(INK_A, KeyPath("**"))),
         ).assertPainted(INK_A)
