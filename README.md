@@ -32,19 +32,39 @@ networks too, falling back to local-only history and a persistent socket.
 
 ## Screenshots
 
-Each frame is split diagonally between the Ayu Light and Ayu Dark themes. See
-them in motion on the [landing page](https://trevs.site/motd/).
+Previews follow your color scheme. Open either theme at full size below, or
+[see motd in motion](https://trevs.site/motd/).
 
 <table>
   <tr>
-    <td align="center"><strong>Chat list</strong></td>
-    <td align="center"><strong>Conversation</strong></td>
-    <td align="center"><strong>File uploader</strong></td>
+    <th>Chat list</th>
+    <th>Conversation</th>
+    <th>Attachments</th>
   </tr>
   <tr>
-    <td><a href="screenshots/chat-list.png"><img src="screenshots/chat-list.png" alt="motd chat list, Ayu Light / Ayu Dark diagonal split" width="220"></a></td>
-    <td><a href="screenshots/chat.png"><img src="screenshots/chat.png" alt="motd conversation, Ayu Light / Ayu Dark diagonal split" width="220"></a></td>
-    <td><a href="screenshots/file-uploader.png"><img src="screenshots/file-uploader.png" alt="motd attachment chooser, Ayu Light / Ayu Dark diagonal split" width="220"></a></td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/chat-list-dark.png">
+        <img src="screenshots/chat-list.png" alt="Channels and direct messages with pinned Unread Messages and Drafts tabs" width="220">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/chat-dark.png">
+        <img src="screenshots/chat.png" alt="A reply and a highlighted mention in #guix above the message composer" width="220">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/file-uploader-dark.png">
+        <img src="screenshots/file-uploader.png" alt="Attachment chooser with photo, file, text paste, current draft, and Upload Library options" width="220">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><a href="screenshots/chat-list.png">Ayu Light</a> · <a href="screenshots/chat-list-dark.png">Ayu Dark</a></td>
+    <td align="center"><a href="screenshots/chat.png">Ayu Light</a> · <a href="screenshots/chat-dark.png">Ayu Dark</a></td>
+    <td align="center"><a href="screenshots/file-uploader.png">Ayu Light</a> · <a href="screenshots/file-uploader-dark.png">Ayu Dark</a></td>
   </tr>
 </table>
 
@@ -175,7 +195,7 @@ nix develop -c ./gradlew :app:assembleDebug
 - [Architecture](ARCHITECTURE.md)
 - [Building and testing](docs/human-developing.md)
 - [All runbooks](docs/README.md) — releasing, F-Droid updates, backups
-- [E2E harness](test/e2e/README.md) — screenshots regenerate with `nix develop -c ./test/e2e/headless.sh showcase`
+- [E2E harness](test/e2e/README.md#public-screenshot-showcase) — for README screenshots, keep the separate light and dark captures from [runbook phase S](test/e2e/runbook.sh) before the showcase combines them.
 - [F-Droid packaging](docs/fdroid.md)
 
 ## Community
