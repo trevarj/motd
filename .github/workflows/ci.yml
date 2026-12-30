@@ -235,7 +235,11 @@ jobs:
         with: { cache-read-only: true }
       - uses: ./.github/actions/setup-native-toolchain
       - name: Verify debug and E2E AI native artifacts
-        run: bash ./gradlew --no-daemon --no-parallel --max-workers=2 :app:verifyAiNativeArtifacts --stacktrace
+        # Keep the two app compiles from sharing the Kotlin daemon heap at once.
+        run: >-
+          bash ./gradlew --no-daemon --no-parallel --max-workers=1
+          '-Pkotlin.daemon.jvmargs=-Xmx6g'
+          :app:verifyAiNativeArtifacts --stacktrace
 
   headless:
     needs: changes

@@ -15,7 +15,6 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
-import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -1902,11 +1901,6 @@ class RequiredHeadlessE2eTest {
         if (timeline.isPresent("chat_scroll_to_bottom_fab")) timeline.scrollToBottom()
         timeline.assertMessageVisible(incomingRow.tag())
         compose.onNodeWithTag("call_link_card", useUnmergedTree = true).assertDoesNotExist()
-        chat.click("chat_overflow")
-        chat.awaitTag("chat_open_links")
-        compose.onNodeWithTag("chat_call_invite", useUnmergedTree = true).assertDoesNotExist()
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-        chat.awaitTagGone("chat_open_links")
         requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
         chats.awaitTag("chatlist_row_$bufferId")
         settings.open()
@@ -1992,8 +1986,12 @@ class RequiredHeadlessE2eTest {
         timeline.assertMessageVisible(tail.tag())
         compose.onNodeWithTag(message.tag(), useUnmergedTree = true).assertIsNotDisplayed()
         chat.click("chat_overflow")
+        chat.awaitTag("chat_open_links")
+        // Check the Labs default while the menu is already open, then use the gallery item to close it.
+        compose.onNodeWithTag("chat_call_invite", useUnmergedTree = true).assertDoesNotExist()
         chat.click("chat_open_links")
         chat.awaitTag("chat_links_sheet")
+        chat.awaitTagGone("chat_open_links")
         chat.awaitTag("${source}_0")
         chat.click("chat_gallery_files")
         chat.awaitTag("${source}_1")
