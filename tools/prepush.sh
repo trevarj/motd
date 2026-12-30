@@ -35,21 +35,33 @@ trap 'rm -f "$paths_file"' EXIT
 for base in "${bases[@]}"; do
   base="$(git rev-parse --verify --end-of-options "$base^{commit}")"
   git diff --check "$base" "$candidate"
-  git diff --name-only -z "$base" "$candidate" >> "$paths_file"
+  git diff --no-renames --name-only -z "$base" "$candidate" >> "$paths_file"
 done
 mapfile -d '' -t changed < "$paths_file"
 if "$all"; then
   changed+=(unknown/runtime.surface)
 fi
-runtime=false irc=false app=false device=false harness=false debug_lint=false
+declare -A seen_tiers=()
 classification="$(bash ./tools/ci-paths.sh "${changed[@]}" </dev/null)"
-while IFS='=' read -r tier selected; do
-  case "$tier:$selected" in
-    runtime:true|irc:true|app:true|device:true|harness:true|debug_lint:true) declare "$tier=true" ;;
-    runtime:false|irc:false|app:false|device:false|harness:false|debug_lint:false) ;;
-    *) echo "Invalid CI path classification: $tier=$selected" >&2; exit 1 ;;
+while IFS= read -r entry; do
+  case "$entry" in
+    runtime=true|runtime=false|irc=true|irc=false|app=true|app=false|device=true|device=false|harness=true|harness=false)
+      declare "$entry"
+      ;;
+    android=true|android=false|lint_variant=none|lint_variant=debug|lint_variant=release) ;;
+    *) echo "Invalid CI path classification: $entry" >&2; exit 1 ;;
   esac
+  tier="${entry%%=*}"
+  if [[ ${seen_tiers[$tier]+seen} ]]; then
+    echo "Duplicate CI path classification: $tier" >&2
+    exit 1
+  fi
+  seen_tiers["$tier"]=1
 done <<< "$classification"
+[ "${#seen_tiers[@]}" -eq 7 ] || {
+  echo "Incomplete CI path classification" >&2
+  exit 1
+}
 
 declare -A checked_shell=()
 for path in "${changed[@]}"; do

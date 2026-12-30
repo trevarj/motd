@@ -65,14 +65,15 @@ inspect the task graph without building or installing: the override should
 remove only the AI `x86_64` CMake tasks, retaining their arm64 tasks and app
 packaging/install tasks.
 
-Keep this override command-local. Do not use it for CI, E2E builds, or
-`:app:verifyAiNativeArtifacts`: E2E needs `x86_64`, and the verifier requires
-both ABIs in each AI AAR.
+Keep single-ABI overrides command-local. Leave `motdAiAbis` unset for release
+and F-Droid builds and when running `:app:verifyDebugAiNativeAars` or
+`:app:verifyAiNativeArtifacts`; the four AI AARs must contain both ABIs.
+The manual **Debug APK** workflow checks those AARs and the debug APK without
+building the E2E APK.
 
-The embedded VLESS transport (TCP + REALITY or WebSocket + TLS) uses bundled libbox, which is
-arm64-v8a-only. APKs built from this source tree must not be installed on
-32-bit ARM or x86 devices. Other ABI support needs a separately pinned and
-verified libbox artifact.
+The embedded VLESS transport (TCP + REALITY or WebSocket + TLS) uses bundled
+libbox, which is arm64-v8a-only. Install debug and release APKs on arm64
+devices; use the libbox-free E2E APK for x86_64 emulators.
 
 To preview a seasonal chat-list wordmark in a debug build without changing the
 device clock, cold-start the app with an ISO date:
@@ -139,9 +140,8 @@ above assumes the Nix shell; alternatively use
 
 Run root `ktlintCheck` for Kotlin/Gradle changes and affected production
 compilation. The installed light pre-push hook does not run behavior tests.
-Full suites, Android lint, APK/native packaging and verification, test/E2E
-compilation, and emulator journeys remain required in hosted CI; expensive local
-checks in the command matrix are explicit/on-demand.
+Hosted checks follow the coverage in the command matrix; expensive local
+checks are explicit/on-demand.
 
 For database changes, run the nearest database regression and review/commit
 generated `app/schemas` changes. Targeted tests still apply before handoff.
@@ -295,6 +295,16 @@ GitHub marks your commits **Verified** before requesting review.
 Do not run the headless emulator suite during routine local development; it
 materially slows the maintainer's workstation. Local verification stops at the
 nearest unit/integration tests and assembly only when needed.
+
+When you need an APK for an x86_64 emulator, build and verify just the E2E APK:
+
+```sh
+./gradlew -PmotdAiAbis=x86_64 :app:verifyE2eAiNativeArtifacts
+```
+
+The override skips the AI modules' arm64 native builds. Verification checks
+the E2E APK's x86_64 AI libraries and that it contains neither bundled libbox
+JNI nor model weights. The APK lands at `app/build/outputs/apk/e2e/app-e2e.apk`.
 
 For the local stack, physical-device, and emulator harnesses, follow
 [`../test/e2e/README.md`](../test/e2e/README.md). The agent-facing selection

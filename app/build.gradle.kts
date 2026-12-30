@@ -169,7 +169,7 @@ abstract class VerifyLibboxArtifact : DefaultTask() {
     }
 }
 
-abstract class VerifyAiNativeArtifacts : DefaultTask() {
+abstract class VerifyDebugAiNativeAars : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val whisperAar: RegularFileProperty
@@ -186,22 +186,12 @@ abstract class VerifyAiNativeArtifacts : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val translateAar: RegularFileProperty
 
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val debugApk: RegularFileProperty
-
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val e2eApk: RegularFileProperty
-
     @TaskAction
     fun verify() {
         AiNativeArtifactVerifier.verifyAar(whisperAar.get().asFile, "ai-whisper debug AAR", setOf("libmotd_whisper.so"))
         AiNativeArtifactVerifier.verifyAar(nemotronAar.get().asFile, "ai-nemotron debug AAR", setOf("libmotd_nemotron.so"))
         AiNativeArtifactVerifier.verifyAar(textAar.get().asFile, "ai-text debug AAR", setOf("libmotd_text.so"))
         AiNativeArtifactVerifier.verifyAar(translateAar.get().asFile, "ai-translate debug AAR", setOf("libmotd_translate.so"))
-        AiNativeArtifactVerifier.verifyApk(debugApk.get().asFile, "app debug APK", "arm64-v8a", rejectLibbox = false)
-        AiNativeArtifactVerifier.verifyApk(e2eApk.get().asFile, "app e2e APK", "x86_64", rejectLibbox = true)
     }
 }
 
@@ -360,7 +350,7 @@ object AiNativeArtifactVerifier {
     }
 }
 
-abstract class VerifyReleaseAiNativeArtifacts : DefaultTask() {
+abstract class VerifyAiNativeApk : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val apkDirectory: DirectoryProperty
@@ -368,16 +358,23 @@ abstract class VerifyReleaseAiNativeArtifacts : DefaultTask() {
     @get:Internal
     abstract val builtArtifactsLoader: Property<BuiltArtifactsLoader>
 
+    @get:Input abstract val apkLabel: Property<String>
+
+    @get:Input abstract val abi: Property<String>
+
+    @get:Input abstract val rejectLibbox: Property<Boolean>
+
     @TaskAction
     fun verify() {
+        val label = apkLabel.get()
         val apk =
             builtArtifactsLoader
                 .get()
                 .load(apkDirectory.get())
                 ?.elements
                 ?.singleOrNull()
-                ?: error("Expected exactly one release APK in ${apkDirectory.get().asFile}")
-        AiNativeArtifactVerifier.verifyApk(File(apk.outputFile), "app release APK", "arm64-v8a", rejectLibbox = false)
+                ?: error("Expected exactly one $label in ${apkDirectory.get().asFile}")
+        AiNativeArtifactVerifier.verifyApk(File(apk.outputFile), label, abi.get(), rejectLibbox.get())
     }
 }
 
@@ -522,6 +519,7 @@ android {
 
     lint {
         warningsAsErrors = true
+        ignoreTestSources = providers.gradleProperty("motdMainSourcesLint").orNull == "true"
         // Dependency versions are catalog-pinned; upgrade nags are intentional noise.
         disable += "GradleDependency"
         // The AGP version is catalog-pinned; the upgrade nag is intentional noise.
@@ -549,16 +547,14 @@ val verifyLibboxArtifact =
         enforcePinnedSha256.set(!libboxSourceBuild)
     }
 
-tasks.register<VerifyAiNativeArtifacts>("verifyAiNativeArtifacts") {
+tasks.register<VerifyDebugAiNativeAars>("verifyDebugAiNativeAars") {
     group = "verification"
-    description = "Verifies AI runtime AAR and app APK native packaging contracts."
+    description = "Verifies the four debug AI runtime AARs for both supported ABIs."
     dependsOn(
         ":ai-whisper:bundleDebugAar",
         ":ai-nemotron:bundleDebugAar",
         ":ai-text:bundleDebugAar",
         ":ai-translate:bundleDebugAar",
-        "assembleDebug",
-        "assembleE2e",
     )
     whisperAar.set(
         rootProject.layout.projectDirectory.file(
@@ -568,8 +564,12 @@ tasks.register<VerifyAiNativeArtifacts>("verifyAiNativeArtifacts") {
     nemotronAar.set(rootProject.layout.projectDirectory.file("ai-nemotron/build/outputs/aar/ai-nemotron-debug.aar"))
     textAar.set(rootProject.layout.projectDirectory.file("ai-text/build/outputs/aar/ai-text-debug.aar"))
     translateAar.set(rootProject.layout.projectDirectory.file("ai-translate/build/outputs/aar/ai-translate-debug.aar"))
-    debugApk.set(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
-    e2eApk.set(layout.buildDirectory.file("outputs/apk/e2e/app-e2e.apk"))
+}
+
+tasks.register("verifyAiNativeArtifacts") {
+    group = "verification"
+    description = "Verifies the debug AI runtime AARs and the debug and E2E app APKs."
+    dependsOn("verifyDebugAiNativeAars", "verifyDebugAiNativeArtifacts", "verifyE2eAiNativeArtifacts")
 }
 
 if (motdPlay) apply(from = "src/play/dependencies.gradle.kts")
@@ -584,13 +584,24 @@ androidComponents.onVariants { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(bundleNotices, BundleThirdPartyNotices::assets)
 }
 
-androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
-    tasks.register<VerifyReleaseAiNativeArtifacts>("verifyReleaseAiNativeArtifacts") {
+androidComponents.onVariants { variant ->
+    val buildType = variant.buildType ?: return@onVariants
+    val expectedAbi =
+        when (buildType) {
+            "debug", "release" -> "arm64-v8a"
+            "e2e" -> "x86_64"
+            else -> return@onVariants
+        }
+    val variantSuffix = variant.name.replaceFirstChar(Char::uppercaseChar)
+    tasks.register<VerifyAiNativeApk>("verify${variantSuffix}AiNativeArtifacts") {
         group = "verification"
-        description = "Verifies release APK native packaging without building debug or E2E artifacts."
-        dependsOn("assembleRelease")
+        description = "Verifies $buildType APK native packaging."
+        dependsOn("assemble$variantSuffix")
         apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
         builtArtifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())
+        apkLabel.set("app $buildType APK")
+        abi.set(expectedAbi)
+        rejectLibbox.set(buildType == "e2e")
     }
 }
 

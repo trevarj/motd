@@ -59,7 +59,7 @@ Rows are additive. The last column is hosted coverage or explicit local diagnosi
 | App code, DI, resources or build configuration | `:app:compileDebugKotlin` and nearest `:app:testDebugUnitTest` method | `:app:assembleDebug`, `:app:compileDebugUnitTestKotlin`, full app tests and applicable E2E/packaging |
 | App `test` or `testDebug` | Nearest affected unit/Robolectric method | Full `:app:testDebugUnitTest` |
 | `androidTest`, E2E journey or interface used there | Update affected journey; run nearest relevant local behavior regression | `:app:compileE2eAndroidTestKotlin` for diagnosis, or `:app:assembleE2e :app:assembleE2eAndroidTest`; debug compilation does not cover instrumentation |
-| Android production code, resources, manifest or config | Affected production compilation above | `nix develop -c bash ./tools/android-lint.sh` runs `:app:lintRelease` (warnings are errors); add `MOTD_LINT_DEBUG=true` when the classifier reports `debug_lint=true` |
+| Android production code, resources, manifest or config | Affected production compilation above | `nix develop -c bash ./tools/android-lint.sh` checks debug sources with warnings as errors. Use `MOTD_LINT_VARIANT=release` for release overlays and `MOTD_LINT_TEST_SOURCES=true` to include test sources. |
 | Native AI modules | `:ai-whisper:compileDebugKotlin` or `:ai-text:compileDebugKotlin` as affected, plus nearest affected behavior method | Module `assembleDebug` / `lintDebug` for diagnosis; hosted APK/native verification |
 | Macrobenchmark | Check affected production code and regressions; consult the [benchmark guide](../benchmark/README.md) for fixture and device requirements | App CI compiles `:benchmark:compileBenchmarkKotlin`; it does not measure timings |
 | Room entities, schema or migrations | Nearest database regression; review and commit generated `app/schemas` changes | App CI rejects modified or untracked schemas |
@@ -196,11 +196,12 @@ this as differential regression evidence. This is class-verification coverage,
 not a full chat UI journey; updating the official installation requires its
 production signing key.
 
-For app-tier changes, hosted CI requires three Android jobs in parallel:
-`android` builds and verifies the cold signed release APK, `android-lint` checks
-release and, when `debug_lint=true`, debug, and `android-preview` verifies debug
-and E2E native artifacts. Separate workspaces keep lint and preview builds from
-warming the signed build.
+Hosted CI independently selects app tests, signed release packaging, lint, and
+device journeys. `android-lint` checks one variant's app sources: debug for
+ordinary app changes, release for release-sensitive changes and full manual
+dispatches. `headless` verifies the x86_64 APK it installs. The manual
+[Debug APK workflow](../.github/workflows/nightly-build.yml) verifies the arm64
+debug APK and dual-ABI native libraries before uploading the APK.
 
 For explicit local diagnosis of debug and E2E native artifacts:
 

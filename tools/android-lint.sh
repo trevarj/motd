@@ -12,11 +12,17 @@ if [ "${1:-}" = --classify ]; then
   exit 0
 fi
 
+case "${MOTD_LINT_VARIANT-debug}" in
+  debug) task=:app:lintDebug ;;
+  release) task=:app:lintRelease ;;
+  *) echo "MOTD_LINT_VARIANT must be debug or release" >&2; exit 2 ;;
+esac
+
+main_sources=true
+[ "${MOTD_LINT_TEST_SOURCES:-false}" != true ] || main_sources=false
 log="${MOTD_LINT_LOG:-build/android-lint.log}"
 mkdir -p "$(dirname "$log")"
-tasks=(:app:lintRelease)
-[ "${MOTD_LINT_DEBUG:-false}" != true ] || tasks+=(:app:lintDebug)
-gradle=(bash "${MOTD_GRADLE:-./gradlew}" "${tasks[@]}" --stacktrace)
+gradle=(bash "${MOTD_GRADLE:-./gradlew}" "$task" "-PmotdMainSourcesLint=$main_sources" --stacktrace)
 
 for attempt in 1 2; do
   set +e

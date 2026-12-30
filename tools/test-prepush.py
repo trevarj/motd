@@ -136,7 +136,7 @@ def main():
 
         result, calls = run("pre-push-hook.sh", update())
         light_gradle(calls, {"ktlintCheck", ":irc:compileKotlin"})
-        assert ["diff", "--name-only", "-z", OLD, HEAD] in [call[1] for call in calls]
+        assert ["diff", "--no-renames", "--name-only", "-z", OLD, HEAD] in [call[1] for call in calls]
         assert not any("..." in arg for call in calls for arg in call[1])
         assert any("python3 tools/palette-catalog.py --check --base " + OLD in command for command in checks(calls))
         assert any("python3 -m unittest discover -s tools -p test_palette_catalog.py" in command for command in checks(calls))
@@ -144,7 +144,7 @@ def main():
             (["app/src/testDebug/Example.kt"], {"ktlintCheck", ":app:compileDebugKotlin"}),
             (["app/src/androidTest/Example.kt"], {"ktlintCheck", ":app:compileDebugKotlin"}),
             (["irc/src/main/Example.kt"], {"ktlintCheck", ":irc:compileKotlin", ":app:compileDebugKotlin"}),
-            (["test/e2e/example.sh"], {"ktlintCheck"}),
+            (["test/e2e/example.sh"], {"ktlintCheck", ":app:compileDebugKotlin"}),
         ):
             state["paths"][OLD] = paths
             result, calls = run("pre-push-hook.sh", update())
@@ -177,7 +177,9 @@ def main():
         del state["diff_failure"]
         classifier = root / "tools/ci-paths.sh"
         classifier_source = classifier.read_text()
-        for invalid in ("exit 25\n", "printf 'runtime=maybe\\n'\n"):
+        for invalid in ("exit 25\n", "printf 'runtime=maybe\\n'\n", "printf 'android=maybe\\n'\n",
+                        "printf 'lint_variant=both\\n'\n", "printf 'runtime=true\\n'\n",
+                        "printf 'runtime=true\\nruntime=false\\n'\n"):
             classifier.write_text(invalid)
             result, calls = run("pre-push-hook.sh", update(), success=False)
             assert not checks(calls)

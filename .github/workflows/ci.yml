@@ -23,7 +23,8 @@ jobs:
       app: ${{ steps.classify.outputs.app }}
       device: ${{ steps.classify.outputs.device }}
       harness: ${{ steps.classify.outputs.harness }}
-      debug_lint: ${{ steps.classify.outputs.debug_lint }}
+      android: ${{ steps.classify.outputs.android }}
+      lint_variant: ${{ steps.classify.outputs.lint_variant }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
@@ -35,7 +36,7 @@ jobs:
           set -euo pipefail
           if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]] && git cat-file -e "$BASE_SHA^{commit}"; then
             git diff --check "$BASE_SHA" "$GITHUB_SHA"
-            mapfile -t paths < <(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")
+            mapfile -d '' -t paths < <(git diff --no-renames --name-only -z "$BASE_SHA" "$GITHUB_SHA")
             ./tools/ci-paths.sh "${paths[@]}" >> "$GITHUB_OUTPUT"
           else
             ./tools/ci-paths.sh unknown/runtime.surface >> "$GITHUB_OUTPUT"
@@ -72,8 +73,16 @@ jobs:
         with: { cache-read-only: true }
       # Gradle configures the Android modules even when only IRC tasks are requested.
       - uses: ./.github/actions/setup-native-toolchain
-      - name: IRC format and unit tests
-        run: ./gradlew :irc:ktlintCheck :irc:test --stacktrace
+        with: { install-rust: 'false' }
+      - name: IRC unit tests and standalone formatting
+        env:
+          APP_REQUIRED: ${{ needs.changes.outputs.app }}
+        run: |
+          tasks=(:irc:test)
+          if [ "$APP_REQUIRED" != true ]; then
+            tasks+=(:irc:ktlintCheck)
+          fi
+          ./gradlew "${tasks[@]}" --stacktrace
       - name: Upload IRC generated-test failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -93,24 +102,33 @@ jobs:
     env:
       MOTD_FUZZ_PROFILE: pr
       MOTD_FUZZ_SEED: ${{ github.event.pull_request.head.sha || github.sha }}
+      ROBOLECTRIC_SDK_VERSIONS: >-
+        8.0.0_r4-robolectric-r1-i7 8.1.0-robolectric-4611349-i7 9-robolectric-4913185-2-i7
+        10-robolectric-5803371-i7 11-robolectric-6757853-i7 12-robolectric-7732740-i7
+        12.1-robolectric-8229987-i7 13-robolectric-9030017-i7 14-robolectric-10818077-i7
+        15-robolectric-14663667-2-i7 16-robolectric-13921718-2-i7 17-robolectric-16653203-i7
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { submodules: recursive }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
       # This is the sole writable Gradle cache producer. Parallel and scheduled jobs read it.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: ./.github/actions/setup-native-toolchain
+        with: { install-rust: 'false' }
       - name: Kotlin formatting
         run: ./gradlew ktlintCheck --stacktrace
       - name: Compile Macrobenchmark tests
         run: ./gradlew :benchmark:compileBenchmarkKotlin --stacktrace
+      - name: Key the instrumented Android SDK cache
+        id: robolectric_cache
+        run: |
+          digest="$(printf '%s' "$ROBOLECTRIC_SDK_VERSIONS" | sha256sum | cut -d ' ' -f1)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Restore instrumented Android SDKs
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric/android-all-instrumented
-          key: robolectric-sdks-v1-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml', 'gradle/libs.versions.toml') }}
-          restore-keys: robolectric-sdks-v1-${{ runner.os }}-
+          key: robolectric-sdks-v2-${{ runner.os }}-${{ steps.robolectric_cache.outputs.digest }}
       - name: Fetch missing instrumented Android SDKs
         timeout-minutes: 10
         shell: bash
@@ -121,11 +139,8 @@ jobs:
           fetch() {
             curl --fail --silent --show-error --location --retry 7 --retry-max-time 240 --connect-timeout 15 "$@"
           }
-          for version in \
-            8.0.0_r4-robolectric-r1-i7 8.1.0-robolectric-4611349-i7 9-robolectric-4913185-2-i7 \
-            10-robolectric-5803371-i7 11-robolectric-6757853-i7 12-robolectric-7732740-i7 \
-            12.1-robolectric-8229987-i7 13-robolectric-9030017-i7 14-robolectric-10818077-i7 \
-            15-robolectric-14663667-2-i7 16-robolectric-13921718-2-i7 17-robolectric-16653203-i7; do
+          read -r -a versions <<< "$ROBOLECTRIC_SDK_VERSIONS"
+          for version in "${versions[@]}"; do
             path=$repository/$version/$artifact-$version.jar
             jar=$HOME/.m2/repository/$path
             [[ ! -s "$jar" ]] || continue
@@ -161,7 +176,7 @@ jobs:
 
   android:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -184,26 +199,25 @@ jobs:
       - name: Build and verify signed release APK
         run: ./tools/build-signed-release.sh --ci-key
 
-  # Lint builds additional variants. Keep signed packaging cold in its own workspace.
   android-lint:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.lint_variant != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       GRADLE_OPTS: -Dorg.gradle.daemon=false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { submodules: recursive }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with: { cache-read-only: true }
       - uses: ./.github/actions/setup-native-toolchain
+        with: { install-rust: 'false' }
       - name: Android lint (warnings as errors)
         id: lint
         env:
-          MOTD_LINT_DEBUG: ${{ needs.changes.outputs.debug_lint }}
+          MOTD_LINT_VARIANT: ${{ needs.changes.outputs.lint_variant }}
           MOTD_LINT_LOG: app/build/reports/android-lint.log
         run: ./tools/android-lint.sh
       - name: Upload lint diagnostics
@@ -219,28 +233,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  android-preview:
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { submodules: recursive }
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with: { cache-read-only: true }
-      - uses: ./.github/actions/setup-native-toolchain
-      - name: Verify debug and E2E AI native artifacts
-        # Keep the two app compiles from sharing the Kotlin daemon heap at once.
-        run: >-
-          bash ./gradlew --no-daemon --no-parallel --max-workers=1
-          '-Pkotlin.daemon.jvmargs=-Xmx6g'
-          :app:verifyAiNativeArtifacts --stacktrace
-
   headless:
     needs: changes
     if: needs.changes.outputs.device == 'true'
@@ -254,8 +246,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with: { cache-read-only: true }
       - uses: ./.github/actions/setup-native-toolchain
-      - name: Assemble required journey APKs
-        run: ./gradlew :app:assembleE2e :app:assembleE2eAndroidTest --stacktrace
+      - name: Assemble and verify required journey APKs
+        run: ./gradlew -PmotdAiAbis=x86_64 :app:verifyE2eAiNativeArtifacts :app:assembleE2eAndroidTest --stacktrace
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -296,7 +288,7 @@ jobs:
 
   gate:
     if: always()
-    needs: [changes, irc, app, android, android-lint, android-preview, headless]
+    needs: [changes, irc, app, android, android-lint, headless]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -306,11 +298,12 @@ jobs:
           IRC_REQUIRED: ${{ needs.changes.outputs.irc }}
           APP_REQUIRED: ${{ needs.changes.outputs.app }}
           DEVICE_REQUIRED: ${{ needs.changes.outputs.device }}
+          ANDROID_REQUIRED: ${{ needs.changes.outputs.android }}
+          LINT_VARIANT: ${{ needs.changes.outputs.lint_variant }}
           IRC_RESULT: ${{ needs.irc.result }}
           APP_RESULT: ${{ needs.app.result }}
           ANDROID_RESULT: ${{ needs.android.result }}
           LINT_RESULT: ${{ needs.android-lint.result }}
-          PREVIEW_RESULT: ${{ needs.android-preview.result }}
           HEADLESS_RESULT: ${{ needs.headless.result }}
         run: |
           set -euo pipefail
@@ -324,7 +317,10 @@ jobs:
           }
           require_result "$IRC_REQUIRED" "$IRC_RESULT"
           require_result "$APP_REQUIRED" "$APP_RESULT"
-          require_result "$APP_REQUIRED" "$ANDROID_RESULT"
-          require_result "$APP_REQUIRED" "$LINT_RESULT"
-          require_result "$APP_REQUIRED" "$PREVIEW_RESULT"
+          require_result "$ANDROID_REQUIRED" "$ANDROID_RESULT"
+          case "$LINT_VARIANT" in
+            debug|release) require_result true "$LINT_RESULT" ;;
+            none) require_result false "$LINT_RESULT" ;;
+            *) echo "Unknown lint variant: $LINT_VARIANT" >&2; exit 1 ;;
+          esac
           require_result "$DEVICE_REQUIRED" "$HEADLESS_RESULT"

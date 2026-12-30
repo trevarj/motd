@@ -1,7 +1,7 @@
 name: Protocol probes and manual E2E
 
 # Manual KVM-backed end-to-end acceptance run: boots a headless Android emulator,
-# stands up a self-contained soju+ergo bouncer stack, installs the debug APK, and
+# stands up a self-contained soju+ergo bouncer stack, installs the E2E APK, and
 # drives the app via the device runbook (test/e2e/runbook.sh) against the LOCAL
 # bouncer. No external network, no secrets.
 #
@@ -105,14 +105,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with: { cache-read-only: true }
       - uses: ./.github/actions/setup-native-toolchain
-      - name: Assemble E2E APK
-        run: ./gradlew :app:assembleE2e --stacktrace
-      - name: Verify E2E APK omits the arm64-only native core
-        run: |
-          if unzip -Z1 app/build/outputs/apk/e2e/app-e2e.apk | grep -q '/libbox.so$'; then
-            echo "E2E APK unexpectedly contains libbox JNI" >&2
-            exit 1
-          fi
+      - name: Build and verify x86_64 E2E APK
+        run: ./gradlew -PmotdAiAbis=x86_64 :app:verifyE2eAiNativeArtifacts --stacktrace
 
       # --- KVM for a fast, hardware-accelerated emulator --------------------
       - name: Enable KVM
