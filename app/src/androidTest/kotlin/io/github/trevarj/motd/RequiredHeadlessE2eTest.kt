@@ -1380,6 +1380,7 @@ class RequiredHeadlessE2eTest {
                     probedMsgid = oldestLoaded.msgid,
                 ),
             expectedLabel = "$catchUpCount+ new messages",
+            gapBacked = true,
         )
         compose.waitForIdle()
         assertMarkerAtLeast(bootstrap, bufferId, marker)
@@ -1484,6 +1485,7 @@ class RequiredHeadlessE2eTest {
                     probedEventId = reopenOldest.id,
                     probedMsgid = reopenOldest.msgid,
                 ),
+            gapBacked = true,
         )
         assertMarkerAtLeast(bootstrap, bufferId, marker)
         // No search pin after the reopen: its entry lands ON the window's oldest unread row (the

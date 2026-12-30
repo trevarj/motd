@@ -34,6 +34,11 @@ import io.github.trevarj.motd.ui.chat.CHAT_HISTORY_LOADING_TAG
 import io.github.trevarj.motd.ui.chat.CHAT_HISTORY_MORE_TAG
 import io.github.trevarj.motd.ui.components.CHAT_GAP_DIVIDER_TAG
 import org.junit.Assert.assertTrue
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** Measured height of the fixture's one-line recoverable HistoryGapDivider (48.dp minimum). */
+private const val UNREAD_HISTORY_SEAM_HEIGHT_DP = 48f
 
 /** Spacing between the bottom resets a newest-row wait is allowed to issue. */
 private const val NEWEST_ROW_RESET_INTERVAL_MS = 5_000L
@@ -307,6 +312,7 @@ internal class TimelineRobot(
         firstKey: Long,
         diagnostics: TimelineDiagnostics,
         expectedLabel: String? = null,
+        gapBacked: Boolean = false,
         timeoutMs: Long = 30_000,
     ) {
         try {
@@ -364,10 +370,17 @@ internal class TimelineRobot(
                     .map { it.boundsInRoot }
                     .lastOrNull { it.bottom <= divider.top && it.bottom >= viewportTop }
             val boundaryTop = seam?.top ?: divider.top
+            val boundaryOffset = boundaryTop - viewportTop
+            // Automatic backfill can move the seam away after entry settles, leaving the unread
+            // divider at its original position, exactly one seam below the viewport top.
+            val matchesRecededSeam =
+                gapBacked && seam == null &&
+                    abs(boundaryOffset - (UNREAD_HISTORY_SEAM_HEIGHT_DP * density).roundToInt()) <= density
             assertTrue("first unread was above the unobscured viewport", first.top >= viewportTop - density)
             assertTrue(
-                "unread boundary was not at the unobscured viewport top: viewport=$viewportTop, boundary=$boundaryTop, divider=${divider.top}, row=${first.top}",
-                kotlin.math.abs(boundaryTop - viewportTop) <= density,
+                "unexpected unread boundary: viewport=$viewportTop, boundary=$boundaryTop, divider=${divider.top}, " +
+                    "row=${first.top}, gapBacked=$gapBacked, seamPresent=${seam != null}",
+                abs(boundaryOffset) <= density || matchesRecededSeam,
             )
             seam?.let {
                 assertTrue("history seam was detached from the unread divider", divider.top - it.bottom <= 24f * density)
