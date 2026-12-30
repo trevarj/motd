@@ -134,6 +134,7 @@ private fun ReportDialog(
     var excerpt by remember { mutableStateOf(subject.message?.excerpt.orEmpty()) }
     var include by remember { mutableStateOf(false) }
     var handoff by remember { mutableStateOf<Int?>(null) }
+    val reasonLabel = reason?.let { stringResource(it.label) }.orEmpty()
     AlertDialog(
         onDismissRequest = dismiss,
         title = {
@@ -171,7 +172,7 @@ private fun ReportDialog(
                     } else {
                         Text(stringResource(R.string.moderation_recipient, recipient.email))
                         Text(recipient.documentation)
-                        Text(reportBody(subject, recipient, reason?.let { stringResource(it.label) }.orEmpty(), false, ""))
+                        Text(reportBody(subject, recipient, reasonLabel, false, ""))
                         if (subject.message != null) {
                             Text(stringResource(R.string.moderation_excerpt_help))
                             OutlinedTextField(
@@ -219,7 +220,7 @@ private fun ReportDialog(
                 TextButton(enabled = !busy && handoff != R.string.moderation_draft_opened, onClick = {
                     val recipient = route ?: return@TextButton
                     val selected = reason ?: return@TextButton
-                    val body = reportBody(subject, recipient, context.getString(selected.label), include, excerpt)
+                    val body = reportBody(subject, recipient, reasonLabel, include, excerpt)
                     busy = true
                     scope.launch {
                         try {

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.R
@@ -41,7 +42,7 @@ internal object PostingTerms {
     }
 
     fun accept(context: Context) {
-        prefs(context).edit().putInt(VERSION_KEY, POSTING_TERMS_VERSION).apply()
+        prefs(context).edit { putInt(VERSION_KEY, POSTING_TERMS_VERSION) }
         versionChanges.value = POSTING_TERMS_VERSION
         dismiss()
     }

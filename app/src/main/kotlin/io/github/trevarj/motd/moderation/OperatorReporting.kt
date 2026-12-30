@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.core.net.toUri
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
@@ -160,7 +161,7 @@ internal fun operatorDraft(
 ): Intent =
     Intent(
         Intent.ACTION_SENDTO,
-        Uri.parse("mailto:${Uri.encode(route.email, "@")}?subject=${Uri.encode("IRC moderation report")}&body=${Uri.encode(body)}"),
+        "mailto:${Uri.encode(route.email, "@")}?subject=${Uri.encode("IRC moderation report")}&body=${Uri.encode(body)}".toUri(),
     )
 
 internal class ModerationActions(
