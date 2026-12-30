@@ -33,6 +33,9 @@ serialization = "1.13.0"
 # com.github.UnifiedPush); 2.5.0 is the first Central release.
 unifiedpush = "3.3.6"
 unifiedpushEmbeddedFcm = "3.1.0"
+playAppUpdate = "2.1.0"
+mlkitTranslate = "17.0.3"
+mlkitLanguageId = "17.0.6"
 junit = "4.13.2"
 turbine = "1.2.1"
 robolectric = "4.18.1"
@@ -99,10 +102,14 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
 coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
 coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 unifiedpush-connector = { group = "org.unifiedpush.android", name = "connector", version.ref = "unifiedpush" }
 unifiedpush-embedded-fcm = { group = "org.unifiedpush.android", name = "embedded-fcm-distributor", version.ref = "unifiedpushEmbeddedFcm" }
+play-app-update = { module = "com.google.android.play:app-update", version.ref = "playAppUpdate" }
+mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitTranslate" }
+mlkit-language-identification = { module = "com.google.mlkit:language-id", version.ref = "mlkitLanguageId" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
@@ -115,6 +122,9 @@ compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4
 compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
+
+[bundles]
+google-play = ["unifiedpush-embedded-fcm", "play-app-update", "mlkit-translate", "mlkit-language-identification", "coroutines-play-services"]
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

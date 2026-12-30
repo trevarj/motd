@@ -1550,6 +1550,31 @@
     <string name="about_update_current">Ја имаш најновата верзија.</string>
     <string name="about_update_failed">Не успеа проверката за ажурирања. Обиди се повторно.</string>
     <string name="about_update_view_release">Белешки за верзијата</string>
+    <string name="about_update_play_download">Преземи го ажурирањето</string>
+    <string name="about_update_play_summary">Може да продолжиш со разговорот додека Google Play го презема ажурирањето.</string>
+    <string name="about_update_play_downloading">Се презема ажурирањето…</string>
+    <string name="about_update_play_ready">Ажурирањето е подготвено за инсталирање</string>
+    <string name="about_update_play_restart">Рестартирај и инсталирај</string>
+    <string name="about_update_play_installing">Се инсталира ажурирањето…</string>
+    <string name="about_update_play_unavailable">Ажурирањето од апликацијата не е достапно. Провери на Google Play.</string>
+    <string name="about_update_play_failed">Ажурирањето не успеа. Обиди се повторно.</string>
+    <string name="about_update_play_canceled">Ажурирањето е откажано.</string>
+    <string name="ai_translation_provider">Услуга за превод</string>
+    <string name="ai_translation_google">Google Translate (на уредот)</string>
+    <string name="ai_translation_motd">motd (Firefox или Qwen)</string>
+    <string name="ai_translation_google_disclosure">Текстот останува на овој уред. Google добива дијагностички податоци и податоци за користењето, вклучително и кодови на јазиците.</string>
+    <string name="ai_translation_google_action">Преведи со Google</string>
+    <string name="ai_translation_google_badge">Превод преку Google Translate</string>
+    <string name="ai_translation_source">Изворен јазик</string>
+    <string name="ai_translation_detect">Препознај го јазикот</string>
+    <string name="ai_translation_unknown">Не е препознаен поддржан јазик. Избери го изворниот јазик.</string>
+    <string name="ai_translation_same">Изворниот и целниот јазик се исти. Избери друг јазик.</string>
+    <string name="ai_translation_pack_download">Преземање од Google преку Wi-Fi: %1$s. Околу 30 MB по јазик. Преземањето може да продолжи и откако ќе го затвориш овој екран.</string>
+    <string name="ai_translation_pack_wait">Се чека Wi-Fi врска или преземањето е во тек…</string>
+    <string name="ai_translation_pack_remove">Да се отстрани јазичниот пакет за превод без интернет (%1$s)?</string>
+    <string name="ai_translation_pack_error">Јазичниот пакет не можеше да се преземе. Провери ја Wi-Fi врската и слободниот простор, па обиди се повторно.</string>
+    <string name="ai_translation_pack_remove_error">Јазичниот пакет не можеше да се отстрани.</string>
+    <string name="ai_translation_pack_check_error">Преземените јазици не можеа да се проверат.</string>
     <string name="about_license">Лиценца</string>
     <string name="about_license_gpl">GNU GPL v3 или понова</string>
     <string name="about_emoji_notices">Заслуги и лиценци за емоџи</string>
@@ -4228,4 +4253,5 @@
     <string name="moderation_open_operator_draft">Отвори го нацртот на е-пораката до операторот</string>
     <string name="moderation_draft_opened">Нацртот на е-пораката е отворен. MOTD не ја испрати пријавата.</string>
     <string name="moderation_email_unavailable">Не се отвори апликација за е-пошта. Ништо не е испратено.</string>
+    <string name="ai_translation_settings_error_load">Не може да се вчитаат поставките за превод.</string>
 </resources>

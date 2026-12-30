@@ -161,6 +161,16 @@ motd uses the [UnifiedPush Android connector](https://codeberg.org/UnifiedPush/a
 distributed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0),
 included in the app as `assets/Apache-2.0.txt`.
 
+## Google Play build: Updates and Offline Translation
+
+The optional Google Play build uses [Play In-App Updates 2.1.0](https://developer.android.com/guide/playcore/in-app-updates)
+under the [Google Play Core SDK Terms of Service](https://developer.android.com/guide/playcore#license).
+On-device Google Translate is provided by ML Kit Translate 17.0.3 and bundled
+language identification 17.0.6 under the [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
+and [translation guidelines](https://developers.google.com/ml-kit/language/translation/translation-terms).
+Translation language packs are downloaded separately on request.
+GitHub and F-Droid builds do not include these libraries.
+
 ## QR encoding: ZXing
 
 QR invitation generation and decoding use

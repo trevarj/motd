@@ -1550,6 +1550,31 @@
     <string name="about_update_current">A legújabb verziót használod.</string>
     <string name="about_update_failed">Nem sikerült ellenőrizni a frissítéseket. Próbáld újra.</string>
     <string name="about_update_view_release">Kiadás megtekintése</string>
+    <string name="about_update_play_download">Frissítés letöltése</string>
+    <string name="about_update_play_summary">Továbbra is cseveghetsz, amíg a Google Play letölti a frissítést.</string>
+    <string name="about_update_play_downloading">Frissítés letöltése folyamatban…</string>
+    <string name="about_update_play_ready">A frissítés telepíthető</string>
+    <string name="about_update_play_restart">Újraindítás és telepítés</string>
+    <string name="about_update_play_installing">Frissítés telepítése…</string>
+    <string name="about_update_play_unavailable">Az alkalmazáson belüli frissítés nem érhető el. Nézd meg a Google Playen.</string>
+    <string name="about_update_play_failed">A frissítés nem sikerült. Próbáld újra.</string>
+    <string name="about_update_play_canceled">A frissítés megszakadt.</string>
+    <string name="ai_translation_provider">Fordítási szolgáltató</string>
+    <string name="ai_translation_google">Google Translate (az eszközön)</string>
+    <string name="ai_translation_motd">motd (Firefox vagy Qwen)</string>
+    <string name="ai_translation_google_disclosure">A szöveg ezen az eszközön marad. A Google diagnosztikai és használati adatokat kap, köztük nyelvi kódokat.</string>
+    <string name="ai_translation_google_action">Fordítás a Google-lel</string>
+    <string name="ai_translation_google_badge">A fordítást a Google Translate biztosítja</string>
+    <string name="ai_translation_source">Forrásnyelv</string>
+    <string name="ai_translation_detect">Nyelv felismerése</string>
+    <string name="ai_translation_unknown">Nem sikerült támogatott nyelvet felismerni. Válaszd ki a forrásnyelvet.</string>
+    <string name="ai_translation_same">A forrásnyelv és a célnyelv megegyezik. Válassz másik nyelvet.</string>
+    <string name="ai_translation_pack_download">Letöltés a Google-tól Wi-Fi-n keresztül: %1$s. Nyelvenként körülbelül 30 MB. A letöltések a képernyő bezárása után is folytatódhatnak.</string>
+    <string name="ai_translation_pack_wait">Várakozás Wi-Fi-re vagy letöltés folyamatban…</string>
+    <string name="ai_translation_pack_remove">Eltávolítod az offline nyelvi csomagot? Nyelv: %1$s</string>
+    <string name="ai_translation_pack_error">Nem sikerült letölteni a nyelvi csomagot. Ellenőrizd a Wi-Fi-kapcsolatot és a szabad tárhelyet, majd próbáld újra.</string>
+    <string name="ai_translation_pack_remove_error">Nem sikerült eltávolítani a nyelvi csomagot.</string>
+    <string name="ai_translation_pack_check_error">Nem sikerült ellenőrizni a letöltött nyelveket.</string>
     <string name="about_license">Licenc</string>
     <string name="about_license_gpl">GNU GPL v3 vagy újabb</string>
     <string name="about_emoji_notices">Emodzsik forrásai és licencei</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">Az operátornak szóló e-mail piszkozatának megnyitása</string>
     <string name="moderation_draft_opened">Az e-mail piszkozata megnyílt. A MOTD nem küldte el a bejelentést.</string>
     <string name="moderation_email_unavailable">Nem nyílt meg levelezőalkalmazás. Semmi sem lett elküldve.</string>
+    <string name="ai_translation_settings_error_load">Nem sikerült betölteni a fordítási beállításokat.</string>
 </resources>

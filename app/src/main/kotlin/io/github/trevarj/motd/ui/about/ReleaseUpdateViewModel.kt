@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.about
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.data.prefs.ReleaseUpdateRepository
@@ -13,39 +14,45 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.util.Optional
 import javax.inject.Inject
 
-internal data class ReleaseUpdateUiState(
+internal sealed interface ReleaseUpdateUiState
+
+internal data class GitHubUpdate(
     val hasChecked: Boolean = false,
     val availableVersion: String? = null,
     val checking: Boolean = false,
     val failed: Boolean = false,
-)
+) : ReleaseUpdateUiState
 
 @HiltViewModel
 internal class ReleaseUpdateViewModel
     @Inject
     constructor(
-        private val repository: ReleaseUpdateRepository,
+        private val repository: Lazy<ReleaseUpdateRepository>,
+        flexibleUpdates: Optional<FlexibleUpdates>,
     ) : ViewModel() {
         private enum class Check { Idle, Checking, Failed }
 
-        private val installed = if (BuildConfig.MOTD_PLAY) null else StableAppVersion.installed(BuildConfig.VERSION_NAME)
+        val play = if (BuildConfig.MOTD_PLAY) flexibleUpdates.get() else null
+        private val installed = if (play == null) StableAppVersion.installed(BuildConfig.VERSION_NAME) else null
         private val check = MutableStateFlow(Check.Idle)
 
         val state: StateFlow<ReleaseUpdateUiState> =
-            combine(repository.latest, check) { latest, status ->
+            play?.state ?: combine(repository.get().latest, check) { latest, status ->
                 val available = latest?.takeIf { installed != null && it > installed }
-                ReleaseUpdateUiState(
+                GitHubUpdate(
                     hasChecked = latest != null && installed != null,
                     availableVersion = available?.toString(),
                     checking = status == Check.Checking,
                     failed = status == Check.Failed,
                 )
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReleaseUpdateUiState())
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GitHubUpdate())
 
         fun checkForUpdates() {
-            if (BuildConfig.MOTD_PLAY || check.value == Check.Checking) return
+            if (play != null) return play.check()
+            if (check.value == Check.Checking) return
             if (installed == null) {
                 check.value = Check.Failed
                 return
@@ -54,7 +61,7 @@ internal class ReleaseUpdateViewModel
             viewModelScope.launch {
                 check.value =
                     try {
-                        repository.checkForUpdate()
+                        repository.get().checkForUpdate()
                         Check.Idle
                     } catch (_: IOException) {
                         Check.Failed

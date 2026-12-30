@@ -49,7 +49,7 @@ class AboutScreenUiTest {
     @Test
     fun updateCheckKeepsProgressAndResultsInAbout() {
         assumeFalse(BuildConfig.MOTD_PLAY)
-        var update by mutableStateOf(ReleaseUpdateUiState())
+        var update by mutableStateOf(GitHubUpdate())
         var checks = 0
         var opened: String? = null
         compose.setContent {
@@ -77,16 +77,18 @@ class AboutScreenUiTest {
         check.assertIsNotEnabled()
         compose.onNodeWithText("Checking for updates…").assertIsDisplayed()
 
-        compose.runOnIdle { update = ReleaseUpdateUiState(failed = true) }
+        compose.runOnIdle { update = GitHubUpdate(failed = true) }
         compose.onNodeWithText("Couldn’t check for updates. Try again.").assertIsDisplayed()
         check.assertIsEnabled().performClick()
-        compose.runOnIdle { update = ReleaseUpdateUiState(hasChecked = true) }
+        compose.runOnIdle { update = GitHubUpdate(hasChecked = true) }
         compose.onNodeWithText("You’re up to date.").assertIsDisplayed()
         release.assertDoesNotExist()
 
         check.performClick()
-        compose.runOnIdle { update = ReleaseUpdateUiState(hasChecked = true, availableVersion = "0.31.7") }
+        compose.runOnIdle { update = GitHubUpdate(hasChecked = true, availableVersion = "0.31.7") }
         compose.onNodeWithText("0.31.7").assertIsDisplayed()
+        compose.onNodeWithTag("about_update_play_download").assertDoesNotExist()
+        compose.onNodeWithTag("about_update_play_restart").assertDoesNotExist()
         release.assertIsDisplayed().performClick()
         compose.onNodeWithTag("about_update_refresh").performClick()
         compose.runOnIdle {
@@ -96,8 +98,11 @@ class AboutScreenUiTest {
     }
 
     @Test
-    fun playAboutShowsPrivacyPolicyWithoutExternalUpdateActions() {
+    fun playAboutOffersDownloadAndRestartOnlyAtTheirRespectiveStages() {
         assumeTrue(BuildConfig.MOTD_PLAY)
+        var update by mutableStateOf<PlayUpdate>(PlayUpdate.Unavailable)
+        var downloads = 0
+        var installs = 0
         compose.setContent {
             MotdTheme {
                 AboutContent(
@@ -105,14 +110,37 @@ class AboutScreenUiTest {
                     onBack = {},
                     onDiagnosticLoggingChanged = {},
                     onExportDiagnostics = {},
-                    update = ReleaseUpdateUiState(hasChecked = true, availableVersion = "1.0.0"),
+                    update = update,
+                    onCheckForUpdates = { update = PlayUpdate.Available() },
+                    onDownloadUpdate = {
+                        downloads++
+                        update = PlayUpdate.Downloading(0.5f)
+                    },
+                    onInstallUpdate = { installs++ },
                 )
             }
         }
 
-        compose.onNodeWithTag("about_privacy_policy").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("about_update_check").assertDoesNotExist()
+        val download = compose.onNodeWithTag("about_update_play_download")
+        val restart = compose.onNodeWithTag("about_update_play_restart")
+        compose.onNodeWithText("You’re up to date.").assertDoesNotExist()
+        compose.onNodeWithTag("about_update_check").performClick()
         compose.onNodeWithTag("about_update_view_release").assertDoesNotExist()
+        restart.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, downloads) }
+        download.performScrollTo().performClick()
+        compose.onNodeWithTag("about_update_play_progress", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        download.assertDoesNotExist()
+        restart.assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(1, downloads)
+            update = PlayUpdate.Ready
+        }
+        restart.performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(0, installs) }
+        restart.performClick()
+        compose.runOnIdle { assertEquals(1, installs) }
+        compose.onNodeWithTag("about_privacy_policy").performScrollTo().assertIsDisplayed()
     }
 
     @Test

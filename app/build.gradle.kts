@@ -508,7 +508,16 @@ android {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
     sourceSets {
-        getByName("test").resources.directories.add("$projectDir/schemas")
+        getByName("test") {
+            resources.directories.add("$projectDir/schemas")
+            if (motdPlay) kotlin.directories.add("src/testPlay/kotlin")
+        }
+        if (motdPlay) {
+            getByName("main") {
+                kotlin.directories.add("src/play/kotlin")
+                res.directories.add("src/play/res")
+            }
+        }
     }
 
     lint {
@@ -562,6 +571,8 @@ tasks.register<VerifyAiNativeArtifacts>("verifyAiNativeArtifacts") {
     debugApk.set(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
     e2eApk.set(layout.buildDirectory.file("outputs/apk/e2e/app-e2e.apk"))
 }
+
+if (motdPlay) apply(from = "src/play/dependencies.gradle.kts")
 
 androidComponents.onVariants { variant ->
     if (motdPlay) variant.sources.manifests.addStaticManifestFile("src/play/AndroidManifest.xml")
@@ -655,7 +666,6 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.serialization.json)
     implementation(libs.unifiedpush.connector)
-    if (motdPlay) implementation(libs.unifiedpush.embedded.fcm)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.turbine)

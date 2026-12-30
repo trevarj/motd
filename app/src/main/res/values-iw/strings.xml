@@ -1583,6 +1583,31 @@
     <string name="about_update_current">כבר מותקנת אצלך הגרסה העדכנית ביותר.</string>
     <string name="about_update_failed">לא ניתן היה לבדוק אם יש עדכונים. כדאי לנסות שוב.</string>
     <string name="about_update_view_release">הצגת הערות הגרסה</string>
+    <string name="about_update_play_download">הורדת העדכון</string>
+    <string name="about_update_play_summary">אפשר להמשיך בצ׳אט בזמן שהעדכון יורד מ־Google Play.</string>
+    <string name="about_update_play_downloading">העדכון בהורדה…</string>
+    <string name="about_update_play_ready">העדכון מוכן להתקנה</string>
+    <string name="about_update_play_restart">הפעלה מחדש והתקנה</string>
+    <string name="about_update_play_installing">העדכון מותקן כעת…</string>
+    <string name="about_update_play_unavailable">אי אפשר לעדכן מתוך האפליקציה. כדאי לבדוק ב־Google Play.</string>
+    <string name="about_update_play_failed">העדכון נכשל. כדאי לנסות שוב.</string>
+    <string name="about_update_play_canceled">העדכון בוטל.</string>
+    <string name="ai_translation_provider">שירות תרגום</string>
+    <string name="ai_translation_google">Google Translate (במכשיר)</string>
+    <string name="ai_translation_motd">motd (Firefox או Qwen)</string>
+    <string name="ai_translation_google_disclosure">הטקסט נשאר במכשיר הזה. Google מקבלת נתוני אבחון ושימוש, כולל קודי שפה.</string>
+    <string name="ai_translation_google_action">תרגום באמצעות Google</string>
+    <string name="ai_translation_google_badge">מופעל באמצעות Google Translate</string>
+    <string name="ai_translation_source">שפת המקור</string>
+    <string name="ai_translation_detect">זיהוי שפה</string>
+    <string name="ai_translation_unknown">לא זוהתה שפה נתמכת. יש לבחור את שפת המקור.</string>
+    <string name="ai_translation_same">שפת המקור ושפת היעד זהות. יש לבחור שפה אחרת.</string>
+    <string name="ai_translation_pack_download">הורדה מ־Google דרך Wi-Fi: %1$s. כ־30 מ״ב לכל שפה. ההורדות עשויות להימשך גם אחרי סגירת המסך הזה.</string>
+    <string name="ai_translation_pack_wait">ממתינים ל־Wi-Fi או מורידים…</string>
+    <string name="ai_translation_pack_remove">להסיר את חבילת השפה לשימוש ללא חיבור עבור %1$s?</string>
+    <string name="ai_translation_pack_error">לא ניתן היה להוריד את חבילת השפה. כדאי לבדוק את חיבור ה־Wi-Fi ואת שטח האחסון הפנוי ולנסות שוב.</string>
+    <string name="ai_translation_pack_remove_error">לא ניתן היה להסיר את חבילת השפה.</string>
+    <string name="ai_translation_pack_check_error">לא ניתן היה לבדוק אילו שפות הורדו.</string>
     <string name="about_license">רישיון</string>
     <string name="about_license_gpl">GNU GPL גרסה 3 ואילך</string>
     <string name="about_emoji_notices">קרדיטים ורישיונות לאימוג׳י</string>
@@ -4308,4 +4333,5 @@
     <string name="moderation_open_operator_draft">פתיחת טיוטת אימייל למפעיל הרשת</string>
     <string name="moderation_draft_opened">טיוטת האימייל נפתחה. MOTD לא שלחה את הדיווח.</string>
     <string name="moderation_email_unavailable">לא נפתחה אפליקציית אימייל. שום דבר לא נשלח.</string>
+    <string name="ai_translation_settings_error_load">לא ניתן היה לטעון את הגדרות התרגום.</string>
 </resources>

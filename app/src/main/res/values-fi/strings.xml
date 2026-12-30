@@ -1549,6 +1549,31 @@
     <string name="about_update_current">Käytössäsi on uusin versio.</string>
     <string name="about_update_failed">Päivitysten tarkistus epäonnistui. Yritä uudelleen.</string>
     <string name="about_update_view_release">Näytä julkaisu</string>
+    <string name="about_update_play_download">Lataa päivitys</string>
+    <string name="about_update_play_summary">Voit jatkaa keskustelua, kun Google Play lataa päivityksen.</string>
+    <string name="about_update_play_downloading">Ladataan päivitystä…</string>
+    <string name="about_update_play_ready">Päivitys on valmis asennettavaksi</string>
+    <string name="about_update_play_restart">Käynnistä uudelleen ja asenna</string>
+    <string name="about_update_play_installing">Asennetaan päivitystä…</string>
+    <string name="about_update_play_unavailable">Sovelluksen sisäiset päivitykset eivät ole käytettävissä. Tarkista Google Play.</string>
+    <string name="about_update_play_failed">Päivitys epäonnistui. Yritä uudelleen.</string>
+    <string name="about_update_play_canceled">Päivitys peruttiin.</string>
+    <string name="ai_translation_provider">Käännöspalvelu</string>
+    <string name="ai_translation_google">Google Kääntäjä (laitteella)</string>
+    <string name="ai_translation_motd">motd (Firefox tai Qwen)</string>
+    <string name="ai_translation_google_disclosure">Teksti pysyy tällä laitteella. Google saa diagnostiikka- ja käyttötietoja, mukaan lukien kielikoodit.</string>
+    <string name="ai_translation_google_action">Käännä Googlella</string>
+    <string name="ai_translation_google_badge">Käännös: Google Kääntäjä</string>
+    <string name="ai_translation_source">Lähdekieli</string>
+    <string name="ai_translation_detect">Tunnista kieli</string>
+    <string name="ai_translation_unknown">Tuettua kieltä ei voitu tunnistaa. Valitse lähdekieli.</string>
+    <string name="ai_translation_same">Lähde- ja kohdekieli ovat samat. Valitse toinen kieli.</string>
+    <string name="ai_translation_pack_download">Lataa Googlelta Wi-Fi-yhteydellä: %1$s. Noin 30 Mt kieltä kohden. Lataukset voivat jatkua, vaikka suljet tämän näkymän.</string>
+    <string name="ai_translation_pack_wait">Odotetaan Wi-Fi-yhteyttä tai ladataan…</string>
+    <string name="ai_translation_pack_remove">Poistetaanko offline-kielipaketti kielelle %1$s?</string>
+    <string name="ai_translation_pack_error">Kielipaketin lataaminen epäonnistui. Tarkista Wi-Fi-yhteys ja vapaa tallennustila ja yritä uudelleen.</string>
+    <string name="ai_translation_pack_remove_error">Kielipaketin poistaminen epäonnistui.</string>
+    <string name="ai_translation_pack_check_error">Ladattuja kieliä ei voitu tarkistaa.</string>
     <string name="about_license">Lisenssi</string>
     <string name="about_license_gpl">GNU GPL v3 tai uudempi</string>
     <string name="about_emoji_notices">Emojien tekijät ja lisenssit</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">Avaa operaattorille osoitettu sähköpostiluonnos</string>
     <string name="moderation_draft_opened">Sähköpostiluonnos avattu. MOTD ei ole lähettänyt ilmoitusta.</string>
     <string name="moderation_email_unavailable">Sähköpostisovellus ei auennut. Mitään ei lähetetty.</string>
+    <string name="ai_translation_settings_error_load">Käännösasetuksia ei voitu ladata.</string>
 </resources>

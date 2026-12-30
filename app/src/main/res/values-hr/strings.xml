@@ -1582,6 +1582,31 @@
     <string name="about_update_current">Imate najnoviju verziju.</string>
     <string name="about_update_failed">Provjera ažuriranja nije uspjela. Pokušajte ponovno.</string>
     <string name="about_update_view_release">Prikaži izdanje</string>
+    <string name="about_update_play_download">Preuzmi ažuriranje</string>
+    <string name="about_update_play_summary">Možete nastaviti razgovor dok Google Play preuzima ažuriranje.</string>
+    <string name="about_update_play_downloading">Preuzimanje ažuriranja…</string>
+    <string name="about_update_play_ready">Ažuriranje je spremno za instalaciju</string>
+    <string name="about_update_play_restart">Ponovno pokreni i instaliraj</string>
+    <string name="about_update_play_installing">Instaliranje ažuriranja…</string>
+    <string name="about_update_play_unavailable">Ažuriranje iz aplikacije nije dostupno. Provjerite Google Play.</string>
+    <string name="about_update_play_failed">Ažuriranje nije uspjelo. Pokušajte ponovno.</string>
+    <string name="about_update_play_canceled">Ažuriranje je otkazano.</string>
+    <string name="ai_translation_provider">Usluga za prevođenje</string>
+    <string name="ai_translation_google">Google Translate (na uređaju)</string>
+    <string name="ai_translation_motd">motd (Firefox ili Qwen)</string>
+    <string name="ai_translation_google_disclosure">Tekst ostaje na ovom uređaju. Google prima dijagnostičke podatke i podatke o upotrebi, uključujući jezične kodove.</string>
+    <string name="ai_translation_google_action">Prevedi uz Google</string>
+    <string name="ai_translation_google_badge">Prijevod omogućuje Google Translate</string>
+    <string name="ai_translation_source">Izvorni jezik</string>
+    <string name="ai_translation_detect">Prepoznaj jezik</string>
+    <string name="ai_translation_unknown">Nije prepoznat nijedan podržani jezik. Odaberite izvorni jezik.</string>
+    <string name="ai_translation_same">Izvorni i ciljni jezik su isti. Odaberite drugi jezik.</string>
+    <string name="ai_translation_pack_download">Preuzimanje s Googleovih poslužitelja putem Wi-Fi mreže: %1$s. Oko 30 MB po jeziku. Preuzimanje se može nastaviti i nakon što zatvorite ovaj zaslon.</string>
+    <string name="ai_translation_pack_wait">Čekanje na Wi-Fi vezu ili preuzimanje u tijeku…</string>
+    <string name="ai_translation_pack_remove">Želite li ukloniti jezični paket za izvanmrežno prevođenje (%1$s)?</string>
+    <string name="ai_translation_pack_error">Jezični paket nije preuzet. Provjerite Wi-Fi vezu i slobodan prostor pa pokušajte ponovno.</string>
+    <string name="ai_translation_pack_remove_error">Uklanjanje jezičnog paketa nije uspjelo.</string>
+    <string name="ai_translation_pack_check_error">Provjera preuzetih jezika nije uspjela.</string>
     <string name="about_license">Licenca</string>
     <string name="about_license_gpl">GNU GPL v3 ili novija verzija</string>
     <string name="about_emoji_notices">Zasluge i licence za emojije</string>
@@ -4308,4 +4333,5 @@
     <string name="moderation_open_operator_draft">Otvori nacrt e-poruke operateru</string>
     <string name="moderation_draft_opened">Nacrt e-poruke je otvoren. MOTD nije poslao prijavu.</string>
     <string name="moderation_email_unavailable">Nijedna aplikacija za e-poštu nije otvorena. Ništa nije poslano.</string>
+    <string name="ai_translation_settings_error_load">Nije moguće učitati postavke prevođenja.</string>
 </resources>

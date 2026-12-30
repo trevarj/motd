@@ -1550,6 +1550,31 @@
     <string name="about_update_current">Използвате най-новата версия.</string>
     <string name="about_update_failed">Неуспешна проверка за актуализации. Опитайте отново.</string>
     <string name="about_update_view_release">Бележки за версията</string>
+    <string name="about_update_play_download">Изтегляне на актуализацията</string>
+    <string name="about_update_play_summary">Можете да продължите разговора, докато Google Play изтегля актуализацията.</string>
+    <string name="about_update_play_downloading">Актуализацията се изтегля…</string>
+    <string name="about_update_play_ready">Актуализацията е готова за инсталиране</string>
+    <string name="about_update_play_restart">Рестартиране и инсталиране</string>
+    <string name="about_update_play_installing">Актуализацията се инсталира…</string>
+    <string name="about_update_play_unavailable">Не можете да актуализирате от приложението. Проверете в Google Play.</string>
+    <string name="about_update_play_failed">Актуализацията не бе успешна. Опитайте отново.</string>
+    <string name="about_update_play_canceled">Актуализацията бе отменена.</string>
+    <string name="ai_translation_provider">Услуга за превод</string>
+    <string name="ai_translation_google">Google Translate (на устройството)</string>
+    <string name="ai_translation_motd">motd (Firefox или Qwen)</string>
+    <string name="ai_translation_google_disclosure">Текстът остава на това устройство. Google получава диагностични данни и данни за използването, включително езикови кодове.</string>
+    <string name="ai_translation_google_action">Превод с Google</string>
+    <string name="ai_translation_google_badge">Превод чрез Google Translate</string>
+    <string name="ai_translation_source">Изходен език</string>
+    <string name="ai_translation_detect">Разпознаване на езика</string>
+    <string name="ai_translation_unknown">Не беше разпознат поддържан език. Изберете изходния език.</string>
+    <string name="ai_translation_same">Изходният и целевият език съвпадат. Изберете друг език.</string>
+    <string name="ai_translation_pack_download">Изтегляне от Google през Wi-Fi: %1$s. Около 30 МБ на език. Изтеглянето може да продължи, след като затворите този екран.</string>
+    <string name="ai_translation_pack_wait">Изчаква се връзка с Wi-Fi или се изтегля…</string>
+    <string name="ai_translation_pack_remove">Да се премахне ли езиковият пакет за превод без интернет (%1$s)?</string>
+    <string name="ai_translation_pack_error">Езиковият пакет не можа да се изтегли. Проверете Wi-Fi връзката и свободното място, след което опитайте отново.</string>
+    <string name="ai_translation_pack_remove_error">Езиковият пакет не можа да се премахне.</string>
+    <string name="ai_translation_pack_check_error">Изтеглените езици не можаха да се проверят.</string>
     <string name="about_license">Лиценз</string>
     <string name="about_license_gpl">GNU GPL v3 или по-нова версия</string>
     <string name="about_emoji_notices">Авторство и лицензи на емоджитата</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">Отваряне на черновата на писмо до оператора</string>
     <string name="moderation_draft_opened">Черновата на писмото е отворена. MOTD не е изпратил сигнала.</string>
     <string name="moderation_email_unavailable">Не се отвори приложение за електронна поща. Нищо не е изпратено.</string>
+    <string name="ai_translation_settings_error_load">Настройките за превод не можаха да се заредят.</string>
 </resources>

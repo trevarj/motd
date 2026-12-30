@@ -1549,6 +1549,31 @@
     <string name="about_update_current">Je hebt de nieuwste versie.</string>
     <string name="about_update_failed">Controleren op updates is niet gelukt. Probeer het opnieuw.</string>
     <string name="about_update_view_release">Release bekijken</string>
+    <string name="about_update_play_download">Update downloaden</string>
+    <string name="about_update_play_summary">Je kunt blijven chatten terwijl Google Play de update downloadt.</string>
+    <string name="about_update_play_downloading">Update downloaden…</string>
+    <string name="about_update_play_ready">Update klaar voor installatie</string>
+    <string name="about_update_play_restart">Opnieuw starten en installeren</string>
+    <string name="about_update_play_installing">Update installeren…</string>
+    <string name="about_update_play_unavailable">Updaten vanuit de app is niet mogelijk. Kijk in Google Play.</string>
+    <string name="about_update_play_failed">De update is mislukt. Probeer het opnieuw.</string>
+    <string name="about_update_play_canceled">De update is geannuleerd.</string>
+    <string name="ai_translation_provider">Vertaaldienst</string>
+    <string name="ai_translation_google">Google Translate (op dit apparaat)</string>
+    <string name="ai_translation_motd">motd (Firefox of Qwen)</string>
+    <string name="ai_translation_google_disclosure">De tekst blijft op dit apparaat. Google ontvangt diagnose- en gebruiksgegevens, waaronder taalcodes.</string>
+    <string name="ai_translation_google_action">Vertalen met Google</string>
+    <string name="ai_translation_google_badge">Mogelijk gemaakt door Google Translate</string>
+    <string name="ai_translation_source">Brontaal</string>
+    <string name="ai_translation_detect">Taal herkennen</string>
+    <string name="ai_translation_unknown">Er is geen ondersteunde taal herkend. Kies de brontaal.</string>
+    <string name="ai_translation_same">De bron- en doeltaal zijn hetzelfde. Kies een andere taal.</string>
+    <string name="ai_translation_pack_download">Via wifi downloaden van Google: %1$s. Ongeveer 30 MB per taal. Downloads kunnen doorgaan nadat je dit scherm sluit.</string>
+    <string name="ai_translation_pack_wait">Wachten op wifi of downloaden…</string>
+    <string name="ai_translation_pack_remove">Wil je het offline taalpakket voor %1$s verwijderen?</string>
+    <string name="ai_translation_pack_error">Het taalpakket kon niet worden gedownload. Controleer je wifi-verbinding en vrije opslagruimte en probeer het opnieuw.</string>
+    <string name="ai_translation_pack_remove_error">Het taalpakket kon niet worden verwijderd.</string>
+    <string name="ai_translation_pack_check_error">Er kon niet worden gecontroleerd welke talen zijn gedownload.</string>
     <string name="about_license">Licentie</string>
     <string name="about_license_gpl">GNU GPL v3 of hoger</string>
     <string name="about_emoji_notices">Bronvermeldingen en licenties voor emoji</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">Conceptmail aan de operator openen</string>
     <string name="moderation_draft_opened">Conceptmail geopend. MOTD heeft de melding niet verstuurd.</string>
     <string name="moderation_email_unavailable">Er is geen e-mailapp geopend. Er is niets verstuurd.</string>
+    <string name="ai_translation_settings_error_load">De vertaalinstellingen konden niet worden geladen.</string>
 </resources>

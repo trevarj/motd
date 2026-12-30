@@ -1549,6 +1549,31 @@
     <string name="about_update_current">Du har den senaste versionen.</string>
     <string name="about_update_failed">Det gick inte att söka efter uppdateringar. Försök igen.</string>
     <string name="about_update_view_release">Visa versionsinformation</string>
+    <string name="about_update_play_download">Ladda ned uppdatering</string>
+    <string name="about_update_play_summary">Du kan fortsätta chatta medan Google Play laddar ned uppdateringen.</string>
+    <string name="about_update_play_downloading">Laddar ned uppdatering…</string>
+    <string name="about_update_play_ready">Uppdateringen är klar att installeras</string>
+    <string name="about_update_play_restart">Starta om och installera</string>
+    <string name="about_update_play_installing">Installerar uppdatering…</string>
+    <string name="about_update_play_unavailable">Det går inte att uppdatera i appen. Kolla i Google Play.</string>
+    <string name="about_update_play_failed">Uppdateringen misslyckades. Försök igen.</string>
+    <string name="about_update_play_canceled">Uppdateringen avbröts.</string>
+    <string name="ai_translation_provider">Översättningstjänst</string>
+    <string name="ai_translation_google">Google Översätt (på enheten)</string>
+    <string name="ai_translation_motd">motd (Firefox eller Qwen)</string>
+    <string name="ai_translation_google_disclosure">Texten stannar på den här enheten. Google tar emot diagnostik- och användningsdata, inklusive språkkoder.</string>
+    <string name="ai_translation_google_action">Översätt med Google</string>
+    <string name="ai_translation_google_badge">Tillhandahålls av Google Översätt</string>
+    <string name="ai_translation_source">Källspråk</string>
+    <string name="ai_translation_detect">Identifiera språk</string>
+    <string name="ai_translation_unknown">Det gick inte att identifiera ett språk som stöds. Välj källspråk.</string>
+    <string name="ai_translation_same">Källspråket och målspråket är samma. Välj ett annat språk.</string>
+    <string name="ai_translation_pack_download">Ladda ned från Google via wifi: %1$s. Cirka 30 MB per språk. Nedladdningar kan fortsätta när du stänger den här vyn.</string>
+    <string name="ai_translation_pack_wait">Väntar på wifi eller laddar ned…</string>
+    <string name="ai_translation_pack_remove">Vill du ta bort språkpaketet för %1$s som används utan internet?</string>
+    <string name="ai_translation_pack_error">Det gick inte att ladda ned språkpaketet. Kontrollera wifi och ledigt lagringsutrymme och försök sedan igen.</string>
+    <string name="ai_translation_pack_remove_error">Det gick inte att ta bort språkpaketet.</string>
+    <string name="ai_translation_pack_check_error">Det gick inte att kontrollera vilka språk som är nedladdade.</string>
     <string name="about_license">Licens</string>
     <string name="about_license_gpl">GNU GPL v3 eller senare</string>
     <string name="about_emoji_notices">Upphovspersoner och licenser för emojier</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">Öppna e-postutkast till operatören</string>
     <string name="moderation_draft_opened">E-postutkastet öppnades. MOTD har inte skickat rapporten.</string>
     <string name="moderation_email_unavailable">Ingen e-postapp öppnades. Inget skickades.</string>
+    <string name="ai_translation_settings_error_load">Det gick inte att läsa in översättningsinställningarna.</string>
 </resources>

@@ -1615,6 +1615,31 @@
     <string name="about_update_current">Máte nejnovější verzi.</string>
     <string name="about_update_failed">Aktualizace se nepodařilo zkontrolovat. Zkuste to znovu.</string>
     <string name="about_update_view_release">Zobrazit vydání</string>
+    <string name="about_update_play_download">Stáhnout aktualizaci</string>
+    <string name="about_update_play_summary">Zatímco Google Play stahuje aktualizaci, můžete dál chatovat.</string>
+    <string name="about_update_play_downloading">Stahování aktualizace…</string>
+    <string name="about_update_play_ready">Aktualizace je připravena k instalaci</string>
+    <string name="about_update_play_restart">Restartovat a nainstalovat</string>
+    <string name="about_update_play_installing">Instalace aktualizace…</string>
+    <string name="about_update_play_unavailable">Aktualizace přímo v aplikaci nejsou dostupné. Zkontrolujte Google Play.</string>
+    <string name="about_update_play_failed">Aktualizace se nezdařila. Zkuste to znovu.</string>
+    <string name="about_update_play_canceled">Aktualizace byla zrušena.</string>
+    <string name="ai_translation_provider">Poskytovatel překladu</string>
+    <string name="ai_translation_google">Google Translate (v zařízení)</string>
+    <string name="ai_translation_motd">motd (Firefox nebo Qwen)</string>
+    <string name="ai_translation_google_disclosure">Text zůstává v tomto zařízení. Google dostává diagnostické údaje a údaje o používání včetně kódů jazyků.</string>
+    <string name="ai_translation_google_action">Přeložit pomocí Googlu</string>
+    <string name="ai_translation_google_badge">Překlad zajišťuje Google Translate</string>
+    <string name="ai_translation_source">Zdrojový jazyk</string>
+    <string name="ai_translation_detect">Rozpoznat jazyk</string>
+    <string name="ai_translation_unknown">Nepodařilo se rozpoznat podporovaný jazyk. Vyberte zdrojový jazyk.</string>
+    <string name="ai_translation_same">Zdrojový a cílový jazyk jsou stejné. Vyberte jiný jazyk.</string>
+    <string name="ai_translation_pack_download">Stažení z Googlu přes Wi-Fi: %1$s. Přibližně 30 MB na jazyk. Stahování může pokračovat i po zavření této obrazovky.</string>
+    <string name="ai_translation_pack_wait">Čekání na Wi-Fi nebo stahování…</string>
+    <string name="ai_translation_pack_remove">Odebrat offline jazykový balíček pro %1$s?</string>
+    <string name="ai_translation_pack_error">Jazykový balíček se nepodařilo stáhnout. Zkontrolujte připojení k Wi-Fi a volné místo a zkuste to znovu.</string>
+    <string name="ai_translation_pack_remove_error">Jazykový balíček se nepodařilo odebrat.</string>
+    <string name="ai_translation_pack_check_error">Stažené jazyky se nepodařilo zkontrolovat.</string>
     <string name="about_license">Licence</string>
     <string name="about_license_gpl">GNU GPL v3 nebo novější</string>
     <string name="about_emoji_notices">Autoři a licence emoji</string>
@@ -4389,4 +4414,5 @@
     <string name="moderation_open_operator_draft">Otevřít koncept e-mailu operátorovi</string>
     <string name="moderation_draft_opened">Koncept e-mailu byl otevřen. MOTD hlášení neodeslalo.</string>
     <string name="moderation_email_unavailable">Poštovní aplikace se neotevřela. Nic se neodeslalo.</string>
+    <string name="ai_translation_settings_error_load">Nastavení překladu se nepodařilo načíst.</string>
 </resources>

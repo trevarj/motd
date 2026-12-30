@@ -1516,6 +1516,31 @@
     <string name="about_update_current">최신 버전을 사용 중입니다.</string>
     <string name="about_update_failed">업데이트를 확인할 수 없습니다. 다시 시도해 주세요.</string>
     <string name="about_update_view_release">릴리스 노트 보기</string>
+    <string name="about_update_play_download">업데이트 다운로드</string>
+    <string name="about_update_play_summary">Google Play에서 업데이트를 다운로드하는 동안에도 채팅을 계속할 수 있습니다.</string>
+    <string name="about_update_play_downloading">업데이트 다운로드 중…</string>
+    <string name="about_update_play_ready">업데이트 설치 준비 완료</string>
+    <string name="about_update_play_restart">다시 시작하여 설치</string>
+    <string name="about_update_play_installing">업데이트 설치 중…</string>
+    <string name="about_update_play_unavailable">앱 내 업데이트를 사용할 수 없습니다. Google Play에서 확인하세요.</string>
+    <string name="about_update_play_failed">업데이트에 실패했습니다. 다시 시도하세요.</string>
+    <string name="about_update_play_canceled">업데이트가 취소되었습니다.</string>
+    <string name="ai_translation_provider">번역 서비스</string>
+    <string name="ai_translation_google">Google 번역 (온디바이스)</string>
+    <string name="ai_translation_motd">motd (Firefox 또는 Qwen)</string>
+    <string name="ai_translation_google_disclosure">텍스트는 이 기기에만 남습니다. 언어 코드를 포함한 진단 및 사용 데이터는 Google로 전송됩니다.</string>
+    <string name="ai_translation_google_action">Google로 번역</string>
+    <string name="ai_translation_google_badge">Google 번역 제공</string>
+    <string name="ai_translation_source">원본 언어</string>
+    <string name="ai_translation_detect">언어 감지</string>
+    <string name="ai_translation_unknown">지원되는 언어를 감지하지 못했습니다. 원본 언어를 선택하세요.</string>
+    <string name="ai_translation_same">원본 언어와 대상 언어가 같습니다. 다른 언어를 선택하세요.</string>
+    <string name="ai_translation_pack_download">Wi-Fi를 통해 Google에서 다운로드: %1$s. 언어당 약 30MB입니다. 이 화면을 닫아도 다운로드가 계속될 수 있습니다.</string>
+    <string name="ai_translation_pack_wait">Wi-Fi 연결 대기 중 또는 다운로드 중…</string>
+    <string name="ai_translation_pack_remove">%1$s 오프라인 언어 팩을 삭제하시겠습니까?</string>
+    <string name="ai_translation_pack_error">언어 팩을 다운로드하지 못했습니다. Wi-Fi 연결과 남은 저장 공간을 확인한 후 다시 시도하세요.</string>
+    <string name="ai_translation_pack_remove_error">언어 팩을 삭제하지 못했습니다.</string>
+    <string name="ai_translation_pack_check_error">다운로드한 언어를 확인하지 못했습니다.</string>
     <string name="about_license">라이선스</string>
     <string name="about_license_gpl">GNU GPL v3 이상</string>
     <string name="about_emoji_notices">이모지 출처 및 라이선스</string>
@@ -4149,4 +4174,5 @@
     <string name="moderation_open_operator_draft">운영자에게 보낼 이메일 초안 열기</string>
     <string name="moderation_draft_opened">이메일 초안을 열었습니다. MOTD에서 신고를 보내지 않았습니다.</string>
     <string name="moderation_email_unavailable">이메일 앱이 열리지 않았습니다. 아무것도 전송되지 않았습니다.</string>
+    <string name="ai_translation_settings_error_load">번역 설정을 불러오지 못했습니다.</string>
 </resources>

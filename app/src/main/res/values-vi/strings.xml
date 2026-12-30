@@ -1516,6 +1516,31 @@
     <string name="about_update_current">Bạn đang dùng phiên bản mới nhất.</string>
     <string name="about_update_failed">Không thể kiểm tra bản cập nhật. Hãy thử lại.</string>
     <string name="about_update_view_release">Xem ghi chú phát hành</string>
+    <string name="about_update_play_download">Tải bản cập nhật</string>
+    <string name="about_update_play_summary">Bạn vẫn có thể trò chuyện trong khi Google Play tải bản cập nhật.</string>
+    <string name="about_update_play_downloading">Đang tải bản cập nhật…</string>
+    <string name="about_update_play_ready">Bản cập nhật đã sẵn sàng để cài đặt</string>
+    <string name="about_update_play_restart">Khởi động lại và cài đặt</string>
+    <string name="about_update_play_installing">Đang cài đặt bản cập nhật…</string>
+    <string name="about_update_play_unavailable">Không thể cập nhật trong ứng dụng. Hãy kiểm tra trên Google Play.</string>
+    <string name="about_update_play_failed">Cập nhật không thành công. Hãy thử lại.</string>
+    <string name="about_update_play_canceled">Đã hủy cập nhật.</string>
+    <string name="ai_translation_provider">Dịch vụ dịch thuật</string>
+    <string name="ai_translation_google">Google Dịch (trên thiết bị)</string>
+    <string name="ai_translation_motd">motd (Firefox hoặc Qwen)</string>
+    <string name="ai_translation_google_disclosure">Văn bản chỉ lưu lại trên thiết bị này. Google nhận dữ liệu chẩn đoán và sử dụng, bao gồm cả mã ngôn ngữ.</string>
+    <string name="ai_translation_google_action">Dịch bằng Google</string>
+    <string name="ai_translation_google_badge">Sử dụng công nghệ của Google Dịch</string>
+    <string name="ai_translation_source">Ngôn ngữ nguồn</string>
+    <string name="ai_translation_detect">Phát hiện ngôn ngữ</string>
+    <string name="ai_translation_unknown">Không nhận diện được ngôn ngữ được hỗ trợ. Hãy chọn ngôn ngữ nguồn.</string>
+    <string name="ai_translation_same">Ngôn ngữ nguồn và ngôn ngữ đích trùng nhau. Hãy chọn ngôn ngữ khác.</string>
+    <string name="ai_translation_pack_download">Tải xuống từ Google qua Wi-Fi: %1$s. Khoảng 30 MB mỗi ngôn ngữ. Quá trình tải có thể tiếp tục sau khi bạn đóng màn hình này.</string>
+    <string name="ai_translation_pack_wait">Đang chờ kết nối Wi-Fi hoặc đang tải xuống…</string>
+    <string name="ai_translation_pack_remove">Xóa gói ngôn ngữ ngoại tuyến cho %1$s?</string>
+    <string name="ai_translation_pack_error">Không tải được gói ngôn ngữ. Hãy kiểm tra kết nối Wi-Fi và dung lượng còn trống rồi thử lại.</string>
+    <string name="ai_translation_pack_remove_error">Không xóa được gói ngôn ngữ.</string>
+    <string name="ai_translation_pack_check_error">Không kiểm tra được các ngôn ngữ đã tải xuống.</string>
     <string name="about_license">Giấy phép</string>
     <string name="about_license_gpl">GNU GPL phiên bản 3 trở lên</string>
     <string name="about_emoji_notices">Nguồn và giấy phép emoji</string>
@@ -4149,4 +4174,5 @@
     <string name="moderation_open_operator_draft">Mở bản nháp email gửi điều hành viên</string>
     <string name="moderation_draft_opened">Đã mở bản nháp email. MOTD chưa gửi báo cáo.</string>
     <string name="moderation_email_unavailable">Không mở được ứng dụng email. Chưa có nội dung nào được gửi.</string>
+    <string name="ai_translation_settings_error_load">Không tải được cài đặt dịch.</string>
 </resources>

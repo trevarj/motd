@@ -1550,6 +1550,31 @@
     <string name="about_update_current">از آخرین نسخه استفاده می‌کنید.</string>
     <string name="about_update_failed">بررسی به‌روزرسانی‌ها انجام نشد. دوباره تلاش کنید.</string>
     <string name="about_update_view_release">مشاهدهٔ یادداشت‌های انتشار</string>
+    <string name="about_update_play_download">دانلود به‌روزرسانی</string>
+    <string name="about_update_play_summary">تا وقتی Google Play به‌روزرسانی را دانلود می‌کند، می‌توانید به گفتگو ادامه دهید.</string>
+    <string name="about_update_play_downloading">در حال دانلود به‌روزرسانی…</string>
+    <string name="about_update_play_ready">به‌روزرسانی آمادهٔ نصب است</string>
+    <string name="about_update_play_restart">راه‌اندازی دوباره و نصب</string>
+    <string name="about_update_play_installing">در حال نصب به‌روزرسانی…</string>
+    <string name="about_update_play_unavailable">به‌روزرسانی از داخل برنامه در دسترس نیست. Google Play را بررسی کنید.</string>
+    <string name="about_update_play_failed">به‌روزرسانی انجام نشد. دوباره تلاش کنید.</string>
+    <string name="about_update_play_canceled">به‌روزرسانی لغو شد.</string>
+    <string name="ai_translation_provider">سرویس ترجمه</string>
+    <string name="ai_translation_google">مترجم گوگل (روی دستگاه)</string>
+    <string name="ai_translation_motd">motd (Firefox یا Qwen)</string>
+    <string name="ai_translation_google_disclosure">متن روی همین دستگاه می‌ماند. گوگل داده‌های عیب‌یابی و استفاده، از جمله کدهای زبان، را دریافت می‌کند.</string>
+    <string name="ai_translation_google_action">ترجمه با گوگل</string>
+    <string name="ai_translation_google_badge">با پشتیبانی مترجم گوگل</string>
+    <string name="ai_translation_source">زبان مبدأ</string>
+    <string name="ai_translation_detect">تشخیص زبان</string>
+    <string name="ai_translation_unknown">هیچ زبان پشتیبانی‌شده‌ای شناسایی نشد. زبان مبدأ را انتخاب کنید.</string>
+    <string name="ai_translation_same">زبان مبدأ و مقصد یکسان‌اند. زبان دیگری انتخاب کنید.</string>
+    <string name="ai_translation_pack_download">دانلود از گوگل از طریق Wi-Fi: %1$s. حدود ۳۰ مگابایت برای هر زبان. ممکن است دانلودها پس از بستن این صفحه ادامه پیدا کنند.</string>
+    <string name="ai_translation_pack_wait">در انتظار Wi-Fi یا در حال دانلود…</string>
+    <string name="ai_translation_pack_remove">بستهٔ آفلاین زبان %1$s حذف شود؟</string>
+    <string name="ai_translation_pack_error">دانلود بستهٔ زبان انجام نشد. اتصال Wi-Fi و فضای خالی دستگاه را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="ai_translation_pack_remove_error">حذف بستهٔ زبان انجام نشد.</string>
+    <string name="ai_translation_pack_check_error">بررسی زبان‌های دانلودشده انجام نشد.</string>
     <string name="about_license">مجوز</string>
     <string name="about_license_gpl">GNU GPL نسخهٔ ۳ یا بالاتر</string>
     <string name="about_emoji_notices">پدیدآورندگان و مجوزهای ایموجی</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">باز کردن پیش‌نویس ایمیل به اپراتور</string>
     <string name="moderation_draft_opened">پیش‌نویس ایمیل باز شد. MOTD گزارش را ارسال نکرده است.</string>
     <string name="moderation_email_unavailable">هیچ برنامهٔ ایمیلی باز نشد. چیزی ارسال نشد.</string>
+    <string name="ai_translation_settings_error_load">تنظیمات ترجمه بارگیری نشد.</string>
 </resources>

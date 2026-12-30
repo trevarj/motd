@@ -244,11 +244,17 @@ so add it before tagging (see [`.agents/releases.md`](../.agents/releases.md)).
 
 ## FOSS boundary
 
-The app has a single build with no Google or Firebase dependency at all. The
-check below guards against one being reintroduced:
+F-Droid and GitHub use the same default build without Play SDKs. For the first
+release containing the opt-in Play update and translation libraries, add
+`app/src/play` and `app/src/testPlay` to that version’s F-Droid `rm:` list before
+the source scan. Keep the existing removals. The Play dependencies, overlay,
+implementation and SDK tests are not needed for the reproducible stock build.
+See [the recipe update procedure](human-fdroid-update.md#4-intervene-when-the-recipe-itself-changed).
+
+Check that the stock runtime classpath is Google-free:
 
 ```sh
-if nix develop -c ./gradlew :app:dependencies --configuration releaseRuntimeClasspath | rg -i 'firebase|play-services'; then
+if nix develop -c ./gradlew :app:dependencies --configuration releaseRuntimeClasspath | rg -i 'firebase|play-services|com\.google\.mlkit|com\.google\.android\.play:|embedded-fcm'; then
   echo "Google-only dependency reached the runtime classpath" >&2
   exit 1
 fi

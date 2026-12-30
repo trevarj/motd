@@ -63,6 +63,16 @@ entry:
   `rm:` paths disappearing.
 - A new ABI.
 
+The first release with Play in-app updates and ML Kit must append these paths
+to `rm:`. The source scanner does not use Gradle’s `motdPlay` property, and the
+default build needs neither directory.
+
+```yaml
+rm:
+  - app/src/play
+  - app/src/testPlay
+```
+
 The worked example is 0.13.1, the first release after the flavor collapse: it
 needed `gradle: yes` in place of `gradle: [foss]` and the `app/src/google` and
 `firebase` entries dropped from `rm:`, and went out as

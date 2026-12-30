@@ -1516,6 +1516,31 @@
     <string name="about_update_current">คุณใช้เวอร์ชันล่าสุดอยู่แล้ว</string>
     <string name="about_update_failed">ตรวจสอบการอัปเดตไม่ได้ ลองอีกครั้ง</string>
     <string name="about_update_view_release">ดูบันทึกประจำรุ่น</string>
+    <string name="about_update_play_download">ดาวน์โหลดอัปเดต</string>
+    <string name="about_update_play_summary">คุณแชทต่อได้ขณะที่ Google Play กำลังดาวน์โหลดอัปเดต</string>
+    <string name="about_update_play_downloading">กำลังดาวน์โหลดอัปเดต…</string>
+    <string name="about_update_play_ready">อัปเดตพร้อมติดตั้ง</string>
+    <string name="about_update_play_restart">เริ่มแอปใหม่และติดตั้ง</string>
+    <string name="about_update_play_installing">กำลังติดตั้งอัปเดต…</string>
+    <string name="about_update_play_unavailable">ไม่สามารถอัปเดตจากในแอปได้ โปรดตรวจสอบใน Google Play</string>
+    <string name="about_update_play_failed">อัปเดตไม่สำเร็จ โปรดลองอีกครั้ง</string>
+    <string name="about_update_play_canceled">ยกเลิกการอัปเดตแล้ว</string>
+    <string name="ai_translation_provider">บริการแปลภาษา</string>
+    <string name="ai_translation_google">Google แปลภาษา (ในอุปกรณ์)</string>
+    <string name="ai_translation_motd">motd (Firefox หรือ Qwen)</string>
+    <string name="ai_translation_google_disclosure">ข้อความจะอยู่ในอุปกรณ์นี้เท่านั้น Google จะได้รับข้อมูลการวินิจฉัยและการใช้งาน รวมถึงรหัสภาษา</string>
+    <string name="ai_translation_google_action">แปลด้วย Google</string>
+    <string name="ai_translation_google_badge">ขับเคลื่อนโดย Google แปลภาษา</string>
+    <string name="ai_translation_source">ภาษาต้นฉบับ</string>
+    <string name="ai_translation_detect">ตรวจหาภาษา</string>
+    <string name="ai_translation_unknown">ตรวจไม่พบภาษาที่รองรับ โปรดเลือกภาษาต้นฉบับ</string>
+    <string name="ai_translation_same">ภาษาต้นฉบับและภาษาเป้าหมายเหมือนกัน โปรดเลือกภาษาอื่น</string>
+    <string name="ai_translation_pack_download">ดาวน์โหลดจาก Google ผ่าน Wi-Fi: %1$s ใช้พื้นที่ประมาณ 30 MB ต่อภาษา การดาวน์โหลดอาจดำเนินต่อหลังจากปิดหน้าจอนี้</string>
+    <string name="ai_translation_pack_wait">กำลังรอเชื่อมต่อ Wi-Fi หรือกำลังดาวน์โหลด…</string>
+    <string name="ai_translation_pack_remove">นำชุดภาษาออฟไลน์สำหรับ %1$s ออกไหม</string>
+    <string name="ai_translation_pack_error">ดาวน์โหลดชุดภาษาไม่สำเร็จ โปรดตรวจสอบ Wi-Fi และพื้นที่ว่าง แล้วลองอีกครั้ง</string>
+    <string name="ai_translation_pack_remove_error">นำชุดภาษาออกไม่สำเร็จ</string>
+    <string name="ai_translation_pack_check_error">ตรวจสอบภาษาที่ดาวน์โหลดไว้ไม่สำเร็จ</string>
     <string name="about_license">สัญญาอนุญาต</string>
     <string name="about_license_gpl">GNU GPL v3 หรือใหม่กว่า</string>
     <string name="about_emoji_notices">เครดิตและสัญญาอนุญาตของอีโมจิ</string>
@@ -4148,4 +4173,5 @@
     <string name="moderation_open_operator_draft">เปิดอีเมลฉบับร่างถึงผู้ดูแลเครือข่าย</string>
     <string name="moderation_draft_opened">เปิดอีเมลฉบับร่างแล้ว MOTD ยังไม่ได้ส่งรายงาน</string>
     <string name="moderation_email_unavailable">ไม่มีแอปอีเมลเปิดขึ้นและไม่มีการส่งข้อมูลใด ๆ</string>
+    <string name="ai_translation_settings_error_load">โหลดการตั้งค่าการแปลไม่ได้</string>
 </resources>

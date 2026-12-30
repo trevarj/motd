@@ -1616,6 +1616,31 @@
     <string name="about_update_current">У вас последняя версия.</string>
     <string name="about_update_failed">Не удалось проверить наличие обновлений. Попробуйте ещё раз.</string>
     <string name="about_update_view_release">Примечания к выпуску</string>
+    <string name="about_update_play_download">Скачать обновление</string>
+    <string name="about_update_play_summary">Вы можете продолжать общаться, пока Google Play скачивает обновление.</string>
+    <string name="about_update_play_downloading">Скачивание обновления…</string>
+    <string name="about_update_play_ready">Обновление готово к установке</string>
+    <string name="about_update_play_restart">Перезапустить и установить</string>
+    <string name="about_update_play_installing">Установка обновления…</string>
+    <string name="about_update_play_unavailable">Обновление из приложения недоступно. Проверьте обновления в Google Play.</string>
+    <string name="about_update_play_failed">Не удалось обновить приложение. Попробуйте ещё раз.</string>
+    <string name="about_update_play_canceled">Обновление отменено.</string>
+    <string name="ai_translation_provider">Сервис перевода</string>
+    <string name="ai_translation_google">Google Переводчик (на устройстве)</string>
+    <string name="ai_translation_motd">motd (Firefox или Qwen)</string>
+    <string name="ai_translation_google_disclosure">Текст остаётся на этом устройстве. Google получает диагностические данные и данные об использовании, в том числе коды языков.</string>
+    <string name="ai_translation_google_action">Перевести с помощью Google</string>
+    <string name="ai_translation_google_badge">Переведено с помощью Google Переводчика</string>
+    <string name="ai_translation_source">Исходный язык</string>
+    <string name="ai_translation_detect">Определить язык</string>
+    <string name="ai_translation_unknown">Не удалось распознать поддерживаемый язык. Выберите исходный язык.</string>
+    <string name="ai_translation_same">Исходный язык и язык перевода совпадают. Выберите другой язык.</string>
+    <string name="ai_translation_pack_download">Скачать с серверов Google по Wi-Fi: %1$s. Около 30 МБ на язык. Скачивание может продолжиться после закрытия этого экрана.</string>
+    <string name="ai_translation_pack_wait">Ожидание Wi-Fi или скачивание…</string>
+    <string name="ai_translation_pack_remove">Удалить языковой пакет для перевода без интернета (%1$s)?</string>
+    <string name="ai_translation_pack_error">Не удалось скачать языковой пакет. Проверьте подключение к Wi-Fi и наличие свободного места, затем попробуйте ещё раз.</string>
+    <string name="ai_translation_pack_remove_error">Не удалось удалить языковой пакет.</string>
+    <string name="ai_translation_pack_check_error">Не удалось проверить, какие языки скачаны.</string>
     <string name="about_license">Лицензия</string>
     <string name="about_license_gpl">GNU GPL версии 3 или более поздней</string>
     <string name="about_emoji_notices">Авторы и лицензии эмодзи</string>
@@ -4388,4 +4413,5 @@
     <string name="moderation_open_operator_draft">Открыть черновик письма оператору</string>
     <string name="moderation_draft_opened">Черновик письма открыт. MOTD не отправляло жалобу.</string>
     <string name="moderation_email_unavailable">Не удалось открыть почтовое приложение. Ничего не отправлено.</string>
+    <string name="ai_translation_settings_error_load">Не удалось загрузить настройки перевода.</string>
 </resources>

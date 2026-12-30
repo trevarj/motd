@@ -1549,6 +1549,31 @@
     <string name="about_update_current">আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন।</string>
     <string name="about_update_failed">আপডেট আছে কি না দেখা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="about_update_view_release">সংস্করণ নোট দেখুন</string>
+    <string name="about_update_play_download">আপডেট ডাউনলোড করুন</string>
+    <string name="about_update_play_summary">Google Play আপডেট ডাউনলোড করার সময়ও চ্যাট চালিয়ে যেতে পারবেন।</string>
+    <string name="about_update_play_downloading">আপডেট ডাউনলোড হচ্ছে…</string>
+    <string name="about_update_play_ready">আপডেট ইনস্টল করার জন্য প্রস্তুত</string>
+    <string name="about_update_play_restart">অ্যাপটি আবার চালু করে ইনস্টল করুন</string>
+    <string name="about_update_play_installing">আপডেট ইনস্টল হচ্ছে…</string>
+    <string name="about_update_play_unavailable">অ্যাপের ভেতর থেকে আপডেট করা যাচ্ছে না। Google Play-এ দেখুন।</string>
+    <string name="about_update_play_failed">আপডেট করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="about_update_play_canceled">আপডেট বাতিল হয়েছে।</string>
+    <string name="ai_translation_provider">অনুবাদ পরিষেবা</string>
+    <string name="ai_translation_google">Google Translate (ডিভাইসে)</string>
+    <string name="ai_translation_motd">motd (Firefox বা Qwen)</string>
+    <string name="ai_translation_google_disclosure">লেখা এই ডিভাইসেই থাকে। Google ভাষার কোডসহ ডায়াগনস্টিক ও ব্যবহারের ডেটা পায়।</string>
+    <string name="ai_translation_google_action">Google দিয়ে অনুবাদ করুন</string>
+    <string name="ai_translation_google_badge">Google Translate-এর সহায়তায়</string>
+    <string name="ai_translation_source">মূল ভাষা</string>
+    <string name="ai_translation_detect">ভাষা শনাক্ত করুন</string>
+    <string name="ai_translation_unknown">সমর্থিত কোনো ভাষা শনাক্ত করা যায়নি। মূল ভাষা বেছে নিন।</string>
+    <string name="ai_translation_same">মূল ভাষা ও অনুবাদের ভাষা একই। অন্য একটি ভাষা বেছে নিন।</string>
+    <string name="ai_translation_pack_download">Wi-Fi দিয়ে Google থেকে ডাউনলোড করুন: %1$s। প্রতি ভাষায় প্রায় ৩০ এমবি। এই স্ক্রিন বন্ধ করার পরও ডাউনলোড চলতে পারে।</string>
+    <string name="ai_translation_pack_wait">Wi-Fi সংযোগের জন্য অপেক্ষা করছে বা ডাউনলোড হচ্ছে…</string>
+    <string name="ai_translation_pack_remove">%1$s ভাষার অফলাইন প্যাকটি সরাবেন?</string>
+    <string name="ai_translation_pack_error">ভাষার প্যাক ডাউনলোড করা যায়নি। Wi-Fi সংযোগ ও খালি জায়গা দেখে আবার চেষ্টা করুন।</string>
+    <string name="ai_translation_pack_remove_error">ভাষার প্যাক সরানো যায়নি।</string>
+    <string name="ai_translation_pack_check_error">কোন ভাষাগুলো ডাউনলোড করা হয়েছে তা দেখা যায়নি।</string>
     <string name="about_license">লাইসেন্স</string>
     <string name="about_license_gpl">GNU GPL v3 বা পরবর্তী সংস্করণ</string>
     <string name="about_emoji_notices">ইমোজির কৃতিত্ব ও লাইসেন্স</string>
@@ -4230,4 +4255,5 @@
     <string name="moderation_open_operator_draft">অপারেটরকে পাঠানোর ইমেইল খসড়া খুলুন</string>
     <string name="moderation_draft_opened">ইমেইলের খসড়া খোলা হয়েছে। MOTD রিপোর্টটি পাঠায়নি।</string>
     <string name="moderation_email_unavailable">কোনো ইমেইল অ্যাপ খোলেনি। কিছুই পাঠানো হয়নি।</string>
+    <string name="ai_translation_settings_error_load">অনুবাদের সেটিংস লোড করা যায়নি।</string>
 </resources>

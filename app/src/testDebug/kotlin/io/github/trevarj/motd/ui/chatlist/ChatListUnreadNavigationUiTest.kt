@@ -36,6 +36,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
@@ -231,6 +232,21 @@ class ChatListUnreadNavigationUiTest {
         }
         more.performClick()
         item.assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp")
+    fun downloadedUpdateMarksOverflowAndOpensAboutRatherThanRestarting() {
+        val label = mutableStateOf(R.string.about_update_play_downloading)
+        launchList(playUpdateLabel = { label.value })
+        val dot = compose.onNodeWithTag("chatlist_update_ready_dot", useUnmergedTree = true)
+        dot.assertDoesNotExist()
+        compose.runOnIdle { label.value = R.string.about_update_play_ready }
+        dot.assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_more").performClick()
+        compose.onNodeWithText(ApplicationProvider.getApplicationContext<Context>().getString(label.value)).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_update_available").performClick()
+        compose.onNodeWithText("About overlay").assertIsDisplayed()
     }
 
     @Test
@@ -495,6 +511,7 @@ class ChatListUnreadNavigationUiTest {
         trackPresentationOwner: Boolean = false,
         iconSet: UiIconSet = UiIconSet.MATERIAL,
         availableUpdateVersion: () -> String? = { null },
+        playUpdateLabel: () -> Int? = { null },
     ) {
         compose.setContent {
             MotdTheme(dynamicColor = false, uiIconSet = iconSet) {
@@ -516,6 +533,7 @@ class ChatListUnreadNavigationUiTest {
                                     onOpenSettings = { controller.navigate(SettingsRoute()) },
                                     onOpenUpdate = { controller.navigate(AboutRoute()) },
                                     availableUpdateVersion = availableUpdateVersion(),
+                                    playUpdateLabel = playUpdateLabel(),
                                     onOpenSavedMessages = { controller.navigate(SavedMessagesRoute) },
                                     onOpenScheduledMessages = { controller.navigate(ScheduledMessagesRoute()) },
                                     onOpenBuffer = { controller.openChat(ChatRoute(it), replaceCurrentChat = false) },

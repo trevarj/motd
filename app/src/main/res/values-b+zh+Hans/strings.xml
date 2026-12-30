@@ -1516,6 +1516,31 @@
     <string name="about_update_current">已是最新版本。</string>
     <string name="about_update_failed">无法检查更新。请重试。</string>
     <string name="about_update_view_release">查看发布说明</string>
+    <string name="about_update_play_download">下载更新</string>
+    <string name="about_update_play_summary">Google Play 下载更新时，你可以继续聊天。</string>
+    <string name="about_update_play_downloading">正在下载更新…</string>
+    <string name="about_update_play_ready">更新已就绪，可以安装</string>
+    <string name="about_update_play_restart">重启并安装</string>
+    <string name="about_update_play_installing">正在安装更新…</string>
+    <string name="about_update_play_unavailable">无法在应用内更新。请前往 Google Play 查看。</string>
+    <string name="about_update_play_failed">更新失败。请重试。</string>
+    <string name="about_update_play_canceled">更新已取消。</string>
+    <string name="ai_translation_provider">翻译服务</string>
+    <string name="ai_translation_google">Google 翻译（设备端）</string>
+    <string name="ai_translation_motd">motd（Firefox 或 Qwen）</string>
+    <string name="ai_translation_google_disclosure">文本会保留在此设备上。Google 会收到诊断和使用情况数据，其中包括语言代码。</string>
+    <string name="ai_translation_google_action">使用 Google 翻译</string>
+    <string name="ai_translation_google_badge">由 Google 翻译提供支持</string>
+    <string name="ai_translation_source">源语言</string>
+    <string name="ai_translation_detect">检测语言</string>
+    <string name="ai_translation_unknown">未能识别出受支持的语言。请选择源语言。</string>
+    <string name="ai_translation_same">源语言和目标语言相同。请选择其他语言。</string>
+    <string name="ai_translation_pack_download">通过 Wi-Fi 从 Google 下载：%1$s。每种语言约 30 MB。关闭此页面后，下载可能会继续。</string>
+    <string name="ai_translation_pack_wait">正在等待 Wi-Fi 连接或正在下载…</string>
+    <string name="ai_translation_pack_remove">移除 %1$s 的离线语言包？</string>
+    <string name="ai_translation_pack_error">无法下载语言包。请检查 Wi-Fi 连接和可用存储空间，然后重试。</string>
+    <string name="ai_translation_pack_remove_error">无法移除语言包。</string>
+    <string name="ai_translation_pack_check_error">无法查看已下载的语言。</string>
     <string name="about_license">许可证</string>
     <string name="about_license_gpl">GNU GPL v3 或更高版本</string>
     <string name="about_emoji_notices">表情符号致谢与许可证</string>
@@ -4149,4 +4174,5 @@
     <string name="moderation_open_operator_draft">打开写给网络管理员的邮件草稿</string>
     <string name="moderation_draft_opened">邮件草稿已打开。MOTD 未发送举报。</string>
     <string name="moderation_email_unavailable">未打开任何邮件应用，也未发送任何内容。</string>
+    <string name="ai_translation_settings_error_load">无法加载翻译设置。</string>
 </resources>

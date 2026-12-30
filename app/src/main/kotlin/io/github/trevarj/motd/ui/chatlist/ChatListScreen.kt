@@ -340,6 +340,7 @@ internal fun ChatListScreen(
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
     availableUpdateVersion: String? = null,
+    @StringRes playUpdateLabel: Int? = null,
     onOpenUpdate: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -450,6 +451,7 @@ internal fun ChatListScreen(
         appContentVisible = appContentVisible,
         onOpenSettings = onOpenSettings,
         availableUpdateVersion = availableUpdateVersion,
+        playUpdateLabel = playUpdateLabel,
         onOpenUpdate = onOpenUpdate,
         onOpenScheduledMessages = onOpenScheduledMessages,
         onOpenSavedMessages = onOpenSavedMessages,
@@ -607,6 +609,7 @@ internal fun ChatListContent(
     onOpenMessage: ((bufferId: Long, eventId: Long, serverTime: Long) -> Unit)? = null,
     appContentVisible: Boolean = true,
     availableUpdateVersion: String? = null,
+    @StringRes playUpdateLabel: Int? = null,
     onOpenUpdate: (() -> Unit)? = null,
 ) {
     val chatViews = state.views
@@ -638,6 +641,7 @@ internal fun ChatListContent(
     val activitySheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val showNewNetworkActivity = hasUnseenNetworkActivity && networkActivity.unacknowledgedCount > 0
     val newNetworkActivityDescription = stringResource(R.string.network_activity_new)
+    val updateReadyDescription = if (playUpdateLabel == R.string.about_update_play_ready) stringResource(R.string.about_update_play_ready) else null
 
     fun inspectNetworkActivity() {
         onNetworkActivitySeen()
@@ -1177,7 +1181,11 @@ internal fun ChatListContent(
                                                     onClick = { moreOpen = true },
                                                     modifier =
                                                         Modifier.testTag("chatlist_more").semantics {
-                                                            if (showNewNetworkActivity) stateDescription = newNetworkActivityDescription
+                                                            if (showNewNetworkActivity) {
+                                                                stateDescription = newNetworkActivityDescription
+                                                            } else if (updateReadyDescription != null) {
+                                                                stateDescription = updateReadyDescription
+                                                            }
                                                         },
                                                 ) {
                                                     BadgedBox(badge = {
@@ -1185,6 +1193,11 @@ internal fun ChatListContent(
                                                             Badge(
                                                                 containerColor = MaterialTheme.colorScheme.primary,
                                                                 modifier = Modifier.testTag("chatlist_more_network_activity_new_dot"),
+                                                            )
+                                                        } else if (updateReadyDescription != null) {
+                                                            Badge(
+                                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                                modifier = Modifier.testTag("chatlist_update_ready_dot"),
                                                             )
                                                         }
                                                     }) {
@@ -1268,17 +1281,22 @@ internal fun ChatListContent(
                                                             },
                                                         )
                                                     }
-                                                    if (availableUpdateVersion != null && onOpenUpdate != null) {
+                                                    if ((availableUpdateVersion != null || playUpdateLabel != null) && onOpenUpdate != null) {
                                                         DropdownMenuItem(
-                                                            text = { Text(stringResource(R.string.about_update_available)) },
+                                                            text = { Text(stringResource(playUpdateLabel ?: R.string.about_update_available)) },
                                                             leadingIcon = { Icon(Icons.Outlined.ArrowUpward, contentDescription = null) },
-                                                            trailingIcon = {
-                                                                Text(
-                                                                    availableUpdateVersion,
-                                                                    style = MaterialTheme.typography.bodySmall,
-                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                )
-                                                            },
+                                                            trailingIcon =
+                                                                if (availableUpdateVersion != null) {
+                                                                    {
+                                                                        Text(
+                                                                            availableUpdateVersion,
+                                                                            style = MaterialTheme.typography.bodySmall,
+                                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                        )
+                                                                    }
+                                                                } else {
+                                                                    null
+                                                                },
                                                             modifier = Modifier.testTag("chatlist_update_available"),
                                                             onClick = {
                                                                 moreOpen = false

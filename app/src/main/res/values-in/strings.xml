@@ -1516,6 +1516,31 @@
     <string name="about_update_current">Anda sudah menggunakan versi terbaru.</string>
     <string name="about_update_failed">Tidak dapat memeriksa pembaruan. Coba lagi.</string>
     <string name="about_update_view_release">Lihat catatan rilis</string>
+    <string name="about_update_play_download">Unduh pembaruan</string>
+    <string name="about_update_play_summary">Anda dapat tetap mengobrol saat Google Play mengunduh pembaruan.</string>
+    <string name="about_update_play_downloading">Mengunduh pembaruan…</string>
+    <string name="about_update_play_ready">Pembaruan siap diinstal</string>
+    <string name="about_update_play_restart">Mulai ulang dan instal</string>
+    <string name="about_update_play_installing">Menginstal pembaruan…</string>
+    <string name="about_update_play_unavailable">Pembaruan dalam aplikasi tidak tersedia. Periksa Google Play.</string>
+    <string name="about_update_play_failed">Pembaruan gagal. Coba lagi.</string>
+    <string name="about_update_play_canceled">Pembaruan dibatalkan.</string>
+    <string name="ai_translation_provider">Layanan terjemahan</string>
+    <string name="ai_translation_google">Google Terjemahan (di perangkat)</string>
+    <string name="ai_translation_motd">motd (Firefox atau Qwen)</string>
+    <string name="ai_translation_google_disclosure">Teks tetap berada di perangkat ini. Google menerima data diagnostik dan penggunaan, termasuk kode bahasa.</string>
+    <string name="ai_translation_google_action">Terjemahkan dengan Google</string>
+    <string name="ai_translation_google_badge">Didukung oleh Google Terjemahan</string>
+    <string name="ai_translation_source">Bahasa sumber</string>
+    <string name="ai_translation_detect">Deteksi bahasa</string>
+    <string name="ai_translation_unknown">Tidak dapat mengenali bahasa yang didukung. Pilih bahasa sumber.</string>
+    <string name="ai_translation_same">Bahasa sumber dan bahasa tujuan sama. Pilih bahasa lain.</string>
+    <string name="ai_translation_pack_download">Unduh dari Google melalui Wi-Fi: %1$s. Sekitar 30 MB per bahasa. Pengunduhan dapat berlanjut setelah Anda menutup layar ini.</string>
+    <string name="ai_translation_pack_wait">Menunggu Wi-Fi atau sedang mengunduh…</string>
+    <string name="ai_translation_pack_remove">Hapus paket bahasa offline untuk %1$s?</string>
+    <string name="ai_translation_pack_error">Tidak dapat mengunduh paket bahasa. Periksa Wi-Fi dan ruang penyimpanan yang tersedia, lalu coba lagi.</string>
+    <string name="ai_translation_pack_remove_error">Tidak dapat menghapus paket bahasa.</string>
+    <string name="ai_translation_pack_check_error">Tidak dapat memeriksa bahasa yang telah diunduh.</string>
     <string name="about_license">Lisensi</string>
     <string name="about_license_gpl">GNU GPL v3 atau versi yang lebih baru</string>
     <string name="about_emoji_notices">Kredit dan lisensi emoji</string>
@@ -4149,4 +4174,5 @@
     <string name="moderation_open_operator_draft">Buka draf email untuk operator</string>
     <string name="moderation_draft_opened">Draf email dibuka. MOTD belum mengirim laporan.</string>
     <string name="moderation_email_unavailable">Tidak ada aplikasi email yang terbuka. Tidak ada yang dikirim.</string>
+    <string name="ai_translation_settings_error_load">Setelan terjemahan tidak dapat dimuat.</string>
 </resources>

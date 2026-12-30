@@ -1550,6 +1550,31 @@
     <string name="about_update_current">En son sürümü kullanıyorsun.</string>
     <string name="about_update_failed">Güncellemeler kontrol edilemedi. Tekrar dene.</string>
     <string name="about_update_view_release">Sürüm notlarını görüntüle</string>
+    <string name="about_update_play_download">Güncellemeyi indir</string>
+    <string name="about_update_play_summary">Google Play güncellemeyi indirirken sohbete devam edebilirsin.</string>
+    <string name="about_update_play_downloading">Güncelleme indiriliyor…</string>
+    <string name="about_update_play_ready">Güncelleme kuruluma hazır</string>
+    <string name="about_update_play_restart">Yeniden başlat ve yükle</string>
+    <string name="about_update_play_installing">Güncelleme yükleniyor…</string>
+    <string name="about_update_play_unavailable">Uygulama içinden güncelleme yapılamıyor. Google Play’i kontrol et.</string>
+    <string name="about_update_play_failed">Güncelleme başarısız oldu. Tekrar dene.</string>
+    <string name="about_update_play_canceled">Güncelleme iptal edildi.</string>
+    <string name="ai_translation_provider">Çeviri sağlayıcısı</string>
+    <string name="ai_translation_google">Google Çeviri (cihazda)</string>
+    <string name="ai_translation_motd">motd (Firefox veya Qwen)</string>
+    <string name="ai_translation_google_disclosure">Metin bu cihazda kalır. Google, dil kodları dahil olmak üzere teşhis ve kullanım verilerini alır.</string>
+    <string name="ai_translation_google_action">Google ile çevir</string>
+    <string name="ai_translation_google_badge">Google Çeviri destekli</string>
+    <string name="ai_translation_source">Kaynak dil</string>
+    <string name="ai_translation_detect">Dili algıla</string>
+    <string name="ai_translation_unknown">Desteklenen bir dil algılanamadı. Kaynak dili seç.</string>
+    <string name="ai_translation_same">Kaynak dil ile hedef dil aynı. Başka bir dil seç.</string>
+    <string name="ai_translation_pack_download">Google’dan Wi-Fi üzerinden indir: %1$s. Her dil için yaklaşık 30 MB. Bu ekranı kapattıktan sonra indirmeler devam edebilir.</string>
+    <string name="ai_translation_pack_wait">Wi-Fi bekleniyor veya indirme sürüyor…</string>
+    <string name="ai_translation_pack_remove">%1$s için çevrimdışı dil paketi kaldırılsın mı?</string>
+    <string name="ai_translation_pack_error">Dil paketi indirilemedi. Wi-Fi bağlantısını ve boş alanı kontrol edip tekrar dene.</string>
+    <string name="ai_translation_pack_remove_error">Dil paketi kaldırılamadı.</string>
+    <string name="ai_translation_pack_check_error">İndirilen diller kontrol edilemedi.</string>
     <string name="about_license">Lisans</string>
     <string name="about_license_gpl">GNU GPL v3 veya sonrası</string>
     <string name="about_emoji_notices">Emoji katkıları ve lisansları</string>
@@ -4228,4 +4253,5 @@
     <string name="moderation_open_operator_draft">Operatöre e-posta taslağını aç</string>
     <string name="moderation_draft_opened">E-posta taslağı açıldı. MOTD bildirimi göndermedi.</string>
     <string name="moderation_email_unavailable">E-posta uygulaması açılmadı. Hiçbir şey gönderilmedi.</string>
+    <string name="ai_translation_settings_error_load">Çeviri ayarları yüklenemedi.</string>
 </resources>

@@ -1582,6 +1582,31 @@
     <string name="about_update_current">Você está usando a versão mais recente.</string>
     <string name="about_update_failed">Não foi possível verificar se há atualizações. Tente novamente.</string>
     <string name="about_update_view_release">Ver notas da versão</string>
+    <string name="about_update_play_download">Baixar atualização</string>
+    <string name="about_update_play_summary">Você pode continuar conversando enquanto o Google Play baixa a atualização.</string>
+    <string name="about_update_play_downloading">Baixando a atualização…</string>
+    <string name="about_update_play_ready">Atualização pronta para instalar</string>
+    <string name="about_update_play_restart">Reiniciar e instalar</string>
+    <string name="about_update_play_installing">Instalando a atualização…</string>
+    <string name="about_update_play_unavailable">As atualizações pelo app não estão disponíveis. Confira no Google Play.</string>
+    <string name="about_update_play_failed">Não foi possível concluir a atualização. Tente novamente.</string>
+    <string name="about_update_play_canceled">Atualização cancelada.</string>
+    <string name="ai_translation_provider">Provedor de tradução</string>
+    <string name="ai_translation_google">Google Translate (no dispositivo)</string>
+    <string name="ai_translation_motd">motd (Firefox ou Qwen)</string>
+    <string name="ai_translation_google_disclosure">O texto permanece neste dispositivo. O Google recebe dados de diagnóstico e de uso, incluindo códigos de idioma.</string>
+    <string name="ai_translation_google_action">Traduzir com o Google</string>
+    <string name="ai_translation_google_badge">Tradução fornecida pelo Google Translate</string>
+    <string name="ai_translation_source">Idioma de origem</string>
+    <string name="ai_translation_detect">Detectar idioma</string>
+    <string name="ai_translation_unknown">Não foi possível identificar um idioma compatível. Escolha o idioma de origem.</string>
+    <string name="ai_translation_same">Os idiomas de origem e de destino são iguais. Escolha outro idioma.</string>
+    <string name="ai_translation_pack_download">Download do Google por Wi-Fi: %1$s. Cerca de 30 MB por idioma. Os downloads podem continuar depois que você fechar esta tela.</string>
+    <string name="ai_translation_pack_wait">Aguardando Wi-Fi ou baixando…</string>
+    <string name="ai_translation_pack_remove">Remover o pacote de idioma off-line para %1$s?</string>
+    <string name="ai_translation_pack_error">Não foi possível baixar o pacote de idioma. Verifique a conexão Wi-Fi e o espaço disponível e tente novamente.</string>
+    <string name="ai_translation_pack_remove_error">Não foi possível remover o pacote de idioma.</string>
+    <string name="ai_translation_pack_check_error">Não foi possível verificar os idiomas baixados.</string>
     <string name="about_license">Licença</string>
     <string name="about_license_gpl">GNU GPL v3 ou posterior</string>
     <string name="about_emoji_notices">Créditos e licenças de emojis</string>
@@ -4309,4 +4334,5 @@
     <string name="moderation_open_operator_draft">Abrir rascunho de e-mail para o operador</string>
     <string name="moderation_draft_opened">Rascunho de e-mail aberto. O MOTD não enviou a denúncia.</string>
     <string name="moderation_email_unavailable">Não foi aberta nenhuma aplicação de e-mail. Nada foi enviado.</string>
+    <string name="ai_translation_settings_error_load">Não foi possível carregar as configurações de tradução.</string>
 </resources>

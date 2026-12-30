@@ -1682,6 +1682,31 @@
     <string name="about_update_current">لديك أحدث إصدار.</string>
     <string name="about_update_failed">تعذّر التحقق من وجود تحديثات. حاول مرة أخرى.</string>
     <string name="about_update_view_release">عرض ملاحظات الإصدار</string>
+    <string name="about_update_play_download">تنزيل التحديث</string>
+    <string name="about_update_play_summary">يمكنك مواصلة الدردشة بينما ينزّل Google Play التحديث.</string>
+    <string name="about_update_play_downloading">جارٍ تنزيل التحديث…</string>
+    <string name="about_update_play_ready">التحديث جاهز للتثبيت</string>
+    <string name="about_update_play_restart">إعادة التشغيل والتثبيت</string>
+    <string name="about_update_play_installing">جارٍ تثبيت التحديث…</string>
+    <string name="about_update_play_unavailable">التحديثات داخل التطبيق غير متاحة. تحقّق من Google Play.</string>
+    <string name="about_update_play_failed">تعذّر إكمال التحديث. حاول مرة أخرى.</string>
+    <string name="about_update_play_canceled">أُلغي التحديث.</string>
+    <string name="ai_translation_provider">مزوّد الترجمة</string>
+    <string name="ai_translation_google">ترجمة Google (على الجهاز)</string>
+    <string name="ai_translation_motd">motd (Firefox أو Qwen)</string>
+    <string name="ai_translation_google_disclosure">يبقى النص على هذا الجهاز. تتلقّى Google بيانات التشخيص والاستخدام، بما في ذلك رموز اللغات.</string>
+    <string name="ai_translation_google_action">الترجمة باستخدام Google</string>
+    <string name="ai_translation_google_badge">بدعم من ترجمة Google</string>
+    <string name="ai_translation_source">اللغة المصدر</string>
+    <string name="ai_translation_detect">اكتشاف اللغة</string>
+    <string name="ai_translation_unknown">تعذّر التعرّف على لغة مدعومة. اختر اللغة المصدر.</string>
+    <string name="ai_translation_same">اللغة المصدر واللغة الهدف متطابقتان. اختر لغة أخرى.</string>
+    <string name="ai_translation_pack_download">التنزيل من Google عبر Wi-Fi: %1$s. حوالي 30 ميغابايت لكل لغة. قد يستمر التنزيل بعد إغلاق هذه الشاشة.</string>
+    <string name="ai_translation_pack_wait">في انتظار Wi-Fi أو جارٍ التنزيل…</string>
+    <string name="ai_translation_pack_remove">هل تريد إزالة حزمة %1$s للاستخدام بلا اتصال؟</string>
+    <string name="ai_translation_pack_error">تعذّر تنزيل حزمة اللغة. تحقّق من اتصال Wi-Fi ومساحة التخزين المتاحة، ثم حاول مرة أخرى.</string>
+    <string name="ai_translation_pack_remove_error">تعذّرت إزالة حزمة اللغة.</string>
+    <string name="ai_translation_pack_check_error">تعذّر التحقّق من اللغات التي نُزّلت.</string>
     <string name="about_license">الترخيص</string>
     <string name="about_license_gpl">GNU GPL v3 أو أحدث</string>
     <string name="about_emoji_notices">حقوق الرموز التعبيرية وتراخيصها</string>
@@ -4549,4 +4574,5 @@
     <string name="moderation_open_operator_draft">فتح مسودّة رسالة البريد الإلكتروني إلى المشغّل</string>
     <string name="moderation_draft_opened">فُتحت مسودّة رسالة البريد الإلكتروني. لم يُرسل MOTD البلاغ.</string>
     <string name="moderation_email_unavailable">لم يُفتح أي تطبيق للبريد الإلكتروني. لم يُرسل أي شيء.</string>
+    <string name="ai_translation_settings_error_load">تعذّر تحميل إعدادات الترجمة.</string>
 </resources>

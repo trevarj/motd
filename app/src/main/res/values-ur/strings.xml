@@ -1550,6 +1550,31 @@
     <string name="about_update_current">آپ تازہ ترین ورژن استعمال کر رہے ہیں۔</string>
     <string name="about_update_failed">اپ ڈیٹس چیک نہیں ہو سکیں۔ دوبارہ کوشش کریں۔</string>
     <string name="about_update_view_release">ریلیز نوٹس دیکھیں</string>
+    <string name="about_update_play_download">اپ ڈیٹ ڈاؤن لوڈ کریں</string>
+    <string name="about_update_play_summary">Google Play کے اپ ڈیٹ ڈاؤن لوڈ کرنے کے دوران آپ چیٹ جاری رکھ سکتے ہیں۔</string>
+    <string name="about_update_play_downloading">اپ ڈیٹ ڈاؤن لوڈ ہو رہی ہے…</string>
+    <string name="about_update_play_ready">اپ ڈیٹ انسٹال کرنے کے لیے تیار ہے</string>
+    <string name="about_update_play_restart">ایپ دوبارہ چلائیں اور انسٹال کریں</string>
+    <string name="about_update_play_installing">اپ ڈیٹ انسٹال ہو رہی ہے…</string>
+    <string name="about_update_play_unavailable">ایپ کے اندر اپ ڈیٹ کی سہولت دستیاب نہیں ہے۔ Google Play پر چیک کریں۔</string>
+    <string name="about_update_play_failed">اپ ڈیٹ ناکام ہو گئی۔ دوبارہ کوشش کریں۔</string>
+    <string name="about_update_play_canceled">اپ ڈیٹ منسوخ ہو گئی۔</string>
+    <string name="ai_translation_provider">ترجمے کی سروس</string>
+    <string name="ai_translation_google">Google Translate (ڈیوائس پر)</string>
+    <string name="ai_translation_motd">motd (Firefox یا Qwen)</string>
+    <string name="ai_translation_google_disclosure">متن اسی ڈیوائس پر رہتا ہے۔ Google کو تشخیصی ڈیٹا اور استعمال کی معلومات ملتی ہیں، جن میں زبانوں کے کوڈ بھی شامل ہیں۔</string>
+    <string name="ai_translation_google_action">Google سے ترجمہ کریں</string>
+    <string name="ai_translation_google_badge">Google Translate کی مدد سے</string>
+    <string name="ai_translation_source">اصل زبان</string>
+    <string name="ai_translation_detect">زبان پہچانیں</string>
+    <string name="ai_translation_unknown">کسی معاونت یافتہ زبان کی شناخت نہیں ہو سکی۔ اصل زبان منتخب کریں۔</string>
+    <string name="ai_translation_same">اصل زبان اور ترجمے کی زبان ایک ہی ہیں۔ کوئی دوسری زبان منتخب کریں۔</string>
+    <string name="ai_translation_pack_download">Wi-Fi کے ذریعے Google سے ڈاؤن لوڈ کریں: %1$s۔ ہر زبان کے لیے تقریباً 30 ایم بی۔ اس اسکرین کو بند کرنے کے بعد بھی ڈاؤن لوڈ جاری رہ سکتے ہیں۔</string>
+    <string name="ai_translation_pack_wait">Wi-Fi کا انتظار ہے یا ڈاؤن لوڈ جاری ہے…</string>
+    <string name="ai_translation_pack_remove">کیا %1$s کا آف لائن زبان پیک ہٹا دیں؟</string>
+    <string name="ai_translation_pack_error">زبان پیک ڈاؤن لوڈ نہیں ہو سکا۔ Wi-Fi اور خالی جگہ چیک کریں، پھر دوبارہ کوشش کریں۔</string>
+    <string name="ai_translation_pack_remove_error">زبان پیک نہیں ہٹایا جا سکا۔</string>
+    <string name="ai_translation_pack_check_error">یہ چیک نہیں ہو سکا کہ کون سی زبانیں ڈاؤن لوڈ ہو چکی ہیں۔</string>
     <string name="about_license">لائسنس</string>
     <string name="about_license_gpl">GNU GPL v3 یا بعد کا ورژن</string>
     <string name="about_emoji_notices">ایموجی کے کریڈٹس اور لائسنس</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">آپریٹر کے لیے ای میل کا مسودہ کھولیں</string>
     <string name="moderation_draft_opened">ای میل کا مسودہ کھل گیا ہے۔ MOTD نے رپورٹ نہیں بھیجی۔</string>
     <string name="moderation_email_unavailable">کوئی ای میل ایپ نہیں کھلی۔ کچھ بھی نہیں بھیجا گیا۔</string>
+    <string name="ai_translation_settings_error_load">ترجمے کی ترتیبات لوڈ نہیں ہو سکیں۔</string>
 </resources>

@@ -1549,6 +1549,31 @@
     <string name="about_update_current">Nasa pinakabagong bersyon ka na.</string>
     <string name="about_update_failed">Hindi matingnan kung may update. Subukan ulit.</string>
     <string name="about_update_view_release">Tingnan ang mga tala ng release</string>
+    <string name="about_update_play_download">I-download ang update</string>
+    <string name="about_update_play_summary">Puwede kang magpatuloy sa pag-chat habang dina-download ng Google Play ang update.</string>
+    <string name="about_update_play_downloading">Dina-download ang update…</string>
+    <string name="about_update_play_ready">Handa nang i-install ang update</string>
+    <string name="about_update_play_restart">I-restart at i-install</string>
+    <string name="about_update_play_installing">Ini-install ang update…</string>
+    <string name="about_update_play_unavailable">Hindi available ang mga update sa loob ng app. Tingnan ang Google Play.</string>
+    <string name="about_update_play_failed">Hindi nagtagumpay ang pag-update. Subukan ulit.</string>
+    <string name="about_update_play_canceled">Kinansela ang pag-update.</string>
+    <string name="ai_translation_provider">Serbisyo sa pagsasalin</string>
+    <string name="ai_translation_google">Google Translate (sa device)</string>
+    <string name="ai_translation_motd">motd (Firefox o Qwen)</string>
+    <string name="ai_translation_google_disclosure">Mananatili ang text sa device na ito. Tumatanggap ang Google ng data sa pag-diagnose at paggamit, kasama ang mga code ng wika.</string>
+    <string name="ai_translation_google_action">Isalin gamit ang Google</string>
+    <string name="ai_translation_google_badge">Pinapagana ng Google Translate</string>
+    <string name="ai_translation_source">Orihinal na wika</string>
+    <string name="ai_translation_detect">Tukuyin ang wika</string>
+    <string name="ai_translation_unknown">Hindi natukoy kung aling sinusuportahang wika ang ginamit. Piliin ang orihinal na wika.</string>
+    <string name="ai_translation_same">Pareho ang orihinal na wika at ang wikang pagsasalinan. Pumili ng ibang wika.</string>
+    <string name="ai_translation_pack_download">I-download mula sa Google gamit ang Wi-Fi: %1$s. Humigit-kumulang 30 MB bawat wika. Maaaring magpatuloy ang mga pag-download kahit isara mo ang screen na ito.</string>
+    <string name="ai_translation_pack_wait">Naghihintay ng Wi-Fi o nagda-download…</string>
+    <string name="ai_translation_pack_remove">Alisin ang pack para sa offline na paggamit ng %1$s?</string>
+    <string name="ai_translation_pack_error">Hindi na-download ang language pack. Suriin ang Wi-Fi at ang natitirang espasyo sa storage, at subukan ulit.</string>
+    <string name="ai_translation_pack_remove_error">Hindi maalis ang language pack.</string>
+    <string name="ai_translation_pack_check_error">Hindi masuri ang mga na-download na wika.</string>
     <string name="about_license">Lisensya</string>
     <string name="about_license_gpl">GNU GPL v3 o mas bago</string>
     <string name="about_emoji_notices">Mga credit at lisensya ng emoji</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">Buksan ang draft ng email para sa operator</string>
     <string name="moderation_draft_opened">Nabuksan ang draft ng email. Hindi ipinadala ng MOTD ang ulat.</string>
     <string name="moderation_email_unavailable">Walang nabuksang email app. Walang naipadala.</string>
+    <string name="ai_translation_settings_error_load">Hindi ma-load ang mga setting ng pagsasalin.</string>
 </resources>

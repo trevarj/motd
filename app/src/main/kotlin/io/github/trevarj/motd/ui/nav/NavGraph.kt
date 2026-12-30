@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -43,6 +44,8 @@ import io.github.trevarj.motd.dickord.DickordPortalScreen
 import io.github.trevarj.motd.dickord.DickordPortalViewModel
 import io.github.trevarj.motd.profile.ProfileTarget
 import io.github.trevarj.motd.ui.about.AboutScreen
+import io.github.trevarj.motd.ui.about.GitHubUpdate
+import io.github.trevarj.motd.ui.about.PlayUpdate
 import io.github.trevarj.motd.ui.about.ReleaseUpdateViewModel
 import io.github.trevarj.motd.ui.channelinfo.ChannelInfoScreen
 import io.github.trevarj.motd.ui.channellist.ChannelListScreen
@@ -946,6 +949,12 @@ internal fun MotdNavGraph(
     var leftStartupChatList by remember(navController) { mutableStateOf(false) }
     if (listEntry != null) {
         val owner: ChatListViewModel = hiltViewModel(listEntry)
+        hiltViewModel<ReleaseUpdateViewModel>(listEntry).play?.let { play ->
+            LifecycleResumeEffect(play) {
+                play.onResume()
+                onPauseOrDispose { play.onPause() }
+            }
+        }
         if (!leftStartupChatList) {
             if (navController.currentBackStackEntry != listEntry) {
                 // Returning from onboarding or another route is not the launcher startup.
@@ -1221,7 +1230,8 @@ private fun ChatListPane(
             onChatOpened()
         },
         onOpenSettings = { navController.navigate(SettingsRoute()) },
-        availableUpdateVersion = update.availableVersion,
+        availableUpdateVersion = (update as? GitHubUpdate)?.availableVersion,
+        playUpdateLabel = (update as? PlayUpdate)?.title,
         onOpenUpdate = { navController.navigate(AboutRoute()) { launchSingleTop = true } },
         onOpenScheduledMessages = { navController.navigate(ScheduledMessagesRoute()) { launchSingleTop = true } },
         onOpenSavedMessages = { navController.navigate(SavedMessagesRoute) { launchSingleTop = true } },

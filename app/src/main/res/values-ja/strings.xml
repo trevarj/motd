@@ -1516,6 +1516,31 @@
     <string name="about_update_current">最新バージョンを使用しています。</string>
     <string name="about_update_failed">アップデートを確認できませんでした。もう一度お試しください。</string>
     <string name="about_update_view_release">リリースノートを表示</string>
+    <string name="about_update_play_download">アップデートをダウンロード</string>
+    <string name="about_update_play_summary">Google Play でアップデートをダウンロードしている間も、チャットを続けられます。</string>
+    <string name="about_update_play_downloading">アップデートをダウンロード中…</string>
+    <string name="about_update_play_ready">アップデートをインストールできます</string>
+    <string name="about_update_play_restart">再起動してインストール</string>
+    <string name="about_update_play_installing">アップデートをインストール中…</string>
+    <string name="about_update_play_unavailable">アプリ内でアップデートできません。Google Play をご確認ください。</string>
+    <string name="about_update_play_failed">アップデートに失敗しました。もう一度お試しください。</string>
+    <string name="about_update_play_canceled">アップデートがキャンセルされました。</string>
+    <string name="ai_translation_provider">翻訳サービス</string>
+    <string name="ai_translation_google">Google 翻訳（オンデバイス）</string>
+    <string name="ai_translation_motd">motd（Firefox または Qwen）</string>
+    <string name="ai_translation_google_disclosure">テキストはこのデバイスの外部に送信されません。言語コードなどの診断データと使用状況データは Google に送信されます。</string>
+    <string name="ai_translation_google_action">Google で翻訳</string>
+    <string name="ai_translation_google_badge">Google 翻訳を使用</string>
+    <string name="ai_translation_source">翻訳元の言語</string>
+    <string name="ai_translation_detect">言語を検出</string>
+    <string name="ai_translation_unknown">対応している言語を検出できませんでした。翻訳元の言語を選んでください。</string>
+    <string name="ai_translation_same">翻訳元と翻訳先の言語が同じです。別の言語を選んでください。</string>
+    <string name="ai_translation_pack_download">Wi-Fi 経由で Google からダウンロード：%1$s。1 言語あたり約 30 MB です。この画面を閉じた後もダウンロードが続く場合があります。</string>
+    <string name="ai_translation_pack_wait">Wi-Fi 接続を待機中、またはダウンロード中…</string>
+    <string name="ai_translation_pack_remove">%1$s のオフライン言語パックを削除しますか？</string>
+    <string name="ai_translation_pack_error">言語パックをダウンロードできませんでした。Wi-Fi 接続とストレージの空き容量を確認してから、もう一度お試しください。</string>
+    <string name="ai_translation_pack_remove_error">言語パックを削除できませんでした。</string>
+    <string name="ai_translation_pack_check_error">ダウンロード済みの言語を確認できませんでした。</string>
     <string name="about_license">ライセンス</string>
     <string name="about_license_gpl">GNU GPL v3 以降</string>
     <string name="about_emoji_notices">絵文字のクレジットとライセンス</string>
@@ -4149,4 +4174,5 @@
     <string name="moderation_open_operator_draft">管理者宛てのメールの下書きを開く</string>
     <string name="moderation_draft_opened">メールの下書きを開きました。MOTD から報告は送信されていません。</string>
     <string name="moderation_email_unavailable">メールアプリは開きませんでした。何も送信されていません。</string>
+    <string name="ai_translation_settings_error_load">翻訳設定を読み込めませんでした。</string>
 </resources>

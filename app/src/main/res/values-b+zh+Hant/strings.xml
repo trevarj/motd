@@ -1516,6 +1516,31 @@
     <string name="about_update_current">已是最新版本。</string>
     <string name="about_update_failed">無法檢查更新，請再試一次。</string>
     <string name="about_update_view_release">查看版本資訊</string>
+    <string name="about_update_play_download">下載更新</string>
+    <string name="about_update_play_summary">Google Play 下載更新時，你可以繼續聊天。</string>
+    <string name="about_update_play_downloading">正在下載更新…</string>
+    <string name="about_update_play_ready">更新已就緒，可以安裝</string>
+    <string name="about_update_play_restart">重新啟動並安裝</string>
+    <string name="about_update_play_installing">正在安裝更新…</string>
+    <string name="about_update_play_unavailable">無法在應用程式內更新。請前往 Google Play 查看。</string>
+    <string name="about_update_play_failed">更新失敗。請再試一次。</string>
+    <string name="about_update_play_canceled">更新已取消。</string>
+    <string name="ai_translation_provider">翻譯服務</string>
+    <string name="ai_translation_google">Google 翻譯（裝置端）</string>
+    <string name="ai_translation_motd">motd（Firefox 或 Qwen）</string>
+    <string name="ai_translation_google_disclosure">文字會留在這部裝置上。Google 會收到診斷和使用情況資料，其中包括語言代碼。</string>
+    <string name="ai_translation_google_action">使用 Google 翻譯</string>
+    <string name="ai_translation_google_badge">由 Google 翻譯提供技術支援</string>
+    <string name="ai_translation_source">來源語言</string>
+    <string name="ai_translation_detect">偵測語言</string>
+    <string name="ai_translation_unknown">未能辨識出支援的語言。請選擇來源語言。</string>
+    <string name="ai_translation_same">來源語言和目標語言相同。請選擇其他語言。</string>
+    <string name="ai_translation_pack_download">透過 Wi-Fi 從 Google 下載：%1$s。每種語言約 30 MB。關閉此畫面後，下載可能會繼續。</string>
+    <string name="ai_translation_pack_wait">正在等待 Wi-Fi 連線或正在下載…</string>
+    <string name="ai_translation_pack_remove">要移除 %1$s 的離線語言套件嗎？</string>
+    <string name="ai_translation_pack_error">無法下載語言套件。請檢查 Wi-Fi 連線和可用儲存空間，再試一次。</string>
+    <string name="ai_translation_pack_remove_error">無法移除語言套件。</string>
+    <string name="ai_translation_pack_check_error">無法查看已下載的語言。</string>
     <string name="about_license">授權條款</string>
     <string name="about_license_gpl">GNU GPL v3 或更新版本</string>
     <string name="about_emoji_notices">表情符號來源與授權</string>
@@ -4149,4 +4174,5 @@
     <string name="moderation_open_operator_draft">開啟寄給網路管理員的郵件草稿</string>
     <string name="moderation_draft_opened">郵件草稿已開啟。MOTD 尚未送出檢舉。</string>
     <string name="moderation_email_unavailable">未開啟任何電子郵件應用程式，也未傳送任何內容。</string>
+    <string name="ai_translation_settings_error_load">無法載入翻譯設定。</string>
 </resources>

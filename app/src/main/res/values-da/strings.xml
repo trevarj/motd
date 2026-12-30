@@ -1549,6 +1549,31 @@
     <string name="about_update_current">Du har den nyeste version.</string>
     <string name="about_update_failed">Kunne ikke søge efter opdateringer. Prøv igen.</string>
     <string name="about_update_view_release">Se udgivelsen</string>
+    <string name="about_update_play_download">Hent opdatering</string>
+    <string name="about_update_play_summary">Du kan fortsætte med at chatte, mens Google Play henter opdateringen.</string>
+    <string name="about_update_play_downloading">Henter opdatering…</string>
+    <string name="about_update_play_ready">Opdateringen er klar til installation</string>
+    <string name="about_update_play_restart">Genstart og installer</string>
+    <string name="about_update_play_installing">Installerer opdatering…</string>
+    <string name="about_update_play_unavailable">Opdateringer i appen er ikke tilgængelige. Tjek Google Play.</string>
+    <string name="about_update_play_failed">Opdateringen mislykkedes. Prøv igen.</string>
+    <string name="about_update_play_canceled">Opdateringen blev annulleret.</string>
+    <string name="ai_translation_provider">Oversættelsestjeneste</string>
+    <string name="ai_translation_google">Google Oversæt (på enheden)</string>
+    <string name="ai_translation_motd">motd (Firefox eller Qwen)</string>
+    <string name="ai_translation_google_disclosure">Teksten bliver på denne enhed. Google modtager diagnosticerings- og brugsdata, herunder sprogkoder.</string>
+    <string name="ai_translation_google_action">Oversæt med Google</string>
+    <string name="ai_translation_google_badge">Leveret af Google Oversæt</string>
+    <string name="ai_translation_source">Kildesprog</string>
+    <string name="ai_translation_detect">Registrer sprog</string>
+    <string name="ai_translation_unknown">Kunne ikke genkende et understøttet sprog. Vælg kildesprog.</string>
+    <string name="ai_translation_same">Kilde- og målsproget er det samme. Vælg et andet sprog.</string>
+    <string name="ai_translation_pack_download">Hent fra Google via Wi-Fi: %1$s. Ca. 30 MB pr. sprog. Download kan fortsætte, selvom du lukker denne skærm.</string>
+    <string name="ai_translation_pack_wait">Venter på Wi-Fi eller henter…</string>
+    <string name="ai_translation_pack_remove">Vil du fjerne offline-sprogpakken til %1$s?</string>
+    <string name="ai_translation_pack_error">Kunne ikke hente sprogpakken. Tjek Wi-Fi og ledig lagerplads, og prøv igen.</string>
+    <string name="ai_translation_pack_remove_error">Kunne ikke fjerne sprogpakken.</string>
+    <string name="ai_translation_pack_check_error">Kunne ikke tjekke, hvilke sprog der er hentet.</string>
     <string name="about_license">Licens</string>
     <string name="about_license_gpl">GNU GPL v3 eller nyere</string>
     <string name="about_emoji_notices">Emoji: kreditering og licenser</string>
@@ -4229,4 +4254,5 @@
     <string name="moderation_open_operator_draft">Åbn e-mailkladde til operatøren</string>
     <string name="moderation_draft_opened">E-mailkladden er åbnet. MOTD har ikke sendt anmeldelsen.</string>
     <string name="moderation_email_unavailable">Ingen mailapp blev åbnet. Der blev ikke sendt noget.</string>
+    <string name="ai_translation_settings_error_load">Oversættelsesindstillingerne kunne ikke indlæses.</string>
 </resources>

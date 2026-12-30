@@ -1582,6 +1582,31 @@
     <string name="about_update_current">Ai cea mai recentă versiune.</string>
     <string name="about_update_failed">Nu s-a putut verifica dacă există actualizări. Încearcă din nou.</string>
     <string name="about_update_view_release">Note de lansare</string>
+    <string name="about_update_play_download">Descarcă actualizarea</string>
+    <string name="about_update_play_summary">Poți continua conversația în timp ce Google Play descarcă actualizarea.</string>
+    <string name="about_update_play_downloading">Se descarcă actualizarea…</string>
+    <string name="about_update_play_ready">Actualizarea este gata de instalare</string>
+    <string name="about_update_play_restart">Repornește și instalează</string>
+    <string name="about_update_play_installing">Se instalează actualizarea…</string>
+    <string name="about_update_play_unavailable">Actualizările din aplicație nu sunt disponibile. Verifică în Google Play.</string>
+    <string name="about_update_play_failed">Actualizarea a eșuat. Încearcă din nou.</string>
+    <string name="about_update_play_canceled">Actualizarea a fost anulată.</string>
+    <string name="ai_translation_provider">Serviciu de traducere</string>
+    <string name="ai_translation_google">Google Translate (pe dispozitiv)</string>
+    <string name="ai_translation_motd">motd (Firefox sau Qwen)</string>
+    <string name="ai_translation_google_disclosure">Textul rămâne pe acest dispozitiv. Google primește date de diagnosticare și de utilizare, inclusiv codurile de limbă.</string>
+    <string name="ai_translation_google_action">Tradu cu Google</string>
+    <string name="ai_translation_google_badge">Traducere oferită de Google Translate</string>
+    <string name="ai_translation_source">Limba sursă</string>
+    <string name="ai_translation_detect">Detectează limba</string>
+    <string name="ai_translation_unknown">Nu s-a putut identifica o limbă acceptată. Alege limba sursă.</string>
+    <string name="ai_translation_same">Limba sursă și limba țintă sunt identice. Alege altă limbă.</string>
+    <string name="ai_translation_pack_download">Descărcare de la Google prin Wi-Fi: %1$s. Aproximativ 30 MB pentru fiecare limbă. Descărcările pot continua după ce închizi acest ecran.</string>
+    <string name="ai_translation_pack_wait">Se așteaptă conexiunea Wi-Fi sau descărcarea este în curs…</string>
+    <string name="ai_translation_pack_remove">Elimini pachetul de limbă pentru traduceri offline (%1$s)?</string>
+    <string name="ai_translation_pack_error">Pachetul de limbă nu a putut fi descărcat. Verifică conexiunea Wi-Fi și spațiul disponibil, apoi încearcă din nou.</string>
+    <string name="ai_translation_pack_remove_error">Pachetul de limbă nu a putut fi eliminat.</string>
+    <string name="ai_translation_pack_check_error">Nu s-au putut verifica limbile descărcate.</string>
     <string name="about_license">Licență</string>
     <string name="about_license_gpl">GNU GPL v3 sau o versiune ulterioară</string>
     <string name="about_emoji_notices">Credite și licențe pentru emoji</string>
@@ -4309,4 +4334,5 @@
     <string name="moderation_open_operator_draft">Deschide ciorna e-mailului către operator</string>
     <string name="moderation_draft_opened">Ciorna e-mailului a fost deschisă. MOTD nu a trimis raportarea.</string>
     <string name="moderation_email_unavailable">Nu s-a deschis nicio aplicație de e-mail. Nu s-a trimis nimic.</string>
+    <string name="ai_translation_settings_error_load">Nu s-au putut încărca setările de traducere.</string>
 </resources>

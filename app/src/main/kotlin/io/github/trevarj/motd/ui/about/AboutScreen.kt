@@ -109,6 +109,11 @@ internal fun AboutScreen(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val update by releaseUpdates.state.collectAsStateWithLifecycle()
+    val play = releaseUpdates.play
+    val updateLauncher =
+        play?.let {
+            rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult(), it::onResult)
+        }
     val createDiagnosticDocument =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
             uri?.let(viewModel::export)
@@ -125,6 +130,8 @@ internal fun AboutScreen(
         onCancelDiagnosticUpload = viewModel::cancelDiagnosticUpload,
         update = update,
         onCheckForUpdates = releaseUpdates::checkForUpdates,
+        onDownloadUpdate = { play?.download(requireNotNull(updateLauncher)) },
+        onInstallUpdate = { play?.install() },
         onViewRelease = { version ->
             context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/trevarj/motd/releases/tag/v$version".toUri()))
         },
@@ -142,8 +149,10 @@ internal fun AboutContent(
     onPrepareDiagnosticUpload: () -> Unit = {},
     onConfirmDiagnosticUpload: (Long?) -> Unit = {},
     onCancelDiagnosticUpload: () -> Unit = {},
-    update: ReleaseUpdateUiState = ReleaseUpdateUiState(),
+    update: ReleaseUpdateUiState = if (BuildConfig.MOTD_PLAY) PlayUpdate.Checking else GitHubUpdate(),
     onCheckForUpdates: () -> Unit = {},
+    onDownloadUpdate: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
     onViewRelease: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -185,9 +194,10 @@ internal fun AboutContent(
                 }
                 AboutDetail(stringResource(R.string.about_blurb))
             }
-            if (!BuildConfig.MOTD_PLAY) {
-                SettingsDivider(afterLeadingIcon = true)
-                AboutReleaseRow(update, onCheckForUpdates, onViewRelease)
+            SettingsDivider(afterLeadingIcon = true)
+            when (update) {
+                is GitHubUpdate -> AboutReleaseRow(update, onCheckForUpdates, onViewRelease)
+                is PlayUpdate -> AboutPlayUpdateRow(update, onCheckForUpdates, onDownloadUpdate, onInstallUpdate)
             }
         }
         SettingsGroup(title = stringResource(R.string.about_support_section)) {
@@ -354,7 +364,7 @@ internal fun AboutContent(
 
 @Composable
 private fun AboutReleaseRow(
-    update: ReleaseUpdateUiState,
+    update: GitHubUpdate,
     onCheck: () -> Unit,
     onViewRelease: (String) -> Unit,
 ) {
@@ -424,6 +434,85 @@ private fun AboutReleaseRow(
         modifier =
             if (version == null) {
                 Modifier.testTag("about_update_check").clickable(enabled = !update.checking, role = Role.Button, onClick = onCheck)
+            } else {
+                Modifier.testTag("about_update_result")
+            },
+    )
+}
+
+@Composable
+private fun AboutPlayUpdateRow(
+    update: PlayUpdate,
+    onCheck: () -> Unit,
+    onDownload: () -> Unit,
+    onInstall: () -> Unit,
+) {
+    val title = update.title
+    val summary =
+        when (update) {
+            PlayUpdate.Checking -> R.string.about_update_checking
+            PlayUpdate.Current -> R.string.about_update_current
+            PlayUpdate.Unavailable -> R.string.about_update_play_unavailable
+            PlayUpdate.CheckFailed -> R.string.about_update_failed
+            is PlayUpdate.Interrupted -> update.message
+            is PlayUpdate.Available -> update.previousAttempt?.message ?: R.string.about_update_play_summary
+            is PlayUpdate.Downloading -> R.string.about_update_play_summary
+            PlayUpdate.Ready, PlayUpdate.Installing -> null
+        }
+    val scheme = MaterialTheme.colorScheme
+    ListItem(
+        headlineContent = {
+            Text(
+                stringResource(title ?: R.string.about_update_check),
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        },
+        supportingContent = {
+            Column {
+                summary?.let { AboutDetail(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                when (update) {
+                    is PlayUpdate.Available, PlayUpdate.Ready -> {
+                        val ready = update == PlayUpdate.Ready
+                        TextButton(
+                            onClick = if (ready) onInstall else onDownload,
+                            colors = readableTextButtonColors(),
+                            contentPadding = PaddingValues(horizontal = 0.dp),
+                            modifier = Modifier.testTag(if (ready) "about_update_play_restart" else "about_update_play_download"),
+                        ) {
+                            Text(stringResource(if (ready) R.string.about_update_play_restart else R.string.about_update_play_download))
+                        }
+                    }
+
+                    is PlayUpdate.Downloading -> {
+                        val modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("about_update_play_progress")
+                        val fraction = update.progress
+                        if (fraction == null) {
+                            LinearProgressIndicator(modifier)
+                        } else {
+                            LinearProgressIndicator(progress = { fraction }, modifier = modifier)
+                        }
+                    }
+
+                    PlayUpdate.Checking, PlayUpdate.Installing -> {
+                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    }
+
+                    else -> {}
+                }
+            }
+        },
+        leadingContent = {
+            Icon(
+                if (title == null) Icons.Outlined.Refresh else Icons.Outlined.ArrowUpward,
+                contentDescription = null,
+                tint = scheme.readableForeground(scheme.primary, minimumContrast = 3.0),
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier =
+            if (title == null) {
+                Modifier.testTag("about_update_check").clickable(enabled = update.canCheck, role = Role.Button, onClick = onCheck)
             } else {
                 Modifier.testTag("about_update_result")
             },
