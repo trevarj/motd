@@ -53,6 +53,7 @@ class PaletteCatalog
     internal constructor(
         context: Context,
         private val endpoint: URL,
+        private val nanoTime: () -> Long = System::nanoTime,
     ) {
         @Inject
         constructor(
@@ -117,7 +118,7 @@ class PaletteCatalog
 
         private suspend fun fetch(): ByteArray =
             withTimeoutOrNull(15_000) {
-                val deadline = System.nanoTime() + 15_000_000_000L
+                val deadline = nanoTime() + 15_000_000_000L
                 val connection = endpoint.openConnection(Proxy.NO_PROXY) as HttpURLConnection
                 connection.connectTimeout = 5_000
                 connection.readTimeout = 5_000
@@ -134,7 +135,7 @@ class PaletteCatalog
                                 val input =
                                     object : FilterInputStream(stream) {
                                         private fun checkDeadline() {
-                                            val remaining = (deadline - System.nanoTime()) / 1_000_000
+                                            val remaining = (deadline - nanoTime()) / 1_000_000
                                             if (remaining <= 0) throw IOException("Catalog request timed out")
                                             connection.readTimeout = minOf(5_000L, remaining).toInt().coerceAtLeast(1)
                                         }

@@ -31,6 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -265,24 +266,14 @@ class PaletteCatalogTest {
                 }
             var firstConnection = true
             val url =
-                URL(
-                    null,
-                    endpoint.toString(),
-                    object : URLStreamHandler() {
-                        override fun openConnection(url: URL): URLConnection = openConnection(url, Proxy.NO_PROXY)
-
-                        override fun openConnection(
-                            url: URL,
-                            proxy: Proxy,
-                        ): URLConnection =
-                            if (firstConnection) {
-                                firstConnection = false
-                                connection
-                            } else {
-                                endpoint.openConnection(proxy)
-                            }
-                    },
-                )
+                endpoint.withConnection { proxy ->
+                    if (firstConnection) {
+                        firstConnection = false
+                        connection
+                    } else {
+                        endpoint.openConnection(proxy)
+                    }
+                }
             val loader = PaletteCatalog(context, url)
             val request =
                 async {
@@ -310,16 +301,43 @@ class PaletteCatalogTest {
         }
 
     @Test
-    fun wholeDeadlineBoundsAResponseThatNeverHitsSocketTimeout() =
+    fun wholeDeadlineRejectsAndDisconnectsAResponseThatKeepsYieldingBytes() =
         runBlocking {
-            server.enqueue(MockResponse().setBody(index(validFixture())).throttleBody(1, 100, TimeUnit.MILLISECONDS))
-            val loader = catalog()
-            val started = System.nanoTime()
-            withTimeout(20_000) { loader.refresh() }
-            val elapsed = (System.nanoTime() - started) / 1_000_000
-            assertTrue("Whole deadline exceeded: $elapsed ms", elapsed < 19_000)
-            assertTrue(loader.state.value.refreshFailed)
-            assertFalse(loader.state.value.loading)
+            val payload = index(validFixture()).toByteArray()
+            val endpoint = server.url("/index-full.json").toUrl()
+            var elapsedNanos = 0L
+            var disconnected = false
+            val connection =
+                object : HttpURLConnection(endpoint) {
+                    override fun connect() = Unit
+
+                    override fun disconnect() {
+                        disconnected = true
+                    }
+
+                    override fun usingProxy() = false
+
+                    override fun getResponseCode() = HTTP_OK
+
+                    override fun getInputStream(): InputStream =
+                        object : ByteArrayInputStream(payload) {
+                            override fun read(
+                                buffer: ByteArray,
+                                offset: Int,
+                                length: Int,
+                            ): Int {
+                                // Reads return immediately but advance logical time. Without the total deadline,
+                                // the complete valid payload would be read and cached without a socket timeout.
+                                elapsedNanos += TimeUnit.SECONDS.toNanos(1)
+                                return super.read(buffer, offset, minOf(length, 1))
+                            }
+                        }
+                }
+            val loader = PaletteCatalog(context, endpoint.withConnection { connection }) { elapsedNanos }
+            loader.refresh()
+            assertEquals(TimeUnit.SECONDS.toNanos(15), elapsedNanos)
+            assertTrue(disconnected)
+            assertEquals(PaletteCatalogState(refreshFailed = true), loader.state.value)
             assertFalse(cache.exists())
         }
 
@@ -351,6 +369,20 @@ class PaletteCatalogTest {
     }
 
     private fun catalog() = PaletteCatalog(context, server.url("/index-full.json").toUrl())
+
+    private fun URL.withConnection(open: (Proxy) -> URLConnection): URL =
+        URL(
+            null,
+            toString(),
+            object : URLStreamHandler() {
+                override fun openConnection(url: URL): URLConnection = openConnection(url, Proxy.NO_PROXY)
+
+                override fun openConnection(
+                    url: URL,
+                    proxy: Proxy,
+                ): URLConnection = open(proxy)
+            },
+        )
 
     private fun validFixture() = fixture("duplicate-last-valid")
 
