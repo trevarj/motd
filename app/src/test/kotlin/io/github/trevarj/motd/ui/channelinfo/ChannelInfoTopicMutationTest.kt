@@ -391,18 +391,6 @@ class ChannelInfoTopicMutationTest {
         }
 
     @Test
-    fun `missing client does not emit leave navigation`() =
-        runTest {
-            assertRejectedLeaveDoesNotNavigate(FakeConnectionManager(partAccepted = false))
-        }
-
-    @Test
-    fun `non ready client does not emit leave navigation`() =
-        runTest {
-            assertRejectedLeaveDoesNotNavigate(FakeConnectionManager(partAccepted = false))
-        }
-
-    @Test
     fun `rejected PART write does not emit leave navigation`() =
         runTest {
             assertRejectedLeaveDoesNotNavigate(FakeConnectionManager(partAccepted = false))

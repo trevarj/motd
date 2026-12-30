@@ -78,6 +78,7 @@ import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -254,32 +255,37 @@ class FoolMessageCoverTest {
                     val hidden = sample.captureToImage().toPixelMap()
                     assertEquals(visible.width, hidden.width)
                     assertEquals(visible.height, hidden.height)
+                    val usesOpaqueFallback = !enabled || Build.VERSION.SDK_INT < 31
                     var originalEdges = 0.0
                     var concealedEdges = 0.0
                     var opaquePixels = 0
                     for (y in 1 until visible.height - 1) {
                         for (x in 1 until visible.width - 1) {
+                            val visiblePixel = visible[x, y]
+                            val hiddenPixel = hidden[x, y]
                             val nearBody = (-1..1).any { dx -> (-1..1).any { dy -> region.contains(x + dx, y + dy) } }
-                            if (!nearBody) {
+                            if (!nearBody && visiblePixel != hiddenPixel) {
                                 // Includes the actual avatar, author prefix/header, timestamp and bubble backing.
                                 assertEquals(
                                     "non-body pixel at $x,$y ($mode/$messageKind/$enabled, SDK ${Build.VERSION.SDK_INT}); " +
                                         "origin=$origin, layout=${layout.size}, textBounds=$textBounds, sampleBounds=$sampleBounds",
-                                    visible[x, y],
-                                    hidden[x, y],
+                                    visiblePixel,
+                                    hiddenPixel,
                                 )
                             }
                             if (region.contains(x - 1, y) && region.contains(x + 1, y) && region.contains(x, y - 1) && region.contains(x, y + 1)) {
-                                originalEdges += abs(visible[x, y].luminance() - visible[x - 1, y].luminance())
-                                concealedEdges += abs(hidden[x, y].luminance() - hidden[x - 1, y].luminance())
-                                if (!enabled || Build.VERSION.SDK_INT < 31) {
-                                    assertEquals(
-                                        "opaque body fallback at $x,$y ($mode/$messageKind/$enabled, SDK ${Build.VERSION.SDK_INT}); " +
-                                            "visible=${visible[x, y]}, origin=$origin, layout=${layout.size}, " +
-                                            "textBounds=$textBounds, sampleBounds=$sampleBounds",
-                                        fallback,
-                                        hidden[x, y],
-                                    )
+                                originalEdges += abs(visiblePixel.luminance() - visible[x - 1, y].luminance())
+                                concealedEdges += abs(hiddenPixel.luminance() - hidden[x - 1, y].luminance())
+                                if (usesOpaqueFallback) {
+                                    if (hiddenPixel != fallback) {
+                                        assertEquals(
+                                            "opaque body fallback at $x,$y ($mode/$messageKind/$enabled, SDK ${Build.VERSION.SDK_INT}); " +
+                                                "visible=$visiblePixel, origin=$origin, layout=${layout.size}, " +
+                                                "textBounds=$textBounds, sampleBounds=$sampleBounds",
+                                            fallback,
+                                            hiddenPixel,
+                                        )
+                                    }
                                     opaquePixels++
                                 }
                             }
@@ -392,47 +398,98 @@ class FoolMessageCoverTest {
                     val hidden = hiddenImage.toPixelMap()
                     assertEquals("$label preserves concealed native text bounds", textBounds, hiddenBounds)
                     assertTrue("$label uses real inline chip placeholders", layout.placeholderRects.count { it != null } >= 2)
-                    assertTrue(
-                        "$label renders colored chip pixels",
-                        (0 until visible.height).sumOf { y ->
-                            (0 until visible.width).count { x -> visible[x, y] == chipColor }
-                        } > 3,
-                    )
                     assertEquals(visible.width, hidden.width)
                     assertEquals(visible.height, hidden.height)
+                    val usesOpaqueFallback = !enabled || Build.VERSION.SDK_INT < 31
                     var originalEdges = 0.0
                     var concealedEdges = 0.0
                     var opaquePixels = 0
-                    val pixel = Path()
-                    val intersection = Path()
-                    val outside = Path()
-                    for (y in 0 until hidden.height) {
-                        for (x in 0 until hidden.width) {
-                            assertFalse("$label leaks chip color at $x,$y", hidden[x, y] == chipColor)
-                            pixel.rewind()
-                            pixel.addRect(x.toFloat(), y.toFloat(), x + 1f, y + 1f, Path.Direction.CW)
-                            intersection.op(bodyPath, pixel, Path.Op.INTERSECT)
-                            if (intersection.isEmpty) {
-                                assertEquals("$label wholly outside native body at $x,$y", visible[x, y], hidden[x, y])
-                            } else {
-                                pixel.rewind()
-                                pixel.addRect(x - 1f, y - 1f, x + 2f, y + 2f, Path.Direction.CW)
-                                outside.op(pixel, bodyPath, Path.Op.DIFFERENCE)
-                                if (outside.isEmpty &&
-                                    x - 1f >= origin.x && y - 1f >= origin.y &&
-                                    x + 2f <= origin.x + layout.size.width &&
-                                    y + 2f <= origin.y + layout.size.height
-                                ) {
-                                    originalEdges += abs(visible[x, y].luminance() - visible[x - 1, y].luminance())
-                                    concealedEdges += abs(hidden[x, y].luminance() - hidden[x - 1, y].luminance())
-                                    if (!enabled || Build.VERSION.SDK_INT < 31) {
-                                        assertEquals("$label opaque body fill at $x,$y", fallback, hidden[x, y])
+                    var visibleChipPixels = 0
+                    val rectangle = Path()
+                    val result = Path()
+                    val clipRight = origin.x + layout.size.width
+                    val clipBottom = origin.y + layout.size.height
+
+                    fun setRect(left: Int, top: Int, right: Int, bottom: Int) {
+                        rectangle.rewind()
+                        rectangle.addRect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat(), Path.Direction.CW)
+                    }
+
+                    fun inTextClip(left: Int, top: Int, right: Int, bottom: Int): Boolean =
+                        left >= origin.x && top >= origin.y && right <= clipRight && bottom <= clipBottom
+
+                    val tileSize = 8
+                    val tiles = Array((hidden.width + tileSize - 1) / tileSize) { BodyTile.EDGE }
+                    for (top in 0 until hidden.height step tileSize) {
+                        val bottom = minOf(top + tileSize, hidden.height)
+                        for (left in 0 until hidden.width step tileSize) {
+                            val right = minOf(left + tileSize, hidden.width)
+                            setRect(left, top, right, bottom)
+                            tiles[left / tileSize] =
+                                if (result.op(bodyPath, rectangle, Path.Op.INTERSECT) && result.isEmpty) {
+                                    BodyTile.OUTSIDE
+                                } else if (inTextClip(left - 1, top - 1, right + 1, bottom + 1)) {
+                                    setRect(left - 1, top - 1, right + 1, bottom + 1)
+                                    if (result.op(rectangle, bodyPath, Path.Op.DIFFERENCE) && result.isEmpty) {
+                                        BodyTile.INTERIOR
+                                    } else {
+                                        BodyTile.EDGE
+                                    }
+                                } else {
+                                    BodyTile.EDGE
+                                }
+                        }
+                        for (y in top until bottom) {
+                            for (x in 0 until hidden.width) {
+                                val visiblePixel = visible[x, y]
+                                val hiddenPixel = hidden[x, y]
+                                if (visiblePixel == chipColor) visibleChipPixels++
+                                if (hiddenPixel == chipColor) fail("$label leaks chip color at $x,$y")
+
+                                val tile = tiles[x / tileSize]
+                                val whollyOutside =
+                                    when (tile) {
+                                        BodyTile.OUTSIDE -> true
+                                        BodyTile.INTERIOR -> false
+                                        BodyTile.EDGE -> {
+                                            setRect(x, y, x + 1, y + 1)
+                                            check(result.op(bodyPath, rectangle, Path.Op.INTERSECT)) {
+                                                "$label could not intersect native body at $x,$y"
+                                            }
+                                            result.isEmpty
+                                        }
+                                    }
+                                if (whollyOutside) {
+                                    if (visiblePixel != hiddenPixel) {
+                                        assertEquals("$label wholly outside native body at $x,$y", visiblePixel, hiddenPixel)
+                                    }
+                                    continue
+                                }
+
+                                val interior =
+                                    if (tile == BodyTile.INTERIOR) {
+                                        true
+                                    } else if (inTextClip(x - 1, y - 1, x + 2, y + 2)) {
+                                        setRect(x - 1, y - 1, x + 2, y + 2)
+                                        check(result.op(rectangle, bodyPath, Path.Op.DIFFERENCE)) {
+                                            "$label could not subtract native body at $x,$y"
+                                        }
+                                        result.isEmpty
+                                    } else {
+                                        false
+                                    }
+                                if (interior) {
+                                    originalEdges += abs(visiblePixel.luminance() - visible[x - 1, y].luminance())
+                                    concealedEdges += abs(hiddenPixel.luminance() - hidden[x - 1, y].luminance())
+                                    if (usesOpaqueFallback) {
+                                        if (hiddenPixel != fallback) assertEquals("$label opaque body fill at $x,$y", fallback, hiddenPixel)
                                         opaquePixels++
                                     }
                                 }
                             }
                         }
                     }
+                    assertTrue("$label renders colored chip pixels", visibleChipPixels > 3)
                     assertTrue("$label visible body has readable edges", originalEdges > 1.0)
                     if (enabled && Build.VERSION.SDK_INT >= 31) {
                         assertTrue("$label native blur obscures chip and glyph edges", concealedEdges < originalEdges * 0.35)
@@ -809,6 +866,12 @@ class FoolMessageCoverTest {
                 }
             }
         }
+    }
+
+    private enum class BodyTile {
+        OUTSIDE,
+        INTERIOR,
+        EDGE,
     }
 
     private fun revealBody() =

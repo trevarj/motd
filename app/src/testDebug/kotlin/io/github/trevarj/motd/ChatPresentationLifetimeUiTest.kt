@@ -1226,13 +1226,15 @@ class ChatPresentationLifetimeUiTest {
                     realOwners = true
                 }
                 val networkId = db.networkDao().insert(network())
+                var nextSeedId = 1L
                 repeat(2) { ordinal ->
                     val room = buffer(networkId, "#retained-$ordinal").copy(joined = true)
                     val roomId = db.bufferDao().insert(room)
                     rooms += room.copy(id = roomId)
                     ids[roomId] =
-                        db.messageDao().insertAll(
+                        db.messageDao().insertAllRaw(
                             (if (temporaryFools) 881..900 else 1..900).map { index ->
+                                val id = nextSeedId++
                                 message(
                                     roomId,
                                     body("retained-$ordinal-$index") +
@@ -1248,7 +1250,7 @@ class ChatPresentationLifetimeUiTest {
                                         } else {
                                             "ordinary"
                                         },
-                                )
+                                ).copy(id = id, timelineOrder = id)
                             },
                         )
                     if (temporaryFools) {
