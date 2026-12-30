@@ -132,6 +132,7 @@ class ComposerAiTools(
 private val ToolboxSparkle by lazy(LazyThreadSafetyMode.NONE) {
     val builder = ImageVector.Builder("ToolboxSparkle", 24.dp, 24.dp, 24f, 24f)
     val ink = SolidColor(Color.Black)
+    builder.addGroup(translationX = -0.5f, translationY = -1f)
     builder.path(stroke = ink, strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
         moveTo(5.3f, 9.6f)
         horizontalLineTo(18.7f)
@@ -165,6 +166,7 @@ private val ToolboxSparkle by lazy(LazyThreadSafetyMode.NONE) {
         lineTo(18.45f, 3.45f)
         close()
     }
+    builder.clearGroup()
     builder.build()
 }
 
