@@ -2044,9 +2044,17 @@ class MessageBubbleFooterUiTest {
                                         for (index in offset until offset + excluded.length) {
                                             val box = text.getBoundingBox(index)
                                             val left = box.left.toInt().coerceAtLeast(0)
-                                            val right = kotlin.math.ceil(box.right).toInt().coerceAtMost(paragraph.width)
+                                            val right =
+                                                kotlin.math
+                                                    .ceil(box.right)
+                                                    .toInt()
+                                                    .coerceAtMost(paragraph.width)
                                             val top = box.top.toInt().coerceAtLeast(0)
-                                            val bottom = kotlin.math.ceil(box.bottom).toInt().coerceAtMost(paragraph.height)
+                                            val bottom =
+                                                kotlin.math
+                                                    .ceil(box.bottom)
+                                                    .toInt()
+                                                    .coerceAtMost(paragraph.height)
                                             for (y in top until bottom) {
                                                 for (x in left until right) {
                                                     if (paragraph[x, y] == chipFill) fail("$label excludes chip fill from $excluded at $x,$y")
@@ -2066,9 +2074,17 @@ class MessageBubbleFooterUiTest {
                                                 text.getPathForRange(tokenStart, offset + 3).getBounds()
                                             }
                                         val left = box.left.toInt().coerceAtLeast(0)
-                                        val right = kotlin.math.ceil(box.right).toInt().coerceAtMost(paragraph.width)
+                                        val right =
+                                            kotlin.math
+                                                .ceil(box.right)
+                                                .toInt()
+                                                .coerceAtMost(paragraph.width)
                                         val top = box.top.toInt().coerceAtLeast(0)
-                                        val bottom = kotlin.math.ceil(box.bottom).toInt().coerceAtMost(paragraph.height)
+                                        val bottom =
+                                            kotlin.math
+                                                .ceil(box.bottom)
+                                                .toInt()
+                                                .coerceAtMost(paragraph.height)
                                         val backing = chipFill ?: paragraph.dominantColor(left, top, right, bottom)
                                         var height = 0
                                         for (y in top until bottom) {
@@ -3607,7 +3623,9 @@ private fun fittedNickInkPixel(
     return inkError < outsideError
 }
 
-private class ArgbPixels(bitmap: Bitmap) {
+private class ArgbPixels(
+    bitmap: Bitmap,
+) {
     val width = bitmap.width
     val height = bitmap.height
     private val pixels = IntArray(width * height).also { bitmap.getPixels(it, 0, width, 0, 0, width, height) }
@@ -3705,6 +3723,7 @@ private fun assertRoundedNickChip(
         assertTrue("$label line $line contains measured nickname ink", inkLeft <= inkRight)
         assertTrue("$label fragment $line has visible left interior padding: fill=$x0 ink=$inkLeft", inkLeft > x0)
         assertTrue("$label fragment $line has visible right interior padding: ink=$inkRight fill=$x1", inkRight < x1)
+
         fun assertCorner(
             x: Int,
             y: Int,

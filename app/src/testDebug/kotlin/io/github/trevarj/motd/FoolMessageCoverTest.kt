@@ -410,13 +410,22 @@ class FoolMessageCoverTest {
                     val clipRight = origin.x + layout.size.width
                     val clipBottom = origin.y + layout.size.height
 
-                    fun setRect(left: Int, top: Int, right: Int, bottom: Int) {
+                    fun setRect(
+                        left: Int,
+                        top: Int,
+                        right: Int,
+                        bottom: Int,
+                    ) {
                         rectangle.rewind()
                         rectangle.addRect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat(), Path.Direction.CW)
                     }
 
-                    fun inTextClip(left: Int, top: Int, right: Int, bottom: Int): Boolean =
-                        left >= origin.x && top >= origin.y && right <= clipRight && bottom <= clipBottom
+                    fun inTextClip(
+                        left: Int,
+                        top: Int,
+                        right: Int,
+                        bottom: Int,
+                    ): Boolean = left >= origin.x && top >= origin.y && right <= clipRight && bottom <= clipBottom
 
                     val tileSize = 8
                     val tiles = Array((hidden.width + tileSize - 1) / tileSize) { BodyTile.EDGE }
@@ -449,8 +458,14 @@ class FoolMessageCoverTest {
                                 val tile = tiles[x / tileSize]
                                 val whollyOutside =
                                     when (tile) {
-                                        BodyTile.OUTSIDE -> true
-                                        BodyTile.INTERIOR -> false
+                                        BodyTile.OUTSIDE -> {
+                                            true
+                                        }
+
+                                        BodyTile.INTERIOR -> {
+                                            false
+                                        }
+
                                         BodyTile.EDGE -> {
                                             setRect(x, y, x + 1, y + 1)
                                             check(result.op(bodyPath, rectangle, Path.Op.INTERSECT)) {
