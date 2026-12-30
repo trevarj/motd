@@ -1,0 +1,1 @@
+Activity remembers your last tab and has a separate bot filter for each tab. Group Views by IRC network and chat type, and set their network scope from Views or the sidebar. Hide channel mode changes globally or per channel. Customize unread and mention badges, including dots for channel unread messages, and share badge colors with your palette.
