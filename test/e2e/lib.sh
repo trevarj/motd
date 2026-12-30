@@ -19,8 +19,8 @@ export E2E_LIB_DIR
 
 # Output/artifacts dir for dumps and screenshots. Overridable via env.
 : "${E2E_OUT_DIR:=${E2E_LIB_DIR}/artifacts}"
-# Stable, tracked showcase screenshots are separate from diagnostic artifacts.
-: "${E2E_SCREENSHOT_DIR:=${E2E_LIB_DIR}/../../screenshots}"
+# Keep public frames separate from diagnostics and out of the tracked screenshots.
+: "${E2E_SCREENSHOT_DIR:=${E2E_OUT_DIR}/showcase-screenshots}"
 
 # The device serial to pin to. If unset and exactly one device is attached we
 # auto-select it; if multiple are attached the caller MUST set SERIAL.
@@ -839,14 +839,11 @@ screencap_step() {
 }
 
 # capture_named_screenshot <name> — save one of the public showcase frames under
-# a stable filename. Unlike screencap_step, these captures are intentional
-# output: showcase-composite.sh merges each -light/-dark pair into the tracked
-# diagonal-split PNGs consumed by README.md and the GitHub Pages site.
+# its README filename: unsuffixed for light mode, -dark for dark mode.
 capture_named_screenshot() {
   local name="$1"
   case "$name" in
     chat-list|chat|file-uploader) ;;
-    chat-list-light|chat-light|file-uploader-light) ;;
     chat-list-dark|chat-dark|file-uploader-dark) ;;
     *) fail "unknown showcase screenshot '$name'"; return 1 ;;
   esac

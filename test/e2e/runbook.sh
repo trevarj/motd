@@ -26,7 +26,7 @@ _explicit_config=()
 for _name in \
   MOTD_PKG MOTD_APK MOTD_SOJU_HOST MOTD_SOJU_PORT MOTD_SOJU_USER MOTD_SOJU_PASS \
   MOTD_NICK MOTD_TEST_CHANNEL MOTD_BROWSER_CHANNEL MOTD_SECOND_NICK MOTD_RECONNECT_TOKEN MOTD_RECONNECT_STACK_KIND \
-  SERIAL E2E_OUT_DIR E2E_PHASES; do
+  MOTD_RECONNECT_DRILL MOTD_STACK_PROFILE MOTD_STACK_DIR SERIAL E2E_OUT_DIR E2E_SCREENSHOT_DIR E2E_PHASES; do
   if [[ -v "$_name" ]]; then
     _explicit_config+=("$(declare -p "$_name")")
   fi
@@ -99,11 +99,29 @@ require_env() {
 
 require_env MOTD_SOJU_HOST MOTD_SOJU_USER MOTD_SOJU_PASS
 
-# Ready label for the ROOT bouncer session. soju registers an unbound bouncer connection under the
-# SASL account name and echoes that back in RPL_WELCOME, so the wizard's status line reads
-# "Connected as $MOTD_SOJU_USER" — not the wizard's nick field, which only applies to the imported
-# child networks (their drawer rows are asserted against MOTD_NICK later).
-MOTD_ROOT_READY_LABEL="Connected as ${MOTD_SOJU_USER}"
+# Resolve the switch for the named row, not whichever network happens to be listed first.
+# The row and switch share a runtime soju netId. A newly discovered network defaults to ON.
+select_libera_import() {
+  local row switch
+  row="$(bounds_of_tag_prefix_containing_text onboarding_bouncer_row_ libera)" || {
+    fail "libera import row not found"; return 1
+  }
+  switch="$(grep -oE '<node[^>]* resource-id="[^"]*onboarding_bouncer_row_[0-9]+"[^>]*>' "$_E2E_DUMP" \
+    | grep -F "bounds=\"$row\"" \
+    | sed -E 's/.*onboarding_bouncer_row_([0-9]+)".*/onboarding_bouncer_switch_\1/')"
+  if [ -z "$switch" ] || ! tag_enabled "$switch"; then
+    fail "libera import switch missing or disabled"; return 1
+  fi
+  local node="<node[^>]* resource-id=\"[^\"]*${switch}\"[^>]*>"
+  if grep -oE "$node" "$_E2E_DUMP" | grep -q 'checked="false"'; then
+    tap_tag "$switch" || return 1
+    dump || return 1
+  fi
+  if ! grep -oE "$node" "$_E2E_DUMP" | grep -q 'checked="true"'; then
+    fail "libera was not selected for import"; return 1
+  fi
+  ok "libera selected for import"
+}
 
 # Topic editing has a multiline draft and can exceed the generic short-form clear budget in
 # lib.sh. Keep this journey-specific helper on the stable field tag, and accept an empty original
@@ -282,19 +300,19 @@ phase_a() {
   _w=0
   while [ "$_w" -lt 30 ]; do
     dump || true
-    [ -n "$(bounds_of_text 'Welcome to motd')" ] && break
+    [ -n "$(bounds_of_tag onboarding_scan_invite)" ] && break
     # AOSP images expose this label as uppercase ALLOW while other devices use Allow.
     if [ -n "$(bounds_of_text 'Allow')" ]; then tap_text "Allow"; sleep 1; continue; fi
     if [ -n "$(bounds_of_text 'ALLOW')" ]; then tap_text "ALLOW"; sleep 1; continue; fi
     sleep 1; _w=$(( _w + 1 ))
   done
-  assert_text "Welcome to motd"          # redirected into onboarding
+  assert_tag_present onboarding_scan_invite
   assert_no_crash
 
   # 2. Welcome -> Choice.
   step "Advance from Welcome to Choice"
   tap_tag onboarding_forward_button
-  assert_text "How do you connect?"
+  assert_tag_present onboarding_choice_bouncer
   assert_no_crash
 
   # 3. Choose soju.
@@ -302,16 +320,16 @@ phase_a() {
   tap_tag onboarding_choice_bouncer
   tap_tag onboarding_choice_soju
   tap_tag onboarding_forward_button
-  assert_text "Host"                     # SERVER page fields present
+  assert_tag_present network_host_field
   assert_no_crash
 
   # 4. Server fields (re-dump after each IME open).
   step "Fill server host/port/nick"
-  input_by_text_label "Host" "$MOTD_SOJU_HOST"
+  input_tag network_host_field "$MOTD_SOJU_HOST"
   redump
-  input_by_text_label "Port" "$MOTD_SOJU_PORT"
+  input_tag network_port_field "$MOTD_SOJU_PORT"
   redump
-  input_by_text_label "Nickname" "$MOTD_NICK"
+  input_tag network_nick_field "$MOTD_NICK"
   redump
   assert_text "Use TLS"                  # TLS toggle present (default on)
   assert_no_crash
@@ -319,47 +337,52 @@ phase_a() {
   # 5. Advance to auth.
   step "Advance to Authentication"
   tap_tag onboarding_forward_button
-  assert_text "Authentication"
-  assert_text "Bouncer username"
-  assert_text "Bouncer password"
+  assert_tag_present bouncer_username_field
+  assert_tag_present bouncer_password_field
   assert_no_crash
 
   # 6. Auth creds.
   step "Fill soju SASL PLAIN credentials"
-  input_by_text_label "Bouncer username" "$MOTD_SOJU_USER"
+  input_tag bouncer_username_field "$MOTD_SOJU_USER"
   redump
-  input_by_text_label "Bouncer password" "$MOTD_SOJU_PASS"
+  input_tag bouncer_password_field "$MOTD_SOJU_PASS"
   redump
   assert_no_crash
 
   # 7. Connect.
   step "Start connect test"
   tap_tag onboarding_forward_button
-  # "Connecting" is transient and, for a self-signed bouncer, is immediately superseded by the
-  # TOFU cert dialog — treat it as a soft signal, not a hard assertion. No assert_no_crash here:
-  # the app logs an expected "certificate not trusted" until we accept the cert in step 8.
-  if wait_for_text "Connecting" 6; then ok "connect started (Connecting shown)"
-  else note "Connecting not caught (superseded by cert prompt); continuing"; fi
 
-  # 8. Trust cert (TOFU). Every pm clear re-triggers this.
+  # 8. The cert dialog exports its own resource IDs. The same buttons also appear on
+  # certificate changes, so verify the fixture fingerprint before trusting it.
   step "Handle TOFU cert-trust prompt"
-  if wait_for_text "Trust this certificate?" 25; then
-    # AlertDialog is hosted in a separate Compose window, so the Activity root's
-    # testTagsAsResourceId setting does not propagate here. Its visible title/fingerprint and
-    # button labels are the stable accessibility contract for device automation.
-    assert_text "SHA-256 fingerprint"
-    tap_text "Trust"                     # buttons carry visible text
-    note "trusted cert"
+  if wait_for_tag cert_trust_accept 25; then
+    if [ -z "$(bounds_of_tag cert_trust_fingerprint)" ]; then
+      fail "certificate prompt lacks fingerprint"; return 1
+    fi
+    if [ "${MOTD_STACK_PROFILE:-}" = showcase ]; then
+      local expected shown
+      expected="$(reconnect_stack tls-fingerprint)" || return 1
+      shown="$(grep -oE '<node[^>]* resource-id="[^"]*cert_trust_fingerprint"[^>]*>' "$_E2E_DUMP" \
+        | sed -nE 's/.* text="([0-9A-Fa-f:]+)".*/\1/p' | tr -d ':' | tr 'A-F' 'a-f')"
+      if [ -z "$expected" ] || [ "$shown" != "$expected" ]; then
+        fail "unexpected showcase certificate fingerprint"; return 1
+      fi
+    elif [ -z "$(bounds_of_text 'Trust This Certificate?')" ]; then
+      # An externally configured bouncer has no local fixture certificate to compare.
+      fail "expected a first-use certificate prompt"; return 1
+    fi
+    tap_tag cert_trust_accept || return 1
     clear_crash                          # reset the expected pre-trust 'not trusted' baseline
-  else
-    note "cert dialog did not appear (already trusted or fast connect); continuing"
+  elif [ "${MOTD_STACK_PROFILE:-}" = showcase ]; then
+    fail "showcase fixture did not present its certificate"; return 1
   fi
-  # Wait for either the ready indicator or the bouncer section.
-  if wait_for_any_text 30 "$MOTD_ROOT_READY_LABEL" "Bouncer networks" >/dev/null; then
-    ok "connect settled (ready or bouncer section shown)"
-  else
-    fail "connect did not reach Ready / Bouncer networks within timeout"
+  # Loaded discovery proves that the root session connected and the LIST completed.
+  if ! wait_for_tag onboarding_bouncer_discovery_refresh 30 &&
+     ! scroll_forward_to_tag onboarding_bouncer_discovery_refresh 6; then
+    fail "bouncer discovery did not load after connecting"; return 1
   fi
+  ok "bouncer discovery loaded"
   assert_no_crash
 
   # 9. Discovery failure/retry. This is the real-stack authority for onboarding recovery: stop
@@ -371,12 +394,6 @@ phase_a() {
   if [ "$MOTD_RECONNECT_DRILL" != 1 ]; then
     note "MOTD_RECONNECT_DRILL=0 — leaving the connected bouncer session untouched"
   else
-    # Every reconnect appends to the connect screen's state log, so the discovery control and the
-    # import rows below it drift under the fold as this step drives the socket down and back up.
-    # The screen is a plain verticalScroll column; reach the control the way the settings steps do
-    # instead of asserting on whatever the first screenful happens to hold.
-    wait_for_tag onboarding_bouncer_discovery_refresh 20 || true
-    assert_tag_present_scrolling onboarding_bouncer_discovery_refresh 6
     if reconnect_stack stop-soju; then
       _reconnect_restore_armed=true
       # A refresh issued before the app has observed the outage can still be answered from a
@@ -426,21 +443,11 @@ phase_a() {
 
   # 10. Bouncer import.
   step "Import bouncer network 'libera'"
-  wait_for_text "Bouncer networks" 20 || true
-  assert_text "Bouncer networks"
-  # The list populates asynchronously as BOUNCER NETWORK notifications arrive after connect;
-  # poll for the libera row rather than asserting immediately (confirmed on the bouncer:
-  # BOUNCER NETWORK 2 name=libera state=connected).
-  wait_for_text "libera" 25 || true
-  # Same fold problem as step 9: the reconnect drill above grows the state log, so the import rows
-  # sit below the first screenful by the time this step runs.
-  scroll_forward_to_text "libera" 8 || true
-  assert_text "libera"
-  # Select libera (rows default to unselected) so it is imported as a child network and later
-  # phases have real buffers/channels to drive. The row is clickable and toggles its switch.
-  tap_tag_prefix onboarding_bouncer_switch_
-  sleep 1
-  note "selected libera for import"
+  # The row can appear asynchronously or below the fold on a smaller device.
+  wait_for_text "libera" 25 || scroll_forward_to_text "libera" 8 || {
+    fail "libera not discovered"; return 1
+  }
+  select_libera_import || return 1
   assert_no_crash
 
   # 11. Finish.
@@ -450,8 +457,8 @@ phase_a() {
   tap_tag onboarding_forward_button      # CONNECT -> FINISH
   sleep 1
   tap_tag onboarding_forward_button      # FINISH -> ChatList
-  wait_for_desc "New conversation" 15 || true
-  assert_desc_present "New conversation"  # stable ChatList action anchor
+  wait_for_tag chatlist_new_conversation 15 || true
+  assert_tag_present chatlist_new_conversation
   assert_no_text "Welcome to motd"
   assert_no_crash
 }
@@ -1816,7 +1823,7 @@ phase_r() {
 # timeline from Room (nick-change pills, sender headers, and the reconnect
 # join/mode noise folded into the collapsed summary pill). Later passes must
 # switch live — a second restart reconnects the bouncer and appends join/mode
-# events only those frames see, breaking the composite's pixel alignment.
+# events only those frames see, changing the conversation between themes.
 _showcase_apply_theme() {
   local theme_row="$1" night="$2" restart="${3:-}"
 
@@ -1824,23 +1831,21 @@ _showcase_apply_theme() {
   reset_to_chatlist || { fail "could not reach the chat list before selecting $theme_row"; return 1; }
   # Select a named app preset instead of relying on the emulator's system mode.
   # This keeps the public frames stable across host images.
-  tap_desc "Settings"
-  wait_for_text "Settings" 8 || true
-  tap_tag settings_category_appearance
-  wait_for_tag appearance_settings_theme 8 || true
-  tap_tag appearance_settings_theme
-  wait_for_tag settings_palette_hub 6 || true
-  tap_tag settings_palette_hub
-  wait_for_text "Search palettes" 6 || true
-  input_by_text_label "Search palettes" "Ayu"
-  tap_tag palette_builtin_ayu_dark
-  tap_tag palette_back
-  wait_for_tag settings_color_mode_dark 6 || true
-  if [ "$night" = yes ]; then
-    tap_tag settings_color_mode_dark
-  else
-    tap_tag settings_color_mode_light
-  fi
+  local control
+  for control in chatlist_more chatlist_open_settings settings_category_appearance \
+    appearance_settings_theme settings_palette_hub; do
+    wait_for_tag "$control" 8 || { fail "could not reach $control"; return 1; }
+    tap_tag "$control" || return 1
+  done
+  wait_for_tag palette_search 6 || { fail "palette search did not open"; return 1; }
+  input_tag palette_search "Ayu" || return 1
+  wait_for_tag palette_builtin_ayu_dark 6 || { fail "Ayu palette not found"; return 1; }
+  tap_tag palette_builtin_ayu_dark || return 1
+  tap_tag palette_back || return 1
+  local mode=settings_color_mode_light
+  if [ "$night" = yes ]; then mode=settings_color_mode_dark; fi
+  wait_for_tag "$mode" 6 || { fail "color mode control missing: $mode"; return 1; }
+  tap_tag "$mode" || return 1
   note "selected Ayu family and explicit showcase color mode"
   tap_tag settings_back                 # Appearance directory
   assert_tag_present appearance_settings_theme
@@ -1854,49 +1859,56 @@ _showcase_apply_theme() {
   adb_shell cmd uimode night "$night" >/dev/null 2>&1 || true
   sleep 2
   reset_to_chatlist || { fail "could not return to chat list after applying $theme_row"; return 1; }
-  wait_for_desc "New conversation" 8 || true
+  assert_tag_present chatlist_new_conversation
   assert_no_crash
 }
 
-# One capture pass over the three public frames; suffix is "light" or "dark".
-# showcase-composite.sh later merges each pair into the tracked diagonal-split
-# PNGs, so the two passes must show identical content and layout.
+# One capture pass over the three public frames. Light uses the base README names.
 _showcase_capture_pass() {
-  local suffix="$1"
+  local theme="$1" suffix=""
+  if [ "$theme" = dark ]; then suffix="-dark"; fi
 
-  step "Capture the multi-channel chat list ($suffix)"
+  step "Capture the multi-channel chat list ($theme)"
   # Only assert the six most recently seeded channels: the list now overfills
   # the frame on purpose (no empty void), so the oldest rows may sit below the
   # fold and outside the semantics tree.
   for _showcase_channel in '#guix' '#sqlite' '#zig' '#postgres' '#openbsd' '#linux'; do
-    wait_for_text "$_showcase_channel" 20 || true
-    assert_text "$_showcase_channel"
+    wait_for_text "$_showcase_channel" 20 || {
+      fail "seeded chat missing from list: $_showcase_channel"; return 1
+    }
+    ok "seeded chat visible: $_showcase_channel"
   done
-  capture_named_screenshot "chat-list-$suffix"
-  assert_no_crash
+  capture_named_screenshot "chat-list$suffix" || return 1
+  assert_no_crash || return 1
 
-  step "Capture a seeded conversation ($suffix)"
-  tap_text '#guix'
+  step "Capture a seeded conversation ($theme)"
+  tap_tag_prefix_containing_text chatlist_row_ '#guix' || return 1
   wait_for_text "See you around the next build." 15 || true
   # Chat bubbles expose the full message as one semantics node, while the
   # sender remains its own node. Assert exact nodes that survive line wrapping.
   assert_text "alice"
   assert_text "See you around the next build."
-  capture_named_screenshot "chat-$suffix"
-  assert_no_crash
+  capture_named_screenshot "chat$suffix" || return 1
+  assert_no_crash || return 1
 
-  step "Capture the attachment source chooser ($suffix)"
-  input_tag chat_composer_field "A small note for the next build"
-  tap_tag chat_composer_tools
-  tap_tag chat_composer_attachment
-  wait_for_text "Share something" 8 || true
-  assert_text "Share something"
-  assert_text "Photo"
-  assert_text "File"
-  assert_text "Current draft"
-  assert_text "Text paste"
-  capture_named_screenshot "file-uploader-$suffix"
-  assert_no_crash
+  step "Capture the attachment source chooser ($theme)"
+  input_tag chat_composer_field "A small note for the next build" || return 1
+  tap_tag chat_composer_tools || return 1
+  tap_tag chat_composer_attachment || return 1
+  wait_for_tag attachment_source_sheet 8 || { fail "attachment chooser did not open"; return 1; }
+  assert_tag_present attachment_source_photo
+  assert_tag_present attachment_source_file
+  assert_tag_present attachment_source_text
+  assert_tag_present attachment_upload_library
+  if ! tag_enabled attachment_source_draft; then
+    fail "current draft action missing or disabled"; return 1
+  fi
+  capture_named_screenshot "file-uploader$suffix" || return 1
+  assert_no_crash || return 1
+
+  # Don't let the attachment example replace the seeded preview in the next pass.
+  adb_shell input keyevent 4
+  input_tag chat_composer_field ""
 }
 
 phase_s() {
@@ -1907,13 +1919,14 @@ phase_s() {
   # the frames legible and pixel-aligned between the light and dark passes.
   enter_status_bar_demo
 
-  _showcase_apply_theme "Ayu Light" no restart || return 1
-  _showcase_capture_pass light
-
-  _showcase_apply_theme "Ayu Dark" yes || return 1
-  _showcase_capture_pass dark
+  local rc=0
+  _showcase_apply_theme "Ayu Light" no restart &&
+    _showcase_capture_pass light &&
+    _showcase_apply_theme "Ayu Dark" yes &&
+    _showcase_capture_pass dark || rc=$?
 
   exit_status_bar_demo
+  return "$rc"
 }
 
 # ==========================================================================

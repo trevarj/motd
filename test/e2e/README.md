@@ -14,7 +14,7 @@ setup and teardown deliberately clear application data.
 | Focused visual warm loop | Required local visual verification only when cutting a release | Persistent owned emulator; commands below |
 | Fast headless emulator | CI failure reproduction when lower-level checks cannot validate behavior | `./test/e2e/headless.sh fast` |
 | Full headless emulator | Local A-H, J, R, then teardown shell-runbook sweep | `./test/e2e/headless.sh full` |
-| Public screenshot showcase | Public asset capture attempt; current setup caveats below | `./test/e2e/headless.sh showcase` |
+| Public screenshot showcase | Separate Ayu Light and Ayu Dark screenshots | `./test/e2e/headless.sh showcase` |
 | Native local stack + USB device | Explicitly authorized physical-device validation | `./test/e2e/local-stack.sh` |
 | Native ZNC + Ergo stack | Scheduled ZNC playback, reconnect, SASL, and capability degradation | `./test/e2e/znc-stack.sh` |
 | Host-driven runbook | Broad UI interaction and crash sweep on a device or emulator | `./test/e2e/runbook.sh` |
@@ -139,11 +139,9 @@ On first launch use the existing soju onboarding/import UI: fixture host
 account `motd` / `motdtest`. Verify the fixture certificate with
 `MOTD_STACK_DIR="$MOTD_HEADLESS_STACK_DIR" MOTD_SOJU_PORT="$MOTD_HEADLESS_SOJU_PORT" ./test/e2e/local-stack.sh tls-fingerprint`
 before trusting it. Observe the network switch and leave it selected for import;
-do not blindly toggle it. The current showcase run failed setup assumptions, so
-it is not a proven successful bootstrap: its import toggle deselected an already
-selected network, and Settings required drawer/overflow navigation.
+do not blindly toggle it. Open Settings from the drawer or Chats overflow menu.
 
-If recovering that state, use `tap_desc 'Open navigation drawer'`, then
+If `libera` was deselected, use `tap_desc 'Open navigation drawer'`, then
 `long_press_tag_prefix_containing_text drawer_network_row_ '127.0.0.1'`,
 `tap_text 'Bouncer Settings'`, and `tap_tag network_settings_bouncer_networks`.
 Inspect the fresh dump; tap `bouncer_switch_1` only if it is enabled and unchecked.
@@ -337,37 +335,35 @@ not raw identities or message text.
 
 ## Public screenshot showcase
 
-The showcase command attempts to provision a separate local fixture with
-believable `#guix`, `#debian`, `#emacs`, and `#rust` channels, fictional nicks,
-and seeded messages. It drives the production Compose screens through the
-existing headless emulator, selects Ayu Light/Ayu Dark, and composites captures
-into these tracked assets by default. See the warm-loop setup caveats above:
-the latest local attempt failed, so do not assume a successful initial setup.
+The showcase command uses an isolated API 34 AOSP emulator, the `.debug`
+package, and a local soju fixture with fictional users and seeded conversations.
+It runs onboarding and capture (phases `a s`) without the reconnect drill. Each
+screen has an Ayu Light and an Ayu Dark PNG:
 
-- `screenshots/chat-list.png` — the multi-channel chat list;
-- `screenshots/chat.png` — a seeded `#guix` conversation; and
-- `screenshots/file-uploader.png` — the in-app attachment source chooser.
+| Screen | Ayu Light | Ayu Dark |
+| --- | --- | --- |
+| Chat list | `chat-list.png` | `chat-list-dark.png` |
+| `#guix` conversation | `chat.png` | `chat-dark.png` |
+| Attachment chooser | `file-uploader.png` | `file-uploader-dark.png` |
 
 ```sh
 nix develop -c ./test/e2e/headless.sh showcase
 ```
 
-The optional `MOTD_SHOWCASE_SCREENSHOT_DIR` environment variable can point at
-another output directory. The workflow never touches a physical device or a
-release package; it uses only the wrapper's `.debug` APK and isolated emulator.
+Look in `showcase-screenshots/` under the headless state directory (by default
+`/tmp/motd-headless/`), or set `MOTD_SHOWCASE_SCREENSHOT_DIR` to choose another
+destination. The command does not touch physical devices or release installs.
 
 ### Hosted refresh
 
-`.github/workflows/screenshots.yml` (`Showcase Screenshots`, `workflow_dispatch`
-only) mirrors the same capture on a KVM-backed hosted runner: it starts the
-showcase profile of the native stack, boots an API 34 AOSP emulator, and runs
-runbook phases `a s` against the reversed loopback endpoints. It deletes the
-tracked PNGs before capturing so the `showcase-screenshots` artifact can only
-contain fresh frames, and it uploads runbook and bouncer diagnostics on failure.
+Run **Showcase Screenshots** (`.github/workflows/screenshots.yml`) manually
+from GitHub Actions. It captures into an empty directory on the hosted runner,
+checks all three light/dark pairs, and uploads the six PNGs as
+`showcase-screenshots`. On failure, look for `showcase-diagnostics`.
 
-The job stops at the artifact. Downloading it, replacing `screenshots/*.png`,
-and committing stays a maintainer action so the public assets land in a signed
-commit.
+Neither command publishes to GitHub Pages or changes the README by default.
+Review the six images, copy them into `screenshots/`, and commit them in a
+signed commit to update the tracked assets.
 
 ## Native local bouncer stack
 
@@ -809,7 +805,7 @@ Each step logs `ok`, `FAIL`, `SKIP`, or a diagnostic note, followed by a final
 check/failure/skip count. The command writes `summary.json` and exits non-zero
 on failures. XML dumps, failure logcat, and diagnostic screenshots go
 to `test/e2e/artifacts/`, which is ignored. The showcase phase is the explicit
-exception: its three named PNGs are public outputs, while ordinary runbook
+exception: its six named PNGs are public outputs, while ordinary runbook
 screenshots remain diagnostic or color-only checks. Accessibility/semantic
 state is the preferred oracle for ordinary tests.
 
