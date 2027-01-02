@@ -2460,7 +2460,9 @@
     <string name="settings_mentions_folder_tab">Karta folderu</string>
     <string name="settings_keyword_highlights">Wyróżnianie słów kluczowych</string>
     <string name="settings_keyword_highlights_summary">Wyróżniaj całe słowa i frazy w przychodzących wiadomościach.</string>
-    <string name="settings_keyword_highlights_help">Dopasowanie jest dosłowne i nie uwzględnia wielkości liter. Pasujące wiadomości pojawiają się w sekcji Aktywność.</string>
+    <string name="settings_keyword_highlights_help">Dopasowanie jest dosłowne. Pasujące wiadomości pojawiają się w sekcji Aktywność.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Rozróżniaj wielkość liter</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Traktuj „Go” i „go” jako różne słowa.</string>
     <string name="settings_keyword_highlights_empty">Nie ma jeszcze reguł wyróżniania słów kluczowych.</string>
     <string name="settings_keyword_highlight_add">Dodaj słowo kluczowe</string>
     <string name="settings_keyword_highlight_edit">Edytuj słowo kluczowe</string>

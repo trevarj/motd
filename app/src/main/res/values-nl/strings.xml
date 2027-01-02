@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">Maptabblad</string>
     <string name="settings_keyword_highlights">Trefwoordmarkeringen</string>
     <string name="settings_keyword_highlights_summary">Markeer hele woorden en woordgroepen in binnenkomende berichten.</string>
-    <string name="settings_keyword_highlights_help">Trefwoorden worden letterlijk gezocht, zonder onderscheid tussen hoofdletters en kleine letters. Berichten met een treffer verschijnen bij Activiteit.</string>
+    <string name="settings_keyword_highlights_help">Trefwoorden worden letterlijk gezocht. Berichten met een treffer verschijnen bij Activiteit.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Hoofdlettergevoelig</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Beschouw ‘Go’ en ‘go’ als verschillende woorden.</string>
     <string name="settings_keyword_highlights_empty">Nog geen regels voor trefwoordmarkering.</string>
     <string name="settings_keyword_highlight_add">Trefwoord toevoegen</string>
     <string name="settings_keyword_highlight_edit">Trefwoord bewerken</string>

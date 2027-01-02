@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">Kansion välilehti</string>
     <string name="settings_keyword_highlights">Avainsanojen korostus</string>
     <string name="settings_keyword_highlights_summary">Korosta saapuvissa viesteissä kokonaiset sanat ja ilmaukset.</string>
-    <string name="settings_keyword_highlights_help">Vastaavuus on kirjaimellinen, mutta kirjainkoolla ei ole väliä. Osumat näkyvät Tapahtumat-näkymässä.</string>
+    <string name="settings_keyword_highlights_help">Sanoja ja ilmauksia etsitään kirjaimellisesti. Osumat näkyvät Tapahtumat-näkymässä.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Huomioi kirjainkoko</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Käsittele sanoja ”Go” ja ”go” eri sanoina.</string>
     <string name="settings_keyword_highlights_empty">Ei vielä avainsanasääntöjä.</string>
     <string name="settings_keyword_highlight_add">Lisää avainsana</string>
     <string name="settings_keyword_highlight_edit">Muokkaa avainsanaa</string>

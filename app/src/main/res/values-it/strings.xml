@@ -2419,7 +2419,9 @@
     <string name="settings_mentions_folder_tab">Scheda della cartella</string>
     <string name="settings_keyword_highlights">Evidenziazione delle parole chiave</string>
     <string name="settings_keyword_highlights_summary">Evidenzia parole intere e frasi nei messaggi in arrivo.</string>
-    <string name="settings_keyword_highlights_help">Le corrispondenze sono letterali e non distinguono tra maiuscole e minuscole. I messaggi corrispondenti compaiono in Attività.</string>
+    <string name="settings_keyword_highlights_help">Le corrispondenze sono letterali. I messaggi corrispondenti compaiono in Attività.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Distingui maiuscole e minuscole</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Considera «Go» e «go» come parole diverse.</string>
     <string name="settings_keyword_highlights_empty">Non ci sono ancora regole di evidenziazione delle parole chiave.</string>
     <string name="settings_keyword_highlight_add">Aggiungi parola chiave</string>
     <string name="settings_keyword_highlight_edit">Modifica parola chiave</string>

@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">Mappflik</string>
     <string name="settings_keyword_highlights">Markering av nyckelord</string>
     <string name="settings_keyword_highlights_summary">Markera hela ord och fraser i inkommande meddelanden.</string>
-    <string name="settings_keyword_highlights_help">Texten måste matcha exakt, men stora och små bokstäver räknas som lika. Meddelanden med träffar visas i Aktivitet.</string>
+    <string name="settings_keyword_highlights_help">Texten måste matcha exakt. Meddelanden med träffar visas i Aktivitet.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Skilj på stora och små bokstäver</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Behandla ”Go” och ”go” som olika ord.</string>
     <string name="settings_keyword_highlights_empty">Det finns inga regler för nyckelordsmarkering än.</string>
     <string name="settings_keyword_highlight_add">Lägg till nyckelord</string>
     <string name="settings_keyword_highlight_edit">Redigera nyckelord</string>

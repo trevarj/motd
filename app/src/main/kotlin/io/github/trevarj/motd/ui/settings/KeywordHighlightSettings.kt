@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -59,8 +60,8 @@ import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 private val editedRuleSaver =
     listSaver<KeywordHighlightRule?, Any>(
-        save = { rule -> if (rule == null) emptyList() else listOf(rule.phrase, rule.alerts) },
-        restore = { KeywordHighlightRule(it[0] as String, it[1] as Boolean) },
+        save = { rule -> if (rule == null) emptyList() else listOf(rule.phrase, rule.alerts, rule.caseSensitive) },
+        restore = { KeywordHighlightRule(it[0] as String, it[1] as Boolean, it[2] as Boolean) },
     )
 
 @Composable
@@ -161,10 +162,15 @@ internal fun KeywordHighlightSettings(
                     ListItem(
                         headlineContent = { Text(rule.phrase) },
                         supportingContent = {
-                            Text(
-                                stringResource(if (rule.alerts) R.string.settings_keyword_highlight_alerts_on else R.string.settings_keyword_highlight_alerts_off),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            Column {
+                                Text(
+                                    stringResource(if (rule.alerts) R.string.settings_keyword_highlight_alerts_on else R.string.settings_keyword_highlight_alerts_off),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (rule.caseSensitive) {
+                                    Text(stringResource(R.string.settings_keyword_highlight_case_sensitive), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
                         },
                         trailingContent = {
                             Row {
@@ -220,8 +226,9 @@ private fun KeywordHighlightDialog(
 ) {
     var phrase by rememberSaveable(initial) { mutableStateOf(initial?.phrase.orEmpty()) }
     var alerts by rememberSaveable(initial) { mutableStateOf(initial?.alerts ?: false) }
+    var caseSensitive by rememberSaveable(initial) { mutableStateOf(initial?.caseSensitive ?: false) }
     val term = phrase.trim()
-    val error = keywordHighlightRuleError(term, otherRules)
+    val error = keywordHighlightRuleError(term, otherRules, caseSensitive)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) R.string.settings_keyword_highlight_add else R.string.settings_keyword_highlight_edit)) },
@@ -269,6 +276,16 @@ private fun KeywordHighlightDialog(
                     )
                     SettingsGroup {
                         SwitchRow(
+                            title = stringResource(R.string.settings_keyword_highlight_case_sensitive),
+                            subtitle = stringResource(R.string.settings_keyword_highlight_case_sensitive_desc),
+                            checked = caseSensitive,
+                            onCheckedChange = { caseSensitive = it },
+                            enabled = !saving,
+                            modifier = Modifier.testTag("keyword_highlight_case_sensitive"),
+                            icon = Icons.Outlined.TextFields,
+                        )
+                        SettingsDivider(afterLeadingIcon = true)
+                        SwitchRow(
                             title = stringResource(R.string.settings_keyword_highlight_alerts),
                             subtitle = stringResource(R.string.settings_keyword_highlight_alerts_desc),
                             checked = alerts,
@@ -292,7 +309,7 @@ private fun KeywordHighlightDialog(
             TextButton(
                 colors = readableTextButtonColors(),
                 enabled = !saving && error == null,
-                onClick = { onSave(KeywordHighlightRule(term, alerts)) },
+                onClick = { onSave(KeywordHighlightRule(term, alerts, caseSensitive)) },
                 modifier = Modifier.testTag("keyword_highlight_save"),
             ) { Text(stringResource(R.string.action_save)) }
         },

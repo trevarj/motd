@@ -2379,7 +2379,9 @@
     <string name="settings_mentions_folder_tab">Καρτέλα φακέλου</string>
     <string name="settings_keyword_highlights">Επισήμανση λέξεων-κλειδιών</string>
     <string name="settings_keyword_highlights_summary">Επισήμανση ολόκληρων λέξεων και φράσεων στα εισερχόμενα μηνύματα.</string>
-    <string name="settings_keyword_highlights_help">Η αντιστοίχιση γίνεται κατά γράμμα, χωρίς διάκριση πεζών και κεφαλαίων. Τα μηνύματα που ταιριάζουν εμφανίζονται στη Δραστηριότητα.</string>
+    <string name="settings_keyword_highlights_help">Η αντιστοίχιση γίνεται κατά γράμμα. Τα μηνύματα που ταιριάζουν εμφανίζονται στη Δραστηριότητα.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Διάκριση πεζών και κεφαλαίων</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Τα «Go» και «go» θεωρούνται διαφορετικές λέξεις.</string>
     <string name="settings_keyword_highlights_empty">Δεν υπάρχουν ακόμη κανόνες επισήμανσης λέξεων-κλειδιών.</string>
     <string name="settings_keyword_highlight_add">Προσθήκη λέξης-κλειδιού</string>
     <string name="settings_keyword_highlight_edit">Επεξεργασία λέξης-κλειδιού</string>

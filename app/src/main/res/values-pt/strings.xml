@@ -2419,7 +2419,9 @@
     <string name="settings_mentions_folder_tab">Separador de pasta</string>
     <string name="settings_keyword_highlights">Destaques por palavra-chave</string>
     <string name="settings_keyword_highlights_summary">Destaca palavras inteiras e frases nas mensagens recebidas.</string>
-    <string name="settings_keyword_highlights_help">As correspondências são literais e não distinguem maiúsculas de minúsculas. As mensagens correspondentes aparecem em Atividade.</string>
+    <string name="settings_keyword_highlights_help">As correspondências são literais. As mensagens correspondentes aparecem em Atividade.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Distinguir maiúsculas de minúsculas</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Tratar “Go” e “go” como palavras diferentes.</string>
     <string name="settings_keyword_highlights_empty">Ainda não há regras de destaque por palavra-chave.</string>
     <string name="settings_keyword_highlight_add">Adicionar palavra-chave</string>
     <string name="settings_keyword_highlight_edit">Editar palavra-chave</string>

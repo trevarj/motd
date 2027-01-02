@@ -2337,7 +2337,9 @@
     <string name="settings_mentions_folder_tab">แท็บโฟลเดอร์</string>
     <string name="settings_keyword_highlights">ไฮไลต์คีย์เวิร์ด</string>
     <string name="settings_keyword_highlights_summary">ไฮไลต์คำและวลีเต็ม ๆ ในข้อความที่ได้รับ</string>
-    <string name="settings_keyword_highlights_help">จับคู่ข้อความตามที่ระบุโดยไม่แยกตัวพิมพ์เล็กและใหญ่ ข้อความที่ตรงกันจะแสดงในกิจกรรม</string>
+    <string name="settings_keyword_highlights_help">จับคู่ข้อความตามที่ระบุ ข้อความที่ตรงกันจะแสดงในกิจกรรม</string>
+    <string name="settings_keyword_highlight_case_sensitive">แยกตัวพิมพ์เล็กและใหญ่</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">ถือว่า “Go” และ “go” เป็นคนละคำ</string>
     <string name="settings_keyword_highlights_empty">ยังไม่มีกฎไฮไลต์คีย์เวิร์ด</string>
     <string name="settings_keyword_highlight_add">เพิ่มคีย์เวิร์ด</string>
     <string name="settings_keyword_highlight_edit">แก้ไขคีย์เวิร์ด</string>

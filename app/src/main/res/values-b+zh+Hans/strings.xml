@@ -2337,7 +2337,9 @@
     <string name="settings_mentions_folder_tab">文件夹标签页</string>
     <string name="settings_keyword_highlights">关键词高亮</string>
     <string name="settings_keyword_highlights_summary">高亮收到的消息中匹配的完整单词或短语。</string>
-    <string name="settings_keyword_highlights_help">按字面匹配，不区分大小写。匹配的消息会显示在“动态”中。</string>
+    <string name="settings_keyword_highlights_help">按字面匹配单词和短语。匹配的消息会显示在“动态”中。</string>
+    <string name="settings_keyword_highlight_case_sensitive">区分大小写</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">将“Go”和“go”视为不同的单词。</string>
     <string name="settings_keyword_highlights_empty">尚无关键词高亮规则。</string>
     <string name="settings_keyword_highlight_add">添加关键词</string>
     <string name="settings_keyword_highlight_edit">编辑关键词</string>

@@ -2420,7 +2420,9 @@
     <string name="settings_mentions_folder_tab">Картица фасцикле</string>
     <string name="settings_keyword_highlights">Истицање кључних речи</string>
     <string name="settings_keyword_highlights_summary">Истакните целе речи и фразе у долазним порукама.</string>
-    <string name="settings_keyword_highlights_help">Тражи се тачан текст, без разликовања великих и малих слова. Поруке које садрже тај текст приказују се у одељку „Активност“.</string>
+    <string name="settings_keyword_highlights_help">Речи и фразе се траже дословно. Поруке које садрже тај текст приказују се у одељку „Активност“.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Разликуј велика и мала слова</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Сматрај „Go” и „go” различитим речима.</string>
     <string name="settings_keyword_highlights_empty">Још нема правила за истицање кључних речи.</string>
     <string name="settings_keyword_highlight_add">Додај кључну реч</string>
     <string name="settings_keyword_highlight_edit">Измени кључну реч</string>

@@ -2420,7 +2420,9 @@
     <string name="settings_mentions_folder_tab">Kartica fascikle</string>
     <string name="settings_keyword_highlights">Isticanje ključnih reči</string>
     <string name="settings_keyword_highlights_summary">Istakni cele reči i fraze u dolaznim porukama.</string>
-    <string name="settings_keyword_highlights_help">Podudaranja su doslovna, bez obzira na velika i mala slova. Poruke koje se podudaraju prikazuju se u Aktivnosti.</string>
+    <string name="settings_keyword_highlights_help">Reči i fraze se traže doslovno. Poruke koje se podudaraju prikazuju se u Aktivnosti.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Razlikuj velika i mala slova</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Smatraj „Go” i „go” različitim rečima.</string>
     <string name="settings_keyword_highlights_empty">Još nema pravila za isticanje ključnih reči.</string>
     <string name="settings_keyword_highlight_add">Dodaj ključnu reč</string>
     <string name="settings_keyword_highlight_edit">Izmeni ključnu reč</string>

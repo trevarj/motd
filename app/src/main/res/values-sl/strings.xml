@@ -2460,7 +2460,9 @@
     <string name="settings_mentions_folder_tab">Zavihek mape</string>
     <string name="settings_keyword_highlights">Poudarjanje ključnih besed</string>
     <string name="settings_keyword_highlights_summary">Poudarite cele besede in besedne zveze v prejetih sporočilih.</string>
-    <string name="settings_keyword_highlights_help">Ujemanje je dobesedno, ne glede na velikost črk. Sporočila z zadetki se prikažejo v razdelku »Dejavnost«.</string>
+    <string name="settings_keyword_highlights_help">Ujemanje je dobesedno. Sporočila z zadetki se prikažejo v razdelku »Dejavnost«.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Razlikuj velike in male črke</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Obravnavaj »Go« in »go« kot različni besedi.</string>
     <string name="settings_keyword_highlights_empty">Ni še pravil za poudarjanje ključnih besed.</string>
     <string name="settings_keyword_highlight_add">Dodaj ključno besedo</string>
     <string name="settings_keyword_highlight_edit">Uredi ključno besedo</string>

@@ -2460,7 +2460,9 @@
     <string name="settings_mentions_folder_tab">Karta složky</string>
     <string name="settings_keyword_highlights">Zvýraznění klíčových slov</string>
     <string name="settings_keyword_highlights_summary">Zvýrazňujte celá slova a fráze v příchozích zprávách.</string>
-    <string name="settings_keyword_highlights_help">Hledají se doslovné shody bez ohledu na velikost písmen. Zprávy se shodou se zobrazí v přehledu Aktivity.</string>
+    <string name="settings_keyword_highlights_help">Slova a fráze se hledají doslovně. Zprávy se shodou se zobrazí v přehledu Aktivity.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Rozlišovat velikost písmen</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Považovat „Go“ a „go“ za různá slova.</string>
     <string name="settings_keyword_highlights_empty">Zatím žádná pravidla pro zvýraznění klíčových slov.</string>
     <string name="settings_keyword_highlight_add">Přidat klíčové slovo</string>
     <string name="settings_keyword_highlight_edit">Upravit klíčové slovo</string>

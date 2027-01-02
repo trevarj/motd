@@ -2419,7 +2419,9 @@
     <string name="settings_mentions_folder_tab">Filă de dosar</string>
     <string name="settings_keyword_highlights">Evidențiere după cuvinte-cheie</string>
     <string name="settings_keyword_highlights_summary">Evidențiază cuvinte întregi și expresii în mesajele primite.</string>
-    <string name="settings_keyword_highlights_help">Se caută textul exact, fără a deosebi majusculele de minuscule. Mesajele care se potrivesc apar în Activitate.</string>
+    <string name="settings_keyword_highlights_help">Se caută textul exact. Mesajele care se potrivesc apar în Activitate.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Diferențiază majusculele de minuscule</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Consideră „Go” și „go” cuvinte diferite.</string>
     <string name="settings_keyword_highlights_empty">Nu există încă reguli de evidențiere după cuvinte-cheie.</string>
     <string name="settings_keyword_highlight_add">Adaugă un cuvânt-cheie</string>
     <string name="settings_keyword_highlight_edit">Editează cuvântul-cheie</string>

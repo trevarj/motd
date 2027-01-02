@@ -2419,7 +2419,9 @@
     <string name="settings_mentions_folder_tab">Onglet du dossier</string>
     <string name="settings_keyword_highlights">Mise en évidence par mots-clés</string>
     <string name="settings_keyword_highlights_summary">Mettre en évidence des mots entiers et des expressions dans les messages reçus.</string>
-    <string name="settings_keyword_highlights_help">La recherche est littérale et ne tient pas compte de la casse. Les messages correspondants s’affichent dans Activité.</string>
+    <string name="settings_keyword_highlights_help">La recherche est littérale. Les messages correspondants s’affichent dans Activité.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Respecter la casse</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Considérer « Go » et « go » comme deux mots différents.</string>
     <string name="settings_keyword_highlights_empty">Aucune règle de mise en évidence par mot-clé pour le moment.</string>
     <string name="settings_keyword_highlight_add">Ajouter un mot-clé</string>
     <string name="settings_keyword_highlight_edit">Modifier le mot-clé</string>

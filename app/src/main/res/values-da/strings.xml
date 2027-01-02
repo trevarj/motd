@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">Mappefane</string>
     <string name="settings_keyword_highlights">Fremhævede nøgleord</string>
     <string name="settings_keyword_highlights_summary">Fremhæv hele ord og vendinger i indgående beskeder.</string>
-    <string name="settings_keyword_highlights_help">Der søges efter den nøjagtige tekst uden at skelne mellem store og små bogstaver. Matchende beskeder vises i Aktivitet.</string>
+    <string name="settings_keyword_highlights_help">Der søges efter den nøjagtige tekst. Matchende beskeder vises i Aktivitet.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Skeln mellem store og små bogstaver</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Betragt “Go” og “go” som forskellige ord.</string>
     <string name="settings_keyword_highlights_empty">Ingen regler for fremhævede nøgleord endnu.</string>
     <string name="settings_keyword_highlight_add">Tilføj nøgleord</string>
     <string name="settings_keyword_highlight_edit">Rediger nøgleord</string>

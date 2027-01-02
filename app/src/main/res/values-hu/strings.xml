@@ -2379,7 +2379,9 @@
     <string name="settings_mentions_folder_tab">Mappalap</string>
     <string name="settings_keyword_highlights">Kulcsszavas kiemelések</string>
     <string name="settings_keyword_highlights_summary">Teljes szavak és kifejezések kiemelése a bejövő üzenetekben.</string>
-    <string name="settings_keyword_highlights_help">A keresés pontos egyezést vár, de nem tesz különbséget a kis- és nagybetűk között. A találatokat tartalmazó üzenetek a Tevékenység nézetben jelennek meg.</string>
+    <string name="settings_keyword_highlights_help">A keresés pontos egyezést vár. A találatokat tartalmazó üzenetek a Tevékenység nézetben jelennek meg.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Kis- és nagybetűk megkülönböztetése</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">A „Go” és a „go” különböző szónak számít.</string>
     <string name="settings_keyword_highlights_empty">Még nincsenek kulcsszavas kiemelési szabályok.</string>
     <string name="settings_keyword_highlight_add">Kulcsszó hozzáadása</string>
     <string name="settings_keyword_highlight_edit">Kulcsszó szerkesztése</string>

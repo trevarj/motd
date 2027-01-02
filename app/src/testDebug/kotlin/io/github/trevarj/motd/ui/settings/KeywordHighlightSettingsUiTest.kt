@@ -50,6 +50,7 @@ class KeywordHighlightSettingsUiTest {
 
         val add = compose.onNodeWithTag("keyword_highlight_add")
         val phrase = compose.onNodeWithTag("keyword_highlight_phrase")
+        val matchCase = compose.onNodeWithTag("keyword_highlight_case_sensitive")
         val alerts = compose.onNodeWithTag("keyword_highlight_alerts")
         val save = compose.onNodeWithTag("keyword_highlight_save")
         add.performClick()
@@ -57,13 +58,19 @@ class KeywordHighlightSettingsUiTest {
         save.assertIsNotEnabled()
         compose.onNodeWithText("A rule already matches this phrase.").assertExists()
         phrase.performTextReplacement("  Garden party  ")
+        matchCase
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+            .assertIsOn()
         alerts
             .performScrollTo()
             .assertIsOff()
             .performClick()
             .assertIsOn()
         save.performClick()
-        compose.runOnIdle { assertEquals(KeywordHighlightRule("Garden party", true), rules.value[1]) }
+        compose.runOnIdle { assertEquals(KeywordHighlightRule("Garden party", true, caseSensitive = true), rules.value[1]) }
+        compose.onNodeWithText("Case sensitive").assertExists()
 
         compose
             .onNodeWithTag("keyword_highlight_edit_1")
@@ -71,12 +78,14 @@ class KeywordHighlightSettingsUiTest {
             .performScrollTo()
             .performClick()
         phrase.performTextReplacement("Orchid")
+        matchCase.performScrollTo().assertIsOn().performClick()
         alerts
             .performScrollTo()
             .assertIsOn()
             .performClick()
             .assertIsOff()
         restoration.emulateSavedInstanceStateRestore()
+        matchCase.performScrollTo().assertIsOff()
         alerts.performScrollTo().assertIsOff()
         save.performClick()
         compose.runOnIdle { assertEquals(KeywordHighlightRule("Orchid", false), rules.value[1]) }

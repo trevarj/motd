@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">Tab ng folder</string>
     <string name="settings_keyword_highlights">Mga naka-highlight na keyword</string>
     <string name="settings_keyword_highlights_summary">I-highlight ang buong salita at parirala sa mga natatanggap na mensahe.</string>
-    <string name="settings_keyword_highlights_help">Eksaktong text ang itinutugma, anuman ang laki ng mga titik. Lalabas sa Aktibidad ang mga tumutugmang mensahe.</string>
+    <string name="settings_keyword_highlights_help">Eksaktong salita o parirala ang itinutugma. Lalabas sa Aktibidad ang mga tumutugmang mensahe.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Itugma ang laki ng mga titik</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Ituring na magkaibang salita ang “Go” at “go”.</string>
     <string name="settings_keyword_highlights_empty">Wala pang panuntunan sa pag-highlight ng keyword.</string>
     <string name="settings_keyword_highlight_add">Magdagdag ng keyword</string>
     <string name="settings_keyword_highlight_edit">I-edit ang keyword</string>

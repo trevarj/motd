@@ -2379,7 +2379,9 @@
     <string name="settings_mentions_folder_tab">Картичка на папката</string>
     <string name="settings_keyword_highlights">Истакнување клучни зборови</string>
     <string name="settings_keyword_highlights_summary">Истакнувај цели зборови и изрази во примените пораки.</string>
-    <string name="settings_keyword_highlights_help">Се бара точно совпаѓање без разлика меѓу големи и мали букви. Пораките со совпаѓања се прикажуваат во „Активност“.</string>
+    <string name="settings_keyword_highlights_help">Зборовите и фразите се бараат буквално. Пораките со совпаѓања се прикажуваат во „Активност“.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Разликувај големи и мали букви</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Сметај ги „Go“ и „go“ за различни зборови.</string>
     <string name="settings_keyword_highlights_empty">Сè уште нема правила за истакнување клучни зборови.</string>
     <string name="settings_keyword_highlight_add">Додај клучен збор</string>
     <string name="settings_keyword_highlight_edit">Уреди клучен збор</string>

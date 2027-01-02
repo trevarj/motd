@@ -2491,11 +2491,15 @@ class ConfigurationBackupRepositoryTest {
             val db = inMemoryDb()
             try {
                 val silent = KeywordHighlightRule("garden party", alerts = false)
-                val alert = KeywordHighlightRule("C++", alerts = true)
+                val alert = KeywordHighlightRule("C++", alerts = true, caseSensitive = true)
+                val lower = alert.copy(phrase = "c++", alerts = false)
                 settings.setKeywordHighlightRules(emptyList())
                 assertTrue(settings.editKeywordHighlightRule(null, silent.copy(phrase = "  garden party  ")))
                 assertFalse(settings.editKeywordHighlightRule(null, silent.copy(phrase = "GARDEN PARTY", alerts = true)))
                 assertTrue(settings.editKeywordHighlightRule(null, alert))
+                assertTrue(settings.editKeywordHighlightRule(null, lower))
+                assertFalse(settings.editKeywordHighlightRule(alert, alert.copy(caseSensitive = false)))
+                assertTrue(settings.editKeywordHighlightRule(lower, null))
                 assertFalse(settings.editKeywordHighlightRule(alert, silent))
 
                 val backup = repository(db)
@@ -2526,6 +2530,11 @@ class ConfigurationBackupRepositoryTest {
                 val invalid = withGeneral(JsonObject(general + ("keywordHighlightRules" to JsonArray(listOf(savedRule, duplicate)))))
                 assertTrue(runCatching { backup.import(invalid, importMode = BackupImportMode.REPLACE) }.exceptionOrNull() is BackupFormatException)
                 assertEquals(listOf(silent, alert), settings.settings.first().keywordHighlightRules)
+
+                val oldRule = JsonObject(savedRule - "caseSensitive")
+                val oldBackup = withGeneral(JsonObject(general + ("keywordHighlightRules" to JsonArray(listOf(oldRule)))))
+                backup.import(oldBackup, importMode = BackupImportMode.MERGE)
+                assertEquals(listOf(silent), settings.keywordHighlightRules.first())
 
                 val legacy = withGeneral(JsonObject(general - "keywordHighlightRules"))
                 backup.import(legacy, importMode = BackupImportMode.MERGE)

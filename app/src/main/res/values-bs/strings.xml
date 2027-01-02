@@ -2419,7 +2419,9 @@
     <string name="settings_mentions_folder_tab">Kartica foldera</string>
     <string name="settings_keyword_highlights">Isticanje ključnih riječi</string>
     <string name="settings_keyword_highlights_summary">Istaknite cijele riječi i izraze u dolaznim porukama.</string>
-    <string name="settings_keyword_highlights_help">Traže se tačna podudaranja bez razlikovanja velikih i malih slova. Poruke koje se podudaraju prikazuju se u odjeljku „Aktivnost”.</string>
+    <string name="settings_keyword_highlights_help">Riječi i fraze se traže doslovno. Poruke koje se podudaraju prikazuju se u odjeljku „Aktivnost”.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Razlikuj velika i mala slova</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Smatraj „Go” i „go” različitim riječima.</string>
     <string name="settings_keyword_highlights_empty">Još nema pravila za isticanje ključnih riječi.</string>
     <string name="settings_keyword_highlight_add">Dodaj ključnu riječ</string>
     <string name="settings_keyword_highlight_edit">Uredi ključnu riječ</string>

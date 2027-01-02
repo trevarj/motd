@@ -448,7 +448,7 @@ class DataStoreSettingsRepository
                 if (previous != null) rules.removeAt(index)
                 if (replacement != null) {
                     val term = replacement.phrase.trim()
-                    if (keywordHighlightRuleError(term, rules) != null) return@edit
+                    if (keywordHighlightRuleError(term, rules, replacement.caseSensitive) != null) return@edit
                     rules.add(index, if (term == replacement.phrase) replacement else replacement.copy(phrase = term))
                 }
                 prefs[PrefKeys.KEYWORD_HIGHLIGHT_RULES] = json.encodeToString(rules)

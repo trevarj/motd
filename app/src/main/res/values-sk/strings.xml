@@ -2460,7 +2460,9 @@
     <string name="settings_mentions_folder_tab">Karta priečinka</string>
     <string name="settings_keyword_highlights">Zvýrazňovanie kľúčových slov</string>
     <string name="settings_keyword_highlights_summary">Zvýrazňovať celé slová a frázy v prichádzajúcich správach.</string>
-    <string name="settings_keyword_highlights_help">Hľadajú sa presné zhody bez ohľadu na veľkosť písmen. Zodpovedajúce správy sa zobrazia v Aktivite.</string>
+    <string name="settings_keyword_highlights_help">Slová a frázy sa hľadajú doslovne. Zodpovedajúce správy sa zobrazia v Aktivite.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Rozlišovať veľkosť písmen</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Považovať „Go“ a „go“ za rôzne slová.</string>
     <string name="settings_keyword_highlights_empty">Zatiaľ nie sú nastavené žiadne pravidlá zvýrazňovania kľúčových slov.</string>
     <string name="settings_keyword_highlight_add">Pridať kľúčové slovo</string>
     <string name="settings_keyword_highlight_edit">Upraviť kľúčové slovo</string>

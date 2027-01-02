@@ -2379,7 +2379,9 @@
     <string name="settings_mentions_folder_tab">Раздел сред папките</string>
     <string name="settings_keyword_highlights">Открояване по ключови думи</string>
     <string name="settings_keyword_highlights_summary">Открояване на цели думи и фрази във входящите съобщения.</string>
-    <string name="settings_keyword_highlights_help">Търсят се точни съвпадения без разлика между главни и малки букви. Съобщенията със съвпадения се показват в „Активност“.</string>
+    <string name="settings_keyword_highlights_help">Думите и фразите се търсят буквално. Съобщенията със съвпадения се показват в „Активност“.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Различаване на главни и малки букви</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">„Go“ и „go“ се смятат за различни думи.</string>
     <string name="settings_keyword_highlights_empty">Все още няма правила за открояване по ключови думи.</string>
     <string name="settings_keyword_highlight_add">Добавяне на ключова дума</string>
     <string name="settings_keyword_highlight_edit">Редактиране на ключова дума</string>

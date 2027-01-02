@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 data class KeywordHighlightRule(
     val phrase: String,
     val alerts: Boolean,
+    val caseSensitive: Boolean = false,
 )
 
 enum class KeywordMatch { NONE, SILENT, ALERT }
@@ -18,12 +19,14 @@ internal enum class KeywordRuleError { INVALID_PHRASE, DUPLICATE, LIMIT }
 internal fun keywordHighlightRuleError(
     term: String,
     otherRules: List<KeywordHighlightRule>,
+    caseSensitive: Boolean,
 ): KeywordRuleError? =
     when {
         term.isEmpty() || term.length > MAX_KEYWORD_HIGHLIGHT_LENGTH ||
             term.any { it.isISOControl() || it == '\u2028' || it == '\u2029' } -> KeywordRuleError.INVALID_PHRASE
 
-        otherRules.any { matchKeywordEnd(it.phrase, 0, term) == it.phrase.length } -> KeywordRuleError.DUPLICATE
+        // Case variants are distinct only when neither rule also matches the other spelling.
+        otherRules.any { matchKeywordEnd(it.phrase, 0, term, caseSensitive && it.caseSensitive) == it.phrase.length } -> KeywordRuleError.DUPLICATE
 
         otherRules.size >= MAX_KEYWORD_HIGHLIGHT_RULES -> KeywordRuleError.LIMIT
 
@@ -35,7 +38,7 @@ internal fun validateKeywordHighlightRules(rules: List<KeywordHighlightRule>): L
     return buildList(rules.size) {
         for (rule in rules) {
             val term = rule.phrase.trim()
-            require(keywordHighlightRuleError(term, this) == null) { "Invalid or duplicate keyword highlight rule." }
+            require(keywordHighlightRuleError(term, this, rule.caseSensitive) == null) { "Invalid or duplicate keyword highlight rule." }
             add(if (term == rule.phrase) rule else rule.copy(phrase = term))
         }
     }
@@ -47,11 +50,11 @@ internal fun matchKeywordHighlight(
     rules: List<KeywordHighlightRule>,
 ): KeywordMatch {
     var match = KeywordMatch.NONE
-    for ((phrase, alerts) in rules) {
+    for ((phrase, alerts, caseSensitive) in rules) {
         if (phrase.isEmpty() || (!alerts && match == KeywordMatch.SILENT)) continue
         var start = 0
         while (start < visibleText.length) {
-            val end = matchKeywordEnd(visibleText, start, phrase)
+            val end = matchKeywordEnd(visibleText, start, phrase, caseSensitive)
             if (end >= 0 &&
                 (start == 0 || !isKeywordWordCharacter(visibleText.codePointBefore(start))) &&
                 (end == visibleText.length || !isKeywordWordCharacter(visibleText.codePointAt(end)))
@@ -71,6 +74,7 @@ private fun matchKeywordEnd(
     text: String,
     start: Int,
     term: String,
+    caseSensitive: Boolean,
 ): Int {
     var textIndex = start
     var termIndex = 0
@@ -78,7 +82,7 @@ private fun matchKeywordEnd(
         if (textIndex >= text.length) return -1
         val a = text.codePointAt(textIndex)
         val b = term.codePointAt(termIndex)
-        if (a != b && foldKeywordCase(a) != foldKeywordCase(b)) return -1
+        if (a != b && (caseSensitive || foldKeywordCase(a) != foldKeywordCase(b))) return -1
         textIndex += Character.charCount(a)
         termIndex += Character.charCount(b)
     }

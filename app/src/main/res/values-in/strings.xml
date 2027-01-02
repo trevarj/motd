@@ -2337,7 +2337,9 @@
     <string name="settings_mentions_folder_tab">Tab folder</string>
     <string name="settings_keyword_highlights">Sorotan kata kunci</string>
     <string name="settings_keyword_highlights_summary">Sorot kata utuh dan frasa dalam pesan masuk.</string>
-    <string name="settings_keyword_highlights_help">Pencocokan dilakukan apa adanya, tanpa membedakan huruf besar dan kecil. Pesan yang cocok muncul di Aktivitas.</string>
+    <string name="settings_keyword_highlights_help">Kata dan frasa dicocokkan apa adanya. Pesan yang cocok muncul di Aktivitas.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Bedakan huruf besar dan kecil</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Anggap “Go” dan “go” sebagai kata yang berbeda.</string>
     <string name="settings_keyword_highlights_empty">Belum ada aturan sorotan kata kunci.</string>
     <string name="settings_keyword_highlight_add">Tambahkan kata kunci</string>
     <string name="settings_keyword_highlight_edit">Edit kata kunci</string>

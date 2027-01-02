@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">Ordner-Tab</string>
     <string name="settings_keyword_highlights">Stichwort-Hervorhebungen</string>
     <string name="settings_keyword_highlights_summary">Hebt ganze Wörter und Wortgruppen in eingehenden Nachrichten hervor.</string>
-    <string name="settings_keyword_highlights_help">Der Wortlaut muss genau übereinstimmen. Groß- und Kleinschreibung spielt keine Rolle. Passende Nachrichten erscheinen unter „Aktivität“.</string>
+    <string name="settings_keyword_highlights_help">Der Wortlaut muss genau übereinstimmen. Passende Nachrichten erscheinen unter „Aktivität“.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Groß- und Kleinschreibung beachten</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">„Go“ und „go“ als unterschiedliche Wörter behandeln.</string>
     <string name="settings_keyword_highlights_empty">Noch keine Regeln für Stichwort-Hervorhebungen.</string>
     <string name="settings_keyword_highlight_add">Stichwort hinzufügen</string>
     <string name="settings_keyword_highlight_edit">Stichwort bearbeiten</string>

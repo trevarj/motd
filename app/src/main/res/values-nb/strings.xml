@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">Mappefane</string>
     <string name="settings_keyword_highlights">Fremheving av nøkkelord</string>
     <string name="settings_keyword_highlights_summary">Fremhev hele ord og fraser i innkommende meldinger.</string>
-    <string name="settings_keyword_highlights_help">Ord og fraser må samsvare nøyaktig, men store og små bokstaver regnes som like. Meldinger med treff vises i Aktivitet.</string>
+    <string name="settings_keyword_highlights_help">Ord og fraser må samsvare nøyaktig. Meldinger med treff vises i Aktivitet.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Skill mellom store og små bokstaver</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Behandle «Go» og «go» som forskjellige ord.</string>
     <string name="settings_keyword_highlights_empty">Ingen nøkkelordregler ennå.</string>
     <string name="settings_keyword_highlight_add">Legg til nøkkelord</string>
     <string name="settings_keyword_highlight_edit">Rediger nøkkelord</string>

@@ -2379,7 +2379,9 @@
     <string name="settings_mentions_folder_tab">Klasör sekmesi</string>
     <string name="settings_keyword_highlights">Anahtar kelime vurguları</string>
     <string name="settings_keyword_highlights_summary">Gelen mesajlarda tam kelimeleri ve ifadeleri vurgular.</string>
-    <string name="settings_keyword_highlights_help">Eşleşmeler birebirdir, büyük-küçük harf ayrımı yapılmaz. Eşleşen mesajlar Etkinlik bölümünde görünür.</string>
+    <string name="settings_keyword_highlights_help">Eşleşmeler birebirdir. Eşleşen mesajlar Etkinlik bölümünde görünür.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Büyük ve küçük harfleri ayırt et</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">“Go” ve “go” farklı sözcükler olarak kabul edilir.</string>
     <string name="settings_keyword_highlights_empty">Henüz anahtar kelime vurgulama kuralı yok.</string>
     <string name="settings_keyword_highlight_add">Anahtar kelime ekle</string>
     <string name="settings_keyword_highlight_edit">Anahtar kelimeyi düzenle</string>

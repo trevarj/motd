@@ -2461,7 +2461,9 @@
     <string name="settings_mentions_folder_tab">Вкладка папки</string>
     <string name="settings_keyword_highlights">Выделение ключевых слов</string>
     <string name="settings_keyword_highlights_summary">Выделять целые слова и фразы во входящих сообщениях.</string>
-    <string name="settings_keyword_highlights_help">Слова и фразы ищутся по точному совпадению без учёта регистра. Найденные сообщения появляются в ленте активности.</string>
+    <string name="settings_keyword_highlights_help">Слова и фразы ищутся по точному совпадению. Найденные сообщения появляются в ленте активности.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Учитывать регистр</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Считать «Go» и «go» разными словами.</string>
     <string name="settings_keyword_highlights_empty">Правил выделения ключевых слов пока нет.</string>
     <string name="settings_keyword_highlight_add">Добавить ключевое слово</string>
     <string name="settings_keyword_highlight_edit">Изменить ключевое слово</string>

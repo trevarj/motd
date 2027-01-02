@@ -2419,7 +2419,9 @@
     <string name="settings_mentions_folder_tab">Pestaña de carpeta</string>
     <string name="settings_keyword_highlights">Resaltado de palabras clave</string>
     <string name="settings_keyword_highlights_summary">Resalta palabras y frases completas en los mensajes entrantes.</string>
-    <string name="settings_keyword_highlights_help">Las coincidencias son literales y no distinguen entre mayúsculas y minúsculas. Los mensajes que coincidan aparecen en Actividad.</string>
+    <string name="settings_keyword_highlights_help">Las coincidencias son literales. Los mensajes que coincidan aparecen en Actividad.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Distinguir mayúsculas y minúsculas</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Tratar «Go» y «go» como palabras distintas.</string>
     <string name="settings_keyword_highlights_empty">Aún no hay reglas para resaltar palabras clave.</string>
     <string name="settings_keyword_highlight_add">Agregar palabra clave</string>
     <string name="settings_keyword_highlight_edit">Editar palabra clave</string>

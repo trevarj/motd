@@ -2379,7 +2379,9 @@
     <string name="settings_mentions_folder_tab">فولڈر ٹیب</string>
     <string name="settings_keyword_highlights">کلیدی الفاظ نمایاں کرنا</string>
     <string name="settings_keyword_highlights_summary">موصول ہونے والے پیغامات میں پورے الفاظ اور فقرے نمایاں کریں۔</string>
-    <string name="settings_keyword_highlights_help">مماثلت لفظ بہ لفظ دیکھی جاتی ہے اور بڑے یا چھوٹے حروف میں فرق نہیں کیا جاتا۔ مماثل پیغامات سرگرمی میں دکھائی دیتے ہیں۔</string>
+    <string name="settings_keyword_highlights_help">مماثلت لفظ بہ لفظ دیکھی جاتی ہے۔ مماثل پیغامات سرگرمی میں دکھائی دیتے ہیں۔</string>
+    <string name="settings_keyword_highlight_case_sensitive">بڑے اور چھوٹے حروف میں فرق کریں</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">“Go” اور “go” کو الگ الگ الفاظ سمجھیں۔</string>
     <string name="settings_keyword_highlights_empty">کلیدی الفاظ نمایاں کرنے کا ابھی کوئی اصول نہیں ہے۔</string>
     <string name="settings_keyword_highlight_add">کلیدی لفظ شامل کریں</string>
     <string name="settings_keyword_highlight_edit">کلیدی لفظ میں ترمیم کریں</string>

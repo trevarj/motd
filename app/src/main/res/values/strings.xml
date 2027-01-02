@@ -1743,7 +1743,9 @@
     <string name="settings_mentions_folder_tab">Folder tab</string>
     <string name="settings_keyword_highlights">Keyword Highlights</string>
     <string name="settings_keyword_highlights_summary">Highlight whole words and phrases in incoming messages.</string>
-    <string name="settings_keyword_highlights_help">Matches are case-insensitive and literal. Matching messages appear in Activity.</string>
+    <string name="settings_keyword_highlights_help">Words and phrases are matched literally. Matching messages appear in Activity.</string>
+    <string name="settings_keyword_highlight_case_sensitive">Case sensitive</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">Treat “Go” and “go” as different words.</string>
     <string name="settings_keyword_highlights_empty">No keyword highlight rules yet.</string>
     <string name="settings_keyword_highlight_add">Add Keyword</string>
     <string name="settings_keyword_highlight_edit">Edit Keyword</string>

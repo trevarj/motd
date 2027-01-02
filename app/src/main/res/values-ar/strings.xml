@@ -2543,7 +2543,9 @@
     <string name="settings_mentions_folder_tab">علامة تبويب المجلد</string>
     <string name="settings_keyword_highlights">تمييز الكلمات المفتاحية</string>
     <string name="settings_keyword_highlights_summary">ميّز الكلمات الكاملة والعبارات في الرسائل الواردة.</string>
-    <string name="settings_keyword_highlights_help">تتم المطابقة حرفيًا دون تمييز بين الأحرف الكبيرة والصغيرة. تظهر الرسائل المطابقة في «النشاط».</string>
+    <string name="settings_keyword_highlights_help">تتم مطابقة الكلمات والعبارات حرفيًا. تظهر الرسائل المطابقة في «النشاط».</string>
+    <string name="settings_keyword_highlight_case_sensitive">مراعاة حالة الأحرف</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">اعتبار «Go» و«go» كلمتين مختلفتين.</string>
     <string name="settings_keyword_highlights_empty">لا توجد قواعد لتمييز الكلمات المفتاحية حتى الآن.</string>
     <string name="settings_keyword_highlight_add">إضافة كلمة مفتاحية</string>
     <string name="settings_keyword_highlight_edit">تعديل الكلمة المفتاحية</string>

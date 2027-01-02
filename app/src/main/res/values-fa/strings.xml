@@ -2379,7 +2379,9 @@
     <string name="settings_mentions_folder_tab">زبانهٔ پوشه</string>
     <string name="settings_keyword_highlights">برجسته‌سازی کلیدواژه‌ها</string>
     <string name="settings_keyword_highlights_summary">واژه‌ها یا عبارت‌های کامل را در پیام‌های دریافتی برجسته می‌کند.</string>
-    <string name="settings_keyword_highlights_help">تطبیق به‌صورت عینی و بدون توجه به بزرگی یا کوچکی حروف انجام می‌شود. پیام‌های منطبق در «فعالیت‌ها» نمایش داده می‌شوند.</string>
+    <string name="settings_keyword_highlights_help">واژه‌ها و عبارت‌ها عیناً تطبیق داده می‌شوند. پیام‌های منطبق در «فعالیت‌ها» نمایش داده می‌شوند.</string>
+    <string name="settings_keyword_highlight_case_sensitive">حساس به بزرگی و کوچکی حروف</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">«Go» و «go» دو واژهٔ متفاوت در نظر گرفته می‌شوند.</string>
     <string name="settings_keyword_highlights_empty">هنوز قانونی برای برجسته‌سازی کلیدواژه‌ها نیست.</string>
     <string name="settings_keyword_highlight_add">افزودن کلیدواژه</string>
     <string name="settings_keyword_highlight_edit">ویرایش کلیدواژه</string>

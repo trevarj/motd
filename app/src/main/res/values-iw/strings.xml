@@ -2420,7 +2420,9 @@
     <string name="settings_mentions_folder_tab">לשונית תיקייה</string>
     <string name="settings_keyword_highlights">הדגשת מילות מפתח</string>
     <string name="settings_keyword_highlights_summary">הדגשת מילים שלמות וביטויים בהודעות נכנסות.</string>
-    <string name="settings_keyword_highlights_help">ההתאמה מדויקת, בלי הבחנה בין אותיות גדולות לקטנות. הודעות תואמות מופיעות במסך „פעילות”.</string>
+    <string name="settings_keyword_highlights_help">ההתאמה למילים ולביטויים מדויקת. הודעות תואמות מופיעות במסך „פעילות”.</string>
+    <string name="settings_keyword_highlight_case_sensitive">הבחנה בין אותיות גדולות לקטנות</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">המילים „Go” ו־„go” ייחשבו למילים שונות.</string>
     <string name="settings_keyword_highlights_empty">אין עדיין כללים להדגשת מילות מפתח.</string>
     <string name="settings_keyword_highlight_add">הוספת מילת מפתח</string>
     <string name="settings_keyword_highlight_edit">עריכת מילת מפתח</string>

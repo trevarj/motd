@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">ফোল্ডার ট্যাব</string>
     <string name="settings_keyword_highlights">কীওয়ার্ড হাইলাইট</string>
     <string name="settings_keyword_highlights_summary">আসা বার্তায় পূর্ণ শব্দ ও বাক্যাংশ হাইলাইট করুন।</string>
-    <string name="settings_keyword_highlights_help">বড় ও ছোট হাতের অক্ষরের পার্থক্য বাদে মিল হুবহু হতে হবে। মিলে যাওয়া বার্তা কার্যকলাপে দেখা যাবে।</string>
+    <string name="settings_keyword_highlights_help">শব্দ ও বাক্যাংশের মিল হুবহু হতে হবে। মিলে যাওয়া বার্তা কার্যকলাপে দেখা যাবে।</string>
+    <string name="settings_keyword_highlight_case_sensitive">বড় ও ছোট হাতের অক্ষর আলাদা করুন</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">“Go” ও “go” দুটো আলাদা শব্দ হিসেবে গণ্য হবে।</string>
     <string name="settings_keyword_highlights_empty">কীওয়ার্ড হাইলাইটের কোনো নিয়ম এখনো নেই।</string>
     <string name="settings_keyword_highlight_add">কীওয়ার্ড যোগ করুন</string>
     <string name="settings_keyword_highlight_edit">কীওয়ার্ড সম্পাদনা করুন</string>

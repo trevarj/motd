@@ -2378,7 +2378,9 @@
     <string name="settings_mentions_folder_tab">फ़ोल्डर टैब</string>
     <string name="settings_keyword_highlights">कीवर्ड हाइलाइट</string>
     <string name="settings_keyword_highlights_summary">आने वाले मैसेज में पूरे शब्द और वाक्यांश हाइलाइट करें।</string>
-    <string name="settings_keyword_highlights_help">बड़े और छोटे अक्षरों का फ़र्क नहीं किया जाता, लेकिन बाकी टेक्स्ट हूबहू मिलना चाहिए। मेल खाने वाले मैसेज ‘गतिविधि’ में दिखते हैं।</string>
+    <string name="settings_keyword_highlights_help">शब्द और वाक्यांश हूबहू मिलने चाहिए। मेल खाने वाले मैसेज ‘गतिविधि’ में दिखते हैं।</string>
+    <string name="settings_keyword_highlight_case_sensitive">बड़े और छोटे अक्षरों में फ़र्क करें</string>
+    <string name="settings_keyword_highlight_case_sensitive_desc">“Go” और “go” को अलग-अलग शब्द मानें।</string>
     <string name="settings_keyword_highlights_empty">अभी कीवर्ड हाइलाइट का कोई नियम नहीं है।</string>
     <string name="settings_keyword_highlight_add">कीवर्ड जोड़ें</string>
     <string name="settings_keyword_highlight_edit">कीवर्ड में बदलाव करें</string>
