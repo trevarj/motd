@@ -22,9 +22,9 @@ media3 = "1.11.1"
 # Renderer for the three hand-authored bodymovin assets (delivery tick, connection banner arc,
 # onboarding hero). lottie-compose pulls the matching lottie runtime, so one version pins both.
 lottie = "6.7.1"
-zxing = "3.5.4"
+zxing = "3.6.0"
 camerax = "1.7.0"
-okio = "3.18.2"
+okio = "3.19.0"
 # Explicit runtime pin for the WSS transport and MockWebServer-backed tests.
 okhttp = "5.5.1"
 coroutines = "1.11.0"
