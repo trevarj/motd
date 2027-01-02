@@ -520,6 +520,7 @@ fun IrcEvent.historyEventMetadataOrNull(): HistoryEventMetadata? {
     }
     (this as? IrcEvent.NetworkBatch)?.historyMetadata?.let { return it }
     val raw = (this as? IrcEvent.Raw)?.message ?: return null
+    val msgid = raw.tags["msgid"]?.takeIf(String::isNotEmpty)
     val taggedTime =
         raw.tags["time"]?.let { value ->
             try {
@@ -530,14 +531,14 @@ fun IrcEvent.historyEventMetadataOrNull(): HistoryEventMetadata? {
         }
     if (
         "draft/chathistory-context" !in raw.tags &&
-        "msgid" !in raw.tags &&
+        msgid == null &&
         "time" !in raw.tags
     ) {
         return null
     }
     return HistoryEventMetadata(
         isContext = "draft/chathistory-context" in raw.tags,
-        msgid = raw.tags["msgid"],
+        msgid = msgid,
         serverTime = taggedTime,
     )
 }

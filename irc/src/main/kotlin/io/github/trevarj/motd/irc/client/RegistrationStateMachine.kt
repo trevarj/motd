@@ -500,7 +500,7 @@ internal class RegistrationStateMachine(
                     IrcEvent.StandardReply(
                         ctx =
                             io.github.trevarj.motd.irc.event.MessageContext(
-                                msgid = msg.tags["msgid"],
+                                msgid = msg.tags["msgid"]?.takeIf(String::isNotEmpty),
                                 serverTime = System.currentTimeMillis(),
                                 account = msg.tags["account"],
                                 batchId = msg.tags["batch"],

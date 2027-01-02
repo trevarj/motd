@@ -7397,6 +7397,29 @@ class EventProcessorTest {
         }
 
     @Test
+    fun valuelessMsgidsKeepDistinctSendersAndBodiesAcrossHistoryAndReplay() =
+        runTest {
+            val mapper = EventMapper({ "me" }, { Isupport() })
+            val target = "##room"
+            val events =
+                listOf(
+                    "@msgid;account=alice-account;time=2026-07-16T19:09:19.000Z :alice!u@h PRIVMSG $target :their line",
+                    "@msgid=;account=my-account;time=2026-07-16T19:09:19.001Z :me!u@h PRIVMSG $target :my line",
+                ).map { line -> checkNotNull(mapper.map(IrcMessage.parse(line), batchId = "history", historical = true)) }
+
+            processor.process(networkId, IrcEvent.HistoryBatch(target, events))
+            processor.process(networkId, IrcEvent.ReplayBatch(target, events))
+
+            val room = checkNotNull(db.bufferDao().byName(networkId, target))
+            val rows = pagingList(room.id).sortedBy { it.serverTime }
+            assertEquals(listOf("alice", "me"), rows.map { it.sender })
+            assertEquals(listOf("alice-account", "my-account"), rows.map { it.senderAccount })
+            assertEquals(listOf("their line", "my line"), rows.map { it.text })
+            assertEquals(listOf(false, true), rows.map { it.isSelf })
+            assertTrue(rows.all { it.msgid == null })
+        }
+
+    @Test
     fun historyBatch_identicalMsgidlessTextAtDifferentTaggedTimes_replaysIdempotently() =
         runTest {
             val batch =

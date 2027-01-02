@@ -40,6 +40,21 @@ class EventMapperMessageTagsTest {
     }
 
     @Test
+    fun playbackRequiresAMsgidValueForMappedAndRawMessages() {
+        for (command in listOf("PRIVMSG", "CUSTOM")) {
+            val ids =
+                listOf("msgid", "msgid=", "msgid=Case-ID").map { tag ->
+                    val wire = IrcMessage.parse("@$tag;draft/chathistory-context :alice!u@h $command #chan :hello")
+                    val event = checkNotNull(mapper.map(wire, batchId = "history", historical = true))
+                    val item = IrcEvent.PlaybackItem.from(event, 0)
+                    assertTrue(item.isContext)
+                    item.msgid
+                }
+            assertEquals(command, listOf(null, null, "Case-ID"), ids)
+        }
+    }
+
+    @Test
     fun `bare bot tag marks chat messages and ignores its value`() {
         val bot = mapper.map(IrcMessage.parse("@bot :alice!u@h PRIVMSG #chan :hello")) as IrcEvent.ChatMessage
         val valued = mapper.map(IrcMessage.parse("@bot=future :alice!u@h NOTICE me :hello")) as IrcEvent.ChatMessage

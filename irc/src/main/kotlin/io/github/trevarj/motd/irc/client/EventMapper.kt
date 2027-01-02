@@ -63,7 +63,8 @@ class EventMapper(
     ): MessageContext {
         val parsedTime = parseServerTime(msg.tags["time"], historical)
         return MessageContext(
-            msgid = msg.tags["msgid"],
+            // A valueless tag is not an identity shared by every such message on the network.
+            msgid = msg.tags["msgid"]?.takeIf(String::isNotEmpty),
             serverTime = parsedTime.value,
             account = msg.tags["account"],
             batchId = batchId ?: msg.tags["batch"],
