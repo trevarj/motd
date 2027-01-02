@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">Geen kanaalstatus geladen.</string>
     <string name="bouncer_channel_editor">Kanaalinstellingen</string>
     <string name="bouncer_channel_detached">Losgekoppeld</string>
+    <string name="bouncer_channel_detach">Loskoppelen op Soju</string>
+    <string name="bouncer_channel_attach">Koppelen op Soju</string>
+    <string name="bouncer_channel_shared">Geldt voor alle clients. Soju blijft in het kanaal.</string>
     <string name="bouncer_channel_relay_detached">Berichten doorsturen bij loskoppeling</string>
     <string name="bouncer_channel_reattach_on">Opnieuw koppelen bij</string>
     <string name="bouncer_channel_detach_after">Loskoppelen na</string>

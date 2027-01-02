@@ -2949,6 +2949,9 @@
     <string name="bouncer_channels_empty">Состояние каналов не загружено.</string>
     <string name="bouncer_channel_editor">Управление каналом</string>
     <string name="bouncer_channel_detached">Отсоединён</string>
+    <string name="bouncer_channel_detach">Отсоединить на Soju</string>
+    <string name="bouncer_channel_attach">Присоединить на Soju</string>
+    <string name="bouncer_channel_shared">Для всех клиентов. Soju остаётся на канале.</string>
     <string name="bouncer_channel_relay_detached">Пересылать сообщения отсоединённого канала</string>
     <string name="bouncer_channel_reattach_on">Подсоединять при</string>
     <string name="bouncer_channel_detach_after">Отсоединять через</string>

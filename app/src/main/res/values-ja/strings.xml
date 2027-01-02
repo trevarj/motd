@@ -2801,6 +2801,9 @@
     <string name="bouncer_channels_empty">チャンネルの状態はまだ読み込まれていません。</string>
     <string name="bouncer_channel_editor">チャンネルの操作</string>
     <string name="bouncer_channel_detached">切り離し済み</string>
+    <string name="bouncer_channel_detach">Soju で切り離す</string>
+    <string name="bouncer_channel_attach">Soju で再接続する</string>
+    <string name="bouncer_channel_shared">すべてのクライアントに適用されます。Soju はチャンネルに残ります。</string>
     <string name="bouncer_channel_relay_detached">切り離し中もメッセージを中継</string>
     <string name="bouncer_channel_reattach_on">再接続する条件</string>
     <string name="bouncer_channel_detach_after">切り離すまでの時間</string>

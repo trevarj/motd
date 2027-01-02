@@ -2900,6 +2900,9 @@
     <string name="bouncer_channels_empty">Статус канала није учитан.</string>
     <string name="bouncer_channel_editor">Подешавања канала</string>
     <string name="bouncer_channel_detached">Откачен</string>
+    <string name="bouncer_channel_detach">Откачи на сервису Soju</string>
+    <string name="bouncer_channel_attach">Прикачи на сервису Soju</string>
+    <string name="bouncer_channel_shared">Важи за све клијенте. Soju остаје на каналу.</string>
     <string name="bouncer_channel_relay_detached">Прослеђуј поруке са откаченог канала</string>
     <string name="bouncer_channel_reattach_on">Услов за поновно прикачивање</string>
     <string name="bouncer_channel_detach_after">Време до откачивања</string>

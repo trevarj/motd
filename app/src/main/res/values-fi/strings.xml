@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">Kanavien tilaa ei ole ladattu.</string>
     <string name="bouncer_channel_editor">Kanavan hallinta</string>
     <string name="bouncer_channel_detached">Irrotettu</string>
+    <string name="bouncer_channel_detach">Irrota Sojussa</string>
+    <string name="bouncer_channel_attach">Liitä Sojussa</string>
+    <string name="bouncer_channel_shared">Koskee kaikkia asiakasohjelmia. Soju pysyy kanavalla.</string>
     <string name="bouncer_channel_relay_detached">Välitä irrotetun kanavan viestit</string>
     <string name="bouncer_channel_reattach_on">Liitä uudelleen, kun</string>
     <string name="bouncer_channel_detach_after">Irrota, kun aikaa on kulunut</string>

@@ -118,6 +118,8 @@ private fun commandDescription(command: String): Int? =
         "/me" -> R.string.chat_command_me
         "/join" -> R.string.chat_command_join
         "/part" -> R.string.chat_command_part
+        "/detach" -> R.string.bouncer_channel_detach
+        "/attach" -> R.string.bouncer_channel_attach
         "/hop" -> R.string.chat_command_hop
         "/msg" -> R.string.chat_command_msg
         "/query" -> R.string.chat_command_query

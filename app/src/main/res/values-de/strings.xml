@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">Kein Kanalstatus geladen.</string>
     <string name="bouncer_channel_editor">Kanaleinstellungen</string>
     <string name="bouncer_channel_detached">Entkoppelt</string>
+    <string name="bouncer_channel_detach">Auf Soju entkoppeln</string>
+    <string name="bouncer_channel_attach">Auf Soju ankoppeln</string>
+    <string name="bouncer_channel_shared">Gilt für alle Clients. Soju bleibt im Kanal.</string>
     <string name="bouncer_channel_relay_detached">Nachrichten entkoppelter Kanäle weiterleiten</string>
     <string name="bouncer_channel_reattach_on">Erneut ankoppeln bei</string>
     <string name="bouncer_channel_detach_after">Entkoppeln nach</string>

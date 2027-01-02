@@ -2948,6 +2948,9 @@
     <string name="bouncer_channels_empty">Stanje kanalov ni naloženo.</string>
     <string name="bouncer_channel_editor">Upravljanje kanala</string>
     <string name="bouncer_channel_detached">Odklopljen</string>
+    <string name="bouncer_channel_detach">Odklopi v Soju</string>
+    <string name="bouncer_channel_attach">Priklopi v Soju</string>
+    <string name="bouncer_channel_shared">Velja za vse odjemalce. Soju ostane na kanalu.</string>
     <string name="bouncer_channel_relay_detached">Posreduj sporočila odklopljenega kanala</string>
     <string name="bouncer_channel_reattach_on">Znova priklopi ob</string>
     <string name="bouncer_channel_detach_after">Odklopi po</string>

@@ -64,6 +64,7 @@ import io.github.trevarj.motd.ui.chatlist.ChatListContent
 import io.github.trevarj.motd.ui.chatlist.ChatListInvitation
 import io.github.trevarj.motd.ui.chatlist.ChatListRowItem
 import io.github.trevarj.motd.ui.chatlist.ChatListState
+import io.github.trevarj.motd.ui.chatlist.SojuChannelAction
 import io.github.trevarj.motd.ui.chatlist.chatListRowContainer
 import io.github.trevarj.motd.ui.chatlist.chatListRowVisualState
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
@@ -1390,6 +1391,42 @@ class ChatListSelectionUiTest {
 
         compose.runOnIdle { assertEquals(emptyList<Pair<List<Long>, Boolean>>(), archiveCalls) }
         assertEquals(0, compose.onAllNodesWithText("Chat archived").fetchSemanticsNodes().size)
+    }
+
+    @Test fun soju_channel_action_is_single_selection_only_and_does_not_archive() {
+        val actions = mutableListOf<Long>()
+        val rows = listOf(row().copy(type = BufferType.CHANNEL, displayName = "#room"), row().copy(bufferId = 2))
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                ChatListContent(
+                    state = ChatListState(rows = rows, loading = false),
+                    onOpenBuffer = {},
+                    onOpenSettings = {},
+                    onOpenSearch = {},
+                    onSetPinned = { _, _ -> },
+                    onSetMuted = { _, _ -> },
+                    onSetArchived = { _, _ -> error("Detaching is not a local archive") },
+                    sojuChannelAction = { selected ->
+                        SojuChannelAction(detach = true) { onComplete ->
+                            actions += selected.bufferId
+                            onComplete(true)
+                        }
+                    },
+                    onJoinChannel = { _, _, _ -> },
+                    onMessageUser = { _, _ -> },
+                )
+            }
+        }
+
+        compose.onNodeWithTag("chatlist_row_1").performTouchInput { longClick() }
+        compose.onNodeWithTag("chatlist_selection_more").performClick()
+        compose.onNodeWithTag("chatlist_selection_soju_channel").performClick()
+        compose.runOnIdle { assertEquals(listOf(1L), actions) }
+        compose.onNodeWithTag("chatlist_row_1").performTouchInput { longClick() }
+        compose.onNodeWithTag("chatlist_row_2").performClick()
+        compose.onNodeWithTag("chatlist_selection_more").performClick()
+        compose.onNodeWithTag("chatlist_selection_soju_channel").assertDoesNotExist()
+        compose.onNodeWithTag("chatlist_selection_archive").assertExists()
     }
 
     @Test fun selection_menu_archive_does_not_offer_swipe_undo() {

@@ -1,17 +1,23 @@
 package io.github.trevarj.motd.service
 
+import io.github.trevarj.motd.bouncer.BouncerServClientImpl
+import io.github.trevarj.motd.bouncer.ConnectionBouncerServSessionProvider
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ObfsMode
 import io.github.trevarj.motd.irc.client.IrcClient
+import io.github.trevarj.motd.irc.client.IrcClientConfig
 import io.github.trevarj.motd.irc.client.NickServIdentifySyntax
 import io.github.trevarj.motd.irc.client.SaslMechanism
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.transport.IrcTransport
 import io.github.trevarj.motd.irc.transport.TransportFactory
+import io.github.trevarj.motd.testing.NoopConnectionManager
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -199,6 +205,97 @@ class BuildChildConfigTest {
                 assertEquals("invalid bouncer network ID", failed.reason)
                 assertTrue(wire.sent.isEmpty())
             }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun sojuChannelControlsRequireCurrentBindingAndUseOnlyTheRootConsole() =
+        runTest {
+            val root = root()
+            val child = child().copy(name = "Local alias")
+            val rootWire = RegistrationWire()
+            val childWire = RegistrationWire()
+
+            suspend fun connect(wire: RegistrationWire): IrcClient {
+                val client =
+                    IrcClient(
+                        IrcClientConfig(root.host, root.port, true, "motd", "motd", "motd"),
+                        TransportFactory { _, _, _, _, _ -> wire },
+                        backgroundScope,
+                    )
+                client.start()
+                runCurrent()
+                wire.receive(":soju CAP * LS :")
+                runCurrent()
+                wire.receive(":soju 001 motd :Welcome")
+                wire.receive(":soju 004 motd soju soju aiwroO OovaimnqpsrtklbeI")
+                val binding = if (wire === childWire) " BOUNCER_NETID=7" else ""
+                wire.receive(":soju 005 motd CHANTYPES=#$binding :supported")
+                runCurrent()
+                return client
+            }
+
+            val rootClient = connect(rootWire)
+            val childClient = connect(childWire)
+            rootWire.receive(":soju BOUNCER NETWORK 7 name=Remote\\sName;state=connected")
+            childWire.receive(":motd!m@example JOIN #room")
+            runCurrent()
+            val connections =
+                object : NoopConnectionManager() {
+                    override fun clientFor(networkId: Long) =
+                        when (networkId) {
+                            root.id -> rootClient
+                            child.id -> childClient
+                            else -> null
+                        }
+
+                    override fun readyClientForRoute(
+                        networkId: Long,
+                        expectedFingerprint: String,
+                    ) = clientFor(networkId)
+                }
+            val service = BouncerServClientImpl(ConnectionBouncerServSessionProvider(connections))
+            val help = "PRIVMSG BouncerServ :help channel"
+            val supported = ":BouncerServ!service@soju PRIVMSG motd :available commands: channel status, channel update"
+            rootWire.sent.clear()
+            childWire.sent.clear()
+            assertNull(connections.sojuChannelClient(child.copy(role = NetworkRole.DIRECT)))
+            assertNull(connections.sojuChannelClient(child.copy(bouncerNetId = "8")))
+            for (invalid in listOf("#room/Other", "#room,#other", "#room -relay-detached message", "nick")) {
+                assertEquals(false, connections.updateSojuChannel(service, child, root, invalid, true))
+            }
+            assertTrue(rootWire.sent.isEmpty())
+
+            for (detach in listOf(true, false)) {
+                val update = async { connections.updateSojuChannel(service, child, root, "#room", detach) }
+                runCurrent()
+                assertEquals(listOf(help), rootWire.sent)
+                rootWire.receive(supported)
+                advanceTimeBy(401)
+                runCurrent()
+                assertEquals(listOf(help, "PRIVMSG BouncerServ :channel update '#room/Remote Name' -detached $detach"), rootWire.sent)
+                rootWire.receive(":BouncerServ!service@soju PRIVMSG motd :updated channel \"#room\"")
+                assertTrue(update.await())
+                assertEquals(detach, "#room" in childClient.joinedChannels.value)
+                childWire.receive(if (detach) ":motd!m@example PART #room :Detach" else ":motd!m@example JOIN #room")
+                runCurrent()
+                assertEquals(!detach, "#room" in childClient.joinedChannels.value)
+                rootWire.sent.clear()
+            }
+
+            val unsupported = async { connections.updateSojuChannel(service, child, root, "#room", true) }
+            runCurrent()
+            rootWire.receive(":BouncerServ!service@soju PRIVMSG motd :available commands: channel status")
+            assertEquals(false, unsupported.await())
+            val renamed = async { connections.updateSojuChannel(service, child, root, "#room", true) }
+            runCurrent()
+            rootWire.receive(supported)
+            rootWire.receive(":soju BOUNCER NETWORK 7 name=Renamed")
+            assertEquals(false, renamed.await())
+            assertEquals(listOf(help, help), rootWire.sent)
+            assertTrue(childWire.sent.isEmpty())
+            childClient.stop()
+            rootClient.stop()
         }
 
     @Test

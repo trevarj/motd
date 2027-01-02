@@ -124,6 +124,12 @@ internal open class NoopConnectionManager(
         force: Boolean,
     ) = Unit
 
+    override suspend fun setSojuChannelDetached(
+        bufferId: Long,
+        channel: String?,
+        detached: Boolean,
+    ): Boolean = error("Unexpected Soju channel control")
+
     override suspend fun partChannel(
         bufferId: Long,
         reason: String?,

@@ -1506,6 +1506,10 @@ internal fun canRedactMessage(
 sealed interface ChatUiEvent {
     data object InvalidCommand : ChatUiEvent
 
+    data class SojuChannelResult(
+        val completed: Boolean,
+    ) : ChatUiEvent
+
     data object ReactionBlocked : ChatUiEvent
 
     data object ReactionTargetUnavailable : ChatUiEvent

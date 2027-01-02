@@ -2899,6 +2899,9 @@
     <string name="bouncer_channels_empty">Nu s-a încărcat starea niciunui canal.</string>
     <string name="bouncer_channel_editor">Setări de canal</string>
     <string name="bouncer_channel_detached">Detașat</string>
+    <string name="bouncer_channel_detach">Detașează pe Soju</string>
+    <string name="bouncer_channel_attach">Reatașează pe Soju</string>
+    <string name="bouncer_channel_shared">Se aplică tuturor clienților. Soju rămâne pe canal.</string>
     <string name="bouncer_channel_relay_detached">Redirecționează mesajele canalelor detașate</string>
     <string name="bouncer_channel_reattach_on">Reatașează la</string>
     <string name="bouncer_channel_detach_after">Detașează după</string>

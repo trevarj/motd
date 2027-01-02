@@ -92,6 +92,7 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -472,6 +473,7 @@ internal fun ChatListScreen(
         onReorderAnchored = viewModel::reorderAnchored,
         onSetMuted = viewModel::setMuted,
         onSetArchived = viewModel::setArchived,
+        sojuChannelAction = viewModel::sojuChannelAction,
         onDeleteBuffers = viewModel::deleteBuffers,
         onAcceptInvitation = viewModel::acceptInvitation,
         onIgnoreInvitation = viewModel::ignoreInvitation,
@@ -562,6 +564,7 @@ internal fun ChatListContent(
     onReorderAnchored: (List<Long>) -> Unit = {},
     onSetMuted: (Collection<Long>, Boolean) -> Unit,
     onSetArchived: (Collection<Long>, Boolean) -> Unit = { _, _ -> },
+    sojuChannelAction: (ChatListRow) -> SojuChannelAction? = { null },
     onJoinChannel: (Long, String, String?) -> Unit,
     onMessageUser: (Long, String) -> Unit,
     onDeleteBuffers: (Collection<ChatListRow>) -> Unit = {},
@@ -1109,6 +1112,33 @@ internal fun ChatListContent(
                                                                 onUpdateChatViews { latest -> latest.withSaved(latest.saved.copy(botOverrides = latest.saved.botOverrides + overrides)) }
                                                                 selectedIds = emptyList()
                                                                 overflowOpen = false
+                                                            },
+                                                        )
+                                                    }
+                                                    preview?.let(sojuChannelAction)?.let { action ->
+                                                        val completed = stringResource(R.string.bouncer_command_completed)
+                                                        val failed = stringResource(R.string.bouncer_command_failed)
+                                                        DropdownMenuItem(
+                                                            text = {
+                                                                Column {
+                                                                    Text(stringResource(if (action.detach) R.string.bouncer_channel_detach else R.string.bouncer_channel_attach))
+                                                                    Text(
+                                                                        stringResource(R.string.bouncer_channel_shared),
+                                                                        style = MaterialTheme.typography.bodySmall,
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    )
+                                                                }
+                                                            },
+                                                            leadingIcon = {
+                                                                Icon(if (action.detach) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = null)
+                                                            },
+                                                            modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("chatlist_selection_soju_channel"),
+                                                            onClick = {
+                                                                overflowOpen = false
+                                                                selectedIds = emptyList()
+                                                                action.submit { success ->
+                                                                    scope.launch { snackbarHostState.showSnackbar(if (success) completed else failed) }
+                                                                }
                                                             },
                                                         )
                                                     }

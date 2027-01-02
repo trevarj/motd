@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">Ingen kanalstatus er lastet inn.</string>
     <string name="bouncer_channel_editor">Kanalkontroller</string>
     <string name="bouncer_channel_detached">Frakoblet</string>
+    <string name="bouncer_channel_detach">Koble fra på Soju</string>
+    <string name="bouncer_channel_attach">Koble til på Soju</string>
+    <string name="bouncer_channel_shared">Gjelder alle klienter. Soju blir i kanalen.</string>
     <string name="bouncer_channel_relay_detached">Videresend meldinger fra frakoblede kanaler</string>
     <string name="bouncer_channel_reattach_on">Koble til igjen ved</string>
     <string name="bouncer_channel_detach_after">Koble fra etter</string>

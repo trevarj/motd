@@ -353,6 +353,13 @@ interface ConnectionManager {
         force: Boolean = false,
     )
 
+    /** Change the saved channel on Soju, independently of local archive and normal JOIN/PART. */
+    suspend fun setSojuChannelDetached(
+        bufferId: Long,
+        channel: String?,
+        detached: Boolean,
+    ): Boolean
+
     /** Part the buffer's channel; [reason] (from `/part <reason>`) becomes the PART trailing param. */
     suspend fun partChannel(
         bufferId: Long,

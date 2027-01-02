@@ -2900,6 +2900,9 @@
     <string name="bouncer_channels_empty">Status kanala nije učitan.</string>
     <string name="bouncer_channel_editor">Podešavanja kanala</string>
     <string name="bouncer_channel_detached">Odvojen</string>
+    <string name="bouncer_channel_detach">Odvoji na servisu Soju</string>
+    <string name="bouncer_channel_attach">Poveži na servisu Soju</string>
+    <string name="bouncer_channel_shared">Važi za sve klijente. Soju ostaje na kanalu.</string>
     <string name="bouncer_channel_relay_detached">Prosleđuj poruke sa odvojenog kanala</string>
     <string name="bouncer_channel_reattach_on">Ponovo priključi pri</string>
     <string name="bouncer_channel_detach_after">Odvoji nakon</string>

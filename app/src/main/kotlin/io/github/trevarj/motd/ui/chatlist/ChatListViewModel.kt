@@ -56,7 +56,9 @@ import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.PresenceKey
 import io.github.trevarj.motd.service.ReadMarkerSnapshotter
 import io.github.trevarj.motd.service.TypingTracker
+import io.github.trevarj.motd.service.canAddressSojuChannel
 import io.github.trevarj.motd.service.markChatsRead
+import io.github.trevarj.motd.service.sojuChannelClient
 import io.github.trevarj.motd.service.unreadBufferIds
 import io.github.trevarj.motd.ui.channellist.ChannelJoinFailure
 import io.github.trevarj.motd.ui.channellist.exactChannelTarget
@@ -151,6 +153,11 @@ data class NickSuggestions(
     val networkId: Long? = null,
     val prefix: String = "",
     val candidates: List<String> = emptyList(),
+)
+
+internal class SojuChannelAction(
+    val detach: Boolean,
+    val submit: (onComplete: (Boolean) -> Unit) -> Unit,
 )
 
 data class NewConversationJoinState(
@@ -843,6 +850,25 @@ class ChatListViewModel
                     ids.forEach { bufferRepository.setArchived(it, archived) }
                 }.onFailure {
                     archiveOverrides.value = archiveOverrides.value - ids.toSet()
+                }
+            }
+        }
+
+        internal fun sojuChannelAction(row: ChatListRow): SojuChannelAction? {
+            if (row.type != BufferType.CHANNEL) return null
+            val network = state.value.networks.firstOrNull { it.id == row.networkId }
+            val client = connectionManager.sojuChannelClient(network) ?: return null
+            if (!client.canAddressSojuChannel(row.displayName)) return null
+            // Choose the useful action for this live membership, not a claim about why a JOIN is missing.
+            val rules = client.isupport.identityRules
+            val target = rules.normalize(row.displayName)
+            val joined = client.joinedChannels.value.any { rules.normalize(it) == target }
+            return SojuChannelAction(detach = joined) { onComplete ->
+                viewModelScope.launch {
+                    val completed =
+                        connectionManager.clientFor(row.networkId) === client &&
+                            connectionManager.setSojuChannelDetached(row.bufferId, channel = null, detached = joined)
+                    onComplete(completed)
                 }
             }
         }

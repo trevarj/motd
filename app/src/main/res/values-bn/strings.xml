@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">কোনো চ্যানেলের অবস্থা লোড হয়নি।</string>
     <string name="bouncer_channel_editor">চ্যানেল নিয়ন্ত্রণ</string>
     <string name="bouncer_channel_detached">বিচ্ছিন্ন</string>
+    <string name="bouncer_channel_detach">Soju-তে বিচ্ছিন্ন করুন</string>
+    <string name="bouncer_channel_attach">Soju-তে পুনরায় যুক্ত করুন</string>
+    <string name="bouncer_channel_shared">সব ক্লায়েন্টে প্রযোজ্য। Soju চ্যানেলে থাকবে।</string>
     <string name="bouncer_channel_relay_detached">বিচ্ছিন্ন অবস্থার বার্তা পৌঁছে দিন</string>
     <string name="bouncer_channel_reattach_on">যে ঘটনায় আবার সংযুক্ত হবে</string>
     <string name="bouncer_channel_detach_after">যে সময়ের পর বিচ্ছিন্ন হবে</string>

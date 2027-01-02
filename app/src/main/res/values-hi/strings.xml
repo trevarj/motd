@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">किसी चैनल की स्थिति लोड नहीं हुई है।</string>
     <string name="bouncer_channel_editor">चैनल के कंट्रोल</string>
     <string name="bouncer_channel_detached">अलग किया गया</string>
+    <string name="bouncer_channel_detach">Soju पर अलग करें</string>
+    <string name="bouncer_channel_attach">Soju पर फिर से जोड़ें</string>
+    <string name="bouncer_channel_shared">सभी क्लाइंट पर लागू होगा। Soju चैनल में बना रहेगा।</string>
     <string name="bouncer_channel_relay_detached">अलग किए गए चैनल के मैसेज फ़ॉरवर्ड करें</string>
     <string name="bouncer_channel_reattach_on">इस इवेंट पर फिर जोड़ें</string>
     <string name="bouncer_channel_detach_after">इतनी देर बाद अलग करें</string>

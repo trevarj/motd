@@ -2851,6 +2851,9 @@
     <string name="bouncer_channels_empty">Δεν έχει φορτωθεί η κατάσταση των καναλιών.</string>
     <string name="bouncer_channel_editor">Ρυθμίσεις καναλιού</string>
     <string name="bouncer_channel_detached">Αποσυνδεδεμένο</string>
+    <string name="bouncer_channel_detach">Αποσύνδεση στο Soju</string>
+    <string name="bouncer_channel_attach">Επανασύνδεση στο Soju</string>
+    <string name="bouncer_channel_shared">Ισχύει για όλους τους πελάτες. Το Soju παραμένει στο κανάλι.</string>
     <string name="bouncer_channel_relay_detached">Προώθηση μηνυμάτων όσο το κανάλι είναι αποσυνδεδεμένο</string>
     <string name="bouncer_channel_reattach_on">Επανασύνδεση όταν</string>
     <string name="bouncer_channel_detach_after">Αποσύνδεση μετά από</string>

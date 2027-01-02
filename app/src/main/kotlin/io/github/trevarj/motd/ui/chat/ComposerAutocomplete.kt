@@ -28,6 +28,7 @@ fun autocompleteFor(
     recentSpeakers: List<String>,
     normalize: (String) -> String,
     isChannel: Boolean = true,
+    sojuChannelCommands: Boolean = false,
 ): List<Completion> {
     val formatted = if (containsIrcFormatting(value.text)) parseIrcFormatting(value.text) else null
     val text = formatted?.visibleText ?: value.text
@@ -36,7 +37,7 @@ fun autocompleteFor(
     // Command hints: a leading "/word" with no space yet.
     if (text.startsWith("/") && !text.startsWith("//") && !text.contains(' ')) {
         val prefix = text.lowercase()
-        return commandHintsFor(isChannel)
+        return commandHintsFor(isChannel, sojuChannelCommands)
             .filter { it.startsWith(prefix) }
             .map { Completion(it, isCommand = true) }
     }

@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">Ingen kanalstatus har lästs in.</string>
     <string name="bouncer_channel_editor">Kanalinställningar</string>
     <string name="bouncer_channel_detached">Frikopplad</string>
+    <string name="bouncer_channel_detach">Frikoppla på Soju</string>
+    <string name="bouncer_channel_attach">Koppla in på Soju</string>
+    <string name="bouncer_channel_shared">Gäller alla klienter. Soju är kvar i kanalen.</string>
     <string name="bouncer_channel_relay_detached">Vidarebefordra meddelanden från frikopplade kanaler</string>
     <string name="bouncer_channel_reattach_on">Återkoppla vid</string>
     <string name="bouncer_channel_detach_after">Frikoppla efter</string>

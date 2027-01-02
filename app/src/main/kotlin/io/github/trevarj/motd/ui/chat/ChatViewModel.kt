@@ -114,6 +114,7 @@ import io.github.trevarj.motd.service.SendRejectionReason
 import io.github.trevarj.motd.service.SingleLineDestination
 import io.github.trevarj.motd.service.TypingTracker
 import io.github.trevarj.motd.service.serviceMenu
+import io.github.trevarj.motd.service.sojuChannelClient
 import io.github.trevarj.motd.ui.ai.AiComposerDraftSnapshot
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ReactionChip
@@ -237,6 +238,7 @@ data class ChatState(
     // Drives the "You're not in #channel — Rejoin" banner and disables the composer.
     val parted: Boolean = false,
     val composerNick: String? = null,
+    val sojuChannelCommands: Boolean = false,
 )
 
 data class ComposerDraftState(
@@ -2212,6 +2214,9 @@ class ChatViewModel
                 combine(assembled, persistedIdentity, composerNetwork, connectionManager.connectionActivity) { current, persisted, network, activity ->
                     val networkId = current.buffer?.networkId
                     current.copy(
+                        sojuChannelCommands =
+                            current.buffer?.type == BufferType.CHANNEL && network?.id == networkId &&
+                                connectionManager.sojuChannelClient(network) != null,
                         composerNick =
                             if (networkId == null) {
                                 null
@@ -3245,6 +3250,15 @@ class ChatViewModel
                         channel.networkId,
                         IrcMessage(command = "PART", params = listOfNotNull(cmd.channels ?: channel.ircTarget, cmd.reason)),
                     )
+                }
+
+                is ChatCommand.SojuChannel -> {
+                    if (current?.type != BufferType.CHANNEL || !state.value.sojuChannelCommands) {
+                        uiEventQueue.enqueue(ChatUiEvent.InvalidCommand)
+                        return@launch
+                    }
+                    val completed = connectionManager.setSojuChannelDetached(current.id, cmd.channel, cmd.detached)
+                    uiEventQueue.enqueue(ChatUiEvent.SojuChannelResult(completed))
                 }
 
                 is ChatCommand.Hop -> {

@@ -2900,6 +2900,9 @@
     <string name="bouncer_channels_empty">לא נטענו מצבי הערוצים.</string>
     <string name="bouncer_channel_editor">בקרת ערוץ</string>
     <string name="bouncer_channel_detached">מנותק</string>
+    <string name="bouncer_channel_detach">ניתוק ב־Soju</string>
+    <string name="bouncer_channel_attach">חיבור מחדש ב־Soju</string>
+    <string name="bouncer_channel_shared">חל על כל הלקוחות. Soju נשאר בערוץ.</string>
     <string name="bouncer_channel_relay_detached">העברת הודעות מערוץ מנותק</string>
     <string name="bouncer_channel_reattach_on">חיבור מחדש בעת</string>
     <string name="bouncer_channel_detach_after">ניתוק לאחר</string>

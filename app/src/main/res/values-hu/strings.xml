@@ -2851,6 +2851,9 @@
     <string name="bouncer_channels_empty">Nincs betöltve csatornaállapot.</string>
     <string name="bouncer_channel_editor">Csatorna kezelése</string>
     <string name="bouncer_channel_detached">Leválasztva</string>
+    <string name="bouncer_channel_detach">Leválasztás a Soju szerverén</string>
+    <string name="bouncer_channel_attach">Csatlakoztatás a Soju szerverén</string>
+    <string name="bouncer_channel_shared">Minden kliensre érvényes. A Soju a csatornán marad.</string>
     <string name="bouncer_channel_relay_detached">Üzenetek továbbítása leválasztott csatornákról</string>
     <string name="bouncer_channel_reattach_on">Újracsatolás feltétele</string>
     <string name="bouncer_channel_detach_after">Leválasztás ennyi idő után</string>

@@ -2948,6 +2948,9 @@
     <string name="bouncer_channels_empty">Stav kanálov sa zatiaľ nenačítal.</string>
     <string name="bouncer_channel_editor">Nastavenia kanála</string>
     <string name="bouncer_channel_detached">Odpojený</string>
+    <string name="bouncer_channel_detach">Odpojiť na serveri Soju</string>
+    <string name="bouncer_channel_attach">Pripojiť na serveri Soju</string>
+    <string name="bouncer_channel_shared">Platí pre všetkých klientov. Soju zostane v kanáli.</string>
     <string name="bouncer_channel_relay_detached">Preposielať správy z odpojeného kanála</string>
     <string name="bouncer_channel_reattach_on">Znova pripojiť pri</string>
     <string name="bouncer_channel_detach_after">Odpojiť po</string>

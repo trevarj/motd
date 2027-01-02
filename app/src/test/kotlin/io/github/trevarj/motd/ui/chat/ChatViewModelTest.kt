@@ -4592,6 +4592,22 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun sojuCommandsNeverBecomeRawOrMembershipCommandsOnDirectChats() =
+        runTest {
+            val manager = FakeConnectionManager(network.id)
+            val vm = viewModel(channel, manager)
+            vm.state.first { it.buffer != null }
+
+            vm.submit("/detach", {}).join()
+            vm.submit("/attach #room", {}).join()
+
+            assertTrue(manager.commandOrigins.isEmpty())
+            assertTrue(manager.parts.isEmpty())
+            assertTrue(manager.joins.isEmpty())
+            assertTrue(vm.uiEvents.value.any { it.value == ChatUiEvent.InvalidCommand })
+        }
+
+    @Test
     fun `part sends detach and free-text reasons and honors advertised channel targets`() =
         runTest {
             val transport = RecordingTransport()

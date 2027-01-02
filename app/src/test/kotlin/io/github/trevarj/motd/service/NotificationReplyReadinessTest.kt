@@ -11,6 +11,8 @@ import io.github.trevarj.motd.avatar.AvatarPrefsImpl
 import io.github.trevarj.motd.avatar.AvatarStoreImpl
 import io.github.trevarj.motd.avatar.LocalAvatarStore
 import io.github.trevarj.motd.avatar.METADATA_V3_CAP
+import io.github.trevarj.motd.bouncer.BouncerServClientImpl
+import io.github.trevarj.motd.bouncer.ConnectionBouncerServSessionProvider
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ComposerDelivery
@@ -1480,6 +1482,7 @@ class NotificationReplyReadinessTest {
                 pushHealthStore = NoopPushHealthStore,
                 diagnostics = DiagnosticLogger.Noop,
                 scope = scope,
+                bouncerServ = Lazy { BouncerServClientImpl(ConnectionBouncerServSessionProvider(manager)) },
                 historyGapFillCoordinator =
                     Lazy {
                         HistoryGapFillCoordinator(

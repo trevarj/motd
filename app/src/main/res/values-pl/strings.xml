@@ -2948,6 +2948,9 @@
     <string name="bouncer_channels_empty">Nie wczytano stanu kanałów.</string>
     <string name="bouncer_channel_editor">Ustawienia kanału</string>
     <string name="bouncer_channel_detached">Odłączony</string>
+    <string name="bouncer_channel_detach">Odłącz na serwerze Soju</string>
+    <string name="bouncer_channel_attach">Przyłącz na serwerze Soju</string>
+    <string name="bouncer_channel_shared">Dotyczy wszystkich klientów. Soju pozostaje na kanale.</string>
     <string name="bouncer_channel_relay_detached">Przekazuj wiadomości z odłączonego kanału</string>
     <string name="bouncer_channel_reattach_on">Dołącz ponownie przy</string>
     <string name="bouncer_channel_detach_after">Odłącz po upływie</string>

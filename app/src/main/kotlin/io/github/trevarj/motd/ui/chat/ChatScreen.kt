@@ -2935,6 +2935,10 @@ internal fun ChatContent(
                         stringResource(R.string.chat_server_invalid_command)
                     }
 
+                    is ChatUiEvent.SojuChannelResult -> {
+                        stringResource(if (event.completed) R.string.bouncer_command_completed else R.string.bouncer_command_failed)
+                    }
+
                     ChatUiEvent.ReactionBlocked -> {
                         stringResource(R.string.chat_reaction_blocked)
                     }
@@ -5539,13 +5543,14 @@ internal fun ChatContent(
                                     )
                                     val isChannelBuffer = state.buffer?.type == BufferType.CHANNEL
                                     val completions =
-                                        remember(composerText, memberNicks, recentSpeakers, isChannelBuffer, nickNormalizer) {
+                                        remember(composerText, memberNicks, recentSpeakers, isChannelBuffer, nickNormalizer, state.sojuChannelCommands) {
                                             autocompleteFor(
                                                 composerText,
                                                 memberNicks,
                                                 recentSpeakers,
                                                 nickNormalizer,
                                                 isChannel = isChannelBuffer,
+                                                sojuChannelCommands = state.sojuChannelCommands,
                                             )
                                         }
                                     val needsMemberCompletion =

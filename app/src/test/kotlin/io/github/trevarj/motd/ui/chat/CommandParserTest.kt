@@ -90,6 +90,13 @@ class CommandParserTest {
         assertEquals(ChatCommand.None, parseCommand("/join"))
     }
 
+    @Test fun soju_actions_are_not_raw_irc_or_normal_membership_commands() {
+        assertEquals(ChatCommand.SojuChannel(true, null), parseCommand("/DETACH"))
+        assertEquals(ChatCommand.SojuChannel(false, "#Other"), parseCommand("/attach #Other"))
+        assertEquals(ChatCommand.Message("/detach"), parseCommand("//detach"))
+        assertEquals(null, messageFormattingRange("/detach #Other"))
+    }
+
     @Test fun part_with_and_without_reason() {
         assertEquals(ChatCommand.Part(null), parseCommand("/part"))
         assertEquals(ChatCommand.Part("bye all"), parseCommand("/part bye all"))
@@ -272,7 +279,12 @@ class CommandParserTest {
         listOf("/msg", "/join", "/whois", "/mode", "/raw").forEach {
             assertTrue("$it should always be offered", it in queryHints)
         }
-        assertEquals(COMMAND_HINTS, commandHintsFor(isChannel = true))
+        assertEquals(COMMAND_HINTS, commandHintsFor(isChannel = true, sojuChannelCommands = true))
+        for (command in listOf("/attach", "/detach")) {
+            assertTrue(command !in commandHintsFor(isChannel = true))
+            assertTrue(command !in commandHintsFor(isChannel = false, sojuChannelCommands = true))
+            assertTrue(command in commandHintsFor(isChannel = true, sojuChannelCommands = true))
+        }
     }
 
     @Test fun remaining_parameters_follow_aliases_optional_arguments_and_implicit_targets() {

@@ -2851,6 +2851,9 @@
     <string name="bouncer_channels_empty">کسی چینل کی حالت لوڈ نہیں ہوئی۔</string>
     <string name="bouncer_channel_editor">چینل کے کنٹرولز</string>
     <string name="bouncer_channel_detached">غیر منسلک</string>
+    <string name="bouncer_channel_detach">Soju پر الگ کریں</string>
+    <string name="bouncer_channel_attach">Soju پر دوبارہ جوڑیں</string>
+    <string name="bouncer_channel_shared">تمام کلائنٹس پر لاگو ہوتا ہے۔ Soju چینل میں رہے گا۔</string>
     <string name="bouncer_channel_relay_detached">غیر منسلک چینل کے پیغامات آگے بھیجیں</string>
     <string name="bouncer_channel_reattach_on">اس صورت میں دوبارہ منسلک کریں</string>
     <string name="bouncer_channel_detach_after">اس مدت کے بعد منقطع کریں</string>

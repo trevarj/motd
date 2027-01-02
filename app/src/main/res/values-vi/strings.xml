@@ -2801,6 +2801,9 @@
     <string name="bouncer_channels_empty">Chưa tải trạng thái kênh.</string>
     <string name="bouncer_channel_editor">Điều khiển kênh</string>
     <string name="bouncer_channel_detached">Đã tách</string>
+    <string name="bouncer_channel_detach">Tách trên Soju</string>
+    <string name="bouncer_channel_attach">Gắn lại trên Soju</string>
+    <string name="bouncer_channel_shared">Áp dụng cho mọi ứng dụng khách. Soju vẫn ở trong kênh.</string>
     <string name="bouncer_channel_relay_detached">Chuyển tiếp tin nhắn từ kênh đã tách</string>
     <string name="bouncer_channel_reattach_on">Gắn lại khi</string>
     <string name="bouncer_channel_detach_after">Tách sau</string>

@@ -2851,6 +2851,9 @@
     <string name="bouncer_channels_empty">Няма заредени данни за състоянието на каналите.</string>
     <string name="bouncer_channel_editor">Управление на канала</string>
     <string name="bouncer_channel_detached">Откачен</string>
+    <string name="bouncer_channel_detach">Откачи в Soju</string>
+    <string name="bouncer_channel_attach">Закачи в Soju</string>
+    <string name="bouncer_channel_shared">Важи за всички клиенти. Soju остава в канала.</string>
     <string name="bouncer_channel_relay_detached">Препращане на съобщения от откачения канал</string>
     <string name="bouncer_channel_reattach_on">Повторно прикачване при</string>
     <string name="bouncer_channel_detach_after">Откачане след</string>

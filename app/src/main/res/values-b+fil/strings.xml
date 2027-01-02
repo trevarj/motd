@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">Walang na-load na status ng channel.</string>
     <string name="bouncer_channel_editor">Mga kontrol ng channel</string>
     <string name="bouncer_channel_detached">Naka-detach</string>
+    <string name="bouncer_channel_detach">I-detach sa Soju</string>
+    <string name="bouncer_channel_attach">I-attach sa Soju</string>
+    <string name="bouncer_channel_shared">Para sa lahat ng client. Mananatili ang Soju sa channel.</string>
     <string name="bouncer_channel_relay_detached">Ipasa ang mga mensaheng natanggap habang naka-detach</string>
     <string name="bouncer_channel_reattach_on">I-attach muli kapag</string>
     <string name="bouncer_channel_detach_after">I-detach pagkalipas ng</string>

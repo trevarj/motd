@@ -2801,6 +2801,9 @@
     <string name="bouncer_channels_empty">불러온 채널 상태가 없습니다.</string>
     <string name="bouncer_channel_editor">채널 관리</string>
     <string name="bouncer_channel_detached">분리됨</string>
+    <string name="bouncer_channel_detach">Soju에서 분리</string>
+    <string name="bouncer_channel_attach">Soju에서 다시 연결</string>
+    <string name="bouncer_channel_shared">모든 클라이언트에 적용됩니다. Soju는 채널에 남아 있습니다.</string>
     <string name="bouncer_channel_relay_detached">분리된 채널의 메시지 중계</string>
     <string name="bouncer_channel_reattach_on">다시 연결할 조건</string>
     <string name="bouncer_channel_detach_after">분리까지 대기 시간</string>

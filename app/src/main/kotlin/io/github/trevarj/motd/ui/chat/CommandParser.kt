@@ -44,6 +44,12 @@ sealed interface ChatCommand {
         val channels: String? = null,
     ) : ChatCommand
 
+    /** Change a saved Soju channel's attachment without leaving or creating the upstream channel. */
+    data class SojuChannel(
+        val detached: Boolean,
+        val channel: String?,
+    ) : ChatCommand
+
     /** `/hop [reason]` — part the current channel and immediately rejoin it. */
     data class Hop(
         val reason: String?,
@@ -154,7 +160,7 @@ sealed interface ChatCommand {
 
 /** Commands that only mean something inside a channel conversation. */
 val CHANNEL_ONLY_COMMANDS: Set<String> =
-    setOf("/topic", "/kick", "/ban", "/invite", "/hop", "/part", "/op", "/deop")
+    setOf("/topic", "/kick", "/ban", "/invite", "/hop", "/part", "/op", "/deop", "/detach", "/attach")
 
 internal data class CommandParameter(
     val label: Int,
@@ -172,6 +178,8 @@ private val commandParameters =
         "/me" to listOf(CommandParameter(R.string.chat_parameter_action)),
         "/join" to listOf(CommandParameter(R.string.chat_parameter_channels), CommandParameter(R.string.chat_parameter_keys, optional = true)),
         "/part" to listOf(reasonParameter),
+        "/detach" to listOf(channelParameter.copy(optional = true)),
+        "/attach" to listOf(channelParameter.copy(optional = true)),
         "/hop" to listOf(reasonParameter),
         "/msg" to listOf(nickParameter, messageParameter),
         "/query" to listOf(nickParameter),
@@ -207,12 +215,22 @@ private val commandAliases =
 
 /** Aliases stay accepted without doubling the length of the composer popup. */
 val COMMAND_HINTS: List<String> = commandParameters.keys.toList()
+private val ordinaryChannelHints = COMMAND_HINTS.filterNot { it == "/detach" || it == "/attach" }
+private val queryHints = COMMAND_HINTS.filterNot { it in CHANNEL_ONLY_COMMANDS }
 
 /**
  * Hints appropriate for the conversation the composer is in. Channel-only commands are withheld
  * outside a channel rather than offered and then silently ignored.
  */
-fun commandHintsFor(isChannel: Boolean): List<String> = if (isChannel) COMMAND_HINTS else COMMAND_HINTS.filterNot { it in CHANNEL_ONLY_COMMANDS }
+fun commandHintsFor(
+    isChannel: Boolean,
+    sojuChannelCommands: Boolean = false,
+): List<String> =
+    when {
+        !isChannel -> queryHints
+        sojuChannelCommands -> COMMAND_HINTS
+        else -> ordinaryChannelHints
+    }
 
 internal fun remainingCommandParameters(
     text: String,
@@ -369,6 +387,10 @@ private fun parsePlainCommand(
                 }
             val reason = if (channels == null) rest else rest.afterFirstWord()
             ChatCommand.Part(reason.ifEmpty { null }?.removePrefix(":"), channels)
+        }
+
+        "detach", "attach" -> {
+            ChatCommand.SojuChannel(detached = cmd == "detach", channel = rest.ifEmpty { null })
         }
 
         "hop" -> {

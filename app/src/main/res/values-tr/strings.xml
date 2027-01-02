@@ -2851,6 +2851,9 @@
     <string name="bouncer_channels_empty">Kanal durumu yüklenmedi.</string>
     <string name="bouncer_channel_editor">Kanal denetimleri</string>
     <string name="bouncer_channel_detached">Kanaldan ayrılmış</string>
+    <string name="bouncer_channel_detach">Soju üzerinde ayır</string>
+    <string name="bouncer_channel_attach">Soju üzerinde yeniden bağla</string>
+    <string name="bouncer_channel_shared">Tüm istemciler için geçerlidir. Soju kanalda kalır.</string>
     <string name="bouncer_channel_relay_detached">Kanaldan ayrıyken gelen mesajları ilet</string>
     <string name="bouncer_channel_reattach_on">Şu olayda kanala yeniden bağlan</string>
     <string name="bouncer_channel_detach_after">Bu süre sonunda kanaldan ayrıl</string>

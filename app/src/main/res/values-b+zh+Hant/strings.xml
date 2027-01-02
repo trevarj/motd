@@ -2801,6 +2801,9 @@
     <string name="bouncer_channels_empty">尚未載入頻道狀態。</string>
     <string name="bouncer_channel_editor">頻道控制</string>
     <string name="bouncer_channel_detached">已卸離</string>
+    <string name="bouncer_channel_detach">在 Soju 上卸離</string>
+    <string name="bouncer_channel_attach">在 Soju 上重新連接</string>
+    <string name="bouncer_channel_shared">套用至所有用戶端。Soju 會留在頻道中。</string>
     <string name="bouncer_channel_relay_detached">轉送卸離期間的訊息</string>
     <string name="bouncer_channel_reattach_on">重新掛接條件</string>
     <string name="bouncer_channel_detach_after">經過多久後卸離</string>

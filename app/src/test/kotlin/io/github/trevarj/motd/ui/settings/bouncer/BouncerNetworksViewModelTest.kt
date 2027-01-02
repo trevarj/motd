@@ -512,6 +512,7 @@ class BouncerNetworksViewModelTest {
         override suspend fun execute(
             rootNetworkId: Long,
             command: BouncerServCommand,
+            routeIsCurrent: (() -> Boolean)?,
         ) = BouncerServResult.Success(command.display, emptyList())
 
         override suspend fun deleteNetwork(

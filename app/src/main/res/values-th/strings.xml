@@ -2801,6 +2801,9 @@
     <string name="bouncer_channels_empty">ยังไม่ได้โหลดสถานะช่อง</string>
     <string name="bouncer_channel_editor">การควบคุมช่อง</string>
     <string name="bouncer_channel_detached">ยกเลิกการผูกแล้ว</string>
+    <string name="bouncer_channel_detach">แยกช่องบน Soju</string>
+    <string name="bouncer_channel_attach">เชื่อมช่องอีกครั้งบน Soju</string>
+    <string name="bouncer_channel_shared">มีผลกับทุกไคลเอนต์ โดย Soju จะยังอยู่ในช่อง</string>
     <string name="bouncer_channel_relay_detached">ส่งต่อข้อความจากช่องที่ยกเลิกการผูก</string>
     <string name="bouncer_channel_reattach_on">ผูกใหม่เมื่อ</string>
     <string name="bouncer_channel_detach_after">ยกเลิกการผูกหลังจาก</string>

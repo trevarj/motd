@@ -84,9 +84,11 @@ sealed interface BouncerServResult {
 }
 
 interface BouncerServClient {
+    /** Route-bound commands must never follow a reconnect or a network rename while waiting for the console. */
     suspend fun execute(
         rootNetworkId: Long,
         command: BouncerServCommand,
+        routeIsCurrent: (() -> Boolean)? = null,
     ): BouncerServResult
 
     suspend fun deleteNetwork(
@@ -147,6 +149,7 @@ class BouncerServClientImpl
         override suspend fun execute(
             rootNetworkId: Long,
             command: BouncerServCommand,
+            routeIsCurrent: (() -> Boolean)?,
         ): BouncerServResult =
             locks.getOrPut(rootNetworkId) { Mutex() }.withLock {
                 val session =
@@ -160,6 +163,7 @@ class BouncerServClientImpl
                                 session.events.collect { event ->
                                     if (!session.isCurrent()) return@collect
                                     val chat = event as? IrcEvent.ChatMessage ?: return@collect
+                                    if (routeIsCurrent != null && (chat.ctx.batchId != null || chat.ctx.isHistoryContext)) return@collect
                                     if (chat.kind != IrcEvent.ChatKind.PRIVMSG ||
                                         !isBouncerServ(chat.source.nick)
                                     ) {
@@ -169,30 +173,40 @@ class BouncerServClientImpl
                                 }
                             }
                         try {
-                            // The normal send path persists only the redacted display command and
-                            // deduplicates its echo against that same safe text.
-                            val acceptance = session.send(command.wire)
-                            when (acceptance) {
-                                is SendAcceptance.Rejected -> {
-                                    return@coroutineScope BouncerServResult.Failed(
-                                        command.display,
-                                        "BouncerServ command was not accepted: ${acceptance.reason}",
-                                    )
-                                }
+                            if (routeIsCurrent != null) {
+                                // As for network deletion, validate under the socket write lock. These controls
+                                // can only use the selected live route, never the durable message queue.
+                                val request = IrcMessage(command = "PRIVMSG", params = listOf(BOUNCER_SERV_NICK, command.wire))
+                                val written =
+                                    session.sendCommand(request) {
+                                        if (!session.isCurrent() || !routeIsCurrent()) throw IrcDisconnectedException(request.command, null)
+                                    }
+                                if (!written) return@coroutineScope BouncerServResult.Disconnected(command.display)
+                            } else {
+                                // The normal send path persists only the redacted display command and
+                                // deduplicates its echo against that same safe text.
+                                when (val acceptance = session.send(command.wire)) {
+                                    is SendAcceptance.Rejected -> {
+                                        return@coroutineScope BouncerServResult.Failed(
+                                            command.display,
+                                            "BouncerServ command was not accepted: ${acceptance.reason}",
+                                        )
+                                    }
 
-                                is SendAcceptance.Accepted -> {
-                                    when (acceptance.wireOutcome.await()) {
-                                        ImmediateWireAcceptance.ACCEPTED -> {}
+                                    is SendAcceptance.Accepted -> {
+                                        when (acceptance.wireOutcome.await()) {
+                                            ImmediateWireAcceptance.ACCEPTED -> {}
 
-                                        ImmediateWireAcceptance.DISCONNECTED, ImmediateWireAcceptance.QUEUED -> {
-                                            return@coroutineScope BouncerServResult.Disconnected(command.display)
-                                        }
+                                            ImmediateWireAcceptance.DISCONNECTED, ImmediateWireAcceptance.QUEUED -> {
+                                                return@coroutineScope BouncerServResult.Disconnected(command.display)
+                                            }
 
-                                        ImmediateWireAcceptance.FAILED -> {
-                                            return@coroutineScope BouncerServResult.Failed(
-                                                command.display,
-                                                "BouncerServ command wire write failed",
-                                            )
+                                            ImmediateWireAcceptance.FAILED -> {
+                                                return@coroutineScope BouncerServResult.Failed(
+                                                    command.display,
+                                                    "BouncerServ command wire write failed",
+                                                )
+                                            }
                                         }
                                     }
                                 }

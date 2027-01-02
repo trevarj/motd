@@ -2801,6 +2801,9 @@
     <string name="bouncer_channels_empty">Belum ada status kanal yang dimuat.</string>
     <string name="bouncer_channel_editor">Kontrol kanal</string>
     <string name="bouncer_channel_detached">Terlepas</string>
+    <string name="bouncer_channel_detach">Lepas di Soju</string>
+    <string name="bouncer_channel_attach">Hubungkan kembali di Soju</string>
+    <string name="bouncer_channel_shared">Berlaku untuk semua klien. Soju tetap di kanal.</string>
     <string name="bouncer_channel_relay_detached">Teruskan pesan dari kanal yang terlepas</string>
     <string name="bouncer_channel_reattach_on">Sambungkan kembali saat</string>
     <string name="bouncer_channel_detach_after">Lepaskan setelah</string>

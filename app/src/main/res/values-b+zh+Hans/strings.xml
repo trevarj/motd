@@ -2801,6 +2801,9 @@
     <string name="bouncer_channels_empty">尚未加载频道状态。</string>
     <string name="bouncer_channel_editor">频道控制</string>
     <string name="bouncer_channel_detached">已分离</string>
+    <string name="bouncer_channel_detach">在 Soju 上分离</string>
+    <string name="bouncer_channel_attach">在 Soju 上重新附加</string>
+    <string name="bouncer_channel_shared">对所有客户端生效。Soju 会留在频道中。</string>
     <string name="bouncer_channel_relay_detached">转发分离期间的消息</string>
     <string name="bouncer_channel_reattach_on">重新附加的触发条件</string>
     <string name="bouncer_channel_detach_after">分离前的等待时间</string>

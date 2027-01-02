@@ -2256,6 +2256,9 @@
     <string name="bouncer_channels_empty">No channel status loaded.</string>
     <string name="bouncer_channel_editor">Channel Controls</string>
     <string name="bouncer_channel_detached">Detached</string>
+    <string name="bouncer_channel_detach">Detach on Soju</string>
+    <string name="bouncer_channel_attach">Attach on Soju</string>
+    <string name="bouncer_channel_shared">Applies to all clients. Soju stays in the channel.</string>
     <string name="bouncer_channel_relay_detached">Relay detached messages</string>
     <string name="bouncer_channel_reattach_on">Reattach on</string>
     <string name="bouncer_channel_detach_after">Detach after</string>

@@ -2899,6 +2899,9 @@
     <string name="bouncer_channels_empty">Nessuno stato dei canali caricato.</string>
     <string name="bouncer_channel_editor">Gestione del canale</string>
     <string name="bouncer_channel_detached">Sganciato</string>
+    <string name="bouncer_channel_detach">Sgancia su Soju</string>
+    <string name="bouncer_channel_attach">Riaggancia su Soju</string>
+    <string name="bouncer_channel_shared">Vale per tutti i client. Soju resta nel canale.</string>
     <string name="bouncer_channel_relay_detached">Inoltra i messaggi del canale sganciato</string>
     <string name="bouncer_channel_reattach_on">Riaggancia al verificarsi di</string>
     <string name="bouncer_channel_detach_after">Sgancia dopo</string>

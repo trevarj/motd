@@ -2850,6 +2850,9 @@
     <string name="bouncer_channels_empty">Ingen kanalstatus indlæst.</string>
     <string name="bouncer_channel_editor">Kanalstyring</string>
     <string name="bouncer_channel_detached">Frakoblet</string>
+    <string name="bouncer_channel_detach">Frakobl på Soju</string>
+    <string name="bouncer_channel_attach">Tilkobl på Soju</string>
+    <string name="bouncer_channel_shared">Gælder alle klienter. Soju bliver i kanalen.</string>
     <string name="bouncer_channel_relay_detached">Videresend beskeder fra frakoblede kanaler</string>
     <string name="bouncer_channel_reattach_on">Tilkobl igen ved</string>
     <string name="bouncer_channel_detach_after">Frakobl efter</string>

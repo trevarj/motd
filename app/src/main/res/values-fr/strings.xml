@@ -2899,6 +2899,9 @@
     <string name="bouncer_channels_empty">Aucun état de canal chargé.</string>
     <string name="bouncer_channel_editor">Paramètres du canal</string>
     <string name="bouncer_channel_detached">Détaché</string>
+    <string name="bouncer_channel_detach">Détacher sur Soju</string>
+    <string name="bouncer_channel_attach">Rattacher sur Soju</string>
+    <string name="bouncer_channel_shared">S’applique à tous les clients. Soju reste dans le canal.</string>
     <string name="bouncer_channel_relay_detached">Relayer les messages quand le canal est détaché</string>
     <string name="bouncer_channel_reattach_on">Rattacher si</string>
     <string name="bouncer_channel_detach_after">Détacher après</string>

@@ -14,6 +14,7 @@ import io.github.trevarj.motd.audio.isCanonicalVoiceFallback
 import io.github.trevarj.motd.avatar.AvatarCoordinator
 import io.github.trevarj.motd.avatar.METADATA_V3_CAP
 import io.github.trevarj.motd.avatar.metadataVersion
+import io.github.trevarj.motd.bouncer.BouncerServClient
 import io.github.trevarj.motd.bouncer.isBouncerConsole
 import io.github.trevarj.motd.bouncer.redactBouncerServCommand
 import io.github.trevarj.motd.call.CALL_LINK_PREFIX
@@ -936,6 +937,7 @@ class ConnectionManagerImpl
         @ApplicationScope private val scope: CoroutineScope,
         // Lazy to break the history filler <-> ConnectionManager constructor cycle.
         private val historyGapFillCoordinator: dagger.Lazy<HistoryGapFillCoordinator>,
+        private val bouncerServ: dagger.Lazy<BouncerServClient>,
         private val bufferStore: BufferStore = BufferStore(db),
     ) : ConnectionManager {
         private val networkDao get() = db.networkDao()
@@ -4048,6 +4050,19 @@ class ConnectionManagerImpl
             } finally {
                 rosterRequests.remove(bufferId, request)
             }
+        }
+
+        override suspend fun setSojuChannelDetached(
+            bufferId: Long,
+            channel: String?,
+            detached: Boolean,
+        ): Boolean {
+            val room = bufferDao.observeById(bufferId) ?: return false
+            if (room.type != BufferType.CHANNEL || room.pendingCloseAt != null || room.redirectToRoomId != null || room.dismissed) return false
+            val row = networkDao.byId(room.networkId) ?: return false
+            val root = row.parentId?.let { networkDao.byId(it) } ?: return false
+            if (!canPostUserContent()) return false
+            return updateSojuChannel(bouncerServ.get(), row, root, channel ?: room.ircTarget, detached)
         }
 
         override suspend fun partChannel(

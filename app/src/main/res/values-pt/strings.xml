@@ -2899,6 +2899,9 @@
     <string name="bouncer_channels_empty">Nenhum estado de canal carregado.</string>
     <string name="bouncer_channel_editor">Controlos do canal</string>
     <string name="bouncer_channel_detached">Desvinculado</string>
+    <string name="bouncer_channel_detach">Desvincular no Soju</string>
+    <string name="bouncer_channel_attach">Vincular no Soju</string>
+    <string name="bouncer_channel_shared">Aplica-se a todos os clientes. O Soju permanece no canal.</string>
     <string name="bouncer_channel_relay_detached">Reencaminhar mensagens de canais desvinculados</string>
     <string name="bouncer_channel_reattach_on">Voltar a vincular ao receber</string>
     <string name="bouncer_channel_detach_after">Desvincular após</string>

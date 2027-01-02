@@ -3047,6 +3047,9 @@
     <string name="bouncer_channels_empty">لم تُحمّل حالة أي قناة.</string>
     <string name="bouncer_channel_editor">عناصر التحكم في القناة</string>
     <string name="bouncer_channel_detached">مفصولة</string>
+    <string name="bouncer_channel_detach">فصل على Soju</string>
+    <string name="bouncer_channel_attach">إعادة الوصل على Soju</string>
+    <string name="bouncer_channel_shared">يسري على جميع العملاء. يبقى Soju في القناة.</string>
     <string name="bouncer_channel_relay_detached">تمرير رسائل القناة أثناء فصلها</string>
     <string name="bouncer_channel_reattach_on">إعادة الوصل عند</string>
     <string name="bouncer_channel_detach_after">الفصل بعد</string>

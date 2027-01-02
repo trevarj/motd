@@ -2851,6 +2851,9 @@
     <string name="bouncer_channels_empty">وضعیت هیچ کانالی بارگیری نشده است.</string>
     <string name="bouncer_channel_editor">کنترل‌های کانال</string>
     <string name="bouncer_channel_detached">جداشده</string>
+    <string name="bouncer_channel_detach">جداسازی در Soju</string>
+    <string name="bouncer_channel_attach">اتصال دوباره در Soju</string>
+    <string name="bouncer_channel_shared">برای همهٔ کارخواه‌ها اعمال می‌شود. Soju در کانال می‌ماند.</string>
     <string name="bouncer_channel_relay_detached">انتقال پیام‌های کانال جداشده</string>
     <string name="bouncer_channel_reattach_on">اتصال دوباره هنگام</string>
     <string name="bouncer_channel_detach_after">جداسازی پس از</string>
