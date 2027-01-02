@@ -90,6 +90,14 @@ Releases or upload to Play Console.
    for all shipped native libraries (currently arm64-v8a), and ZIP alignment of
    uncompressed libraries in splits generated locally by pinned bundletool.
    Those splits are not Play-signed and are not device test evidence.
+4. Only Play releases use R8. Review `verification.txt` for uncompressed DEX
+   size, R8 coverage and evidence of renamed MOTD classes. The gate checks
+   the signed bundle's R8 metadata against its DEX files and requires at least
+   25% each for obfuscation, optimization and shrinking at 10 MB or more.
+   Keep the exact bundle with its embedded mapping for retracing crashes.
+   To inspect the candidate independently, run
+   [`android analyze --analysis=optimization`](https://developer.android.com/tools/agents/android-cli/commands/analyze)
+   on the AAB.
 
 ### Play Console and device gates
 
@@ -107,7 +115,9 @@ Perform these separately, only with maintainer authorization:
   or distribution. Do not copy or transfer the stock signing key to Play as
   part of this procedure.
 - Upload the verified AAB to an authorized Play internal testing track and
-  review Play Console's 16 KiB verdict. Get the **Play-generated** APKs for the
+  review Play Console's 16 KiB verdict and [DEX code optimization](https://developer.android.com/google/play/vitals/code-optimization)
+  for that version in App Bundle Explorer. Confirm all applicable scores meet
+  the threshold; local checks are not a Play verdict. Get the **Play-generated** APKs for the
   device from that track or App Bundle Explorer; check their native splits
   with SDK Build-Tools 36.0.0 `zipalign -c -P 16 4` and confirm their signing
   certificate against the Console **app signing** fingerprint. The upload key
@@ -115,7 +125,8 @@ Perform these separately, only with maintainer authorization:
 - Install the Play-delivered splits on a compatible ARM64 Android 15+
   emulator or device. Confirm `adb shell getconf PAGE_SIZE` reports `16384`
   and ensure the app is not running under page-size compatibility mode. Check
-  cold launch and native functionality: an embedded libbox connection, AI
+  cold launch, opening a chat from the list and from a notification, returning
+  to the list, and native functionality: an embedded libbox connection, AI
   transcription and text generation, and on-device translation. Verify Play
   push registration, background delivery, and disabling push. Repeat the
   release smoke check on a 4 KiB ARM64 device. Record the device, OS, page size,

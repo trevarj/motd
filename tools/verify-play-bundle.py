@@ -17,6 +17,9 @@ from zipfile import ZipFile
 PACKAGE = "io.github.trevarj.motd"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 PAGE = 16384
+R8_METADATA = "BUNDLE-METADATA/com.android.tools/r8.json"
+R8_MAPPING = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
+APP_CLASS_MAPPING = re.compile(re.escape((PACKAGE + ".").encode()) + rb"(\S+) -> (\S+):\s*")
 BUNDLE_LIB = re.compile(r"[^/]+/(lib/([^/]+)/[^/]+\.so)")
 APK_LIB = re.compile(r"lib/[^/]+/[^/]+\.so")
 BASE_LIBS = {f"base/lib/arm64-v8a/{name}" for name in (
@@ -82,16 +85,53 @@ def copy_entry(archive, entry, path):
         shutil.copyfileobj(source, target)
 
 
-def check_provenance(bundle, dexdump, scratch, expected):
+def check_r8(bundle, dex_bytes, base_checksums):
+    metadata = json.loads(bundle.read(R8_METADATA))
+    need(isinstance(metadata, dict) and isinstance(metadata.get("options"), dict)
+         and isinstance(metadata.get("stats"), dict) and isinstance(metadata.get("dexFiles"), list)
+         and all(isinstance(dex, dict) and isinstance(dex.get("checksum"), str) for dex in metadata["dexFiles"]),
+         "Invalid R8 metadata")
+    need(sorted(dex["checksum"] for dex in metadata["dexFiles"]) == sorted(base_checksums),
+         "R8 checksums differ from the signed base DEX files")
+    print(f"Uncompressed DEX: {dex_bytes} bytes; verified R8 base DEX checksums")
+
+    # R8 reports the percentage of items for which each transformation is *disabled*.
+    # https://developer.android.com/google/play/vitals/code-optimization
+    for metric, flag in (("Obfuscation", "isObfuscationEnabled"), ("Optimization", "isOptimizationsEnabled"),
+                         ("Shrinking", "isShrinkingEnabled")):
+        need(metadata["options"].get(flag) is True, f"R8 {metric} is disabled")
+        disabled = metadata["stats"].get(f"no{metric}Percentage")
+        need(type(disabled) in (int, float) and 0 <= disabled <= 100, f"Invalid R8 {metric} percentage")
+        coverage = 100 - disabled
+        print(f"R8 {metric} coverage: {coverage:.2f}%")
+        need(dex_bytes < 10_000_000 or coverage >= 25, f"R8 {metric} coverage below 25% for at least 10 MB of DEX")
+
+    # The signed map must show actual app class renaming, not just repackaging or library changes.
+    with bundle.open(R8_MAPPING) as mapping:
+        for line in mapping:
+            match = APP_CLASS_MAPPING.fullmatch(line)
+            if match and match[1].rsplit(b".", 1)[-1] != match[2].rsplit(b".", 1)[-1]:
+                print("R8 mapping confirms MOTD class renaming; confirm final scores in Play Console.")
+                return
+    raise ValueError("R8 mapping shows no renamed MOTD classes")
+
+
+def check_dex(bundle, dexdump, scratch, expected):
     # The app already embeds the release commit in BuildConfig. Read the actual constant,
     # not an unsigned sidecar or just a SHA string anywhere in the DEX.
     descriptor = "L" + PACKAGE.replace(".", "/") + "/BuildConfig;"
     found = []
+    dex_bytes = 0
+    base_checksums = []
     for entry in bundle.infolist():
-        if not re.fullmatch(r"base/dex/classes[0-9]*\.dex", entry.filename):
+        if not re.fullmatch(r"[^/]+/dex/classes[0-9]*\.dex", entry.filename):
+            continue
+        dex_bytes += entry.file_size
+        if not entry.filename.startswith("base/"):
             continue
         copy_entry(bundle, entry, scratch)
         with scratch.open("rb") as dex, mmap.mmap(dex.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            base_checksums.append(hashlib.sha256(data).hexdigest())
             if data.find(descriptor.encode()) < 0:
                 continue
         in_class = in_field = False
@@ -110,6 +150,7 @@ def check_provenance(bundle, dexdump, scratch, expected):
                     in_field = False
             need(process.wait() == 0, f"dexdump failed on {entry.filename}")
     need(found == [f'"{expected}"'], f"AAB BuildConfig source commit {found} differs from {expected}")
+    check_r8(bundle, dex_bytes, base_checksums)
 
 
 def file_sha(stream):
@@ -120,7 +161,7 @@ def check_bundle(bundle, readelf, scratch, dexdump, commit):
     libraries = set()
     names = set()
     with ZipFile(bundle) as archive:
-        check_provenance(archive, dexdump, scratch / "classes.dex", commit)
+        check_dex(archive, dexdump, scratch / "classes.dex", commit)
         shared_object = scratch / "native.so"
         for entry in archive.infolist():
             match = BUNDLE_LIB.fullmatch(entry.filename)

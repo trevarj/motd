@@ -457,7 +457,11 @@ android {
             ndk { abiFilters += "arm64-v8a" }
         }
         release {
-            isMinifyEnabled = false // deliberate: zero R8 risk in v1
+            // Optimize only Play DEX. Keep the reproducible GitHub/F-Droid APK on D8.
+            isMinifyEnabled = motdPlay
+            if (motdPlay) {
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "src/play/proguard-rules.pro")
+            }
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
             ndk { abiFilters += "arm64-v8a" }
         }
@@ -474,6 +478,7 @@ android {
         // beside other builds. -PmotdBenchmarkAbi=x86_64 targets an emulator without libbox JNI.
         create("benchmark") {
             initWith(getByName("release"))
+            isMinifyEnabled = false // Neither benchmark nor historybench is a Play release.
             isDebuggable = false
             isProfileable = true
             applicationIdSuffix = ".benchmark"
